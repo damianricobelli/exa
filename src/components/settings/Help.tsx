@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useDeferredValue, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
@@ -31,7 +31,7 @@ export default function Help() {
   const desktop = useDesktop();
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const query = searchText(search);
+  const query = searchText(useDeferredValue(search));
   const [selected, setSelected] = useState<Topic>("networks");
   const [open, setOpen] = useState(false);
   const topics = useTopics();

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
@@ -145,8 +145,9 @@ export default function TokenSelectModal({
 
   const chips = useMemo(() => (hasStocks ? ["stocks" as const, ...pills] : pills), [hasStocks, pills]);
 
+  const deferred = useDeferredValue(searchQuery);
   const filteredTokens = useMemo(() => {
-    const query = searchQuery.toLowerCase().trim();
+    const query = deferred.toLowerCase().trim();
     const matchesQuery = (...fields: (string | undefined)[]) =>
       !query || fields.some((field) => field?.toLowerCase().includes(query));
     return tokens.flatMap<{ asset?: PortfolioAsset; external?: boolean; token: Token }>((token) => {
@@ -173,7 +174,7 @@ export default function TokenSelectModal({
         )
         .map((asset) => ({ token, asset, external: asset.type === "external" }));
     });
-  }, [searchQuery, tokens, allowlists, filter, withBalanceOnly, holdings, marketAssets, isExternal]);
+  }, [deferred, tokens, allowlists, filter, withBalanceOnly, holdings, marketAssets, isExternal]);
 
   function close() {
     setSearchQuery("");

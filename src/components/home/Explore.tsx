@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useDeferredValue, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
@@ -48,7 +48,7 @@ export default function Explore() {
   const [search, setSearch] = useState("");
   const { crypto, isPending, restricted, stocks } = useTradable();
   const segment = filter === "stocks" && !restricted ? "stocks" : "crypto";
-  const query = searchText(search);
+  const query = searchText(useDeferredValue(search));
   const listed = (segment === "stocks" ? stocks : crypto).filter(({ address, name, symbol }) =>
     searchText(name, symbol, address).includes(query),
   );

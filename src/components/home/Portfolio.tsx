@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -148,7 +148,7 @@ export default function Portfolio() {
     })),
   });
 
-  const query = searchText(search);
+  const query = searchText(useDeferredValue(search));
   const scoped = holdings.filter(
     ({ asset, collateral, stock }) =>
       (network === undefined || asset.chainId === network) &&

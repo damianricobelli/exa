@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useDeferredValue, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
@@ -36,6 +36,7 @@ export default function SelectSheet({
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
+  const search = searchText(useDeferredValue(query));
   if (!open && query) setQuery("");
   function renderOption({ amount, detail, disabled, icon, label, value: option }: Option) {
     return (
@@ -68,7 +69,6 @@ export default function SelectSheet({
       </InfoSheet>
     );
   }
-  const search = searchText(query);
   return (
     <ModalSheet open={open} onClose={onClose} heightPercent={heightPercent} scrollsUnderInset>
       <SheetHeader title={title} onClose={onClose} />

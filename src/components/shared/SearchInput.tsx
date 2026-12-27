@@ -1,4 +1,4 @@
-import React, { startTransition, use, useOptimistic, type ComponentProps } from "react";
+import React, { use, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
@@ -25,13 +25,6 @@ export default function SearchInput({
   const { t } = useTranslation();
   const sheet = use(SheetContext);
   const desktop = useDesktop();
-  const [text, setText] = useOptimistic(value);
-  function search(next: string) {
-    startTransition(() => {
-      setText(next);
-      onChangeText(next);
-    });
-  }
   return (
     <View className={className}>
       <Input
@@ -41,23 +34,23 @@ export default function SearchInput({
         autoComplete="off"
         autoCapitalize="none"
         autoCorrect={false}
-        className={cn(icon && "pl-11", (!!text || !!trailing) && "pr-14")}
+        className={cn(icon && "pl-11", (!!value || !!trailing) && "pr-14")}
         {...properties}
-        value={text}
-        onChangeText={search}
+        value={value}
+        onChangeText={onChangeText}
       />
       {icon && (
         <View className="absolute inset-y-0 left-4 justify-center" pointerEvents="none">
           <Search size={20} className="text-muted" />
         </View>
       )}
-      {text ? (
+      {value ? (
         <Pressable
           role="button"
           aria-label={t("Clear search")}
           className="absolute inset-y-0 right-1 w-12 items-center justify-center rounded-2xl active:opacity-70"
           onPress={() => {
-            search("");
+            onChangeText("");
           }}
         >
           <X size={20} />

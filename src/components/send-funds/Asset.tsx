@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
@@ -232,7 +232,7 @@ export default function AssetSelection() {
     [chips, filter],
   );
 
-  const search = query.trim().toLowerCase();
+  const search = useDeferredValue(query).trim().toLowerCase();
 
   const { owned, masked } = useMemo(() => {
     const matching =

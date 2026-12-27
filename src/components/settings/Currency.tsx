@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { selectionAsync } from "expo-haptics";
@@ -35,7 +35,7 @@ export default function Currency() {
   const [search, setSearch] = useState("");
   const { currency: selected } = useLocalCurrency();
   const { data: rates, isPending } = useQuery(localRatesOptions);
-  const query = searchText(search);
+  const query = searchText(useDeferredValue(search));
   const currencies = useMemo(
     () =>
       Object.keys(rates ?? {})
