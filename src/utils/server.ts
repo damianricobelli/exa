@@ -547,6 +547,10 @@ export async function getCredential() {
   const cached = queryClient.getQueryData<Credential>(["credential"]);
   if (cached) return cached;
   await auth();
+  if (!queryClient.getQueryData<Credential>(["credential"])) {
+    queryClient.removeQueries({ queryKey: ["auth"], exact: true });
+    await auth();
+  }
   const credential = queryClient.getQueryData<Credential>(["credential"]);
   if (!credential) throw new Error("missing credential");
   return credential;
