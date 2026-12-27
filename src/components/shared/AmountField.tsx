@@ -39,7 +39,7 @@ export default function AmountField({
     >
       <Text
         aria-hidden
-        className="absolute opacity-0"
+        className={cn("absolute opacity-0", className)}
         style={{ fontSize: probe }}
         numberOfLines={1}
         maxFontSizeMultiplier={1}
@@ -51,7 +51,7 @@ export default function AmountField({
       </Text>
       <Text
         aria-hidden
-        className="absolute opacity-0"
+        className={cn("absolute opacity-0", className)}
         style={{ fontSize: probe }}
         numberOfLines={1}
         maxFontSizeMultiplier={1}
