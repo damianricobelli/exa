@@ -71,13 +71,12 @@ export function NetworkFilterSheet({
       title={t("Select network")}
       value={String(value ?? sole?.id ?? "")}
       heightPercent={70}
-      searchable
       options={[
         ...(all
           ? [
               {
                 disabled: !!sole,
-                icon: <Mosaic chains={selectable} size={24} />,
+                icon: <Mosaic chains={selectable} size={40} />,
                 label: t("All networks"),
                 value: "",
               },
@@ -85,7 +84,7 @@ export function NetworkFilterSheet({
           : []),
         ...chains.map((item) => ({
           disabled: item.disabled,
-          icon: <ChainLogo chainId={item.id} size={24} recycling />,
+          icon: <ChainLogo chainId={item.id} size={40} recycling />,
           label: item.name,
           value: String(item.id),
         })),

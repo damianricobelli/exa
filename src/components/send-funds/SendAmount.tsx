@@ -1,47 +1,34 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { useForm, useSelector } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
-import { nonEmpty, pipe, string } from "valibot";
 import { formatUnits } from "viem";
 
 import { marketUSDCAddress } from "@exactly/common/generated/chain";
 import { WAD } from "@exactly/lib";
 
 import MissingTransferSheet from "./MissingTransferSheet";
-import { ArrowLeftRight } from "../../generated/icons/ArrowLeftRight";
-import { Calendar } from "../../generated/icons/Calendar";
-import { CircleDollarSign } from "../../generated/icons/CircleDollarSign";
-import { Info } from "../../generated/icons/Info";
-import { Percent } from "../../generated/icons/Percent";
-import { TriangleAlert } from "../../generated/icons/TriangleAlert";
-import cn from "../../utils/cn";
-import { bridgeFee, bridgeFiatCurrencies, bridgeRails, getSymbol } from "../../utils/currencies";
+import Retry from "./Retry";
+import { bridgeTime } from "../../utils/currencies";
+import { fiatPrefix } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
 import reportError from "../../utils/reportError";
-import { APIError, getRampQuote } from "../../utils/server";
+import { APIError, listExternalAccounts } from "../../utils/server";
+import usd from "../../utils/usd";
 import useAsset from "../../utils/useAsset";
 import useDraft from "../../utils/useDraft";
-import AmountInput from "../shared/AmountInput";
-import AssetLogo from "../shared/AssetLogo";
+import withdrawQuoteOptions, { isBridgeCurrency, minimumWithdraw } from "../../utils/withdrawQuoteOptions";
+import AmountDisplay from "../shared/AmountDisplay";
+import CurrencyLogo from "../shared/CurrencyLogo";
+import Footer from "../shared/Footer";
 import Header from "../shared/Header";
+import Keypad from "../shared/Keypad";
 import SafeView from "../shared/SafeView";
-import Separator from "../shared/Separator";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-
-const MINIMUM_USDC = 10;
-const DELIVERY_TIME = "2 business days";
-
-const PERCENT_CHIPS = [5, 25, 50, 75] as const;
-
-function isFiatCurrency(value: string): value is (typeof bridgeFiatCurrencies)[number] {
-  return (bridgeFiatCurrencies as readonly string[]).includes(value);
-}
 
 export default function SendAmount() {
   const {
@@ -49,258 +36,101 @@ export default function SendAmount() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
-  const { currency, provider, contactId, amount: scannedAmount } = useLocalSearchParams();
-  const currencyString = typeof currency === "string" ? currency : "";
-  const contactString = typeof contactId === "string" ? contactId : "";
-  const fiatCurrency = isFiatCurrency(currencyString) ? currencyString : undefined;
-  const providerString = typeof provider === "string" ? provider : "";
-
+  const { currency: currencyParameter, provider, contactId, amount: scanned } = useLocalSearchParams();
+  const currency = isBridgeCurrency(currencyParameter) ? currencyParameter : undefined;
+  const contact = typeof contactId === "string" ? contactId : "";
   const { available } = useAsset(marketUSDCAddress);
+  const { data: recipients } = useQuery({ queryKey: ["ramp", "external-accounts"], queryFn: listExternalAccounts });
+  const recipient = recipients?.find(({ id }) => id === contact);
+  const { data: quote, error, refetch } = useQuery(withdrawQuoteOptions(currency, contact));
+  const missing = error instanceof APIError && error.text === "transfer not found";
+  const deposit = quote?.depositInfo[0];
+  const rate = quote?.quote?.buy ? parseAmount(quote.quote.buy, 18) : undefined;
 
-  const { data: quote, error: quoteError } = useQuery({
-    queryKey: ["ramp", "quote", "offramp", { currency: fiatCurrency, externalAccountId: contactString }],
-    queryFn: () => {
-      if (!fiatCurrency || !contactString) throw new Error("invalid params");
-      return getRampQuote({
-        provider: "bridge",
-        direction: "off",
-        currency: fiatCurrency,
-        externalAccountId: contactString,
-      });
-    },
-    enabled: !!fiatCurrency && !!contactString,
-  });
+  const restored = useDraft(`send-funds/send-amount/${contact}`, (): string => amount);
+  const [amount, setAmount] = useState(restored ?? (typeof scanned === "string" ? scanned : ""));
+  const fiat = parseAmount(amount);
+  const usdc = rate ? (fiat * WAD + rate - 1n) / rate : 0n;
+  const insufficient = usdc > available;
+  const low = usdc > 0n && usdc < minimumWithdraw;
 
-  const missingTransfer = quoteError instanceof APIError && quoteError.text === "transfer not found";
-  const depositInfo = quote?.depositInfo[0];
-  const rail = depositInfo && "rail" in depositInfo ? depositInfo.rail : undefined;
-  const buy = quote?.quote?.buy;
-  const rate = buy ? parseAmount(buy, 18) : undefined;
-  const availableInTargetCurrency = rate ? (available * rate) / WAD : 0n;
-  const symbol = getSymbol(currencyString);
-
-  const restored = useDraft(`send-funds/send-amount/${contactString}`, (): string => amountValue);
-  const form = useForm({
-    defaultValues: { amount: restored ?? (typeof scannedAmount === "string" ? scannedAmount : "") },
-    onSubmit: ({ value }) => {
-      router.push({
-        pathname: "/send-funds/review",
-        params: { currency, provider, contactId, amount: value.amount },
-      });
-    },
-  });
-
-  const [focused, setFocused] = useState(false);
-  const amountValue = useSelector(form.store, ({ values }) => values.amount);
-  const amountInTargetCurrency = parseAmount(amountValue);
-  const usdcRequired = rate ? (amountInTargetCurrency * WAD + rate - 1n) / rate : 0n;
-  const insufficient = usdcRequired > available;
-  const belowMinimum = usdcRequired > 0n && usdcRequired < parseAmount(String(MINIMUM_USDC), 6);
-  const hasError = insufficient || belowMinimum;
-  const canContinue = !!rate && amountInTargetCurrency > 0n && !hasError && !missingTransfer;
-
-  if (!fiatCurrency || !contactString || providerString !== "bridge") return <Redirect href="/send-funds" />;
+  if (!currency || !contact || provider !== "bridge") return <Redirect href="/send-funds" />;
 
   return (
-    <SafeView className="size-full bg-background" keyboard>
-      <View className="gap-6 size-full px-5 py-4">
-        <Header
-          className="-mt-2 px-0 py-0"
-          title={t("Amount")}
-          onBack={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/send-funds");
-          }}
+    <SafeView className="size-full bg-background">
+      <Header
+        title={recipient?.verifiedName ?? recipient?.ownerName ?? t("Send", { context: "home" })}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace("/send-funds");
+        }}
+      />
+      <View className="flex-1 items-center justify-center gap-2 px-5">
+        <AmountDisplay
+          prefix={fiatPrefix(currency, language)}
+          value={amount}
+          className={insufficient || low ? "text-danger" : undefined}
         />
-
-        <ScrollView className="flex-1">
-          <View className="flex-1 gap-6">
-            <View className="gap-1">
-              <Text title3 emphasized>
-                {t("How much do you want to send?")}
-              </Text>
-              <View className="flex-row gap-1 items-center">
-                <Text footnote className="text-subtle">
-                  {t("Available: {{amount}} USDC", {
-                    amount: Number(formatUnits(available, 6)).toLocaleString(language, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    }),
+        <Text footnote className="text-muted tabular-nums">
+          {rate && currency !== "USD" ? usd(Number(formatUnits(usdc, 6)), language) : " "}
+        </Text>
+        <View className="min-h-11 justify-center">
+          {error && !missing ? (
+            <Retry
+              message={t("Couldn't load the exchange rate.")}
+              onRetry={() => {
+                refetch().catch(reportError);
+              }}
+            />
+          ) : insufficient || low ? (
+            <Text role="alert" footnote className="text-center text-danger">
+              {insufficient
+                ? t("You don't have enough USDC for this amount.")
+                : t("Minimum amount is {{minimum}}.", {
+                    minimum: usd(Number(formatUnits(minimumWithdraw, 6)), language),
                   })}
-                </Text>
-                <Info size={14} className="text-subtle" />
-              </View>
-            </View>
-
-            <View className="bg-surface rounded-xl pt-8 pb-6 px-4 gap-4 items-center">
-              <form.Field name="amount" validators={{ onChange: pipe(string(), nonEmpty("empty amount")) }}>
-                {({ state: { value }, handleChange }) => (
-                  <View className="gap-1 min-w-[60%] max-w-[80%] self-center">
-                    <View className="flex-row items-baseline gap-1 justify-center">
-                      <Text title className={hasError ? "text-danger" : "text-subtle"}>
-                        {symbol}
-                      </Text>
-                      <AmountInput
-                        placeholder="0.00"
-                        value={value}
-                        decimals={2}
-                        onChangeText={handleChange}
-                        onFocus={() => {
-                          setFocused(true);
-                        }}
-                        onBlur={() => {
-                          setFocused(false);
-                        }}
-                        className={cn(
-                          "text-[34px] font-normal tracking-[-0.2px] border-0 text-center min-w-30 py-0.5",
-                          hasError ? "text-danger" : "text-foreground",
-                        )}
-                      />
-                    </View>
-                    <Separator
-                      className={cn("h-px", hasError ? "border-danger" : focused ? "border-accent" : "border-border")}
-                    />
-                  </View>
-                )}
-              </form.Field>
-
-              <View className="flex-row gap-1 items-center">
-                <AssetLogo symbol="USDC" width={14} height={14} />
-                <Text footnote className={hasError ? "text-danger" : "text-subtle"}>
-                  ≈ {Number(formatUnits(usdcRequired, 6)).toFixed(2)} USDC
-                </Text>
-              </View>
-
-              <View className="flex-row gap-4 justify-center flex-wrap items-center">
-                {PERCENT_CHIPS.map((percent) => {
-                  const chipAmount = (availableInTargetCurrency * BigInt(percent)) / 100n;
-                  const chipValue = Number(formatUnits(chipAmount, 6)).toFixed(2);
-                  const selected = amountValue === chipValue;
-                  const danger = selected && percent === 75;
-                  return (
-                    <PercentChip
-                      key={percent}
-                      percent={percent}
-                      selected={selected}
-                      danger={danger}
-                      onPress={() => {
-                        form.setFieldValue("amount", chipValue);
-                      }}
-                    />
-                  );
-                })}
-              </View>
-            </View>
-
-            {quoteError && !missingTransfer ? (
-              <View className="flex-row gap-2 items-center">
-                <TriangleAlert size={16} className="text-danger" />
-                <Text className="text-muted flex-1" caption>
-                  {t("Couldn't load the exchange rate. Please try again.")}
-                </Text>
-              </View>
-            ) : hasError ? (
-              <View className="flex-row gap-2 items-center">
-                <TriangleAlert size={16} className="text-danger" />
-                <Text className="text-muted flex-1" caption>
-                  {insufficient
-                    ? t("You don't have enough USDC for this amount.")
-                    : t("Minimum amount is {{minimum}} USDC.", { minimum: MINIMUM_USDC })}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        </ScrollView>
-
-        <View className="pt-4 border-t border-t-border gap-2">
-          <SummaryRow
-            icon={<CircleDollarSign size={16} className="text-subtle" />}
-            label={t("Minimum amount")}
-            value={`${MINIMUM_USDC} USDC`}
-          />
-          <SummaryRow
-            icon={<Calendar size={16} className="text-subtle" />}
-            label={t("Delivery time")}
-            value={t(rail ? bridgeRails[rail].time : currencyString === "BRL" ? "Instant" : DELIVERY_TIME)}
-          />
-          <SummaryRow
-            icon={<ArrowLeftRight size={16} className="text-subtle" />}
-            label={t("Exchange rate")}
-            value={rate ? `1 ${currencyString} = ${Number(formatUnits((WAD * WAD) / rate, 18)).toFixed(2)} USDC` : "—"}
-          />
-          <SummaryRow
-            icon={<Percent size={16} className="text-subtle" />}
-            label={t("Bridge transfer fee")}
-            value={
-              <>
-                <Text emphasized className="line-through text-muted">
-                  {rail ? bridgeRails[rail].fee : bridgeFee(currencyString)}
-                </Text>{" "}
-                <Text emphasized className="text-success">
-                  {t("Free")}
-                </Text>
-              </>
-            }
-          />
+            </Text>
+          ) : (
+            <Text footnote className="text-center text-muted">
+              {t("Arrives: {{time}}", {
+                time: t(bridgeTime(currency, deposit && "rail" in deposit ? deposit.rail : undefined)),
+              })}
+            </Text>
+          )}
         </View>
-
+      </View>
+      <View className="flex-row gap-2 px-5 pb-2">
+        <View className="min-h-15 flex-1 flex-row items-center gap-3 rounded-2xl bg-surface px-3.5 py-2">
+          <CurrencyLogo currency="USDC" />
+          <View className="flex-1">
+            <Text subHeadline>{t("Your balance")}</Text>
+            <Text footnote sensitive className="text-muted tabular-nums">
+              {usd(Number(formatUnits(available, 6)), language)}
+            </Text>
+          </View>
+        </View>
         <Button
-          disabled={!canContinue}
+          variant="secondary"
+          disabled={!rate || available === 0n}
           onPress={() => {
-            form.handleSubmit().catch(reportError);
+            if (rate) setAmount(formatUnits((available * rate) / WAD / 10_000n, 2));
           }}
         >
-          <Button.Label>{t("Continue")}</Button.Label>
+          <Button.Label>{t("Use all")}</Button.Label>
         </Button>
       </View>
-
-      <MissingTransferSheet
-        open={missingTransfer}
-        contactId={contactString}
-        currency={currencyString}
-        provider={providerString}
-      />
+      <Keypad decimals={2} value={amount} onChange={setAmount} />
+      <Footer>
+        <Button
+          disabled={!rate || fiat === 0n || insufficient || low || missing}
+          onPress={() => {
+            router.push({ pathname: "/send-funds/review", params: { currency, provider, contactId, amount } });
+          }}
+        >
+          <Button.Label>{t("Review transfer")}</Button.Label>
+        </Button>
+      </Footer>
+      <MissingTransferSheet open={missing} contactId={contact} currency={currency} provider={provider} />
     </SafeView>
-  );
-}
-
-function PercentChip({
-  percent,
-  selected,
-  danger,
-  onPress,
-}: {
-  danger: boolean;
-  onPress: () => void;
-  percent: number;
-  selected: boolean;
-}) {
-  return (
-    <Pressable
-      className={cn(
-        "border rounded-full px-4 py-1",
-        selected ? (danger ? "border-danger" : "border-accent") : "border-border",
-        selected ? (danger ? "bg-danger-soft" : "bg-accent-soft") : "bg-surface",
-      )}
-      onPress={onPress}
-    >
-      <Text
-        footnote
-        className={selected ? (danger ? "text-danger-soft-foreground" : "text-accent-soft-foreground") : "text-muted"}
-      >
-        {percent}%
-      </Text>
-    </Pressable>
-  );
-}
-
-function SummaryRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
-  return (
-    <View className="flex-row items-center gap-1">
-      {icon}
-      <Text footnote className="text-subtle">
-        {label} <Text emphasized>{value}</Text>
-      </Text>
-    </View>
   );
 }

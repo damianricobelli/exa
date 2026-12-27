@@ -3,13 +3,55 @@ import { picklist, safeParse } from "valibot";
 import type { ParseKeys } from "i18next";
 
 export const currencies = {
-  ARS: { name: "Argentine Pesos", shortName: "Pesos", emoji: "🇦🇷", symbol: "$" },
-  BRL: { name: "Brazilian Real", shortName: "Reals", emoji: "🇧🇷", symbol: "R$" },
-  COP: { name: "Colombian Pesos", shortName: "Colombian pesos", emoji: "🇨🇴", symbol: "COL$" },
-  EUR: { name: "Euros", shortName: "Euros", emoji: "🇪🇺", symbol: "€" },
-  GBP: { name: "British Pounds", shortName: "Pounds", emoji: "🇬🇧", symbol: "£" },
-  MXN: { name: "Mexican Pesos", shortName: "Mexican pesos", emoji: "🇲🇽", symbol: "MX$" },
-  USD: { name: "US Dollars", shortName: "Dollars", emoji: "🇺🇸", symbol: "$" },
+  ARS: {
+    name: "Argentine Pesos",
+    shortName: "Pesos",
+    account: "Account in pesos",
+    country: "Argentina",
+    emoji: "🇦🇷",
+    symbol: "$",
+  },
+  BRL: {
+    name: "Brazilian Real",
+    shortName: "Reals",
+    account: "Account in reais",
+    country: "Brazil",
+    emoji: "🇧🇷",
+    symbol: "R$",
+  },
+  COP: {
+    name: "Colombian Pesos",
+    shortName: "Colombian pesos",
+    account: "Account in Colombian pesos",
+    country: "Colombia",
+    emoji: "🇨🇴",
+    symbol: "COL$",
+  },
+  EUR: { name: "Euros", shortName: "Euros", account: "Account in euros", country: "Europe", emoji: "🇪🇺", symbol: "€" },
+  GBP: {
+    name: "British Pounds",
+    shortName: "Pounds",
+    account: "Account in pounds",
+    country: "United Kingdom",
+    emoji: "🇬🇧",
+    symbol: "£",
+  },
+  MXN: {
+    name: "Mexican Pesos",
+    shortName: "Mexican pesos",
+    account: "Account in Mexican pesos",
+    country: "Mexico",
+    emoji: "🇲🇽",
+    symbol: "MX$",
+  },
+  USD: {
+    name: "US Dollars",
+    shortName: "Dollars",
+    account: "Account in dollars",
+    country: "United States",
+    emoji: "🇺🇸",
+    symbol: "$",
+  },
 } as const;
 
 export const bridgeFiatCurrencies = ["BRL", "EUR", "GBP", "MXN", "USD"] as const;
@@ -87,4 +129,9 @@ export function bridgeFee(currency?: string): string {
   if (!currency || !(currency in bridgeMethods)) return "";
   const method = bridgeMethods[currency as Currency];
   return method && method in fees.bridge ? fees.bridge[method as keyof typeof fees.bridge].fee : "";
+}
+
+export function bridgeTime(currency: string, rail?: keyof typeof bridgeRails): ParseKeys {
+  if (rail) return bridgeRails[rail].time;
+  return currency === "BRL" ? "Instant" : "2 business days";
 }

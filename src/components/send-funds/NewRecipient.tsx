@@ -7,6 +7,7 @@ import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { getPixKeyType, isCNPJ, isCPF, PixKeyType } from "@pix.js/qrcode";
 import { useForm, useSelector } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
+import { alpha2ToAlpha3 } from "i18n-iso-countries/index";
 
 import {
   achReference,
@@ -17,7 +18,6 @@ import {
   Field,
   FieldInput,
   gbpReference,
-  isoCountry,
   mxnReference,
   name256,
   nest,
@@ -31,25 +31,20 @@ import {
   type FieldConfig,
 } from "./recipientForm";
 import Scanner, { ScanError } from "./Scanner";
-import TransferTypeSheet from "./TransferTypeSheet";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Eye } from "../../generated/icons/Eye";
 import { EyeOff } from "../../generated/icons/EyeOff";
-import { Info } from "../../generated/icons/Info";
-import { Landmark } from "../../generated/icons/Landmark";
-import { Zap } from "../../generated/icons/Zap";
+import { QrCode } from "../../generated/icons/QrCode";
 import runtimeKey from "../../i18n/runtimeKey";
-import cn from "../../utils/cn";
-import { bridgeRails, isValidCurrency } from "../../utils/currencies";
-import { presentArticle } from "../../utils/intercom";
+import { bridgeRails, currencies, isValidCurrency } from "../../utils/currencies";
 import { isPixKey, parseBRCode, pixAccount, taxDocument } from "../../utils/pix";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { APIError, createExternalAccount, type ErrorCode } from "../../utils/server";
 import { toast } from "../../utils/toast";
+import useContacts from "../../utils/useContacts";
 import useDraft from "../../utils/useDraft";
-import useIsBusiness from "../../utils/useIsBusiness";
+import Footer from "../shared/Footer";
+import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import SelectSheet from "../shared/SelectSheet";
@@ -59,15 +54,13 @@ import Text from "../shared/Text";
 import type { ParseKeys } from "i18next";
 
 export default function NewRecipient() {
-  const business = useIsBusiness();
   const { t } = useTranslation();
   const router = useRouter();
-  const { currency, provider, scan, step: position } = useLocalSearchParams();
+  const { account, contact, currency, provider, scan } = useLocalSearchParams();
+  const { link } = useContacts();
 
-  const step = Number(position) || 1;
   const scanning = scan === "1";
   const [openSelect, setOpenSelect] = useState<string | undefined>();
-  const [openInfo, setOpenInfo] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const restored = useDraft(
     `send-funds/new-recipient/${String(currency)}`,
@@ -91,22 +84,29 @@ export default function NewRecipient() {
   const variantField = allFields.find((field) => field.variant);
   const defaultValues: Record<string, string> = Object.fromEntries(allFields.map((f) => [f.path, ""]));
   for (const field of allFields) {
-    if (field.kind === "select" && (field.path === "accountOwnerType" || field.variant) && field.options?.[0]) {
+    if (field.kind === "select" && field.options?.[0]) {
       defaultValues[field.path] = field.options[0].value;
     }
   }
+
+  if ("address_country" in defaultValues) defaultValues.address_country = homes[currencyKey] ?? "";
 
   const createMutation = useMutation({
     mutationFn: createExternalAccount,
     onSuccess: (newAccount) => {
       queryClient.invalidateQueries({ queryKey: ["ramp", "external-accounts"] }).catch(reportError);
+      if (typeof contact === "string") link(contact, newAccount.id);
       const usable = newAccount.addressValid !== false;
       if (!usable) {
         toast.warning(t("Contact created, but its details need review before you can send."), { duration: 3000 });
-        router.replace({ pathname: "/send-funds/recipients", params: { currency, provider } });
+        router.dismissTo("/send-funds");
         return;
       }
       toast.success(t("Contact saved successfully"), { duration: 2000 });
+      if (typeof contact === "string") {
+        router.dismissTo({ pathname: "/send-funds/contact", params: { id: contact } });
+        return;
+      }
       router.push({
         pathname: "/send-funds/send-amount",
         params: { currency, provider, contactId: newAccount.id, ...(amount && { amount }) },
@@ -124,7 +124,11 @@ export default function NewRecipient() {
   });
 
   const form = useForm({
-    defaultValues: { ...defaultValues, ...restored?.values },
+    defaultValues: {
+      ...defaultValues,
+      ...(typeof account === "string" && { [currency === "MXN" ? "clabe" : "accountNumber"]: account }),
+      ...restored?.values,
+    },
     onSubmit: ({ value }) => {
       if (!build) return;
       const fields = build({
@@ -142,7 +146,13 @@ export default function NewRecipient() {
       if (stripped.account_documentNumber) {
         stripped.account_documentNumber = stripped.account_documentNumber.replaceAll(/\D/g, "");
       }
-      const payload = { currency: currencyKey, ...nest(stripped) };
+      if (!("accountOwnerName" in stripped)) {
+        stripped.accountOwnerName = [stripped.businessName, stripped.firstName, stripped.lastName]
+          .filter(Boolean)
+          .join(" ");
+      }
+      const country = currencyKey === "EUR" && alpha2ToAlpha3(stripped.accountNumber?.slice(0, 2).toUpperCase() ?? "");
+      const payload = { currency: currencyKey, ...(country && { country }), ...nest(stripped) };
       createMutation.mutate(payload as Parameters<typeof createExternalAccount>[0]);
     },
   });
@@ -158,14 +168,9 @@ export default function NewRecipient() {
   const currentCountry = useSelector(form.store, ({ values }) => values.address_country ?? "");
 
   const visibleFields = build ? build({ ownerType: currentOwnerType, variant: currentVariant }) : [];
-  const steps = getSteps(visibleFields);
-  const currentStep = steps[step - 1];
-  const totalSteps = steps.length;
-  const isLastStep = step === totalSteps;
 
   const canContinue = useSelector(form.store, ({ values, fieldMeta }) => {
-    if (!currentStep) return false;
-    return currentStep.fields.every((field) => {
+    return visibleFields.every((field) => {
       const value = values[field.path];
       if (!field.optional && !value) return false;
       if (value && validator(field)({ value })) return false;
@@ -175,7 +180,7 @@ export default function NewRecipient() {
     });
   });
 
-  if (typeof currency !== "string" || !isValidCurrency(currency) || !build || !currentStep) {
+  if (typeof currency !== "string" || !isValidCurrency(currency) || !build) {
     return <Redirect href="/send-funds" />;
   }
 
@@ -220,133 +225,87 @@ export default function NewRecipient() {
     );
   }
 
-  const openField = openSelect ? currentStep.fields.find((f) => f.path === openSelect) : undefined;
-  const info = currentStep.fields.some((field) => field.info);
+  const openField = openSelect ? visibleFields.find((f) => f.path === openSelect) : undefined;
 
   return (
     <SafeView className="size-full bg-background" keyboard>
-      <View className="gap-6 size-full px-5 py-4">
-        <View className="flex-row gap-3 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onClose={() => {
-              if (step > 1) {
-                router.setParams({ step: step > 2 ? String(step - 1) : undefined });
-                return;
+      <Header
+        title={t("Account in {{country}}", { country: t(currencies[currency].country) })}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace("/send-funds");
+        }}
+        trailing={
+          currency === "BRL" ? (
+            <IconButton
+              icon={QrCode}
+              aria-label={t("Scan QR code")}
+              onPress={() => {
+                router.setParams({ scan: "1" });
+              }}
+            />
+          ) : undefined
+        }
+      />
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-5 px-5 pt-6 pb-4"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {visibleFields.map((field) => (
+          <form.Field key={field.path} name={field.path} validators={{ onChange: validator(field) }}>
+            {({ state: { value, meta }, handleBlur, handleChange }) => {
+              function change(next: string) {
+                handleChange(next);
+                if (next === value) return;
+                if (field.variant || field.path === "account_pixKey") clear("reference");
+                if (field.path === "account_pixKey") setAmount(undefined);
               }
-              if (router.canGoBack()) router.back();
-              else router.replace("/send-funds");
+              const code = field.path === "account_pixKey" ? parseBRCode(value) : undefined;
+              const error = meta.isBlurred && value ? validator(field)({ value }) : undefined;
+              return (
+                <Field label={t(field.label)} optional={field.optional} error={error}>
+                  {code ? (
+                    <BRCodeField value={value} name={code.ownerName} />
+                  ) : (
+                    <FieldInput
+                      field={field}
+                      value={value}
+                      country={currentCountry}
+                      onBlur={handleBlur}
+                      onChange={change}
+                      onOpen={() => {
+                        setOpenSelect(field.path);
+                      }}
+                    />
+                  )}
+                  {field.path === "account_pixKey" && <AccountHint value={value} code={code} />}
+                  {field.variant && (
+                    <Text footnote className="text-muted">
+                      {t("How your money is sent. ACH costs less, wire arrives sooner.")}
+                    </Text>
+                  )}
+                </Field>
+              );
             }}
-          />
-          <Text emphasized subHeadline>
-            {t("Send / {{currency}}", { currency })}
-          </Text>
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              presentArticle(business ? "18925774" : "8950801").catch(reportError);
-            }}
-          />
-        </View>
-
-        {totalSteps > 1 && (
-          <View className="flex-row gap-1 justify-center">
-            {steps.map((_, index) => (
-              <View
-                // eslint-disable-next-line @eslint-react/no-array-index-key -- stable order, fixed length
-                key={index}
-                className={cn("w-12 h-1 rounded-xs", index + 1 <= step ? "bg-accent" : "bg-surface-secondary")}
-              />
-            ))}
-          </View>
-        )}
-
-        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-          <View className="flex-1 gap-6">
-            <View className="gap-1">
-              <View className="flex-row gap-1 items-center">
-                <Text title3 emphasized>
-                  {t(currentStep.title)}
-                </Text>
-                {info && (
-                  <IconButton
-                    icon={Info}
-                    size={20}
-                    className="text-link"
-                    aria-label={t("More info")}
-                    onPress={() => {
-                      setOpenInfo(true);
-                    }}
-                  />
-                )}
-              </View>
-              {currentStep.subtitle && (
-                <Text footnote className="text-subtle">
-                  {t(currentStep.subtitle)}
-                </Text>
-              )}
-            </View>
-
-            <View className="gap-4">
-              {currentStep.fields.map((field) => (
-                <form.Field key={field.path} name={field.path} validators={{ onChange: validator(field) }}>
-                  {({ state: { value, meta }, handleChange }) => {
-                    function change(next: string) {
-                      handleChange(next);
-                      if (next === value) return;
-                      if (field.kind === "option" || field.path === "account_pixKey") clear("reference");
-                      if (field.path === "account_pixKey") setAmount(undefined);
-                    }
-                    const code = field.path === "account_pixKey" ? parseBRCode(value) : undefined;
-                    const error = meta.isTouched ? meta.errors[0] : value ? validator(field)({ value }) : undefined;
-                    const input = code ? (
-                      <BRCodeField value={value} name={code.ownerName} />
-                    ) : (
-                      <FieldInput
-                        field={field}
-                        value={value}
-                        country={currentCountry}
-                        onChange={change}
-                        onOpen={() => {
-                          setOpenSelect(field.path);
-                        }}
-                      />
-                    );
-                    return field.kind === "option" ? (
-                      input
-                    ) : (
-                      <Field
-                        label={t(field.label)}
-                        optional={field.optional}
-                        error={typeof error === "string" ? error : undefined}
-                      >
-                        {input}
-                        {field.path === "account_pixKey" && <AccountHint value={value} code={code} />}
-                      </Field>
-                    );
-                  }}
-                </form.Field>
-              ))}
-            </View>
-          </View>
-        </ScrollView>
-
+          </form.Field>
+        ))}
+        <Text footnote className="text-muted">
+          {t("Use the name exactly as the bank has it. If it doesn't match, the bank can reject the transfer.")}
+        </Text>
+      </ScrollView>
+      <Footer>
         <Button
-          disabled={!canContinue || createMutation.isPending}
+          disabled={!canContinue}
           loading={createMutation.isPending}
           onPress={() => {
-            if (!isLastStep) {
-              router.setParams({ step: String(step + 1) });
-              return;
-            }
             form.handleSubmit().catch(reportError);
           }}
         >
-          <Button.Label>{t("Continue")}</Button.Label>
+          <Button.Label>{t("Save account")}</Button.Label>
         </Button>
-      </View>
+      </Footer>
 
       {openField &&
         (openField.kind === "country" || openField.kind === "select" || openField.kind === "subdivision") && (
@@ -366,23 +325,13 @@ export default function NewRecipient() {
               if (openField.path === "address_country") clear("address_state");
             }}
             heightPercent={openField.kind === "select" ? undefined : 70}
-            searchable={openField.kind !== "select"}
           />
         )}
-
-      {info && (
-        <TransferTypeSheet
-          open={openInfo}
-          onClose={() => {
-            setOpenInfo(false);
-          }}
-        />
-      )}
     </SafeView>
   );
 }
 
-type Step = { fields: FieldConfig[]; subtitle?: ParseKeys; title: ParseKeys };
+const homes: Record<string, string> = { BRL: "BRA", GBP: "GBR", MXN: "MEX", USD: "USA" };
 
 const pixKeyLabels: Record<PixKeyType, ParseKeys> = {
   [PixKeyType.Cpf]: runtimeKey("CPF"),
@@ -404,46 +353,40 @@ const errorMessages: Partial<Record<ErrorCode, ParseKeys>> = {
 
 const ownerName: FieldConfig = {
   path: "accountOwnerName",
-  label: "Beneficiary name",
-  placeholder: "Enter beneficiary's full name",
+  label: "Account holder",
   kind: "text",
   validate: name256,
 };
 const bankName: FieldConfig = {
   path: "bankName",
-  label: "Bank name",
-  placeholder: "Enter bank name",
+  label: "Bank",
   kind: "text",
   validate: name256,
 };
 const ownerTypeSelect: FieldConfig = {
   path: "accountOwnerType",
-  label: "Beneficiary type",
-  placeholder: "Select",
+  label: "The account belongs to",
   kind: "select",
   options: [
-    { value: "individual", label: "Individual" },
-    { value: "business", label: "Business" },
+    { value: "individual", label: "A person" },
+    { value: "business", label: "A business" },
   ],
 };
 const businessName: FieldConfig = {
   path: "businessName",
   label: "Business name",
-  placeholder: "Enter business name",
   kind: "text",
   validate: text,
 };
 const firstName: FieldConfig = {
   path: "firstName",
   label: "First name",
-  placeholder: "Enter beneficiary's first name",
   kind: "text",
   validate: text,
 };
 const lastName: FieldConfig = {
   path: "lastName",
   label: "Last name",
-  placeholder: "Enter beneficiary's last name",
   kind: "text",
   validate: text,
 };
@@ -480,24 +423,25 @@ function BRCodeField({ value, name }: { name?: string; value: string }) {
   const { t } = useTranslation();
   const [revealed, setRevealed] = useState(false);
   return (
-    <View className="flex-row bg-surface rounded-xl items-center overflow-hidden">
+    <View className="min-h-14 flex-row items-center overflow-hidden rounded-2xl bg-surface pl-4">
       {revealed ? (
-        <Text className="flex-1 p-2 text-muted select-text" caption>
+        <Text className="flex-1 py-3 text-muted select-text" caption>
           {value}
         </Text>
       ) : (
-        <Text className="flex-1 p-2" numberOfLines={1}>
-          {name ? t("BR Code · {{name}}", { name }) : t("BR Code")}
+        <Text subHeadline className="flex-1" numberOfLines={1}>
+          {name ? t("PIX code from {{name}}", { name }) : t("PIX code")}
         </Text>
       )}
       <Pressable
-        className="bg-accent-soft p-3 self-stretch justify-center items-center"
+        className="size-14 items-center justify-center active:opacity-70"
+        role="button"
         aria-label={t(revealed ? "Hide BR Code" : "Show BR Code")}
         onPress={() => {
           setRevealed(!revealed);
         }}
       >
-        {revealed ? <EyeOff size={24} className="text-link" /> : <Eye size={24} className="text-link" />}
+        {revealed ? <EyeOff size={20} /> : <Eye size={20} />}
       </Pressable>
     </View>
   );
@@ -507,7 +451,6 @@ function referenceField(validate: FieldConfig["validate"]): FieldConfig {
   return {
     path: "reference",
     label: "Reference",
-    placeholder: "Shown on the beneficiary's statement",
     kind: "text",
     autoCapitalize: "sentences",
     optional: true,
@@ -517,41 +460,25 @@ function referenceField(validate: FieldConfig["validate"]): FieldConfig {
 
 const forms: Record<string, (d: { ownerType?: string; variant?: string }) => FieldConfig[]> = {
   USD: ({ variant }) => [
-    {
-      path: "rail",
-      label: "Transfer type",
-      placeholder: "Select",
-      kind: "option",
-      variant: true,
-      info: true,
-      options: [
-        { value: "ach", icon: Landmark, ...bridgeRails.ach, label: runtimeKey(bridgeRails.ach.label) },
-        { value: "wire", icon: Zap, ...bridgeRails.wire, label: runtimeKey(bridgeRails.wire.label) },
-      ],
-    },
     ownerName,
-    {
-      path: "accountNumber",
-      label: "Account number",
-      placeholder: "Enter beneficiary's account number",
-      kind: "text",
-      inputMode: "numeric",
-      validate: text,
-    },
     {
       path: "routingNumber",
       label: "Routing number",
-      placeholder: "Enter beneficiary's routing number",
       kind: "text",
       inputMode: "numeric",
       validate: routing,
     },
     {
+      path: "accountNumber",
+      label: "Account number",
+      kind: "text",
+      inputMode: "numeric",
+      validate: text,
+    },
+    {
       path: "checkingOrSavings",
       label: "Account type",
-      placeholder: "Select",
       kind: "select",
-      optional: true,
       options: [
         { value: "checking", label: "Checking" },
         { value: "savings", label: "Savings" },
@@ -559,6 +486,16 @@ const forms: Record<string, (d: { ownerType?: string; variant?: string }) => Fie
     },
     bankName,
     ...addressFields({ requireStatePostal: true }),
+    {
+      path: "rail",
+      label: "Transfer type",
+      kind: "select",
+      variant: true,
+      options: [
+        { value: "ach", label: runtimeKey(bridgeRails.ach.label) },
+        { value: "wire", label: runtimeKey(bridgeRails.wire.label) },
+      ],
+    },
     variant === "wire"
       ? { ...referenceField(wireReference), multiline: true, optional: false }
       : referenceField(achReference),
@@ -568,7 +505,6 @@ const forms: Record<string, (d: { ownerType?: string; variant?: string }) => Fie
     {
       path: "clabe",
       label: "CLABE",
-      placeholder: "Enter beneficiary's 18-digit CLABE",
       kind: "text",
       inputMode: "numeric",
       validate: clabe,
@@ -579,12 +515,10 @@ const forms: Record<string, (d: { ownerType?: string; variant?: string }) => Fie
   ],
   EUR: ({ ownerType }) => [
     ownerTypeSelect,
-    ownerName,
     ...nameFields(ownerType),
     {
       path: "accountNumber",
       label: "IBAN",
-      placeholder: "Enter beneficiary's IBAN",
       kind: "text",
       autoCapitalize: "characters",
       validate: text,
@@ -592,25 +526,21 @@ const forms: Record<string, (d: { ownerType?: string; variant?: string }) => Fie
     {
       path: "bic",
       label: "BIC",
-      placeholder: "Enter beneficiary's BIC",
       kind: "text",
       autoCapitalize: "characters",
       optional: true,
       validate: text,
     },
-    { path: "country", label: "Country", placeholder: "Select country", kind: "country", validate: isoCountry },
     bankName,
     ...addressFields(),
     referenceField(eurReference),
   ],
   GBP: ({ ownerType }) => [
     ownerTypeSelect,
-    ownerName,
     ...nameFields(ownerType),
     {
       path: "accountNumber",
       label: "Account number",
-      placeholder: "Enter beneficiary's 8-digit account number",
       kind: "text",
       inputMode: "numeric",
       validate: ukAccount,
@@ -618,7 +548,6 @@ const forms: Record<string, (d: { ownerType?: string; variant?: string }) => Fie
     {
       path: "sortCode",
       label: "Sort code",
-      placeholder: "Enter beneficiary's 6-digit sort code",
       kind: "text",
       inputMode: "numeric",
       validate: sortCode,
@@ -632,7 +561,6 @@ const forms: Record<string, (d: { ownerType?: string; variant?: string }) => Fie
     {
       path: "account_pixKey",
       label: "PIX key or BR Code",
-      placeholder: "Enter a key or paste a BR Code",
       kind: "text",
       autoCapitalize: "none",
       validate: pixAccount,
@@ -640,7 +568,6 @@ const forms: Record<string, (d: { ownerType?: string; variant?: string }) => Fie
     {
       path: "account_documentNumber",
       label: "Document number",
-      placeholder: "Enter beneficiary's document number",
       kind: "text",
       autoCapitalize: "characters",
       optional: true,
@@ -663,27 +590,4 @@ function supersetFields(build: (d: { ownerType?: string; variant?: string }) => 
     }
   }
   return [...all.values()];
-}
-
-function getSteps(fields: FieldConfig[]): Step[] {
-  const optionSteps = fields
-    .filter((field) => field.kind === "option")
-    .map((field) => ({ title: field.label, fields: [field] }));
-  const rest = fields.filter((field) => field.kind !== "option");
-  if (rest.length <= 7) {
-    return [...optionSteps, { title: "Add new beneficiary", subtitle: "Enter beneficiary's details", fields: rest }];
-  }
-  return [
-    ...optionSteps,
-    {
-      title: "Add new beneficiary",
-      subtitle: "Enter beneficiary's details",
-      fields: rest.filter((field) => isRecipientField(field)),
-    },
-    { title: "Beneficiary's account details", fields: rest.filter((field) => !isRecipientField(field)) },
-  ];
-}
-
-function isRecipientField(field: FieldConfig): boolean {
-  return field.path === "accountOwnerType" || field.path === "accountOwnerName" || field.path.startsWith("address_");
 }

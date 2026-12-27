@@ -1,44 +1,30 @@
-import type { ComponentProps, ComponentPropsWithoutRef, ComponentType } from "react";
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
-
-import { getStringAsync } from "expo-clipboard";
 
 import { useQuery } from "@tanstack/react-query";
 import { check, length, maxLength, minLength, pipe, regex, safeParse, string } from "valibot";
 
 import { ChevronDown } from "../../generated/icons/ChevronDown";
-import { ClipboardPaste } from "../../generated/icons/ClipboardPaste";
 import runtimeKey from "../../i18n/runtimeKey";
-import cn from "../../utils/cn";
 import { countryCodes, countryLabels } from "../../utils/countries";
 import queryClient from "../../utils/queryClient";
-import reportError from "../../utils/reportError";
 import subdivisions, { subdivisionsOptions } from "../../utils/subdivisions";
+import Input from "../shared/Input";
 import NumberInput from "../shared/NumberInput";
+import Segments from "../shared/Segments";
 import Text from "../shared/Text";
-import TextInput from "../shared/TextInput";
 
-import type { ArrowRight } from "../../generated/icons/ArrowRight";
 import type { ParseKeys } from "i18next";
 import type { GenericSchema } from "valibot";
 
-export type FieldConfig = Pick<ComponentProps<typeof TextInput>, "autoCapitalize" | "inputMode"> & {
-  info?: boolean;
-  kind: "country" | "option" | "select" | "subdivision" | "text";
+export type FieldConfig = Pick<ComponentProps<typeof Input>, "autoCapitalize" | "inputMode"> & {
+  kind: "country" | "select" | "subdivision" | "text";
   label: ParseKeys;
   multiline?: boolean;
   optional?: boolean;
-  options?: {
-    fee?: string;
-    icon?: ComponentType<ComponentPropsWithoutRef<typeof ArrowRight>>;
-    label: ParseKeys;
-    time?: ParseKeys;
-    value: string;
-  }[];
+  options?: { label: ParseKeys; value: string }[];
   path: string;
-  placeholder: ParseKeys;
   transient?: boolean;
   validate?: GenericSchema<string>;
   variant?: boolean;
@@ -95,7 +81,6 @@ export function addressFields({
     {
       path: "address_streetLine1",
       label: "Address",
-      placeholder: "Enter address",
       kind: "text",
       optional: optionalGroup,
       validate: street,
@@ -103,7 +88,6 @@ export function addressFields({
     {
       path: "address_streetLine2",
       label: "Address line 2",
-      placeholder: "Optional second line",
       kind: "text",
       optional: true,
       validate: line2,
@@ -111,7 +95,6 @@ export function addressFields({
     {
       path: "address_city",
       label: "City",
-      placeholder: "Enter city",
       kind: "text",
       optional: optionalGroup,
       validate: text,
@@ -119,7 +102,6 @@ export function addressFields({
     {
       path: "address_country",
       label: "Country",
-      placeholder: "Select country",
       kind: "country",
       optional: optionalGroup,
       validate: isoCountry,
@@ -127,7 +109,6 @@ export function addressFields({
     {
       path: "address_state",
       label: "State",
-      placeholder: "1-3 letter code",
       kind: "subdivision",
       autoCapitalize: "characters",
       optional: optionalGroup || !requireStatePostal,
@@ -135,8 +116,7 @@ export function addressFields({
     },
     {
       path: "address_postalCode",
-      label: "Zip code",
-      placeholder: "Enter zip code",
+      label: "Postal code",
       kind: "text",
       autoCapitalize: "characters",
       optional: optionalGroup || !requireStatePostal,
@@ -173,7 +153,7 @@ export function nest(flat: Record<string, string>): Record<string, unknown> {
   return result;
 }
 
-export function labelFor(field: FieldConfig, value: string): string {
+function labelFor(field: FieldConfig, value: string): string {
   if (field.kind === "country") return countryLabels[value] ?? value;
   return field.options?.find((o) => o.value === value)?.label ?? value;
 }
@@ -198,20 +178,14 @@ export function Field({
 }) {
   const { t } = useTranslation();
   return (
-    <View className="gap-1">
-      <View className="flex-row gap-1 items-baseline">
-        <Text footnote emphasized>
-          {label}
-        </Text>
-        {optional && (
-          <Text footnote className="text-subtle">
-            ({t("optional")})
-          </Text>
-        )}
-      </View>
+    <View className="gap-2">
+      <Text subHeadline>
+        {label}
+        {optional && <Text subHeadline className="text-subtle">{` (${t("optional")})`}</Text>}
+      </Text>
       {children}
       {error && (
-        <Text footnote className="text-danger">
+        <Text footnote role="alert" className="text-danger">
           {t(runtimeKey(error))}
         </Text>
       )}
@@ -219,149 +193,30 @@ export function Field({
   );
 }
 
-export function TextField({
-  placeholder,
-  value,
-  multiline,
-  onChangeText,
-  autoCapitalize = "words",
-  inputMode,
-}: Pick<FieldConfig, "autoCapitalize" | "inputMode" | "multiline"> & {
-  onChangeText: (text: string) => void;
-  placeholder: string;
-  value: string;
-}) {
-  const Entry = inputMode === "numeric" ? NumberInput : TextInput;
-  return (
-    <View className="flex-row bg-surface rounded-xl items-center overflow-hidden">
-      <Entry
-        autoCapitalize={autoCapitalize}
-        className={cn("flex-1 bg-transparent", multiline && "h-auto min-h-24 py-4")}
-        placeholder={placeholder}
-        value={value}
-        onChangeText={onChangeText}
-        multiline={multiline}
-        numberOfLines={multiline ? 4 : undefined}
-      />
-      <Pressable
-        className="bg-accent-soft p-3 self-stretch justify-center items-center"
-        onPress={() => {
-          getStringAsync()
-            .then((clip) => {
-              if (clip) onChangeText(clip.trim());
-            })
-            .catch(reportError);
-        }}
-      >
-        <ClipboardPaste size={24} className="text-link" />
-      </Pressable>
-    </View>
-  );
-}
-
-export function SelectField({
-  placeholder,
-  value,
+function SelectField({
+  label,
   displayValue,
   onPress,
   disabled,
 }: {
   disabled?: boolean;
   displayValue?: string;
+  label: string;
   onPress: () => void;
-  placeholder: string;
-  value: string;
 }) {
   return (
     <Pressable
-      className={cn(
-        "flex-row bg-surface rounded-xl border border-border items-center overflow-hidden",
-        disabled && "opacity-50",
-      )}
-      onPress={disabled ? undefined : onPress}
       role="button"
-      aria-disabled={disabled}
+      aria-label={displayValue ? `${label}, ${displayValue}` : label}
+      disabled={disabled}
+      className="h-14 flex-row items-center gap-3 rounded-2xl bg-surface px-4 active:bg-surface-secondary disabled:opacity-50"
+      onPress={onPress}
     >
-      <Text className={cn("flex-1 p-2", value ? "text-foreground" : "text-subtle")}>
-        {(displayValue ?? value) || placeholder}
+      <Text subHeadline className="flex-1" numberOfLines={1}>
+        {displayValue}
       </Text>
-      <View className="bg-accent-soft p-3 self-stretch justify-center items-center">
-        <ChevronDown size={24} className="text-link" />
-      </View>
+      <ChevronDown size={20} className="text-subtle" />
     </Pressable>
-  );
-}
-
-export function OptionField({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: ParseKeys;
-  onChange: (value: string) => void;
-  options: NonNullable<FieldConfig["options"]>;
-  value: string;
-}) {
-  const { t } = useTranslation();
-  return (
-    <View className="gap-4" role="radiogroup" aria-label={t(label)}>
-      {options.map(({ value: option, label: name, icon: Icon, time, fee }) => {
-        const selected = value === option;
-        return (
-          <Pressable
-            key={option}
-            className={cn(
-              "flex-row gap-3 items-center p-5 bg-surface rounded-2xl border active:opacity-70",
-              selected ? "border-accent" : "border-border",
-            )}
-            role="radio"
-            aria-checked={selected}
-            onPress={() => {
-              onChange(option);
-            }}
-          >
-            <View className="flex-1 gap-3">
-              <View className="flex-row gap-2 items-center">
-                {Icon && <Icon size={24} color="iconBrandDefault" />}
-                <Text emphasized headline>
-                  {t(name)}
-                </Text>
-              </View>
-              <View className="flex-row gap-8">
-                {time && (
-                  <OptionDetail label={t("Estimated time")}>
-                    <Text footnote className="text-muted">
-                      {t(time)}
-                    </Text>
-                  </OptionDetail>
-                )}
-                {fee && (
-                  <OptionDetail label={t("Fees")}>
-                    <View className="flex-row gap-1 items-center">
-                      <Text footnote className="line-through text-muted">
-                        {fee}
-                      </Text>
-                      <Text footnote emphasized className="text-success">
-                        {t("Free")}
-                      </Text>
-                    </View>
-                  </OptionDetail>
-                )}
-              </View>
-            </View>
-            <View
-              className={cn(
-                "w-6 h-6 rounded-full border items-center justify-center",
-                selected ? "border-accent" : "border-border",
-              )}
-            >
-              {selected && <View className="w-3 h-3 rounded-full bg-accent" />}
-            </View>
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }
 
@@ -369,74 +224,61 @@ export function FieldInput({
   field,
   value,
   country,
+  onBlur,
   onChange,
   onOpen,
 }: {
   country: string;
   field: FieldConfig;
+  onBlur?: () => void;
   onChange: (text: string) => void;
   onOpen: () => void;
   value: string;
 }) {
   const { t } = useTranslation();
   const { data: states, isError } = useQuery(subdivisionsOptions);
-  if (field.kind === "option") {
-    return <OptionField label={field.label} options={field.options ?? []} value={value} onChange={onChange} />;
-  }
-  if (field.kind === "text") {
+  const label = t(field.label);
+  if (field.options && field.options.length < 3) {
     return (
-      <TextField
-        placeholder={t(field.placeholder)}
+      <Segments
         value={value}
-        multiline={field.multiline}
-        autoCapitalize={field.autoCapitalize}
-        inputMode={field.inputMode}
-        onChangeText={onChange}
+        items={field.options.map((option) => ({ key: option.value, label: t(option.label) }))}
+        onChange={onChange}
       />
     );
   }
-  if (field.kind === "subdivision") {
-    if (!country) return <SelectField placeholder={t("Select a country first")} value="" disabled onPress={onOpen} />;
-    if (!states && !isError) {
-      return <SelectField placeholder={t("Select state")} value={value} disabled onPress={onOpen} />;
-    }
-    const subs = subdivisions(states, country);
-    if (subs.length === 0) {
-      return (
-        <TextField
-          placeholder={t(field.placeholder)}
-          value={value}
-          autoCapitalize={field.autoCapitalize}
-          onChangeText={onChange}
-        />
-      );
-    }
+  const regions = field.kind === "subdivision" && country ? subdivisions(states, country) : [];
+  if (
+    field.kind === "text" ||
+    (field.kind === "subdivision" && country && (states || isError) && regions.length === 0)
+  ) {
+    const Entry = field.inputMode === "numeric" ? NumberInput : Input;
     return (
-      <SelectField
-        placeholder={t("Select state")}
+      <Entry
+        aria-label={label}
+        autoCapitalize={field.autoCapitalize ?? "words"}
+        className={field.multiline ? "h-auto min-h-24 py-4" : undefined}
+        multiline={field.multiline}
         value={value}
-        displayValue={subs.find((option) => option.value === value)?.label}
-        onPress={onOpen}
+        onBlur={onBlur}
+        onChangeText={onChange}
       />
     );
   }
   return (
     <SelectField
-      placeholder={t(field.placeholder)}
-      value={value}
-      displayValue={value ? t(runtimeKey(labelFor(field, value))) : undefined}
+      label={label}
+      disabled={field.kind === "subdivision" && regions.length === 0}
+      displayValue={
+        field.kind === "subdivision"
+          ? country
+            ? regions.find((option) => option.value === value)?.label
+            : t("Select a country first")
+          : value
+            ? t(runtimeKey(labelFor(field, value)))
+            : undefined
+      }
       onPress={onOpen}
     />
-  );
-}
-
-function OptionDetail({ label, children }: { children: React.ReactNode; label: string }) {
-  return (
-    <View className="gap-0.5">
-      <Text caption2 className="text-subtle">
-        {label}
-      </Text>
-      {children}
-    </View>
   );
 }

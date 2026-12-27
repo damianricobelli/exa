@@ -1,131 +1,82 @@
-import React, { Fragment, useState, type ComponentProps } from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { FlashList } from "@shopify/flash-list";
 
-import ModalSheet, { Inset, ScrollView } from "./ModalSheet";
+import InfoSheet from "./InfoSheet";
+import ModalSheet, { Inset } from "./ModalSheet";
+import Row from "./Row";
 import SearchInput from "./SearchInput";
-import Text from "./Text";
+import SheetHeader from "./SheetHeader";
 import { Check } from "../../generated/icons/Check";
-import cn from "../../utils/cn";
+import searchText from "../../utils/searchText";
 
-export default function SelectSheet(properties: ComponentProps<typeof OptionList>) {
-  return (
-    <ModalSheet
-      open={properties.open}
-      onClose={properties.onClose}
-      heightPercent={properties.heightPercent}
-      scrollsUnderInset
-    >
-      <OptionList {...properties} />
-    </ModalSheet>
-  );
-}
-
-function OptionList({
-  open,
-  onClose,
-  title,
-  options,
-  value,
-  onChange,
+export default function SelectSheet({
   heightPercent,
-  searchable,
+  onChange,
+  onClose,
+  open,
+  options,
+  title,
+  value,
 }: {
   heightPercent?: number;
   onChange: (value: string) => void;
   onClose: () => void;
   open: boolean;
   options: Option[];
-  searchable?: boolean;
   title: string;
   value: string;
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   if (!open && query) setQuery("");
-  const filtered =
-    searchable && query.trim()
-      ? options.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase()))
-      : options;
-  function renderOption(option: Option) {
+  function renderOption({ disabled, icon, label, value: option }: Option) {
     return (
-      <Pressable
-        className={cn(
-          "flex-row py-4 px-2 rounded-xl justify-between items-center",
-          option.value === value ? "bg-accent-soft" : "bg-transparent",
-          option.disabled ? "opacity-50" : "active:opacity-70",
-        )}
-        aria-disabled={option.disabled}
-        onPress={
-          option.disabled
-            ? undefined
-            : () => {
-                onChange(option.value);
-                onClose();
-              }
-        }
-      >
-        <View className="flex-row items-center gap-2">
-          {option.icon}
-          <Text emphasized headline>
-            {option.label}
-          </Text>
-        </View>
-        {option.value === value && <Check size={20} className="text-link" />}
-      </Pressable>
+      <Row
+        key={option}
+        disabled={disabled}
+        leading={icon}
+        title={label}
+        aria-selected={option === value}
+        trailing={option === value ? <Check size={20} /> : null}
+        onPress={() => {
+          onChange(option);
+          onClose();
+        }}
+      />
     );
   }
+  if (!heightPercent) {
+    return (
+      <InfoSheet open={open} title={title} onClose={onClose}>
+        <View className="-mx-5">{options.map((option) => renderOption(option))}</View>
+      </InfoSheet>
+    );
+  }
+  const search = searchText(query);
   return (
-    <View className={cn("gap-2 bg-background pt-6 px-5", heightPercent && "flex-1")}>
-      <View className="gap-6">
-        <Text emphasized headline className="text-center">
-          {title}
-        </Text>
-        {searchable && (
-          <SearchInput
-            placeholder={t("Search")}
-
-            value={query}
-            onChangeText={setQuery}
-          />
-        )}
+    <ModalSheet open={open} onClose={onClose} heightPercent={heightPercent} scrollsUnderInset>
+      <SheetHeader title={title} onClose={onClose} />
+      <View className="px-5 pb-3">
+        <SearchInput aria-label={t("Search")} placeholder={t("Search")} value={query} onChangeText={setQuery} />
       </View>
-      {heightPercent ? (
-        <View className="flex-1">
-          <FlashList
-            data={filtered}
-            renderItem={({ item }) => renderOption(item)}
-            keyExtractor={({ value: key }) => key}
-            ItemSeparatorComponent={Separator}
-            maintainVisibleContentPosition={{ disabled: true }}
-            ListFooterComponent={<Inset offset={16} />}
-            {...scrollProperties}
-          />
-        </View>
-      ) : (
-        <ScrollView className="flex-1" {...scrollProperties} keyboardDismissMode={searchable ? "on-drag" : "none"}>
-          <View className="gap-1">
-            {filtered.map((option) => (
-              <Fragment key={option.value}>{renderOption(option)}</Fragment>
-            ))}
-          </View>
-          <Inset offset={16} />
-        </ScrollView>
-      )}
-    </View>
+      <View className="flex-1">
+        <FlashList
+          data={search ? options.filter(({ label }) => searchText(label).includes(search)) : options}
+          extraData={value}
+          renderItem={({ item }) => renderOption(item)}
+          keyExtractor={({ value: key }) => key}
+          maintainVisibleContentPosition={{ disabled: true }}
+          ListFooterComponent={<Inset offset={16} />}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        />
+      </View>
+    </ModalSheet>
   );
 }
 
 type Option = { disabled?: boolean; icon?: React.ReactNode; label: string; value: string };
-
-const scrollProperties = {
-  showsVerticalScrollIndicator: false,
-  keyboardShouldPersistTaps: "handled",
-  keyboardDismissMode: "on-drag",
-} as const;
-
-function Separator() {
-  return <View className="h-1" />;
-}

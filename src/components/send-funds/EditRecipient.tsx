@@ -24,6 +24,7 @@ import reportError from "../../utils/reportError";
 import { APIError, updateExternalAccount, type ErrorCode } from "../../utils/server";
 import { toast } from "../../utils/toast";
 import useDraft from "../../utils/useDraft";
+import Footer from "../shared/Footer";
 import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
 import SelectSheet from "../shared/SelectSheet";
@@ -35,7 +36,7 @@ import type { ParseKeys } from "i18next";
 export default function EditRecipient() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { id, currency, provider } = useLocalSearchParams();
+  const { id, currency } = useLocalSearchParams();
 
   const [openSelect, setOpenSelect] = useState<string | undefined>();
 
@@ -47,7 +48,6 @@ export default function EditRecipient() {
         {
           path: "account_routingNumber",
           label: "Routing number",
-          placeholder: "Enter routing number",
           kind: "text",
           inputMode: "numeric",
           optional: true,
@@ -56,7 +56,6 @@ export default function EditRecipient() {
         {
           path: "account_checkingOrSavings",
           label: "Account type",
-          placeholder: "Select",
           kind: "select",
           optional: true,
           options: [
@@ -82,7 +81,8 @@ export default function EditRecipient() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ramp", "external-accounts"] }).catch(reportError);
       toast.success(t("Contact updated"), { duration: 2000 });
-      router.dismissTo({ pathname: "/send-funds/recipients", params: { currency, provider } });
+      if (router.canGoBack()) router.back();
+      else router.replace("/send-funds");
     },
     meta: {
       toast: (error) => {
@@ -139,71 +139,66 @@ export default function EditRecipient() {
 
   return (
     <SafeView className="size-full bg-background" keyboard>
-      <View className="gap-6 size-full px-5 py-4">
-        <Header
-          className="-mt-2 px-0 py-0"
-          title={t("Edit beneficiary")}
-          onBack={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/send-funds");
-          }}
-        />
-
-        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-          <View className="flex-1 gap-6">
-            <View className="gap-1">
-              <Text title3 emphasized>
-                {isUSD ? t("Update details") : t("Update address")}
-              </Text>
-              <Text footnote className="text-subtle">
-                {isUSD
-                  ? t("Update the account details and/or the address. At least one is required.")
-                  : t("Enter the beneficiary's complete new address. This replaces the current one.")}
-              </Text>
-            </View>
-
-            {sections.map((section) => (
-              <View key={section.title ?? "address"} className="gap-4">
-                {section.title && (
-                  <View className="gap-0.5">
-                    <Text emphasized footnote className="text-muted">
-                      {t(section.title)}
-                    </Text>
-                    {section.subtitle && (
-                      <Text caption className="text-subtle">
-                        {t(section.subtitle)}
-                      </Text>
-                    )}
-                  </View>
+      <Header
+        title={isUSD ? t("Update details") : t("Update address")}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace("/send-funds");
+        }}
+      />
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-8 px-5 pt-4 pb-4"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Text footnote className="text-muted">
+          {isUSD
+            ? t("Update the account details and/or the address. At least one is required.")
+            : t("Enter the beneficiary's complete new address. This replaces the current one.")}
+        </Text>
+        {sections.map((section) => (
+          <View key={section.title ?? "address"} className="gap-5">
+            {section.title && (
+              <View className="gap-1">
+                <Text headline emphasized role="heading">
+                  {t(section.title)}
+                </Text>
+                {section.subtitle && (
+                  <Text footnote className="text-muted">
+                    {t(section.subtitle)}
+                  </Text>
                 )}
-                {section.fields.map((field) => (
-                  <form.Field key={field.path} name={field.path} validators={{ onChange: validator(field) }}>
-                    {({ state: { value, meta }, handleChange }) => (
-                      <Field
-                        label={t(field.label)}
-                        optional={field.optional}
-                        error={meta.isTouched && typeof meta.errors[0] === "string" ? meta.errors[0] : undefined}
-                      >
-                        <FieldInput
-                          field={field}
-                          value={value}
-                          country={currentCountry}
-                          onChange={handleChange}
-                          onOpen={() => {
-                            setOpenSelect(field.path);
-                          }}
-                        />
-                      </Field>
-                    )}
-                  </form.Field>
-                ))}
               </View>
+            )}
+            {section.fields.map((field) => (
+              <form.Field key={field.path} name={field.path} validators={{ onChange: validator(field) }}>
+                {({ state: { value, meta }, handleBlur, handleChange }) => (
+                  <Field
+                    label={t(field.label)}
+                    optional={field.optional}
+                    error={meta.isBlurred && typeof meta.errors[0] === "string" ? meta.errors[0] : undefined}
+                  >
+                    <FieldInput
+                      field={field}
+                      value={value}
+                      country={currentCountry}
+                      onBlur={handleBlur}
+                      onChange={handleChange}
+                      onOpen={() => {
+                        setOpenSelect(field.path);
+                      }}
+                    />
+                  </Field>
+                )}
+              </form.Field>
             ))}
           </View>
-        </ScrollView>
-
+        ))}
+      </ScrollView>
+      <Footer>
         <Button
-          disabled={!canContinue || updateMutation.isPending}
+          disabled={!canContinue}
           loading={updateMutation.isPending}
           onPress={() => {
             form.handleSubmit().catch(reportError);
@@ -211,8 +206,7 @@ export default function EditRecipient() {
         >
           <Button.Label>{t("Save changes")}</Button.Label>
         </Button>
-      </View>
-
+      </Footer>
       {openField &&
         (openField.kind === "country" || openField.kind === "select" || openField.kind === "subdivision") && (
           <SelectSheet
@@ -231,7 +225,6 @@ export default function EditRecipient() {
               if (openField.path === "address_country") clear("address_state");
             }}
             heightPercent={openField.kind === "select" ? undefined : 70}
-            searchable={openField.kind !== "select"}
           />
         )}
     </SafeView>

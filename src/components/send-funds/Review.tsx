@@ -1,381 +1,343 @@
 import React, { useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 import { safeParse } from "valibot";
-import { encodeFunctionData, formatUnits } from "viem";
+import { encodeFunctionData, isAddressEqual } from "viem";
 
-import chain, { marketUSDCAddress } from "@exactly/common/generated/chain";
-import ProposalType from "@exactly/common/ProposalType";
+import chain, { marketUSDCAddress, proposalManagerAddress } from "@exactly/common/generated/chain";
+import ProposalType, { decodeWithdraw } from "@exactly/common/ProposalType";
 import { Address } from "@exactly/common/validation";
 import { WAD } from "@exactly/lib";
 
-import ReferenceSheet from "./ReferenceSheet";
-import { Check } from "../../generated/icons/Check";
-import { Info } from "../../generated/icons/Info";
-import { TriangleAlert } from "../../generated/icons/TriangleAlert";
-import cn from "../../utils/cn";
-import { bridgeFee, bridgeFiatCurrencies, bridgeRails, getSymbol } from "../../utils/currencies";
+import Retry from "./Retry";
+import { bridgeRails, bridgeTime } from "../../utils/currencies";
+import decodeProposal from "../../utils/decodeProposal";
+import { fiatPrefix, format, formatFiat } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
-import queryClient from "../../utils/queryClient";
+import queryClient, { type ActivityItem } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import sameName from "../../utils/sameName";
-import { APIError, getRampQuote, listExternalAccounts } from "../../utils/server";
+import { APIError, listExternalAccounts } from "../../utils/server";
+import { isStuck } from "../../utils/settled";
 import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
+import useAsset from "../../utils/useAsset";
 import useCover from "../../utils/useCover";
 import useSend from "../../utils/useSend";
 import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
-import AssetLogo from "../shared/AssetLogo";
+import withdrawQuoteOptions, { isBridgeCurrency, minimumWithdraw } from "../../utils/withdrawQuoteOptions";
+import AmountDisplay from "../shared/AmountDisplay";
+import Avatar from "../shared/Avatar";
+import Footer from "../shared/Footer";
 import Header from "../shared/Header";
-import IconButton from "../shared/IconButton";
+import InfoSheet from "../shared/InfoSheet";
+import PendingNotice from "../shared/PendingNotice";
 import SafeView from "../shared/SafeView";
-import ExaSpinner from "../shared/Spinner";
+import StatusView from "../shared/StatusView";
+import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
-
-function isFiatCurrency(value: string): value is (typeof bridgeFiatCurrencies)[number] {
-  return (bridgeFiatCurrencies as readonly string[]).includes(value);
-}
-
-const MINIMUM_USDC = 10;
+import TransferSteps from "../shared/TransferSteps";
+import Warning from "../shared/Warning";
 
 export default function Review() {
-  const { t } = useTranslation();
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
   const router = useRouter();
-  const { currency, provider, contactId, amount: amountParameter } = useLocalSearchParams();
-  const [openReference, setOpenReference] = useState(false);
-  const currencyString = typeof currency === "string" ? currency : "";
-  const contactString = typeof contactId === "string" ? contactId : "";
-  const fiatCurrency = isFiatCurrency(currencyString) ? currencyString : undefined;
-  const providerString = typeof provider === "string" ? provider : "";
-  const amount = parseAmount(typeof amountParameter === "string" ? amountParameter : "0");
-  const ready = !!fiatCurrency && !!contactString && amount > 0n && providerString === "bridge";
-  const symbol = getSymbol(currencyString);
+  const { currency: currencyParameter, provider, contactId, amount: amountParameter } = useLocalSearchParams();
+  const currency = isBridgeCurrency(currencyParameter) ? currencyParameter : undefined;
+  const contact = typeof contactId === "string" ? contactId : "";
+  const amount = typeof amountParameter === "string" ? amountParameter : "";
+  const fiat = parseAmount(amount);
+  const [referring, setReferring] = useState(false);
 
-  const { data: recipients } = useQuery({
-    queryKey: ["ramp", "external-accounts"],
-    queryFn: listExternalAccounts,
-  });
-  const recipient = recipients?.find((account) => account.id === contactString);
+  const { data: recipients } = useQuery({ queryKey: ["ramp", "external-accounts"], queryFn: listExternalAccounts });
+  const recipient = recipients?.find(({ id }) => id === contact);
+  const { data: quote, error: quoteError, refetch: refetchQuote } = useQuery(withdrawQuoteOptions(currency, contact));
+  const rate = quote?.quote?.buy ? parseAmount(quote.quote.buy, 18) : undefined;
+  const usdc = rate ? (fiat * WAD + rate - 1n) / rate : undefined;
+  const deposit = quote?.depositInfo[0];
+  const address = deposit && "address" in deposit ? safeParse(Address, deposit.address) : undefined;
+  const receiver = address?.success ? address.output : undefined;
+  const reference = deposit && "reference" in deposit ? deposit.reference : undefined;
+  const rail = deposit && "rail" in deposit ? deposit.rail : undefined;
+  const missing = quoteError instanceof APIError && quoteError.text === "transfer not found";
 
-  const { data: quote, error: quoteError } = useQuery({
-    queryKey: ["ramp", "quote", "offramp", { currency: fiatCurrency, externalAccountId: contactString }],
-    queryFn: () => {
-      if (!fiatCurrency || !contactString) throw new Error("invalid params");
-      return getRampQuote({
-        provider: "bridge",
-        direction: "off",
-        currency: fiatCurrency,
-        externalAccountId: contactString,
-      });
-    },
-    enabled: ready,
-  });
-  const buy = quote?.quote?.buy;
-  const rate = buy ? parseAmount(buy, 18) : undefined;
-  const usdcAmount = rate ? (amount * WAD + rate - 1n) / rate : undefined;
-  const depositInfo = quote?.depositInfo[0];
-  const depositResult = depositInfo && "address" in depositInfo ? safeParse(Address, depositInfo.address) : undefined;
-  const depositAddress = depositResult?.success ? depositResult.output : undefined;
-  const reference = depositInfo && "reference" in depositInfo ? depositInfo.reference : undefined;
-  const rail = depositInfo && "rail" in depositInfo ? depositInfo.rail : undefined;
-  const missingTransfer = quoteError instanceof APIError && quoteError.text === "transfer not found";
-
-  const { address: userAddress } = useAccount({ config: exa });
-  const { request: proposeSimulation } = useSimulateProposal({
-    account: userAddress,
+  const { address: account } = useAccount({ config: exa });
+  const { available, markets } = useAsset(marketUSDCAddress);
+  const insufficient = !!markets && usdc !== undefined && usdc > available;
+  const {
+    request,
+    error: simulationError,
+    queued,
+    refetch: refetchSimulation,
+  } = useSimulateProposal({
+    account,
     chainId: chain.id,
-    amount: usdcAmount,
+    amount: usdc,
     market: marketUSDCAddress,
     proposalType: ProposalType.Withdraw,
-    receiver: depositAddress,
-    enabled: !!userAddress && !!depositAddress && !!usdcAmount,
+    receiver,
+    enabled: !!account && !!receiver && !!usdc && !insufficient,
   });
 
   const { sendCalls, submitted, status, queryKey } = useSend(chain.id, {
-    key: ["withdraw", userAddress, currencyString, contactString, String(amount)],
+    key: ["withdraw", account, currency ?? "", contact, String(fiat)],
   });
   const transfer = useSingleMutation({
     mutationFn: async () => {
-      if (!submitted && !proposeSimulation) throw new Error("propose not ready");
+      if (!submitted && !request) throw new Error("propose not ready");
       const receipt = await sendCalls(
-        submitted || !proposeSimulation
-          ? []
-          : [{ to: proposeSimulation.address, data: encodeFunctionData(proposeSimulation) }],
+        submitted || !request ? [] : [{ to: request.address, data: encodeFunctionData(request) }],
       );
-      return receipt?.transactionHash;
+      return receipt && account ? decodeProposal(receipt, account, proposalManagerAddress) : undefined;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activity"] }).catch(reportError);
     },
     onError: (error) => {
       reportError(error);
-      if (queryClient.getQueryData(queryKey)) return;
+      if (queryClient.getQueryData(queryKey) || isStuck(error)) return;
       toast.error(t("Transfer failed"), { duration: 3000 });
     },
   });
 
   const sending = transfer.isPending || status.isFetching;
-  const sent = transfer.isSuccess || status.data?.status === "success";
+  const accepted = transfer.isSuccess || status.data?.status === "success";
   const focused = useIsFocused();
-  useCover(focused && (sending || sent || !!submitted));
-
-  if (!ready) return <Redirect href="/send-funds" />;
-
-  const recipientName = recipient?.verifiedName ?? recipient?.ownerName ?? t("beneficiary");
-  const recipientValid = !!recipient && recipient.currency === currencyString && recipient.addressValid !== false;
-  const meetsMinimum = usdcAmount !== undefined && usdcAmount >= parseAmount(String(MINIMUM_USDC), 6);
-
-  const failed = !!status.data && !sent && !submitted && !transfer.isError;
-  if (sending || sent || submitted) {
-    const unconfirmed = !sending && !sent;
-    return (
-      <View className="size-full bg-background">
-        <SafeView className="size-full">
-          <View className="gap-6 size-full px-5 py-4 justify-between">
-            <View className="flex-1 justify-center items-center gap-6">
-              <View
-                className={cn(
-                  "items-center justify-center rounded-xl size-20",
-                  sent ? "bg-success-soft" : "bg-surface-secondary",
-                )}
-              >
-                {sent ? (
-                  <Check size={32} className="text-success" strokeWidth={2.5} />
-                ) : (
-                  <ExaSpinner size="lg" className="text-foreground" />
-                )}
-              </View>
-
-              <View className="gap-2 items-center">
-                <Text headline>
-                  <Trans
-                    i18nKey={
-                      sent
-                        ? "Sent to <em>{{recipient}}</em>"
-                        : unconfirmed
-                          ? "Couldn't confirm send to <em>{{recipient}}</em>"
-                          : "Sending to <em>{{recipient}}</em>"
-                    }
-                    values={{ recipient: recipientName }}
-                    components={{ em: <Text headline emphasized /> }}
-                  />
-                </Text>
-                <Text title emphasized>
-                  {`${symbol}${Number(formatUnits(amount, 6)).toFixed(2)}`}
-                </Text>
-                <View className="flex-row gap-1 items-center">
-                  <AssetLogo symbol="USDC" width={16} height={16} />
-                  <Text footnote className="text-muted">
-                    {usdcAmount === undefined ? "—" : Number(formatUnits(usdcAmount, 6)).toFixed(2)}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            {unconfirmed ? (
-              <View className="gap-2 items-center">
-                <Button
-                  onPress={() => {
-                    transfer.mutate();
-                  }}
-                >
-                  <Button.Label>{t("Check status")}</Button.Label>
-                </Button>
-                <Text
-                  className="text-link"
-                  emphasized
-                  footnote
-                  onPress={() => {
-                    router.dismissTo("/(main)/(tabs)");
-                  }}
-                >
-                  {t("Close")}
-                </Text>
-              </View>
-            ) : sent ? (
-              <View className="gap-2 items-center">
-                <Button
-                  onPress={() => {
-                    router.dismissTo("/activity");
-                  }}
-                >
-                  <Button.Label>{t("View pending requests")}</Button.Label>
-                </Button>
-                <Text
-                  className="text-link"
-                  emphasized
-                  footnote
-                  onPress={() => {
-                    router.dismissTo("/(main)/(tabs)");
-                  }}
-                >
-                  {t("Close")}
-                </Text>
-              </View>
-            ) : (
-              <View className="flex-row w-full bg-surface-secondary px-4 py-4 rounded-xl justify-between items-center">
-                <Text footnote className="text-muted">
-                  {t("Processing transfer...")}
-                </Text>
-                <ExaSpinner className="text-muted" />
-              </View>
-            )}
-          </View>
-        </SafeView>
-      </View>
+  useCover(focused && (sending || accepted || !!submitted));
+  const requested = transfer.data;
+  const target = requested && decodeWithdraw(requested.data);
+  const { data: activity } = useQuery<ActivityItem[]>({ queryKey: ["activity"] });
+  const left =
+    !!requested &&
+    !!target &&
+    !!activity?.some(
+      (item) =>
+        item.type === "sent" &&
+        isAddressEqual(item.receiver, target) &&
+        Date.parse(item.timestamp) >= Number(requested.unlock) * 1000,
     );
+
+  if (!currency || !contact || fiat <= 0n || provider !== "bridge") return <Redirect href="/send-funds" />;
+
+  const name = recipient?.verifiedName ?? recipient?.ownerName ?? "";
+  const sum = formatFiat(fiat, language, currency);
+  const arrival = t(bridgeTime(currency, rail));
+  const repeated =
+    !!receiver &&
+    usdc !== undefined &&
+    !!activity?.some(
+      (item) =>
+        item.type === "sent" &&
+        isAddressEqual(item.receiver, receiver) &&
+        parseAmount(String(item.amount)) === usdc &&
+        new Date(item.timestamp).toDateString() === new Date().toDateString(),
+    );
+  const terms = (
+    <View>
+      <Term
+        label={t("You pay")}
+        loading={usdc === undefined && !quoteError}
+        value={`${format(usdc ?? 0n, language)} USDC`}
+      />
+      {currency !== "USD" && (
+        <Term
+          label={t("Exchange rate")}
+          loading={!rate && !quoteError}
+          value={rate ? `1 USDC = ${formatFiat(rate, language, currency, 18)}` : "—"}
+        />
+      )}
+      <Term label={t("Cost")} value={t("Free")} />
+      {rail && <Term label={t("Transfer type")} value={bridgeRails[rail].label} />}
+      <Term label={t("Arrives")} value={arrival} />
+      {!!reference && (
+        <Term
+          label={t("Reference")}
+          value={reference}
+          onPress={() => {
+            setReferring(true);
+          }}
+        />
+      )}
+    </View>
+  );
+
+  if (sending || accepted || submitted) {
+    return (
+      <StatusView
+        state="active"
+        title={left ? t("On its way to the bank") : t("Sending")}
+        note={
+          left
+            ? t("It already left your account. {{name}} receives {{amount}}: {{time}}.", {
+                name,
+                amount: sum,
+                time: arrival,
+              })
+            : t("{{name}} receives {{amount}}", { name, amount: sum })
+        }
+        onClose={() => {
+          router.dismissTo("/(main)/(tabs)");
+        }}
+        footer={
+          accepted && (
+            <Button
+              onPress={() => {
+                router.dismissTo("/(main)/(tabs)");
+              }}
+            >
+              <Button.Label>{t("Back to home")}</Button.Label>
+            </Button>
+          )
+        }
+      >
+        {accepted ? (
+          <TransferSteps
+            hold={left ? "done" : "active"}
+            unlock={requested?.unlock}
+            delivery={{ title: t("Paid by the bank"), detail: arrival, state: left ? "active" : "todo" }}
+          />
+        ) : sending ? (
+          <Steps
+            steps={[
+              { title: t("Confirm with your passkey"), state: submitted ? "done" : "active" },
+              {
+                title: t("Send the request"),
+                detail: submitted ? t("You can close this screen. The transfer continues.") : undefined,
+                state: submitted ? "active" : "todo",
+              },
+            ]}
+          />
+        ) : (
+          <Retry
+            message={t("Couldn't confirm this transfer yet.")}
+            action={t("Check status")}
+            onRetry={() => {
+              transfer.mutate();
+            }}
+          />
+        )}
+      </StatusView>
+    );
+  }
+
+  const low = usdc !== undefined && usdc < minimumWithdraw;
+  const unnamed = (currency === "BRL" || currency === "MXN") && !!recipient && !recipient.verifiedName;
+  const problem = missing
+    ? t(
+        "The transfer details saved for this contact aren't available. To send to them, delete the contact and add their account details again.",
+      )
+    : recipient?.addressValid === false
+      ? t("This contact needs review before you can send.")
+      : transfer.isError
+        ? isStuck(transfer.error)
+          ? t("Your passkey didn't respond. Try again, and if it happens again, restart your iPhone.")
+          : t("The transfer didn't go through. Your money is still in your account.")
+        : simulationError && !queued
+          ? t("Couldn't start the transfer. Please try again.")
+          : undefined;
+
+  function changeAmount() {
+    if (router.canGoBack()) router.back();
+    else router.replace({ pathname: "/send-funds/send-amount", params: { currency, provider, contactId, amount } });
   }
 
   return (
     <SafeView className="size-full bg-background">
-      <View className="gap-6 size-full px-5 py-4">
-        <Header
-          className="-mt-2 px-0 py-0"
-          title={t("Review and confirm")}
-          onBack={() => {
-            if (router.canGoBack()) router.back();
-            else {
-              router.replace({
-                pathname: "/send-funds/send-amount",
-                params: {
-                  currency: currencyString,
-                  provider: providerString,
-                  contactId: contactString,
-                  amount: String(amountParameter),
-                },
-              });
+      <Header title={t("Review your transfer")} onBack={changeAmount} />
+      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-4">
+        <View className="items-center gap-2 pb-4">
+          <Avatar name={name} currency={currency} size={56} />
+          <Text subHeadline className="pt-2 text-center">
+            {t("{{name}} receives", { name })}
+          </Text>
+          <AmountDisplay size={40} prefix={fiatPrefix(currency, language)} value={amount} />
+          <Text footnote className="text-center text-muted">
+            {recipient?.verifiedBank ?? recipient?.bankName ?? t("Bank account")}
+          </Text>
+        </View>
+        {terms}
+        {quoteError && !missing && (
+          <Retry
+            message={t("Couldn't load the exchange rate.")}
+            onRetry={() => {
+              refetchQuote().catch(reportError);
+            }}
+          />
+        )}
+        {(insufficient || low) && (
+          <Retry
+            message={
+              insufficient ? t("You don't have enough USDC for this amount.") : t("This amount is below the minimum.")
             }
-          }}
-        />
-
-        <ScrollView className="flex-1">
-          <View className="flex-1">
-            <ReviewRow
-              label={t("Send")}
-              value={<Text emphasized>{`${symbol}${Number(formatUnits(amount, 6)).toFixed(2)}`}</Text>}
-            />
-            <ReviewRow
-              label={t("To")}
-              value={
-                <View className="items-end gap-0.5">
-                  <Text emphasized>{recipient?.verifiedName ?? recipient?.ownerName ?? "—"}</Text>
-                  <Text emphasized>{recipient?.verifiedBank ?? recipient?.bankName ?? t("Bank account")}</Text>
-                  {recipient?.verifiedName && !sameName(recipient.verifiedName, recipient.ownerName) && (
-                    <Text caption className="text-muted">
-                      {t("Saved as {{name}}", { name: recipient.ownerName })}
-                    </Text>
-                  )}
-                  {(recipient?.currency === "BRL" || recipient?.currency === "MXN") && !recipient.verifiedName && (
-                    <Text caption className="text-warning">
-                      {t("Name not confirmed by the bank")}
-                    </Text>
-                  )}
-                </View>
-              }
-            />
-            {rail && <ReviewRow label={t("Transfer type")} value={<Text emphasized>{bridgeRails[rail].label}</Text>} />}
-            {reference && (
-              <ReviewRow
-                label={t("Reference")}
-                value={
-                  <View className="flex-row gap-1 items-center flex-1 justify-end">
-                    <Text emphasized className="shrink text-right">
-                      {reference}
-                    </Text>
-                    <IconButton
-                      icon={Info}
-                      size={16}
-                      className="text-link"
-                      aria-label={t("More info")}
-                      onPress={() => {
-                        setOpenReference(true);
-                      }}
-                    />
-                  </View>
-                }
-              />
-            )}
-            <ReviewRow
-              label={t("Transfer fee")}
-              value={
-                <View className="flex-row gap-1 items-center">
-                  <Text emphasized className="line-through text-muted">
-                    {rail ? bridgeRails[rail].fee : bridgeFee(currencyString)}
-                  </Text>
-                  <Text emphasized className="text-success">
-                    {t("Free")}
-                  </Text>
-                </View>
-              }
-            />
-            <ReviewRow
-              label={t("Total")}
-              value={
-                <View className="flex-row gap-1 items-center">
-                  <AssetLogo symbol="USDC" width={20} height={20} />
-                  <Text emphasized>
-                    {usdcAmount === undefined ? "—" : Number(formatUnits(usdcAmount, 6)).toFixed(2)}
-                  </Text>
-                </View>
-              }
-            />
-          </View>
-        </ScrollView>
-
-        {failed && (
-          <View className="flex-row gap-2 items-start">
-            <TriangleAlert size={16} className="text-danger" />
-            <Text className="text-muted flex-1" caption>
-              {t("Transfer failed")}
+            action={t("Change amount")}
+            onRetry={changeAmount}
+          />
+        )}
+        {!!recipient?.verifiedName && !sameName(recipient.verifiedName, recipient.ownerName) && (
+          <Warning>
+            {t("The bank says this account belongs to {{name}}. You saved it as {{saved}}.", {
+              name: recipient.verifiedName,
+              saved: recipient.ownerName,
+            })}
+          </Warning>
+        )}
+        {unnamed && (
+          <Warning>{t("The bank didn't confirm the holder's name. Check the details before you send.")}</Warning>
+        )}
+        {repeated && <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>}
+        {problem && <Warning danger>{problem}</Warning>}
+        {!!simulationError && queued && (
+          <View className="gap-2">
+            <Text footnote role="status" className="text-muted">
+              {t("You can send this as soon as your previous operation finishes.")}
             </Text>
+            <PendingNotice />
           </View>
         )}
-
-        {missingTransfer && (
-          <View className="flex-row gap-2 items-start">
-            <TriangleAlert size={16} className="text-danger" />
-            <Text className="text-muted flex-1" caption>
-              {t(
-                "The transfer details saved for this contact aren't available. To send to them, delete the contact and add their account details again.",
-              )}
-            </Text>
-          </View>
-        )}
-
+      </ScrollView>
+      <Footer>
         <Button
+          disabled={
+            !recipient ||
+            recipient.addressValid === false ||
+            missing ||
+            insufficient ||
+            low ||
+            (!request && (!simulationError || queued))
+          }
           onPress={() => {
-            transfer.mutate();
+            if (request) transfer.mutate();
+            else refetchSimulation().catch(reportError);
           }}
-          disabled={!proposeSimulation || !recipientValid || !meetsMinimum || missingTransfer}
         >
-          <Button.Label>{t("Confirm and send")}</Button.Label>
+          <Button.Label>
+            {request || !simulationError ? t("Send {{amount}}", { amount: sum }) : t("Try again")}
+          </Button.Label>
         </Button>
-      </View>
-
-      <ReferenceSheet
-        open={openReference}
-        currency={currencyString}
-        provider={providerString}
+      </Footer>
+      <InfoSheet
+        open={referring}
+        title={t("Reference")}
         onClose={() => {
-          setOpenReference(false);
+          setReferring(false);
         }}
-      />
+      >
+        <Text subHeadline>{reference}</Text>
+        <Text footnote className="text-muted">
+          {t("The reference is saved with this contact. To use a different one, delete the contact and add it again.")}
+        </Text>
+      </InfoSheet>
     </SafeView>
-  );
-}
-
-function ReviewRow({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <View className="flex-row py-4 border-b border-b-border justify-between items-start">
-      <Text className="text-subtle">{label}</Text>
-      {value}
-    </View>
   );
 }
