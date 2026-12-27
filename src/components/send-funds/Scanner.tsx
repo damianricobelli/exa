@@ -5,7 +5,8 @@ import Svg, { Path } from "react-native-svg";
 
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { getStringAsync } from "expo-clipboard";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useIsFocused } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -41,6 +42,7 @@ export default function Scanner({
   title: string;
 }) {
   const desktop = useDesktop();
+  const focused = useIsFocused();
   const { top, bottom } = useInsets();
   const windowSize = useWindowDimensions();
   const [layout, setLayout] = useState<{ height: number; width: number }>();
@@ -105,6 +107,7 @@ export default function Scanner({
         setLayout({ height: nativeEvent.layout.height, width: nativeEvent.layout.width });
       }}
     >
+      {focused && !desktop && <StatusBar style="light" />}
       {permission?.granted && active && (
         <CameraView
           barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
