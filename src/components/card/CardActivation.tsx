@@ -7,8 +7,10 @@ import { presentArticle } from "../../utils/intercom";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import useCover from "../../utils/useCover";
+import useDesktop from "../../utils/useDesktop";
 import Footer from "../shared/Footer";
 import Header from "../shared/Header";
+import InfoSheet from "../shared/InfoSheet";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
@@ -23,58 +25,73 @@ export default function CardActivation({
   open: boolean;
 }) {
   const { t } = useTranslation();
+  const desktop = useDesktop();
   useCover(open);
+  const content = (
+    <>
+      <View pointerEvents="none">
+        <ExaCard disabled frozen={false} revealing={false} />
+      </View>
+      <Text footnote className="mt-5 text-muted">
+        {t("It's a virtual Visa Signature, at no cost.")}
+      </Text>
+      <Text footnote className="mt-3 text-muted">
+        <Trans
+          i18nKey="By activating it you accept the <terms>terms and conditions</terms> of the Exa Card."
+          components={{
+            terms: (
+              <Text
+                footnote
+                role="link"
+                className="text-link"
+                onPress={() => {
+                  presentArticle("10707672").catch(reportError);
+                }}
+              />
+            ),
+          }}
+        />
+      </Text>
+      <Text caption className="mt-6 text-subtle">
+        <Trans
+          i18nKey="The Exa Card is issued by Third National pursuant to a license from Visa. Any credit issued by <protocol>Exactly Protocol</protocol> subject to its separate terms and conditions. Third National is not a party to any agreement with <protocol>Exactly Protocol</protocol> and is not responsible for any funding or credit arrangement between user and <protocol>Exactly Protocol</protocol>."
+          components={{
+            protocol: (
+              <Text
+                caption
+                role="link"
+                className="text-subtle underline"
+                onPress={() => {
+                  openBrowser("https://exact.ly/").catch(reportError);
+                }}
+              />
+            ),
+          }}
+        />
+      </Text>
+    </>
+  );
+  const accept = (
+    <Button onPress={onAccept}>
+      <Button.Label>{t("Accept and activate card")}</Button.Label>
+    </Button>
+  );
+  if (desktop) {
+    return (
+      <InfoSheet open={open} title={t("Your card")} onClose={onClose}>
+        <View>{content}</View>
+        {accept}
+      </InfoSheet>
+    );
+  }
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
       <SafeView className="size-full bg-background pb-0">
         <Header title={t("Your card")} onBack={onClose} />
         <ScrollView className="flex-1" contentContainerClassName="px-5 pt-4 pb-6" showsVerticalScrollIndicator={false}>
-          <View pointerEvents="none">
-            <ExaCard disabled frozen={false} revealing={false} />
-          </View>
-          <Text footnote className="mt-5 text-muted">
-            {t("It's a virtual Visa Signature, at no cost.")}
-          </Text>
-          <Text footnote className="mt-3 text-muted">
-            <Trans
-              i18nKey="By activating it you accept the <terms>terms and conditions</terms> of the Exa Card."
-              components={{
-                terms: (
-                  <Text
-                    footnote
-                    role="link"
-                    className="text-link"
-                    onPress={() => {
-                      presentArticle("10707672").catch(reportError);
-                    }}
-                  />
-                ),
-              }}
-            />
-          </Text>
-          <Text caption className="mt-6 text-subtle">
-            <Trans
-              i18nKey="The Exa Card is issued by Third National pursuant to a license from Visa. Any credit issued by <protocol>Exactly Protocol</protocol> subject to its separate terms and conditions. Third National is not a party to any agreement with <protocol>Exactly Protocol</protocol> and is not responsible for any funding or credit arrangement between user and <protocol>Exactly Protocol</protocol>."
-              components={{
-                protocol: (
-                  <Text
-                    caption
-                    role="link"
-                    className="text-subtle underline"
-                    onPress={() => {
-                      openBrowser("https://exact.ly/").catch(reportError);
-                    }}
-                  />
-                ),
-              }}
-            />
-          </Text>
+          {content}
         </ScrollView>
-        <Footer>
-          <Button onPress={onAccept}>
-            <Button.Label>{t("Accept and activate card")}</Button.Label>
-          </Button>
-        </Footer>
+        <Footer>{accept}</Footer>
       </SafeView>
     </Modal>
   );

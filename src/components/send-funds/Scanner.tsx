@@ -15,8 +15,10 @@ import { FlashlightOff } from "../../generated/icons/FlashlightOff";
 import { X } from "../../generated/icons/X";
 import reportError from "../../utils/reportError";
 import { cover } from "../../utils/update";
+import useDesktop from "../../utils/useDesktop";
 import useInsets from "../../utils/useInsets";
 import zxing from "../../utils/zxing";
+import Page from "../desktop/Page";
 import Footer from "../shared/Footer";
 import IconButton from "../shared/IconButton";
 import Spinner from "../shared/Spinner";
@@ -38,6 +40,7 @@ export default function Scanner({
   onScan: (data: string) => boolean;
   title: string;
 }) {
+  const desktop = useDesktop();
   const { top, bottom } = useInsets();
   const windowSize = useWindowDimensions();
   const [layout, setLayout] = useState<{ height: number; width: number }>();
@@ -46,7 +49,7 @@ export default function Scanner({
   const [active, setActive] = useState(true);
   const [torch, setTorch] = useState(false);
   const x = (width - hole) / 2;
-  const y = Math.max(top + 60, (height - hole) / 2 - 40);
+  const y = desktop ? (height - hole) / 2 - 56 : Math.max(top + 60, (height - hole) / 2 - 40);
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const {
     isSuccess: ready,
@@ -95,7 +98,7 @@ export default function Scanner({
   );
 
   const denied = !!permission && !permission.granted && !ask;
-  return (
+  const view = (
     <View
       className="size-full bg-scanner"
       onLayout={({ nativeEvent }) => {
@@ -153,24 +156,26 @@ export default function Scanner({
         </>
       )}
       <View className="absolute inset-0 pointer-events-box-none" style={{ paddingTop: top, paddingBottom: bottom }}>
-        <View className="h-15 flex-row items-center gap-2 px-4">
-          <IconButton icon={X} className={glass} aria-label={t("Close")} onBack={onClose} />
-          <Text subHeadline emphasized role="heading" className="flex-1 text-center text-white" numberOfLines={1}>
-            {title}
-          </Text>
-          {permission?.granted && Platform.OS !== "web" ? (
-            <IconButton
-              icon={torch ? FlashlightOff : Flashlight}
-              className={torch ? "border-0 bg-white text-black" : glass}
-              aria-label={torch ? t("Turn off flashlight") : t("Turn on flashlight")}
-              onPress={() => {
-                setTorch(!torch);
-              }}
-            />
-          ) : (
-            <View className="size-11" />
-          )}
-        </View>
+        {!desktop && (
+          <View className="h-15 flex-row items-center gap-2 px-4">
+            <IconButton icon={X} className={glass} aria-label={t("Close")} onBack={onClose} />
+            <Text subHeadline emphasized role="heading" className="flex-1 text-center text-white" numberOfLines={1}>
+              {title}
+            </Text>
+            {permission?.granted && Platform.OS !== "web" ? (
+              <IconButton
+                icon={torch ? FlashlightOff : Flashlight}
+                className={torch ? "border-0 bg-white text-black" : glass}
+                aria-label={torch ? t("Turn off flashlight") : t("Turn on flashlight")}
+                onPress={() => {
+                  setTorch(!torch);
+                }}
+              />
+            ) : (
+              <View className="size-11" />
+            )}
+          </View>
+        )}
         <View className="flex-1 justify-center pointer-events-none">
           {denied && (
             <View className="items-center gap-4 px-8">
@@ -179,7 +184,9 @@ export default function Scanner({
                 {t("Exa can't use the camera")}
               </Text>
               <Text subHeadline className="text-center text-white">
-                {t("Allow it in your phone's settings to scan codes.")}
+                {desktop
+                  ? t("Allow it in your browser to scan codes.")
+                  : t("Allow it in your phone's settings to scan codes.")}
               </Text>
             </View>
           )}
@@ -227,6 +234,13 @@ export default function Scanner({
         </Footer>
       </View>
     </View>
+  );
+  return desktop ? (
+    <Page narrow title={title} onBack={onClose}>
+      <View className="mx-5 h-130 overflow-hidden rounded-[22px]">{view}</View>
+    </Page>
+  ) : (
+    view
   );
 }
 

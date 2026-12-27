@@ -202,8 +202,8 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
           else router.dismissTo(fundingExit("/transfer"));
         }}
       >
-        <View className="gap-6 web:split:flex-row web:split:items-start">
-          <View className="gap-8 web:split:w-90 web:split:shrink-0">{sources}</View>
+        <View className="flex-row items-start web:split:gap-6">
+          <View className="w-72 shrink-0 gap-8 web:split:w-90">{sources}</View>
           <View className="min-w-0 max-w-150 flex-1 px-5">
             <View className="rounded-[22px] bg-surface">
               <View className="pane-scope px-1 pt-4 pb-1">

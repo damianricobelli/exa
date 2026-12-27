@@ -18,6 +18,7 @@ import cn from "../../utils/cn";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { request } from "../../utils/update";
+import useDesktop from "../../utils/useDesktop";
 import useInsets from "../../utils/useInsets";
 import useOnline from "../../utils/useOnline";
 
@@ -48,7 +49,8 @@ export default function OfflineBanner({ children }: { children: ReactNode }) {
     else queryClient.setQueryData(["banner"], 0);
   }, [shown, text]);
   const offset = useSharedValue(0);
-  const target = shown ? height : 0;
+  const floating = useDesktop() && update;
+  const target = shown && !floating ? height : 0;
   useEffect(() => {
     offset.value = withTiming(target);
   }, [offset, target]);
@@ -59,10 +61,16 @@ export default function OfflineBanner({ children }: { children: ReactNode }) {
       <View className="flex-1">{children}</View>
       {shown && (
         <AnimatedView
+          nativeID={update ? "update" : undefined}
           role={update ? "status" : "alert"}
           entering={FadeIn}
           exiting={FadeOut}
-          className={cn("absolute inset-x-0 top-0", update ? "bg-accent-soft" : "bg-surface")}
+          className={cn(
+            "absolute inset-x-0 top-0",
+            update
+              ? "bg-accent-soft web:desktop:inset-x-auto web:desktop:top-auto web:desktop:bottom-5 web:desktop:left-[calc(50%+36px)] web:desktop:z-30 web:desktop:w-110 web:desktop:-translate-x-1/2 web:desktop:rounded-2xl web:desktop:shadow-popover web:wide:left-[calc(50%+118px)]"
+              : "bg-surface",
+          )}
           style={{ paddingTop: top }}
           onLayout={({ nativeEvent }) => {
             if (nativeEvent.layout.height - top !== height) {
@@ -70,7 +78,7 @@ export default function OfflineBanner({ children }: { children: ReactNode }) {
             }
           }}
         >
-          <View className={cn("flex-row items-center gap-3 pr-2.5 pl-5", update ? "h-18" : "h-11")}>
+          <View className={cn("flex-row items-center gap-3 pr-2.5 pl-5", update ? "h-18 web:desktop:h-14" : "h-11")}>
             {reloading ? <Spinner className={color} /> : <Icon size={20} className={color} />}
             <Text footnote emphasized className={cn("flex-1", color)}>
               {text}

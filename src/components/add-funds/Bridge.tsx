@@ -61,6 +61,7 @@ import useAllowlists from "../../utils/useAllowlists";
 import { fail, track } from "../../utils/useBridges";
 import useCover from "../../utils/useCover";
 import useDeployments from "../../utils/useDeployments";
+import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
 import useKYC from "../../utils/useKYC";
 import usePortfolio from "../../utils/usePortfolio";
@@ -69,6 +70,9 @@ import useSingleMutation from "../../utils/useSingleMutation";
 import exaConfig from "../../utils/wagmi/exa";
 import ownerConfig from "../../utils/wagmi/owner";
 import useEstimateContractGas from "../../utils/wagmi/useEstimateContractGas";
+import MoneyField from "../desktop/MoneyField";
+import Page from "../desktop/Page";
+import TokenPill from "../desktop/TokenPill";
 import AmountDisplay from "../shared/AmountDisplay";
 import AssetLogo from "../shared/AssetLogo";
 import Chip from "../shared/Chip";
@@ -88,6 +92,7 @@ import Text from "../shared/Text";
 import type { Chain, Token } from "@lifi/sdk";
 
 export default function Bridge() {
+  const desktop = useDesktop();
   const router = useRouter();
   const rawParameters = useLocalSearchParams();
   const params = {
@@ -1077,159 +1082,113 @@ export default function Bridge() {
     changeAmount(parseAmount(next, sourceToken?.decimals));
   }
 
-  return (
-    <SafeView className="size-full bg-background">
-      <Header
-        title={
-          isExaSender
-            ? t("Deposit")
-            : connector
-              ? t("From {{wallet}}", { wallet: connector.name })
-              : t("From your wallet")
-        }
-        onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(tabs)");
+  const available = sourceToken
+    ? t("{{amount}} available", {
+        amount: `${Number(formatUnits(sourceBalance, sourceToken.decimals)).toLocaleString(language, { maximumFractionDigits: 6 })} ${sourceToken.symbol}`,
+      })
+    : " ";
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.dismissTo("/(main)/(tabs)");
+  }
+  const title = isExaSender
+    ? t("Deposit")
+    : connector
+      ? t("From {{wallet}}", { wallet: connector.name })
+      : t("From your wallet");
+  const nothing = (
+    <Prompt
+      icon={Wallet}
+      title={t("There's nothing to deposit in this wallet")}
+      description={t("Add crypto to it, or send it straight to your Exa address.")}
+    >
+      <Button
+        onPress={() => {
+          router.replace("/add-funds/add-crypto");
+        }}
+      >
+        <Button.Label>{t("Receive crypto")}</Button.Label>
+      </Button>
+    </Prompt>
+  );
+  const message = problem ? (
+    <Text role="alert" footnote className="text-center text-danger">
+      {problem}
+    </Text>
+  ) : refreshed === quoteInputs && !isBridging ? (
+    <Text role="alert" footnote className="text-center text-warning">
+      {t("The quote expired. Review the new amount and confirm again.")}
+    </Text>
+  ) : isRemoteDestination && isKYCFetched && !isKYCApproved ? (
+    <Text footnote className="text-center text-warning">
+      {t("They stay on {{network}} and don't earn yield until you verify your identity.", {
+        network: destinationNetwork,
+      })}
+    </Text>
+  ) : (
+    receiveToken &&
+    sourceAmount > 0n && (
+      <Pressable
+        role="button"
+        aria-label={t("Deposit details")}
+        className="min-h-11 flex-row items-center gap-1 active:opacity-70"
+        onPress={() => {
+          setSheet("details");
+        }}
+      >
+        <Text footnote className="text-muted tabular-nums">
+          {receives
+            ? t("You receive {{amount}} on {{network}}", { amount: receives, network: destinationNetwork })
+            : t("Finding the best price")}
+        </Text>
+        <ChevronRight size={16} className="text-subtle" />
+      </Pressable>
+    )
+  );
+  const chips = (
+    <>
+      {[25, 50, 75].map((percent) => (
+        <Chip
+          fill={!desktop}
+          key={percent}
+          label={`${percent}%`}
+          disabled={sourceBalance === 0n}
+          selected={sourceAmount > 0n && sourceAmount === (sourceBalance * BigInt(percent)) / 100n}
+          onPress={() => {
+            changeAmount((sourceBalance * BigInt(percent)) / 100n);
+          }}
+        />
+      ))}
+      <Chip
+        fill={!desktop}
+        label={t("All")}
+        disabled={sourceBalance === 0n}
+        selected={entry.whole}
+        onPress={() => {
+          maximize(sourceBalance);
         }}
       />
-      {empty ? (
-        <Prompt
-          icon={Wallet}
-          title={t("There's nothing to deposit in this wallet")}
-          description={t("Add crypto to it, or send it straight to your Exa address.")}
-        >
-          <Button
-            onPress={() => {
-              router.replace("/add-funds/add-crypto");
-            }}
-          >
-            <Button.Label>{t("Receive crypto")}</Button.Label>
-          </Button>
-        </Prompt>
-      ) : (
-        <>
-          <View className="flex-1 items-center justify-center gap-2 px-5">
-            <AmountDisplay editable value={value} className={insufficientBalance ? "text-danger" : undefined} />
-            <Text footnote className="text-muted">
-              {sourceToken?.symbol ?? " "}
-            </Text>
-            <View className="min-h-11 justify-center">
-              {problem ? (
-                <Text role="alert" footnote className="text-center text-danger">
-                  {problem}
-                </Text>
-              ) : refreshed === quoteInputs && !isBridging ? (
-                <Text role="alert" footnote className="text-center text-warning">
-                  {t("The quote expired. Review the new amount and confirm again.")}
-                </Text>
-              ) : isRemoteDestination && isKYCFetched && !isKYCApproved ? (
-                <Text footnote className="text-center text-warning">
-                  {t("They stay on {{network}} and don't earn yield until you verify your identity.", {
-                    network: destinationNetwork,
-                  })}
-                </Text>
-              ) : (
-                receiveToken &&
-                sourceAmount > 0n && (
-                  <Pressable
-                    role="button"
-                    aria-label={t("Deposit details")}
-                    className="min-h-11 flex-row items-center gap-1 active:opacity-70"
-                    onPress={() => {
-                      setSheet("details");
-                    }}
-                  >
-                    <Text footnote className="text-muted tabular-nums">
-                      {receives
-                        ? t("You receive {{amount}} on {{network}}", { amount: receives, network: destinationNetwork })
-                        : t("Finding the best price")}
-                    </Text>
-                    <ChevronRight size={16} className="text-subtle" />
-                  </Pressable>
-                )
-              )}
-            </View>
-          </View>
-          <View className="gap-2 px-5 pb-2">
-            <Pressable
-              role="button"
-              aria-label={t("Select asset to send")}
-              disabled={assetGroups.length === 0}
-              className="min-h-15 flex-row items-center gap-3 rounded-2xl bg-surface px-3.5 py-2 active:bg-surface-secondary"
-              onPress={() => {
-                setSheet("source");
-              }}
-            >
-              {isLoadingAssets ? (
-                <Skeleton width={40} height={40} radius="round" />
-              ) : (
-                <AssetLogo
-                  symbol={sourceToken?.symbol}
-                  uri={sourceToken?.logoURI}
-                  width={40}
-                  height={40}
-                  chainId={source?.chain}
-                  network
-                />
-              )}
-              <View className="flex-1">
-                <Text subHeadline numberOfLines={1}>
-                  {sourceToken ? (sourceToken.symbol === "USDC" ? t("Dollars (USDC)") : sourceToken.name) : " "}
-                </Text>
-                <Text footnote sensitive className="text-muted tabular-nums">
-                  {sourceToken
-                    ? t("{{amount}} available", {
-                        amount: `${Number(formatUnits(sourceBalance, sourceToken.decimals)).toLocaleString(language, { maximumFractionDigits: 6 })} ${sourceToken.symbol}`,
-                      })
-                    : " "}
-                </Text>
-              </View>
-              <ChevronDown size={18} className="text-subtle" />
-            </Pressable>
-            <View className="flex-row gap-2">
-              {[25, 50, 75].map((percent) => (
-                <Chip
-                  fill
-                  key={percent}
-                  label={`${percent}%`}
-                  disabled={sourceBalance === 0n}
-                  selected={sourceAmount > 0n && sourceAmount === (sourceBalance * BigInt(percent)) / 100n}
-                  onPress={() => {
-                    changeAmount((sourceBalance * BigInt(percent)) / 100n);
-                  }}
-                />
-              ))}
-              <Chip
-                fill
-                label={t("All")}
-                disabled={sourceBalance === 0n}
-                selected={entry.whole}
-                onPress={() => {
-                  maximize(sourceBalance);
-                }}
-              />
-            </View>
-          </View>
-          <Keypad decimals={decimals} value={value === "0" ? "" : value} onChange={changeText} />
-          <Footer>
-            <Button
-              disabled={isActionDisabled}
-              loading={ready && !problem && (isBridgeQuoteLoading || isTransferSimulationPending)}
-              onPress={() => {
-                if (isTransfer) {
-                  executeTransfer().catch(reportError);
-                  return;
-                }
-                if (!quote) return;
-                setRefreshed(undefined);
-                executeBridge({ at: quoteUpdatedAt, route: quote }).catch(reportError);
-              }}
-            >
-              <Button.Label>{t("Deposit", { context: "home" })}</Button.Label>
-            </Button>
-          </Footer>
-        </>
-      )}
+    </>
+  );
+  const submit = (
+    <Button
+      disabled={isActionDisabled}
+      loading={ready && !problem && (isBridgeQuoteLoading || isTransferSimulationPending)}
+      onPress={() => {
+        if (isTransfer) {
+          executeTransfer().catch(reportError);
+          return;
+        }
+        if (!quote) return;
+        setRefreshed(undefined);
+        executeBridge({ at: quoteUpdatedAt, route: quote }).catch(reportError);
+      }}
+    >
+      <Button.Label>{t("Deposit", { context: "home" })}</Button.Label>
+    </Button>
+  );
+  const sheets = (
+    <>
       <InfoSheet open={sheet === "details"} title={t("Deposit details")} onClose={closeSheet}>
         <View>
           <Term
@@ -1311,6 +1270,103 @@ export default function Bridge() {
           if (sourceKey) setSelectedDestination({ chain: chainId, address: token.address, source: sourceKey });
         }}
       />
+    </>
+  );
+  if (desktop) {
+    return (
+      <Page narrow title={title} onBack={goBack}>
+        {empty ? (
+          nothing
+        ) : (
+          <View className="gap-6 px-5">
+            <View className="gap-3">
+              <MoneyField
+                focused
+                label={t("You deposit")}
+                decimals={decimals}
+                danger={insufficientBalance}
+                value={value === "0" ? "" : value}
+                trailing={
+                  <TokenPill
+                    chainId={source?.chain}
+                    label={t("Select asset to send")}
+                    symbol={sourceToken?.symbol}
+                    uri={sourceToken?.logoURI}
+                    onPress={() => {
+                      setSheet("source");
+                    }}
+                  />
+                }
+                onChange={changeText}
+              />
+              <View className="min-h-9.5 flex-row items-center justify-between gap-4">
+                <Text footnote sensitive className="shrink text-muted tabular-nums">
+                  {available}
+                </Text>
+                <View className="flex-row gap-1.5">{chips}</View>
+              </View>
+              <View className="min-h-11 items-start justify-center">{message}</View>
+            </View>
+            {submit}
+          </View>
+        )}
+        {sheets}
+      </Page>
+    );
+  }
+  return (
+    <SafeView className="size-full bg-background">
+      <Header title={title} onBack={goBack} />
+      {empty ? (
+        nothing
+      ) : (
+        <>
+          <View className="flex-1 items-center justify-center gap-2 px-5">
+            <AmountDisplay editable value={value} className={insufficientBalance ? "text-danger" : undefined} />
+            <Text footnote className="text-muted">
+              {sourceToken?.symbol ?? " "}
+            </Text>
+            <View className="min-h-11 justify-center">{message}</View>
+          </View>
+          <View className="gap-2 px-5 pb-2">
+            <Pressable
+              role="button"
+              aria-label={t("Select asset to send")}
+              disabled={assetGroups.length === 0}
+              className="min-h-15 flex-row items-center gap-3 rounded-2xl bg-surface px-3.5 py-2 active:bg-surface-secondary"
+              onPress={() => {
+                setSheet("source");
+              }}
+            >
+              {isLoadingAssets ? (
+                <Skeleton width={40} height={40} radius="round" />
+              ) : (
+                <AssetLogo
+                  symbol={sourceToken?.symbol}
+                  uri={sourceToken?.logoURI}
+                  width={40}
+                  height={40}
+                  chainId={source?.chain}
+                  network
+                />
+              )}
+              <View className="flex-1">
+                <Text subHeadline numberOfLines={1}>
+                  {sourceToken ? (sourceToken.symbol === "USDC" ? t("Dollars (USDC)") : sourceToken.name) : " "}
+                </Text>
+                <Text footnote sensitive className="text-muted tabular-nums">
+                  {available}
+                </Text>
+              </View>
+              <ChevronDown size={18} className="text-subtle" />
+            </Pressable>
+            <View className="flex-row gap-2">{chips}</View>
+          </View>
+          <Keypad decimals={decimals} value={value === "0" ? "" : value} onChange={changeText} />
+          <Footer>{submit}</Footer>
+        </>
+      )}
+      {sheets}
     </SafeView>
   );
 }

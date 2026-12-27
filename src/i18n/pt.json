@@ -1578,5 +1578,16 @@
   "If you saved it in iCloud Keychain or Google, sign in to that account on this computer.": "Se você a salvou nas Chaves do iCloud ou no Google, entre nessa conta neste computador.",
   "You sign in and confirm with your fingerprint, your face or the code of your computer or phone. There's no password to remember.": "Você entra e confirma com a sua digital, o seu rosto ou o código do computador ou celular. Não há senha para lembrar.",
   "Save it in a manager that syncs, like iCloud Keychain or Google. If it lives on a single device and you lose it, you lose your access.": "Guarde-a em um gerenciador que sincronize, como as Chaves do iCloud ou o Google. Se ficar em um único aparelho e você o perder, perde o acesso.",
-  "Transactions": "Movimentações"
+  "Transactions": "Movimentações",
+  "Show the camera a store, PIX or address QR code.": "Mostre à câmera o QR de uma loja, PIX ou endereço.",
+  "Show the camera the QR code of an address.": "Mostre à câmera o QR de um endereço.",
+  "Allow it in your browser to scan codes.": "Permita-a no navegador para escanear códigos.",
+  "You deposit": "Você deposita",
+  "Your card is active": "Seu cartão está ativo",
+  "You can already buy online. To pay with your phone, add it from the Exa app on your phone.": "Você já pode comprar on-line. Para pagar com o celular, adicione-o pelo app da Exa no celular.",
+  "You got your loan": "Empréstimo creditado",
+  "{{amount}} in the account you chose": "{{amount}} na conta que você escolheu",
+  "The loan didn't go through": "O empréstimo não foi creditado",
+  "See what happened in your activity.": "Veja o que aconteceu na sua atividade.",
+  "You can close the app. The loan keeps going.": "Você pode fechar o app. O empréstimo continua."
 }

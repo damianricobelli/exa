@@ -58,7 +58,7 @@ export default function SettingsFrame({
   return (
     <Page title={t("Settings")}>
       <View className="flex-row items-start gap-3 web:split:gap-7">
-        <View role="navigation" aria-label={t("Settings")} className="w-55 pl-5 web:split:w-65">
+        <View role="navigation" aria-label={t("Settings")} className="w-60 pl-5 web:split:w-65">
           {sections
             .filter(({ shown = true }) => shown)
             .map(({ href, icon: Icon, key, title }) => {

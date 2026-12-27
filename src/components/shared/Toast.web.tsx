@@ -27,7 +27,7 @@ export default function Toaster() {
     [],
   );
   return (
-    <Toast.Provider placement="bottom" className="bottom-28">
+    <Toast.Provider placement="bottom" className="bottom-28 desktop:bottom-7 [body:has(#update)_&]:desktop:bottom-22">
       {({ toast: item }) => (
         <Toast
           toast={item}

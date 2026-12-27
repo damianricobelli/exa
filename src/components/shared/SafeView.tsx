@@ -25,7 +25,7 @@ export default function SafeView({
       className={cn(
         "bg-background",
         sheet && "shrink",
-        page && "page-column web:desktop:pt-7",
+        page && "page-column web:desktop:pt-7!",
         className,
         section && "bg-transparent",
       )}

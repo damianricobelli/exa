@@ -110,7 +110,7 @@ export default function ActivityItem({
             subHeadline
             numberOfLines={1}
             sensitive={columns === "purchases"}
-            className={cn("w-27 text-muted tabular-nums", columns !== "purchases" && "web:split:max-wide:hidden")}
+            className="w-27 text-muted tabular-nums web:split:max-wide:hidden"
           >
             {columns === "purchases" ? (local ?? "") : activityKind(item, refund, t)}
           </Text>

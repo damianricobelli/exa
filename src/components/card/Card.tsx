@@ -60,6 +60,7 @@ import Split from "../desktop/Split";
 import Action from "../shared/Action";
 import AnimatedView from "../shared/AnimatedView";
 import InfoAlert from "../shared/InfoAlert";
+import InfoSheet from "../shared/InfoSheet";
 import InstallmentRow from "../shared/InstallmentRow";
 import LatestActivity from "../shared/LatestActivity";
 import NextPurchasesRow from "../shared/NextPurchasesRow";
@@ -84,6 +85,7 @@ export default function Card() {
   const [disclaimerShown, setDisclaimerShown] = useState(false);
   const [verificationFailureShown, setVerificationFailureShown] = useState(false);
   const [unavailableShown, setUnavailableShown] = useState(false);
+  const [activatedShown, setActivatedShown] = useState(false);
   const [cardLimitShown, setCardLimitShown] = useState(false);
   const [signal, setSignal] = useState(0);
 
@@ -329,14 +331,15 @@ export default function Card() {
       await startSpan({ name: "card.create", op: "card.create", parentSpan: traceRef.current }, () => createCard());
     },
     onSuccess: async () => {
-      toast.success(t("Card activated!"));
+      if (desktop) setActivatedShown(true);
+      else toast.success(t("Card activated!"));
       queryClient.setQueryData<boolean>(["settings", "card-support-contacted"], false);
       const { data: card } = await startSpan(
         { name: "card.details", op: "card.details", parentSpan: traceRef.current },
         () => refetchCard(),
       );
       traceRef.current?.setAttribute("card.exit", "created").setStatus({ code: 1 }).end();
-      if (card) queryClient.setQueryData(["card-details-open"], true);
+      if (card && !desktop) queryClient.setQueryData(["card-details-open"], true);
     },
     onError: async (error: Error) => {
       if (!(error instanceof APIError)) {
@@ -432,7 +435,7 @@ export default function Card() {
         </AnimatedView>
       )}
       <PluginUpgrade />
-      <View className="items-center">
+      <View className="items-center web:desktop:max-split:max-w-100">
         <ExaCard
           disabled={!!pendingCard}
           revealing={isRevealing || isGeneratingCard || beginKYC.isPending}
@@ -665,6 +668,27 @@ export default function Card() {
       >
         {t("Support can tell you how to get another one.")}
       </Support>
+      <InfoSheet
+        open={activatedShown}
+        title={t("Your card is active")}
+        onClose={() => {
+          setActivatedShown(false);
+        }}
+      >
+        <View className="mt-2 w-60 self-center" pointerEvents="none">
+          <ExaCard className="aspect-[1.586] rounded-[14px]" frozen={false} revealing={false} />
+        </View>
+        <Text footnote className="text-center text-muted">
+          {t("You can already buy online. To pay with your phone, add it from the Exa app on your phone.")}
+        </Text>
+        <Button
+          onPress={() => {
+            setActivatedShown(false);
+          }}
+        >
+          <Button.Label>{t("Done")}</Button.Label>
+        </Button>
+      </InfoSheet>
       <TimeoutSheet
         failureCount={generateCardFailures}
         signal={signal}
@@ -680,7 +704,7 @@ export default function Card() {
           asideFirst
           layout="flow"
           aside={
-            <View className="gap-6 web:max-split:max-w-110">
+            <View className="gap-6">
               {panel}
               {(!!limit || isCardPending) && (
                 <CardLimits

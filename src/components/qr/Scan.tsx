@@ -7,12 +7,14 @@ import { useQuery } from "@tanstack/react-query";
 
 import { availabilityOptions } from "./RateSheet";
 import scannedReceiver from "../../utils/scannedReceiver";
+import useDesktop from "../../utils/useDesktop";
 import useTimeZone from "../../utils/useTimeZone";
 import Scanner from "../send-funds/Scanner";
 
 export default function Scan() {
   const router = useRouter();
   const { t } = useTranslation();
+  const desktop = useDesktop();
   const [invalid, setInvalid] = useState(false);
   const { data: pay } = useQuery(availabilityOptions(useTimeZone()));
 
@@ -25,7 +27,15 @@ export default function Scan() {
   return (
     <Scanner
       title={pay?.available ? t("Pay with QR") : t("Scan QR code")}
-      hint={pay?.available ? t("Point at a store, PIX or address QR code.") : t("Point at the QR code of an address.")}
+      hint={
+        pay?.available
+          ? desktop
+            ? t("Show the camera a store, PIX or address QR code.")
+            : t("Point at a store, PIX or address QR code.")
+          : desktop
+            ? t("Show the camera the QR code of an address.")
+            : t("Point at the QR code of an address.")
+      }
       error={invalid ? t("This QR code isn't supported yet. Try another one.") : undefined}
       onClose={() => {
         if (router.canGoBack()) router.back();
