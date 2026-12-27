@@ -11,6 +11,7 @@ import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
 import TransactionDetails from "../shared/TransactionDetails";
+import TransferSteps from "../shared/TransferSteps";
 
 export default function RepaymentStatus({
   amount,
@@ -21,6 +22,7 @@ export default function RepaymentStatus({
   onClose,
   repayAssets,
   state,
+  unlock,
 }: {
   amount: number;
   chainId: number;
@@ -30,6 +32,7 @@ export default function RepaymentStatus({
   onClose: () => void;
   repayAssets: bigint;
   state: "done" | "failed" | "queued" | "signing";
+  unlock?: bigint;
 }) {
   const {
     t,
@@ -69,15 +72,14 @@ export default function RepaymentStatus({
         )
       }
     >
-      {(state === "signing" || state === "queued") && (
+      {state === "queued" && (
+        <TransferSteps hold="active" unlock={unlock} delivery={{ state: "todo", title: t("Installment paid") }} />
+      )}
+      {state === "signing" && (
         <Steps
           steps={[
-            { state: state === "queued" ? "done" : "active", title: t("Confirm with your passkey") },
-            {
-              state: state === "queued" ? "active" : "todo",
-              title: t("Security wait"),
-              detail: state === "queued" ? t("About 1 minute. You can close the app.") : undefined,
-            },
+            { state: "active", title: t("Confirm with your passkey") },
+            { state: "todo", title: t("Exa's required wait") },
             { state: "todo", title: t("Installment paid") },
           ]}
         />

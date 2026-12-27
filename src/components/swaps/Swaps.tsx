@@ -1758,9 +1758,9 @@ export default function Swaps() {
         state={
           isSwapping
             ? "signing"
-            : isSwapSuccess && !undelivered
+            : isSwapSuccess && !undelivered && execution?.executed !== false
               ? delivered
-                ? fromToken?.external || crossChain
+                ? fromToken?.external || crossChain || execution?.executed
                   ? "done"
                   : "queued"
                 : "crossing"
@@ -1768,6 +1768,7 @@ export default function Swaps() {
         }
         toAmount={resultToAmount}
         toToken={received}
+        unlock={proposal?.unlock}
       />
     );
   }

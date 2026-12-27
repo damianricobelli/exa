@@ -49,11 +49,14 @@ export default function Installments() {
   const { debts, complete, penalty } = useDebts({ refetchInterval: 30_000 });
   const past = useStatements();
   const { isProcessing } = usePendingOperations();
+  const [paying, setPaying] = useState<(typeof debts)[number]>();
   const debt =
+    paying ??
     debts.find(
       ({ chainId, maturity }) =>
         String(maturity) === maturityParameter && (!chainParameter || String(chainId) === chainParameter),
-    ) ?? debts[0];
+    ) ??
+    debts[0];
   const chainId = debt?.chainId ?? chain.id;
   const { timestamp } = useAsset(network(chainId).marketUSDC, chainId);
   const { checking, check, cancel } = useRolloverCheck(chainId);
@@ -146,6 +149,12 @@ export default function Installments() {
           note: debt.overdue
             ? t("{{rate}} is added for each day late, on the total.", { rate })
             : t("If you don't pay before {{date}}, {{rate}} is added per day.", { date, rate }),
+          onPay: () => {
+            setPaying(debt);
+          },
+          onSettle: () => {
+            setPaying(undefined);
+          },
           processing,
           items: (
             <>

@@ -4,6 +4,7 @@ import { ScrollView, View } from "react-native";
 
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
+import { useQueries } from "@tanstack/react-query";
 import { parse } from "valibot";
 import { encodeAbiParameters, encodeFunctionData, formatUnits, type Address, type Hex } from "viem";
 import { useBytecode, useSendCalls } from "wagmi";
@@ -15,6 +16,8 @@ import shortenHex from "@exactly/common/shortenHex";
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
 import ReceiverSheet from "./ReceiverSheet";
+import { decodeProposals } from "../../utils/decodeProposal";
+import executionOptions from "../../utils/executionOptions";
 import formatDate from "../../utils/formatDate";
 import Loan from "../../utils/Loan";
 import reportError from "../../utils/reportError";
@@ -39,6 +42,7 @@ import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
 import Text from "../shared/Text";
+import TransferSteps from "../shared/TransferSteps";
 
 export default function Review({
   acknowledgement,
@@ -103,8 +107,10 @@ export default function Review({
     refetchInterval: 20_000,
   });
 
+  const proposalManager = useProposalManager(chain.id);
   const { mutateAsync: mutateSendCalls } = useSendCalls();
   const {
+    data: proposals = none,
     mutateAsync: propose,
     isPending: isProposingBorrowInstallments,
     isSuccess: isProposingBorrowInstallmentsSuccess,
@@ -145,18 +151,27 @@ export default function Review({
         chainId: chain.id,
         calls,
       });
-      const { status } = await waitForCalls(exa, id);
+      const { receipts, status } = await waitForCalls(exa, id);
       if (status === "failure") throw new Error("failed to submit borrow proposal");
+      return receipts ? decodeProposals(receipts, address, proposalManager ?? undefined) : [];
     },
     onError(error) {
       if (reportError(error).authKnown) resetProposal();
     },
   });
 
+  const executions = useQueries({
+    queries: proposals.map(({ nonce, proposalManager: manager, since }) =>
+      executionOptions(chain.id, address, manager, nonce, since),
+    ),
+    combine: outcome,
+  });
+
   const pending = (isMarketsFetching && !isMarketsFetchedAfterMount) || isBytecodeLoading || isTermsPending;
   const processing = isProposingBorrowInstallments;
   const success = isProposingBorrowInstallmentsSuccess;
-  const error = !!proposeBorrowInstallmentsError;
+  const error = !!proposeBorrowInstallmentsError || executions === "failed";
+  const done = executions === "done";
   const disabled = pending || unavailable || !address || !receiver || !assetMarket || !bytecode;
 
   function money(value: bigint | undefined) {
@@ -175,8 +190,6 @@ export default function Review({
         maximumFractionDigits: 2,
       })
     : "—";
-
-  const proposalManager = useProposalManager(chain.id);
 
   const focused = useIsFocused();
   useCover(focused && (processing || success || error));
@@ -377,9 +390,25 @@ export default function Review({
   }
   return (
     <StatusView
-      state={error ? "failed" : "active"}
-      title={error ? t("The loan wasn't requested") : t("Requesting your loan")}
-      note={error ? t("Nothing was borrowed.") : t("You receive {{amount}}", { amount: money(amount) })}
+      state={error ? "failed" : done ? "done" : "active"}
+      title={
+        error
+          ? success
+            ? t("The loan didn't go through")
+            : t("The loan wasn't requested")
+          : done
+            ? t("You got your loan")
+            : t("Requesting your loan")
+      }
+      note={
+        error
+          ? success
+            ? t("See what happened in your activity.")
+            : t("Nothing was borrowed.")
+          : done
+            ? t("{{amount}} in the account you chose", { amount: money(amount) })
+            : t("You receive {{amount}}", { amount: money(amount) })
+      }
       onClose={() => {
         if (error && form) resetProposal();
         else if (error && router.canGoBack()) router.back();
@@ -389,30 +418,42 @@ export default function Review({
         !processing && (
           <Button
             onPress={() => {
-              if (success) router.navigate("/pending-proposals");
+              if (done) router.dismissTo("/(main)/(tabs)");
+              else if (success && !error) router.navigate("/pending-proposals");
               else if (form) resetProposal();
               else if (router.canGoBack()) router.back();
               else router.dismissTo("/(main)/(tabs)");
             }}
           >
-            <Button.Label>{success ? t("Follow the loan") : t("Try again")}</Button.Label>
+            <Button.Label>{done ? t("Done") : success && !error ? t("Follow the loan") : t("Try again")}</Button.Label>
           </Button>
         )
       }
     >
-      {!error && (
+      {success && !error && !done && (
+        <TransferSteps
+          hold="active"
+          note={t("You can close the app. The loan keeps going.")}
+          unlock={proposals.at(-1)?.unlock}
+          delivery={{ state: "todo", title: t("{{symbol}} in the account you chose", { symbol }) }}
+        />
+      )}
+      {!success && !error && (
         <Steps
           steps={[
-            { state: success ? "done" : "active", title: t("Confirm with your passkey") },
-            {
-              state: success ? "active" : "todo",
-              title: t("Security wait"),
-              detail: success && proposalManager ? t("About 1 minute. You can close the app.") : undefined,
-            },
+            { state: "active", title: t("Confirm with your passkey") },
+            { state: "todo", title: t("Exa's required wait") },
             { state: "todo", title: t("{{symbol}} in the account you chose", { symbol }) },
           ]}
         />
       )}
     </StatusView>
   );
+}
+
+const none: ReturnType<typeof decodeProposals> = [];
+
+function outcome(results: { data?: null | { executed: boolean } }[]) {
+  if (results.some(({ data }) => data?.executed === false)) return "failed";
+  return results.length > 0 && results.every(({ data }) => data?.executed) ? "done" : "waiting";
 }

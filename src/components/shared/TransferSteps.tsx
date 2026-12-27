@@ -8,10 +8,12 @@ import waitOf from "../../utils/waitOf";
 export default function TransferSteps({
   delivery,
   hold,
+  note,
   unlock,
 }: {
   delivery: React.ComponentProps<typeof Steps>["steps"][number];
   hold: "active" | "done" | "failed";
+  note?: string;
   unlock?: bigint;
 }) {
   const { t } = useTranslation();
@@ -27,7 +29,7 @@ export default function TransferSteps({
           detail: active
             ? wait?.late
               ? t("It's taking longer than usual. You don't need to do anything.")
-              : t("The money stays in your account until then. You can close the app.")
+              : (note ?? t("The money stays in your account until then. You can close the app."))
             : undefined,
           state: hold,
           value: wait?.text,

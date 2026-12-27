@@ -12,6 +12,7 @@ import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
 import TransactionDetails from "../shared/TransactionDetails";
+import TransferSteps from "../shared/TransferSteps";
 
 import type { Token } from "@lifi/sdk";
 
@@ -27,6 +28,7 @@ export default function SwapStatus({
   state,
   toAmount,
   toToken,
+  unlock,
 }: {
   chainId: number;
   duration?: number;
@@ -39,6 +41,7 @@ export default function SwapStatus({
   state: "crossing" | "done" | "failed" | "queued" | "signing";
   toAmount: bigint;
   toToken: Token;
+  unlock?: bigint;
 }) {
   const {
     t,
@@ -106,12 +109,10 @@ export default function SwapStatus({
         />
       )}
       {state === "queued" && (
-        <Steps
-          steps={[
-            { state: "done", title: t("Confirmed with your passkey") },
-            { state: "active", title: t("Security wait"), detail: t("About 1 minute. You can close the app.") },
-            { state: "todo", title: t("{{amount}} in your account", { amount: to }) },
-          ]}
+        <TransferSteps
+          hold="active"
+          unlock={unlock}
+          delivery={{ state: "todo", title: t("{{amount}} in your account", { amount: to }) }}
         />
       )}
       {state === "done" && (

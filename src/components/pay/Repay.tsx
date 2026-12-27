@@ -74,6 +74,8 @@ export default function Repay({
     items: React.ReactNode;
     maturity: bigint;
     note: string;
+    onPay: () => void;
+    onSettle: () => void;
     processing: boolean;
     roll: React.ReactNode;
   };
@@ -532,6 +534,7 @@ export default function Repay({
       return receipts?.at(-1);
     },
     onMutate({ amount }) {
+      installment?.onPay();
       setEnableSimulations(false);
       setFee(undefined);
       if (!repayMarket) return;
@@ -592,6 +595,7 @@ export default function Repay({
         .catch(reportError);
     },
     onMutate() {
+      installment?.onPay();
       setEnableSimulations(false);
       setFee(undefined);
       if (!externalAsset) return;
@@ -1111,10 +1115,21 @@ export default function Repay({
       maturity={maturity}
       repayAssets={displayValues.repayAssets}
       state={
-        isPending ? "signing" : isSuccess ? (mode !== "external" && proposalManager ? "queued" : "done") : "failed"
+        isPending
+          ? "signing"
+          : !isSuccess || execution?.executed === false
+            ? "failed"
+            : mode === "external" || !proposalManager || execution?.executed
+              ? "done"
+              : "queued"
       }
+      unlock={proposal?.unlock}
       onClose={() => {
-        if (isSuccess) router.dismissTo("/activity");
+        if (installment) {
+          resetRepay();
+          resetExternalRepay();
+          installment.onSettle();
+        } else if (isSuccess) router.dismissTo("/activity");
         else leaveScreen();
       }}
     />
