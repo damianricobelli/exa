@@ -1,12 +1,10 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 
-import { toast } from "@tamagui/toast";
-import { getTokens, Separator, XStack, YStack } from "tamagui";
-
+import { toast } from "../../../utils/toast";
 import { format } from "date-fns";
 
 import shortenHex from "@exactly/common/shortenHex";
@@ -18,6 +16,8 @@ import reportError from "../../../utils/reportError";
 import Text from "../../shared/Text";
 import ActivityIcon from "../ActivityIcon";
 import payState from "../payState";
+import cn from "../../../utils/cn";
+import Separator from "../../shared/Separator";
 
 import type { ActivityItem } from "../../../utils/queryClient";
 
@@ -30,23 +30,23 @@ export default function PayActivity({ item }: { item: Extract<ActivityItem, { ty
   const state = payState(item);
   return (
     <>
-      <YStack gap="s7" paddingBottom="s9">
-        <XStack justifyContent="center" alignItems="center">
+      <View className="gap-10 pb-16">
+        <View className="flex-row justify-center items-center">
           <ActivityIcon item={item} pay={state} variant="details" />
-        </XStack>
-        <YStack gap="s4_5" justifyContent="center" alignItems="center">
+        </View>
+        <View className="gap-5 justify-center items-center">
           <Text
             body
-            textAlign="center"
-            color={
+            className={cn(
+              "text-center",
               state === "failed" || state === "refundFailed"
-                ? "uiErrorSecondary"
+                ? "text-danger"
                 : state === "processing" || state === "refunding"
-                  ? "interactiveOnBaseWarningSoft"
+                  ? "text-warning-soft-foreground"
                   : state === "refunded"
-                    ? "uiNeutralSecondary"
-                    : "uiNeutralPrimary"
-            }
+                    ? "text-muted"
+                    : "text-foreground",
+            )}
           >
             {
               {
@@ -59,53 +59,53 @@ export default function PayActivity({ item }: { item: Extract<ActivityItem, { ty
               }[state]
             }
             {merchant && (
-              <Text emphasized primary body whiteSpace="web:normal">
+              <Text emphasized className="web:whitespace-normal" body>
                 &nbsp;
                 {merchant.name}
               </Text>
             )}
           </Text>
-          <Text title primary strikeThrough={state === "refunded"} color="uiNeutralPrimary">
+          <Text title className={cn(state === "refunded" && "line-through")}>
             {`$${usdAmount.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           </Text>
           {state === "refundFailed" && (
-            <Text footnote color="uiNeutralSecondary" textAlign="center">
+            <Text footnote className="text-muted text-center">
               {t("Contact our support team for more details.")}
             </Text>
           )}
-        </YStack>
-      </YStack>
-      <YStack flex={1} gap="s7">
-        <YStack gap="s4">
-          <YStack gap="s4">
+        </View>
+      </View>
+      <View className="flex-1 gap-10">
+        <View className="gap-4">
+          <View className="gap-4">
             <Text emphasized headline>
               {t("Purchase details")}
             </Text>
-            <Separator height={1} borderColor="borderNeutralSoft" />
-          </YStack>
-          <YStack gap="s3_5">
+            <Separator className="h-px border-border" />
+          </View>
+          <View className="gap-3">
             {amount !== undefined && currency && (
-              <XStack justifyContent="space-between">
-                <Text emphasized footnote color="uiNeutralSecondary">
+              <View className="flex-row justify-between">
+                <Text emphasized footnote className="text-muted">
                   {t("Amount")}
                 </Text>
-                <Text callout color="uiNeutralPrimary">
+                <Text callout>
                   {`${currency} ${amount.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                 </Text>
-              </XStack>
+              </View>
             )}
             {rate !== undefined && currency && (
-              <XStack justifyContent="space-between">
-                <Text emphasized footnote color="uiNeutralSecondary">
+              <View className="flex-row justify-between">
+                <Text emphasized footnote className="text-muted">
                   {t("Exchange rate")}
                 </Text>
-                <Text callout color="uiNeutralPrimary">
+                <Text callout>
                   {`1 USD = ${rate.toLocaleString(language, { maximumFractionDigits: 2 })} ${currency}`}
                 </Text>
-              </XStack>
+              </View>
             )}
-            <XStack justifyContent="space-between">
-              <Text emphasized footnote color="uiNeutralSecondary">
+            <View className="flex-row justify-between">
+              <Text emphasized footnote className="text-muted">
                 {t("ID")}
               </Text>
               <Pressable
@@ -118,53 +118,45 @@ export default function PayActivity({ item }: { item: Extract<ActivityItem, { ty
                 }}
                 hitSlop={15}
               >
-                <XStack gap="s3">
-                  <Text callout color="uiNeutralPrimary">
-                    {shortenHex(id)}
-                  </Text>
-                  <Copy size={getTokens().iconSize.md.val} color="uiNeutralPrimary" />
-                </XStack>
+                <View className="flex-row gap-2">
+                  <Text callout>{shortenHex(id)}</Text>
+                  <Copy size={20} className="text-foreground" />
+                </View>
               </Pressable>
-            </XStack>
-            <XStack justifyContent="space-between">
-              <Text emphasized footnote color="uiNeutralSecondary">
+            </View>
+            <View className="flex-row justify-between">
+              <Text emphasized footnote className="text-muted">
                 {t("Date")}
               </Text>
-              <Text callout color="uiNeutralPrimary">
-                {format(timestamp, "yyyy-MM-dd")}
-              </Text>
-            </XStack>
-            <XStack justifyContent="space-between">
-              <Text emphasized footnote color="uiNeutralSecondary">
+              <Text callout>{format(timestamp, "yyyy-MM-dd")}</Text>
+            </View>
+            <View className="flex-row justify-between">
+              <Text emphasized footnote className="text-muted">
                 {t("Time")}
               </Text>
-              <Text callout color="uiNeutralPrimary">
-                {format(timestamp, "HH:mm:ss")}
-              </Text>
-            </XStack>
-          </YStack>
-        </YStack>
-        <YStack gap="s4">
-          <YStack gap="s4">
+              <Text callout>{format(timestamp, "HH:mm:ss")}</Text>
+            </View>
+          </View>
+        </View>
+        <View className="gap-4">
+          <View className="gap-4">
             <Text emphasized headline>
               {t("Payment details")}
             </Text>
-            <Separator height={1} borderColor="borderNeutralSoft" />
-          </YStack>
-          <XStack justifyContent="space-between">
-            <Text emphasized footnote color="uiNeutralSecondary">
+            <Separator className="h-px border-border" />
+          </View>
+          <View className="flex-row justify-between">
+            <Text emphasized footnote className="text-muted">
               {t("Mode")}
             </Text>
-            <XStack alignItems="center" gap="s2">
-              <Text primary callout>
-                {t("QR code")}
-              </Text>
-              <QrCode size={getTokens().iconSize.md.val} color="uiBrandPrimary" />
-            </XStack>
-          </XStack>
-        </YStack>
+            <View className="flex-row items-center gap-1">
+              <Text callout>{t("QR code")}</Text>
+              <QrCode size={20} className="text-link" />
+            </View>
+          </View>
+        </View>
         <TransactionDetails item={item} />
-      </YStack>
+      </View>
     </>
   );
 }

@@ -1,11 +1,10 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, Separator, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { digits, nonEmpty, pipe, safeParse, string, transform } from "valibot";
 import { encodeFunctionData } from "viem";
 import { useSendCalls } from "wagmi";
@@ -17,7 +16,6 @@ import { MATURITY_INTERVAL, WAD } from "@exactly/lib";
 import IconButton from "../../components/shared/IconButton";
 import SafeView from "../../components/shared/SafeView";
 import Text from "../../components/shared/Text";
-import View from "../../components/shared/View";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
 import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { network } from "../../utils/networkOptions";
@@ -34,6 +32,7 @@ import waitForCalls from "../../utils/waitForCalls";
 import Skeleton from "../shared/Skeleton";
 import ExaSpinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
+import Separator from "../shared/Separator";
 
 export default function Pay() {
   const {
@@ -84,8 +83,8 @@ export default function Pay() {
   if (!success) return <Redirect href="/(main)/(home)" />;
   if (!address || !exaUSDC || (!borrow && isFetching)) {
     return (
-      <SafeView fullScreen justifyContent="center" alignItems="center">
-        <ExaSpinner backgroundColor="transparent" />
+      <SafeView className="size-full justify-center items-center">
+        <ExaSpinner />
       </SafeView>
     );
   }
@@ -98,10 +97,10 @@ export default function Pay() {
     ? (borrowPreview.assets * exaUSDC.usdPrice) / 10n ** BigInt(exaUSDC.decimals)
     : 0n;
   return (
-    <SafeView fullScreen backgroundColor="backgroundMild" paddingBottom="s0">
-      <View fullScreen gap="s5" paddingTop="s4_5">
-        <View flexDirection="row" gap="s3_5" justifyContent="space-around" alignItems="center">
-          <View padded position="absolute" left="s0">
+    <SafeView className="size-full bg-background pb-0">
+      <View className="size-full gap-6 pt-5">
+        <View className="flex-row gap-3 justify-around items-center">
+          <View className="p-4 absolute left-0">
             <IconButton
               icon={ArrowLeft}
               aria-label={t("Back")}
@@ -115,39 +114,36 @@ export default function Pay() {
             />
           </View>
         </View>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ flex: 1, justifyContent: "space-between" }}
-        >
-          <View padded>
-            <Text emphasized title3 textAlign="left">
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="flex-1 justify-between">
+          <View className="p-4">
+            <Text emphasized title3 className="text-left">
               {t("Review rollover")}
             </Text>
-            <YStack gap="s4" paddingTop="s5">
-              <XStack justifyContent="space-between" gap="s3" alignItems="center">
-                <YStack>
-                  <Text headline textAlign="left">
+            <View className="gap-4 pt-6">
+              <View className="flex-row justify-between gap-2 items-center">
+                <View>
+                  <Text headline className="text-left">
                     {t("Debt to rollover")}
                   </Text>
-                  <Text secondary footnote textAlign="left">
+                  <Text className="text-muted text-left" footnote>
                     {t("due {{date}}", { date: repayLabel })}
                   </Text>
-                </YStack>
-                <Text primary title3 textAlign="right">
+                </View>
+                <Text className="text-right" title3>
                   {`$${(Number(previewValue) / 1e18).toLocaleString(language, {
                     style: "decimal",
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}`}
                 </Text>
-              </XStack>
+              </View>
               {borrowPreview ? (
-                <XStack justifyContent="space-between" gap="s3" alignItems="center">
-                  <YStack>
-                    <Text headline textAlign="left">
+                <View className="flex-row justify-between gap-2 items-center">
+                  <View>
+                    <Text headline className="text-left">
                       {t("Rollover interest")}
                     </Text>
-                    <Text secondary footnote textAlign="left">
+                    <Text className="text-muted text-left" footnote>
                       {t("{{rate}} APR", {
                         rate: (
                           Number(
@@ -163,57 +159,57 @@ export default function Pay() {
                         }),
                       })}
                     </Text>
-                  </YStack>
-                  <Text primary title3 textAlign="right">
+                  </View>
+                  <Text className="text-right" title3>
                     {`$${(Number(rolloverPreviewValue - previewValue) / 1e18).toLocaleString(language, {
                       style: "decimal",
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })}`}
                   </Text>
-                </XStack>
+                </View>
               ) : (
                 <Skeleton width="100%" height={40} />
               )}
-              <XStack justifyContent="space-between" gap="s3" alignItems="center">
-                <YStack>
-                  <Text headline textAlign="left">
+              <View className="flex-row justify-between gap-2 items-center">
+                <View>
+                  <Text headline className="text-left">
                     {t("Current debt")}
                   </Text>
-                  <Text secondary footnote textAlign="left">
+                  <Text className="text-muted text-left" footnote>
                     {t("due {{date}}", { date: borrowLabel })}
                   </Text>
-                </YStack>
-                <Text primary title3 textAlign="right">
+                </View>
+                <Text className="text-right" title3>
                   {`$${(Number(existingDebtPreviewValue) / 1e18).toLocaleString(language, {
                     style: "decimal",
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}`}
                 </Text>
-              </XStack>
-              <Separator height={1} borderColor="borderNeutralSoft" paddingVertical="s2" />
-              <XStack justifyContent="space-between" gap="s3" alignItems="center">
-                <YStack flex={1}>
-                  <Text headline color="uiBrandSecondary" textAlign="left">
+              </View>
+              <Separator className="h-px border-border py-1" />
+              <View className="flex-row justify-between gap-2 items-center">
+                <View className="flex-1">
+                  <Text headline className="text-link text-left">
                     {t("Total after rollover")}
                   </Text>
-                  <Text secondary footnote textAlign="left">
+                  <Text className="text-muted text-left" footnote>
                     {borrowLabel}
                   </Text>
-                </YStack>
-                <Text title color="uiBrandSecondary" textAlign="right">
+                </View>
+                <Text title className="text-link text-right">
                   {`$${(Number(existingDebtPreviewValue + rolloverPreviewValue) / 1e18).toLocaleString(language, {
                     style: "decimal",
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}`}
                 </Text>
-              </XStack>
-            </YStack>
+              </View>
+            </View>
           </View>
         </ScrollView>
-        <View padded paddingBottom={insets.bottom} marginBottom="s4">
+        <View className="p-4 mb-4" style={{ paddingBottom: insets.bottom }}>
           <RolloverButton repayMaturity={repayMaturity} borrowMaturity={borrowMaturity} borrow={borrow} />
         </View>
       </View>
@@ -307,11 +303,13 @@ function RolloverButton({
     !proposeSimulation ||
     hasProposed;
   return (
-    <Button secondary disabled={disabled} loading={isProposeRollDebtPending} onPress={() => proposeRollDebt()}>
-      <Button.Text>{t("Confirm rollover")}</Button.Text>
-      <Button.Icon>
-        <ArrowRight />
-      </Button.Icon>
+    <Button
+      variant="secondary"
+      disabled={disabled}
+      loading={isProposeRollDebtPending}
+      onPress={() => proposeRollDebt()}
+    >
+      <Button.Label>{t("Confirm rollover")}</Button.Label>
     </Button>
   );
 }

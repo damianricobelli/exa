@@ -1,17 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 import reportError from "./reportError";
 
-type TabName = "activity" | "card" | "index" | "pay-mode";
+type TabName = "activity" | "card" | "index" | "transfer";
 
 const subscribers = new Map<TabName, Set<() => void>>();
 
 export default function useTabPress(name: TabName, onPress: () => void) {
-  const handlerRef = useRef(onPress);
-  handlerRef.current = onPress;
-
+  const handle = useEffectEvent(onPress);
   useEffect(() => {
-    const handler: () => void = () => handlerRef.current();
+    const handler = () => handle();
     let handlers = subscribers.get(name);
     if (!handlers) {
       handlers = new Set();

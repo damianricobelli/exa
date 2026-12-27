@@ -4,8 +4,10 @@ import { Platform } from "react-native";
 import { useLocales } from "expo-localization";
 
 import Input from "./Input";
+import cn from "../../utils/cn";
 
 export default function AmountInput({
+  className,
   decimals,
   onChangeText,
   value,
@@ -19,8 +21,7 @@ export default function AmountInput({
   const endRef = useRef(value.length);
   return (
     <Input
-      height="auto"
-      lineHeight="web:normal"
+      className={cn("h-auto min-h-0 bg-transparent px-0 focus-visible:ring-0", className)}
       {...properties}
       autoComplete="off"
       inputMode="decimal"
@@ -28,13 +29,13 @@ export default function AmountInput({
       onSelectionChange={({ nativeEvent: { selection } }) => {
         endRef.current = selection.end;
       }}
-      onChange={({ target }) => {
-        const raw = target.value.trim().replaceAll(separator, ".").replaceAll(",", ".");
-        const next =
-          !value.startsWith(raw) &&
-          (Platform.OS === "web" ? target.selectionEnd === target.value.length : endRef.current >= value.length)
-            ? raw.replace(/^0+(?=\d)/, "")
-            : raw;
+      onChange={({ nativeEvent: { text }, target }) => {
+        const raw = text.trim().replaceAll(separator, ".").replaceAll(",", ".");
+        const atEnd =
+          Platform.OS === "web"
+            ? (target as unknown as HTMLInputElement).selectionEnd === text.length
+            : endRef.current >= value.length;
+        const next = !value.startsWith(raw) && atEnd ? raw.replace(/^0+(?=\d)/, "") : raw;
         if (!/^\d*(?:\.\d*)?$/.test(next)) return;
         const fraction = next.split(".")[1]?.length ?? 0;
         if (fraction > decimals && fraction > (value.split(".")[1]?.length ?? 0)) return;

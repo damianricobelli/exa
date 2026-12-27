@@ -1,15 +1,15 @@
 import React, { Fragment, useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-
-import { View, XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { FlashList } from "@shopify/flash-list";
 
-import ModalSheet, { Inset, ScrollArea, ScrollView } from "./ModalSheet";
+import ModalSheet, { Inset, ScrollView } from "./ModalSheet";
 import SearchInput from "./SearchInput";
 import Text from "./Text";
 import { Check } from "../../generated/icons/Check";
 import { Search } from "../../generated/icons/Search";
+import cn from "../../utils/cn";
 
 export default function SelectSheet(properties: ComponentProps<typeof OptionList>) {
   return (
@@ -52,15 +52,12 @@ function OptionList({
       : options;
   function renderOption(option: Option) {
     return (
-      <XStack
-        paddingVertical="s4"
-        paddingHorizontal="s3"
-        borderRadius="r3"
-        backgroundColor={option.value === value ? "interactiveBaseBrandSoftDefault" : "transparent"}
-        justifyContent="space-between"
-        alignItems="center"
-        cursor={option.disabled ? "default" : "pointer"}
-        opacity={option.disabled ? 0.5 : "1 press:0.7"}
+      <Pressable
+        className={cn(
+          "flex-row py-4 px-2 rounded-xl justify-between items-center",
+          option.value === value ? "bg-accent-soft" : "bg-transparent",
+          option.disabled ? "opacity-50" : "active:opacity-70",
+        )}
         aria-disabled={option.disabled}
         onPress={
           option.disabled
@@ -71,74 +68,58 @@ function OptionList({
               }
         }
       >
-        <XStack alignItems="center" gap="s3">
+        <View className="flex-row items-center gap-2">
           {option.icon}
-          <Text emphasized headline primary>
+          <Text emphasized headline>
             {option.label}
           </Text>
-        </XStack>
-        {option.value === value && <Check size={20} color="interactiveBaseBrandDefault" />}
-      </XStack>
+        </View>
+        {option.value === value && <Check size={20} className="text-link" />}
+      </Pressable>
     );
   }
   return (
-    <YStack
-      gap="s3"
-      flex={heightPercent ? 1 : undefined}
-      backgroundColor="backgroundSoft"
-      paddingTop="s5"
-      paddingHorizontal="s4"
-    >
-      <YStack gap="s5">
-        <Text emphasized headline centered>
+    <View className={cn("gap-2 bg-background pt-6 px-4", heightPercent && "flex-1")}>
+      <View className="gap-6">
+        <Text emphasized headline className="text-center">
           {title}
         </Text>
         {searchable && (
-          <XStack
-            alignItems="center"
-            gap="s2"
-            paddingLeft="s3_5"
-            borderWidth={1}
-            borderColor="borderNeutralSoft"
-            borderRadius="r3"
-            overflow="hidden"
-          >
-            <Search size={20} color="uiNeutralPlaceholder" />
+          <View className="flex-row items-center gap-1 pl-3 border border-border rounded-xl overflow-hidden">
+            <Search size={20} className="text-subtle" />
             <SearchInput
-              flex={1}
-              borderWidth={0}
-              backgroundColor="transparent"
+              className="flex-1 border-0"
               placeholder={t("Search")}
-              placeholderTextColor="uiNeutralPlaceholder"
+
               value={query}
               onChangeText={setQuery}
             />
-          </XStack>
+          </View>
         )}
-      </YStack>
+      </View>
       {heightPercent ? (
-        <ScrollArea flex={1}>
+        <View className="flex-1">
           <FlashList
             data={filtered}
             renderItem={({ item }) => renderOption(item)}
             keyExtractor={({ value: key }) => key}
             ItemSeparatorComponent={Separator}
             maintainVisibleContentPosition={{ disabled: true }}
-            ListFooterComponent={<Inset offset="s4" />}
+            ListFooterComponent={<Inset offset={16} />}
             {...scrollProperties}
           />
-        </ScrollArea>
+        </View>
       ) : (
-        <ScrollView flex={1} {...scrollProperties} keyboardDismissMode={searchable ? "on-drag" : "none"}>
-          <YStack gap="s2">
+        <ScrollView className="flex-1" {...scrollProperties} keyboardDismissMode={searchable ? "on-drag" : "none"}>
+          <View className="gap-1">
             {filtered.map((option) => (
               <Fragment key={option.value}>{renderOption(option)}</Fragment>
             ))}
-          </YStack>
-          <Inset offset="s4" />
+          </View>
+          <Inset offset={16} />
         </ScrollView>
       )}
-    </YStack>
+    </View>
   );
 }
 
@@ -151,5 +132,5 @@ const scrollProperties = {
 } as const;
 
 function Separator() {
-  return <View height="s2" />;
+  return <View className="h-1" />;
 }

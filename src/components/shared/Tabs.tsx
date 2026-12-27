@@ -1,12 +1,12 @@
 import type { ComponentPropsWithoutRef, ComponentType, ReactNode } from "react";
 import React from "react";
+import { Pressable, View } from "react-native";
 
 import { selectionAsync } from "expo-haptics";
 
-import { XStack } from "tamagui";
-
 import Text from "./Text";
 import reportError from "../../utils/reportError";
+import cn from "../../utils/cn";
 
 import type { ArrowRight } from "../../generated/icons/ArrowRight";
 
@@ -25,22 +25,17 @@ export default function Tabs<T extends string>({
   value: T;
 }) {
   return (
-    <XStack alignSelf="stretch" alignItems="flex-end" role="tablist">
+    <View className="flex-row self-stretch items-end" role="tablist">
       {items.map(({ key, label, Icon, badge }) => {
         const selected = key === value;
-        const color = selected ? "interactiveOnBaseBrandSoft" : "uiNeutralSecondary";
+        const color = selected ? "text-foreground" : "text-muted";
         return (
-          <XStack
+          <Pressable
             key={key}
-            flex={1}
-            gap="s2"
-            alignItems="center"
-            justifyContent="center"
-            paddingHorizontal="s3"
-            paddingVertical="s3_5"
-            borderBottomWidth={selected ? 2 : 1}
-            borderBottomColor={selected ? "interactiveBaseBrandDefault" : "borderNeutralSoft"}
-            cursor="pointer"
+            className={cn(
+              "flex-row flex-1 gap-1 items-center justify-center px-2 py-3",
+              selected ? "border-b-2 border-b-accent" : "border-b border-b-border",
+            )}
             role="tab"
             aria-selected={selected}
             onPress={() => {
@@ -49,14 +44,14 @@ export default function Tabs<T extends string>({
               onChange(key);
             }}
           >
-            <Icon size={16} color={color} />
-            <Text footnote numberOfLines={1} color={color}>
+            <Icon size={16} className={color} />
+            <Text footnote numberOfLines={1} className={color}>
               {label}
             </Text>
             {badge}
-          </XStack>
+          </Pressable>
         );
       })}
-    </XStack>
+    </View>
   );
 }

@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { getTokens, View, XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import chain, { chains } from "@exactly/common/generated/chain";
 
@@ -45,7 +43,7 @@ export default function CopyAddressSheet({
   return (
     <ModalSheet open={open} onClose={onClose} heightPercent={100} scrollsUnderInset>
       <Scroll>
-        <SafeView backgroundColor="backgroundSoft" paddingHorizontal="s5" paddingTop="s7">
+        <SafeView className="bg-background px-6 pt-10">
           {asset ? (
             <Copied
               address={address}
@@ -76,15 +74,15 @@ function Networks({ address, onClose }: { address?: string; onClose: () => void 
   const cardNetworks = [...chains.values()].filter(({ id }) => cards.has(id));
   if (othersShown) {
     return (
-      <YStack gap="s7">
-        <YStack gap="s4">
-          <XStack gap="s3" alignItems="center">
+      <View className="gap-10">
+        <View className="gap-4">
+          <View className="flex-row gap-2 items-center">
             <IconButton icon={ArrowLeft} aria-label={t("Back")} onPress={() => setOthersShown(false)} />
-            <Text emphasized headline primary flex={1}>
+            <Text emphasized headline className="flex-1">
               {t("Supported networks")}
             </Text>
-          </XStack>
-          <Text subHeadline secondary>
+          </View>
+          <Text subHeadline className="text-muted">
             {t(
               "You can receive assets on these networks, but they can’t be used with your Exa Card. Once they arrive, bridge or swap them in-app to a collateral asset on {{networks}}.",
               {
@@ -95,27 +93,19 @@ function Networks({ address, onClose }: { address?: string; onClose: () => void 
               },
             )}
           </Text>
-        </YStack>
-        <XStack flexWrap="wrap" gap="s4" justifyContent="center">
+        </View>
+        <View className="flex-row flex-wrap gap-4 justify-center">
           {others.map(({ id, name }) => (
-            <XStack
-              key={id}
-              gap="s2"
-              alignItems="center"
-              padding="s3"
-              borderWidth={1}
-              borderColor="borderNeutralMild"
-              borderRadius="r_0"
-            >
+            <View key={id} className="flex-row gap-1 items-center p-2 border border-border rounded-full">
               <ChainLogo chainId={id} size={24} />
-              <Text callout secondary>
+              <Text callout className="text-muted">
                 {name}
               </Text>
-            </XStack>
+            </View>
           ))}
-        </XStack>
+        </View>
         <Close onPress={onClose} />
-      </YStack>
+      </View>
     );
   }
   return (
@@ -125,41 +115,33 @@ function Networks({ address, onClose }: { address?: string; onClose: () => void 
       warning={t("Only send on supported networks. Assets sent on any other network may be lost permanently.")}
       onClose={onClose}
     >
-      <YStack gap="s4" alignItems="center">
-        <YStack
-          alignSelf="stretch"
-          alignItems="center"
-          gap="s4_5"
-          paddingHorizontal="s6"
-          paddingVertical="s4"
-          borderRadius="r4"
-          backgroundColor="backgroundMild"
-        >
-          <Text emphasized footnote primary centered>
+      <View className="gap-4 items-center">
+        <View className="self-stretch items-center gap-5 px-8 py-4 rounded-xl bg-surface">
+          <Text emphasized footnote className="text-center">
             {t("Exa Card works with assets on")}
           </Text>
-          <XStack flexWrap="wrap" gap="s4" justifyContent="center">
+          <View className="flex-row flex-wrap gap-4 justify-center">
             {cardNetworks.map(({ id, name }) => (
-              <XStack key={id} gap="s2" alignItems="center">
+              <View key={id} className="flex-row gap-1 items-center">
                 <ChainLogo chainId={id} size={32} />
-                <Text headline secondary>
+                <Text headline className="text-muted">
                   {name}
                 </Text>
-              </XStack>
+              </View>
             ))}
-          </XStack>
-        </YStack>
+          </View>
+        </View>
         {!isPending && others.length > 0 && (
           <Pressable role="button" onPress={() => setOthersShown(true)} hitSlop={20}>
-            <XStack gap="s1" alignItems="center">
-              <Text footnote secondary>
+            <View className="flex-row gap-0.5 items-center">
+              <Text footnote className="text-muted">
                 {t("{{count}} more supported networks", { count: others.length })}
               </Text>
-              <Info size={16} color="uiBrandSecondary" />
-            </XStack>
+              <Info size={16} className="text-link" />
+            </View>
           </Pressable>
         )}
-      </YStack>
+      </View>
     </Copied>
   );
 }
@@ -180,48 +162,33 @@ function Copied({
   const business = useIsBusiness();
   const { t } = useTranslation();
   return (
-    <YStack gap="s7">
-      <XStack gap="s3" alignItems="center">
-        <CheckCircle size={24} color="uiSuccessSecondary" />
-        <Text emphasized headline color="uiSuccessSecondary">
+    <View className="gap-10">
+      <View className="flex-row gap-2 items-center">
+        <CheckCircle size={24} className="text-success" />
+        <Text emphasized headline className="text-success">
           {t("Address copied")}
         </Text>
-      </XStack>
+      </View>
       {qr && address && (
         <QR data={address} size={228}>
           {(size) => (
-            <View
-              width={size}
-              height={size}
-              borderRadius="r1"
-              backgroundColor="grayscaleLight12"
-              alignItems="center"
-              justifyContent="center"
-            >
-              <Logo
-                width={getTokens().iconSize.md.val}
-                height={getTokens().iconSize.md.val}
-                color={getTokens().color.grayscaleLight1.val}
-              />
+            <View className="rounded-xs bg-card items-center justify-center" style={{ width: size, height: size }}>
+              <Logo width={20} height={20} color={"white"} />
             </View>
           )}
         </QR>
       )}
-      <Text mono primary title2 textAlign="center">
+      <Text className="font-mono text-center" title2>
         {address}
       </Text>
       {children}
-      <Callout
-        background="interactiveBaseWarningSoftDefault"
-        icon={<AlertTriangle size={16} width={16} height={16} color="uiWarningSecondary" />}
-      >
-        <Text caption2 primary>
+      <Callout className="bg-warning-soft" icon={<AlertTriangle size={16} className="text-warning" />}>
+        <Text caption2>
           {warning}{" "}
           <Text
             role="link"
-            cursor="pointer"
+            className="text-warning"
             caption2
-            color="uiWarningSecondary"
             onPress={() => {
               presentArticle(business ? "18925786" : "8950801").catch(reportError);
             }}
@@ -231,19 +198,19 @@ function Copied({
         </Text>
       </Callout>
       <Close onPress={onClose} />
-    </YStack>
+    </View>
   );
 }
 
 function Close({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   return (
-    <XStack alignSelf="center">
+    <View className="flex-row self-center">
       <Pressable role="button" onPress={onPress} hitSlop={20}>
-        <Text emphasized footnote color="interactiveTextBrandDefault">
+        <Text emphasized footnote className="text-link">
           {t("Close")}
         </Text>
       </Pressable>
-    </XStack>
+    </View>
   );
 }

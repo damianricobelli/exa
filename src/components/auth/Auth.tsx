@@ -1,13 +1,12 @@
+import { useWindowDimensions } from "react-native";
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import { cancelAnimation, Easing, useSharedValue, withTiming } from "react-native-reanimated";
-import Carousel from "react-native-reanimated-carousel";
+import { Carousel } from "react-native-reanimated-carousel";
 
 import { useRouter } from "expo-router";
-
-import { useWindowDimensions } from "tamagui";
 
 import { AddMiniApp, sdk } from "@farcaster/miniapp-sdk";
 import { TimeToFullDisplay } from "@sentry/react-native";
@@ -36,12 +35,12 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 import type { EmbeddingContext } from "../../utils/queryClient";
 
-function renderItem({ item, animationValue }: { animationValue: SharedValue<number>; item: Page }) {
-  return <ListItem item={item} animationValue={animationValue} />;
+function renderItem({ item, relativeProgress }: { item: Page; relativeProgress: SharedValue<number> }) {
+  return <ListItem item={item} animationValue={relativeProgress} />;
 }
 
 export default function Auth() {
@@ -86,15 +85,8 @@ export default function Auth() {
     if (playingRef.current) progress.value = withTiming(1, { duration: 5000, easing: Easing.linear });
   }, [progress]);
 
-  const handleSnapToItem = useCallback((index: number) => setActiveIndex(index), []);
-
-  const handleScrollEnd = useCallback(() => {
-    isScrolling.value = false;
-    startProgressAnimation();
-  }, [isScrolling, startProgressAnimation]);
-
   const handleProgressChange = useCallback(
-    (_: number, absoluteProgress: number) => {
+    (absoluteProgress: number) => {
       const previousOffset = scrollOffset.value;
       const delta = Math.abs(absoluteProgress - previousOffset);
       scrollOffset.value = absoluteProgress;
@@ -107,9 +99,12 @@ export default function Auth() {
         isScrolling.value = true;
         cancelAnimation(progress);
         progress.value = 0;
+      } else if (!scrolling && isScrolling.value) {
+        isScrolling.value = false;
+        startProgressAnimation();
       }
     },
-    [scrollOffset, isScrolling, progress],
+    [scrollOffset, isScrolling, progress, startProgressAnimation],
   );
 
   useEffect(() => {
@@ -128,12 +123,12 @@ export default function Auth() {
   const loading = loadingAuth || loadingContext || loadingOwner;
 
   return (
-    <SafeView fullScreen backgroundColor="backgroundSoft">
+    <SafeView className="size-full bg-background">
       {!loadingContext && !embeddingContext && (
-        <View padded paddingBottom="s0" flexDirection="row" justifyContent="flex-end" alignSelf="stretch" zIndex={1}>
+        <View className="p-4 pb-0 flex-row justify-end self-stretch z-1">
           <IconButton
             icon={Headset}
-            color="uiNeutralSecondary"
+            className="text-muted"
             aria-label={t("Contact support")}
             onPress={() => {
               loginUnidentified().then(present).catch(reportError);
@@ -141,25 +136,24 @@ export default function Auth() {
           />
         </View>
       )}
-      <View flex={1} overflow="hidden" onLayout={({ nativeEvent }) => setStage(nativeEvent.layout.height)}>
+      <View className="flex-1 overflow-hidden" onLayout={({ nativeEvent }) => setStage(nativeEvent.layout.height)}>
         {stage !== undefined && (
           <Carousel
             data={pages}
-            width={itemWidth}
-            height={stage}
-            autoPlay={playing}
-            autoPlayInterval={5000}
-            withAnimation={{ type: "timing", config: { duration: 512, easing: Easing.bezier(0.7, 0, 0.3, 1) } }}
-            onSnapToItem={handleSnapToItem}
-            onScrollEnd={handleScrollEnd}
+            loop
+            style={{ width: itemWidth, height: stage }}
+            autoplay={playing}
+            autoplayInterval={5000}
+            animation={{ type: "timing", duration: 512, easing: Easing.bezier(0.7, 0, 0.3, 1) }}
+            onSnapToItem={setActiveIndex}
             onProgressChange={handleProgressChange}
             renderItem={renderItem}
           />
         )}
       </View>
-      <View padded flexDirection="column" alignSelf="stretch" alignItems="center" justifyContent="flex-end">
-        <View flexDirection="column" alignSelf="stretch" gap="s6">
-          <View flexDirection="row" justifyContent="center">
+      <View className="p-4 self-stretch items-center justify-end">
+        <View className="self-stretch gap-8">
+          <View className="flex-row justify-center">
             <Pagination
               length={pages.length}
               scrollOffset={scrollOffset}
@@ -167,20 +161,15 @@ export default function Auth() {
               isScrolling={isScrolling}
             />
           </View>
-          <View gap="s3" paddingHorizontal="s5" opacity={measured ? 1 : 0}>
+          <View className={cn("gap-2 px-6", !measured && "opacity-0")}>
             <View>
               {pages.map((page) => (
                 <Text
                   key={`${title.layout}:${page.title}`}
                   emphasized
                   title
-                  centered
-                  fontSize={title.size}
-                  lineHeight={`${title.size * 1.3}px`}
-                  position="absolute"
-                  left="s0"
-                  right="s0"
-                  opacity={0}
+                  className="text-center absolute opacity-0 inset-x-0"
+                  style={{ fontSize: title.size, lineHeight: title.size * 1.3 }}
                   pointerEvents="none"
                   aria-hidden
                   onLayout={({ nativeEvent }) => {
@@ -201,10 +190,15 @@ export default function Auth() {
               <Text
                 emphasized
                 title
-                centered
-                fontSize={title.size}
-                lineHeight={`${title.size * 1.3}px`}
-                height={Math.max(title.size * 2.6 * fontScale, ...pages.map((page) => title.heights[page.title] ?? 0))}
+                className="text-center"
+                style={{
+                  fontSize: title.size,
+                  lineHeight: title.size * 1.3,
+                  height: Math.max(
+                    title.size * 2.6 * fontScale,
+                    ...pages.map((page) => title.heights[page.title] ?? 0),
+                  ),
+                }}
               >
                 {t(currentItem.title)}
               </Text>
@@ -214,12 +208,7 @@ export default function Auth() {
                 <Text
                   key={page.subtitle}
                   callout
-                  secondary
-                  centered
-                  position="absolute"
-                  left="s0"
-                  right="s0"
-                  opacity={0}
+                  className="text-muted text-center absolute opacity-0 inset-x-0"
                   pointerEvents="none"
                   aria-hidden
                   onLayout={({ nativeEvent }) =>
@@ -235,22 +224,19 @@ export default function Auth() {
               ))}
               <Text
                 callout
-                secondary
-                centered
-                height={Math.max(0, ...pages.map((page) => subtitles[page.subtitle] ?? 0))}
+                className="text-muted text-center"
+                style={{ height: Math.max(0, ...pages.map((page) => subtitles[page.subtitle] ?? 0)) }}
               >
                 {t(currentItem.subtitle, { max: MAX_INSTALLMENTS })}
               </Text>
             </View>
           </View>
-          <View alignItems="stretch" alignSelf="stretch" gap="s3">
-            <View flexDirection="row" alignSelf="stretch">
+          <View className="items-stretch self-stretch gap-2">
+            <View className="flex-row self-stretch">
               <Button
-                primary
                 loading={loading}
                 disabled={loading}
-                flex={1}
-                alignItems="center"
+                className="flex-1 items-center"
                 onPress={() => {
                   if (loading) return;
                   if (embeddingContext) {
@@ -264,21 +250,17 @@ export default function Auth() {
                   }
                 }}
               >
-                <Button.Text>
+                <Button.Label>
                   {loading ? t("Please wait...") : embeddingContext ? t("Sign in") : t("Create new account")}
-                </Button.Text>
-                <Button.Icon>
-                  <UserPlus />
-                </Button.Icon>
+                </Button.Label>
               </Button>
             </View>
-            <View flexDirection="row" justifyContent="center">
+            <View className="flex-row justify-center">
               {!embeddingContext && (
                 <Button
-                  transparent
+                  variant="ghost"
                   disabled={loading}
-                  flex={1}
-                  alignItems="center"
+                  className="flex-1 items-center"
                   hitSlop={15}
                   onPress={() => {
                     if (loading) return;
@@ -286,10 +268,7 @@ export default function Auth() {
                     else signIn({ method: "webauthn" });
                   }}
                 >
-                  <Button.Text>{t("I already have an account")}</Button.Text>
-                  <Button.Icon>
-                    <LogIn />
-                  </Button.Icon>
+                  <Button.Label>{t("I already have an account")}</Button.Label>
                 </Button>
               )}
             </View>

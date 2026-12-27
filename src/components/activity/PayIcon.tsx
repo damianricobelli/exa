@@ -10,14 +10,14 @@ import type payState from "./payState";
 export default function PayIcon({ state, size }: { size: number; state: ReturnType<typeof payState> }) {
   switch (state) {
     case "refunded":
-      return <Import size={size} color="uiSuccessSecondary" />;
+      return <Import size={size} className="text-success" />;
     case "failed":
     case "refundFailed":
-      return <CircleX size={size} color="uiErrorSecondary" />;
+      return <CircleX size={size} className="text-danger" />;
     case "processing":
     case "refunding":
-      return <ClockAlert size={size} color="interactiveOnBaseWarningSoft" />;
+      return <ClockAlert size={size} className="text-warning-soft-foreground" />;
     case "completed":
-      return <QrCode size={size} color="uiNeutralPrimary" />;
+      return <QrCode size={size} className="text-foreground" />;
   }
 }

@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import { toast } from "@tamagui/toast";
+import { toast } from "../../utils/toast";
 
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { readContract } from "@wagmi/core/actions";

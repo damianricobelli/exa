@@ -1,12 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, Spinner, Square, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { spanToTraceHeader, startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, startSpan, type Span } from "@sentry/react-native";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
@@ -87,7 +85,7 @@ import ownerConfig from "../../utils/wagmi/owner";
 import useEstimateContractGas from "../../utils/wagmi/useEstimateContractGas";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
-import GradientScrollView from "../shared/GradientScrollView";
+import ResultView from "../shared/ResultView";
 import IconButton from "../shared/IconButton";
 import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
@@ -95,8 +93,9 @@ import Skeleton from "../shared/Skeleton";
 import ExaSpinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 import TokenInput from "../swaps/TokenInput";
+import cn from "../../utils/cn";
+import Spinner from "../shared/Spinner";
 
 import type { Chain, Token } from "@lifi/sdk";
 
@@ -1117,16 +1116,9 @@ export default function Bridge() {
   }
 
   return (
-    <SafeView fullScreen keyboard>
-      <View fullScreen>
-        <View
-          padded
-          flexDirection="row"
-          gap="s3_5"
-          paddingBottom="s4"
-          justifyContent="space-between"
-          alignItems="center"
-        >
+    <SafeView className="size-full" keyboard>
+      <View className="size-full">
+        <View className="p-4 flex-row gap-3 pb-4 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -1138,7 +1130,7 @@ export default function Bridge() {
               }
             }}
           />
-          <Text primary emphasized subHeadline>
+          <Text emphasized subHeadline>
             {t("Deposit")}
           </Text>
           <IconButton
@@ -1151,38 +1143,24 @@ export default function Bridge() {
         </View>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          flex={1}
+          className="flex-1"
           refreshControl={<RefreshControl onRefresh={refresh} />}
         >
-          <View padded>
-            <YStack gap="s5">
+          <View className="p-4">
+            <View className="gap-6">
               {isLoadingAssets && (
-                <View
-                  borderWidth={1}
-                  borderColor="borderNeutralSoft"
-                  backgroundColor="backgroundSoft"
-                  borderRadius="r3"
-                  padding="s4"
-                  gap="s3"
-                >
+                <View className="bg-surface rounded-xl p-4 gap-2">
                   <Skeleton height={20} width="60%" />
                   <Skeleton height={16} width="80%" />
                   <Skeleton height={48} width="100%" radius={12} />
                 </View>
               )}
               {!isLoadingAssets && assetGroups.length === 0 && (
-                <View
-                  borderWidth={1}
-                  borderColor="borderWarningStrong"
-                  backgroundColor="interactiveBaseWarningSoftDefault"
-                  borderRadius="r3"
-                  padding="s4"
-                  gap="s3"
-                >
-                  <Text emphasized callout color="interactiveOnBaseWarningSoft">
+                <View className="border border-warning bg-warning-soft rounded-xl p-4 gap-2">
+                  <Text emphasized callout className="text-warning-soft-foreground">
                     {t("No external assets detected")}
                   </Text>
-                  <Text footnote color="interactiveOnBaseWarningSoft">
+                  <Text footnote className="text-warning-soft-foreground">
                     {t("Top up an external wallet supported by LI.FI to unlock bridging into {{chain}}.", {
                       chain: chain.name,
                     })}
@@ -1212,40 +1190,31 @@ export default function Bridge() {
                 />
               )}
               {!isTransfer && !isSourcesPending && assetGroups.length > 0 && destinationTokens.length === 0 && (
-                <View
-                  borderWidth={1}
-                  borderColor="borderWarningStrong"
-                  backgroundColor="interactiveBaseWarningSoftDefault"
-                  borderRadius="r3"
-                  padding="s4"
-                  gap="s3"
-                >
-                  <Text emphasized callout color="interactiveOnBaseWarningSoft">
+                <View className="border border-warning bg-warning-soft rounded-xl p-4 gap-2">
+                  <Text emphasized callout className="text-warning-soft-foreground">
                     {t("Something went wrong. Please try again.")}
                   </Text>
                 </View>
               )}
               {receiveToken && (
-                <YStack
-                  borderWidth={1}
-                  borderColor={destinationModalOpen ? "borderBrandStrong" : "borderNeutralSoft"}
-                  backgroundColor="backgroundSoft"
-                  borderRadius="r3"
-                  padding="s4_5"
-                  gap="s3"
+                <View
+                  className={cn(
+                    "border bg-surface rounded-xl p-5 gap-2",
+                    destinationModalOpen ? "border-accent" : "border-border",
+                  )}
                 >
-                  <XStack alignItems="center" justifyContent="space-between">
-                    <YStack gap="s1">
-                      <Text emphasized subHeadline color="uiNeutralPrimary">
+                  <View className="flex-row items-center justify-between">
+                    <View className="gap-0.5">
+                      <Text emphasized subHeadline>
                         {t("Receive on")}
                       </Text>
-                      <Text footnote color="uiNeutralSecondary">
+                      <Text footnote className="text-muted">
                         {t("Exa Account on {{network}}", { network: destinationNetwork })} |{" "}
                         {shortenHex(account ?? zeroAddress, 4, 6)}
                       </Text>
-                    </YStack>
-                  </XStack>
-                  <YStack gap="s3_5">
+                    </View>
+                  </View>
+                  <View className="gap-3">
                     <Pressable
                       role="button"
                       aria-label={t("Select asset to receive")}
@@ -1255,35 +1224,19 @@ export default function Bridge() {
                       hitSlop={10}
                       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, width: "100%" })}
                     >
-                      <XStack gap="s3_5" alignItems="center" justifyContent="space-between" flex={1}>
-                        <XStack gap="s3_5" alignItems="center" flex={1}>
-                          <View width="s7" height="s7" position="relative">
+                      <View className="flex-row gap-3 items-center justify-between flex-1">
+                        <View className="flex-row gap-3 items-center flex-1">
+                          <View className="w-10 h-10 relative">
                             <AssetLogo symbol={receiveToken.symbol} uri={receiveToken.logoURI} width={40} height={40} />
-                            <View
-                              position="absolute"
-                              bottom="s0"
-                              right="s0"
-                              borderWidth={1}
-                              borderColor="white"
-                              borderRadius="r_0"
-                              overflow="hidden"
-                            >
+                            <View className="absolute bottom-0 right-0 border border-white rounded-full overflow-hidden">
                               <ChainLogo chainId={destinationChainId} size={20} />
                             </View>
                           </View>
-                          <YStack flex={1}>
+                          <View className="flex-1">
                             {!!account && sourceAmount > 0n && !insufficientBalance && isBridgeQuoteLoading ? (
                               <Skeleton height={28} width="60%" />
                             ) : (
-                              <Text
-                                primary
-                                emphasized
-                                title
-                                textAlign="left"
-                                flex={1}
-                                width="100%"
-                                color="uiNeutralSecondary"
-                              >
+                              <Text className="text-left flex-1 w-full text-muted" emphasized title>
                                 {toAmount === undefined
                                   ? "—"
                                   : Number(formatUnits(toAmount, receiveToken.decimals)).toLocaleString(language, {
@@ -1293,11 +1246,11 @@ export default function Bridge() {
                                     })}
                               </Text>
                             )}
-                            <XStack justifyContent="space-between" alignItems="center" flex={1}>
+                            <View className="flex-row justify-between items-center flex-1">
                               {!!account && sourceAmount > 0n && !insufficientBalance && isBridgeQuoteLoading ? (
                                 <Skeleton height={16} width={100} />
                               ) : (
-                                <Text callout color="uiNeutralPlaceholder">
+                                <Text callout className="text-subtle">
                                   {toAmount === undefined
                                     ? "—"
                                     : `≈$${Number(
@@ -1312,7 +1265,7 @@ export default function Bridge() {
                                       })}`}
                                 </Text>
                               )}
-                              <Text footnote color="uiNeutralSecondary" textAlign="right">
+                              <Text footnote className="text-muted text-right">
                                 {t("Balance: {{value}}", {
                                   value: `$${Number(
                                     formatUnits(
@@ -1326,20 +1279,20 @@ export default function Bridge() {
                                   })}`,
                                 })}
                               </Text>
-                            </XStack>
-                          </YStack>
-                        </XStack>
-                      </XStack>
+                            </View>
+                          </View>
+                        </View>
+                      </View>
                     </Pressable>
                     {isRemoteDestination && isKYCApproved && (
-                      <Text footnote color="uiNeutralSecondary">
+                      <Text footnote className="text-muted">
                         {t("Deposits on {{network}} earn yield. They are not used for your Exa Card.", {
                           network: destinationNetwork,
                         })}
                       </Text>
                     )}
-                  </YStack>
-                </YStack>
+                  </View>
+                </View>
               )}
               {senderAddress &&
                 account &&
@@ -1349,7 +1302,7 @@ export default function Bridge() {
                 canShowBridgeQuote &&
                 sourceAmount > 0n &&
                 !insufficientBalance && (
-                  <YStack gap="s3_5">
+                  <View className="gap-3">
                     {quote.estimate.toAmountMin && (
                       <QuoteRow
                         label={t("Minimum received")}
@@ -1368,28 +1321,28 @@ export default function Bridge() {
                     />
                     <QuoteRow label={t("Bridge and swap via")} value={quote.tool ?? quote.estimate.tool} />
                     <QuoteRow label={t("Max slippage")} value={`${bridgeSlippage * 100}%`} />
-                  </YStack>
+                  </View>
                 )}
               {statusMessage && (
-                <XStack gap="s3" alignItems="center">
-                  <Spinner color="uiBrandSecondary" size="small" />
-                  <Text footnote color="uiNeutralSecondary">
+                <View className="flex-row gap-2 items-center">
+                  <Spinner className="text-link" size="sm" />
+                  <Text footnote className="text-muted">
                     {statusMessage}
                   </Text>
-                </XStack>
+                </View>
               )}
               {refreshed === quoteInputs && !isBridging && (
-                <Text caption2 color="interactiveOnBaseWarningSoft">
+                <Text caption2 className="text-warning-soft-foreground">
                   {t("The quote expired. Review the new amount and confirm again.")}
                 </Text>
               )}
               {bridgeQuoteError && senderAddress && account && sourceAmount > 0n && !insufficientBalance && (
-                <Text caption2 color="interactiveOnBaseWarningSoft">
+                <Text caption2 className="text-warning-soft-foreground">
                   {t("Unable to fetch a bridge quote right now. Please adjust the amount or try again later.")}
                 </Text>
               )}
               {isEstimateError && senderAddress && account && sourceAmount > 0n && !insufficientBalance && (
-                <Text caption2 color="interactiveOnBaseWarningSoft">
+                <Text caption2 className="text-warning-soft-foreground">
                   {t("We couldn’t estimate the network fee. Please adjust the amount or try again later.")}
                 </Text>
               )}
@@ -1398,59 +1351,47 @@ export default function Bridge() {
                 !isNativeSource &&
                 sourceAmount > 0n &&
                 !insufficientBalance && (
-                  <Text caption2 color="interactiveOnBaseWarningSoft">
+                  <Text caption2 className="text-warning-soft-foreground">
                     {t("Unable to simulate a transfer right now. Please adjust the amount or try again later.")}
                   </Text>
                 )}
-            </YStack>
+            </View>
           </View>
         </ScrollView>
-        <View padded>
-          <YStack
-            gap="s4"
-            borderTopWidth={quote?.estimate.approvalAddress ? 1 : 0}
-            borderColor="borderNeutralSoft"
-            paddingTop="s3"
-          >
+        <View className="p-4">
+          <View className={cn("gap-4 border-border pt-2", quote?.estimate.approvalAddress ? "border-t" : "border-t-0")}>
             {quote?.estimate.approvalAddress && (
-              <YStack>
-                <XStack gap="s4" alignItems="flex-start" paddingTop="s3">
+              <View>
+                <View className="flex-row gap-4 items-start pt-2">
                   <View>
-                    <Clock size={16} width={16} height={16} color="uiInfoSecondary" />
+                    <Clock size={16} className="text-info" />
                   </View>
-                  <XStack flex={1}>
-                    <Text caption2 color="uiNeutralPlaceholder">
+                  <View className="flex-row flex-1">
+                    <Text caption2 className="text-subtle">
                       {t("Bridging assets may take up to 10 minutes.")}
                     </Text>
-                  </XStack>
-                </XStack>
-              </YStack>
+                  </View>
+                </View>
+              </View>
             )}
             {!isExaSender && (isTransfer || !!quote) && (
-              <XStack gap="s4" alignItems="flex-start">
+              <View className="flex-row gap-4 items-start">
                 <View>
-                  <Wallet size={16} width={16} height={16} color="uiInfoSecondary" />
+                  <Wallet size={16} className="text-info" />
                 </View>
-                <XStack flex={1}>
-                  <Text caption2 color="uiNeutralPlaceholder">
+                <View className="flex-row flex-1">
+                  <Text caption2 className="text-subtle">
                     {t("You must confirm the transactions on your external wallet.")}
                   </Text>
-                </XStack>
-              </XStack>
+                </View>
+              </View>
             )}
             {isRemoteDestination && isKYCFetched && !isKYCApproved && (
-              <View
-                borderWidth={1}
-                borderColor="borderWarningStrong"
-                backgroundColor="interactiveBaseWarningSoftDefault"
-                borderRadius="r3"
-                padding="s4"
-                gap="s3"
-              >
-                <Text emphasized callout color="interactiveOnBaseWarningSoft">
+              <View className="border border-warning bg-warning-soft rounded-xl p-4 gap-2">
+                <Text emphasized callout className="text-warning-soft-foreground">
                   {t("Verify your identity to use these funds")}
                 </Text>
-                <Text footnote color="interactiveOnBaseWarningSoft">
+                <Text footnote className="text-warning-soft-foreground">
                   {t(
                     "Funds you send to {{network}} stay in your Exa Account on {{network}}. They do not earn yield until you verify your identity.",
                     { network: destinationNetwork },
@@ -1459,58 +1400,41 @@ export default function Bridge() {
               </View>
             )}
             {insufficientBalance && !isCapabilitiesLoading ? (
-              <XStack
-                gap="s4"
-                alignItems="center"
-                backgroundColor="interactiveBaseErrorSoftDefault"
-                borderRadius="r3"
-                paddingHorizontal="s4"
-                paddingVertical="s3"
-              >
-                <OctagonX size={16} color="uiErrorSecondary" />
-                <Text caption2 color="uiErrorSecondary" flex={1}>
+              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-2">
+                <OctagonX size={16} className="text-danger" />
+                <Text caption2 className="text-danger flex-1">
                   {feeMessage}
                 </Text>
                 {reducible && !gasReserve && (
-                  <View
+                  <Pressable
                     role="button"
-                    cursor="pointer"
                     hitSlop={16}
                     onPress={() => {
                       maximize(sourceBalance);
                     }}
                   >
-                    <Text caption2 emphasized color="uiErrorSecondary">
+                    <Text caption2 emphasized className="text-danger">
                       {t("Use max")}
                     </Text>
-                  </View>
+                  </Pressable>
                 )}
-              </XStack>
+              </View>
             ) : (
               gasReserve > 0n &&
               sourceToken && (
-                <XStack
-                  gap="s4"
-                  alignItems="center"
-                  backgroundColor="interactiveBaseInformationSoftDefault"
-                  borderRadius="r3"
-                  paddingHorizontal="s4"
-                  paddingVertical="s3"
-                >
-                  <Info size={16} color="uiInfoSecondary" />
-                  <Text caption2 color="uiInfoSecondary" flex={1}>
+                <View className="flex-row gap-4 items-center bg-info-soft rounded-xl px-4 py-2">
+                  <Info size={16} className="text-info" />
+                  <Text caption2 className="text-info flex-1">
                     {t("MAX keeps ~{{amount}} {{symbol}} for network fees.", {
                       amount: display(gasReserve, sourceToken.decimals, language),
                       symbol: sourceToken.symbol,
                     })}
                   </Text>
-                </XStack>
+                </View>
               )
             )}
             <Button
-              primary
-              width="100%"
-              alignItems="center"
+              className="items-center"
               onPress={() => {
                 if (isTransfer) {
                   executeTransfer().catch(reportError);
@@ -1523,7 +1447,7 @@ export default function Bridge() {
               disabled={isActionDisabled}
               loading={isBridging || isTransferring}
             >
-              <Button.Text>
+              <Button.Label>
                 {sourceToken
                   ? isTransfer
                     ? t("Transfer {{symbol}}", { symbol: sourceToken.symbol })
@@ -1531,12 +1455,9 @@ export default function Bridge() {
                       ? t("Swap {{symbol}}", { symbol: sourceToken.symbol })
                       : t("Bridge {{symbol}}", { symbol: sourceToken.symbol })
                   : t("Select token")}
-              </Button.Text>
-              <Button.Icon>
-                <Repeat />
-              </Button.Icon>
+              </Button.Label>
             </Button>
-          </YStack>
+          </View>
         </View>
         <AssetSelectSheet
           label={t("Select asset to send")}
@@ -1611,14 +1532,14 @@ export default function Bridge() {
 
 function QuoteRow({ label, value }: { label: string; value: string }) {
   return (
-    <XStack justifyContent="space-between" alignItems="flex-start" flexWrap="wrap" gap="s2">
-      <Text caption color="uiNeutralSecondary">
+    <View className="flex-row justify-between items-start flex-wrap gap-1">
+      <Text caption className="text-muted">
         {label}
       </Text>
-      <Text caption color="uiNeutralPrimary" textAlign="right" flexShrink={1}>
+      <Text caption className="text-right shrink">
         {value}
       </Text>
-    </XStack>
+    </View>
   );
 }
 
@@ -1642,61 +1563,55 @@ function ProcessingScreen({
   const { t } = useTranslation();
   const pending = status === "pending";
   return (
-    <GradientScrollView variant={status === "error" ? "error" : status === "success" ? "success" : "neutral"}>
-      <View flex={1}>
-        <YStack gap="s7" paddingBottom="s9">
-          <IconButton alignSelf="flex-start" icon={X} aria-label={t("Close")} onPress={onClose} />
-          <YStack gap="s4_5" justifyContent="center" alignItems="center">
-            <Square
-              size="s10"
-              borderRadius="r4"
-              backgroundColor={
+    <ResultView>
+      <View className="flex-1">
+        <View className="gap-10 pb-16">
+          <IconButton className="self-start" icon={X} aria-label={t("Close")} onPress={onClose} />
+          <View className="gap-5 justify-center items-center">
+            <View
+              className={cn(
+                "items-center justify-center size-20 rounded-xl",
                 status === "error"
-                  ? "interactiveBaseErrorSoftDefault"
+                  ? "bg-danger-soft"
                   : status === "success"
-                    ? "interactiveBaseSuccessSoftDefault"
-                    : "backgroundStrong"
-              }
+                    ? "bg-success-soft"
+                    : "bg-surface-secondary",
+              )}
             >
-              {pending && <ExaSpinner backgroundColor="transparent" color="uiNeutralPrimary" />}
-              {status === "success" && <Check size={48} color="uiSuccessSecondary" strokeWidth={2} />}
-              {status === "error" && <X size={48} color="uiErrorSecondary" strokeWidth={2} />}
-            </Square>
-            <YStack gap="s3" justifyContent="center" alignItems="center">
-              <Text secondary body>
+              {pending && <ExaSpinner size="lg" className="text-foreground" />}
+              {status === "success" && <Check size={48} className="text-success" strokeWidth={2} />}
+              {status === "error" && <X size={48} className="text-danger" strokeWidth={2} />}
+            </View>
+            <View className="gap-2 justify-center items-center">
+              <Text className="text-muted" body>
                 {title}
               </Text>
-            </YStack>
-            <XStack gap="s3" alignItems="center">
+            </View>
+            <View className="flex-row gap-2 items-center">
               <AssetLogo symbol={symbol} uri={logoURI} width={32} height={32} />
-              <Text title primary color="uiNeutralPrimary">
-                {amount}
-              </Text>
-            </XStack>
-            <Text emphasized secondary body textAlign="center">
+              <Text title>{amount}</Text>
+            </View>
+            <Text emphasized className="text-muted text-center" body>
               {usdValue}
             </Text>
-          </YStack>
-        </YStack>
+          </View>
+        </View>
       </View>
       {!pending && (
-        <YStack flex={2} justifyContent="flex-end" gap="s5" alignItems="center" paddingBottom="s6">
+        <View className="flex-2 justify-end gap-6 items-center pb-8">
           {status === "success" && (
-            <Button primary width="100%" onPress={onClose}>
-              <Button.Text>{t("View requests")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight />
-              </Button.Icon>
+            <Button onPress={onClose}>
+              <Button.Label>{t("View requests")}</Button.Label>
             </Button>
           )}
           <Pressable onPress={onClose}>
-            <Text emphasized footnote color="uiBrandSecondary" textAlign="center">
+            <Text emphasized footnote className="text-link text-center">
               {t("Close")}
             </Text>
           </Pressable>
-        </YStack>
+        </View>
       )}
-    </GradientScrollView>
+    </ResultView>
   );
 }
 

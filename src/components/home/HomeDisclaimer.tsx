@@ -1,7 +1,6 @@
 import React from "react";
 import { Trans } from "react-i18next";
-
-import { XStack } from "tamagui";
+import { View } from "react-native";
 
 import { presentCollection } from "../../utils/intercom";
 import openBrowser from "../../utils/openBrowser";
@@ -10,8 +9,8 @@ import Text from "../shared/Text";
 
 export default function HomeDisclaimer() {
   return (
-    <XStack gap="s4" alignItems="flex-start" paddingTop="s3" flexWrap="wrap">
-      <Text caption2 color="interactiveOnDisabled">
+    <View className="flex-row gap-4 items-start pt-2 flex-wrap">
+      <Text caption2 className="text-subtle">
         <Trans
           i18nKey="The <app>Exa App</app> is a self-custody smart wallet. All lending and credit features are decentralized and powered by <protocol>Exactly Protocol</protocol>. <terms>Terms and conditions</terms>."
           components={{
@@ -39,20 +38,13 @@ export default function HomeDisclaimer() {
           }}
         />
       </Text>
-    </XStack>
+    </View>
   );
 }
 
 function DisclaimerLink({ onPress, children }: { children?: React.ReactNode; onPress: () => void }) {
   return (
-    <Text
-      role="link"
-      cursor="pointer"
-      caption2
-      color="interactiveOnDisabled"
-      textDecorationLine="underline"
-      onPress={onPress}
-    >
+    <Text role="link" className="text-subtle underline" caption2 onPress={onPress}>
       {children}
     </Text>
   );

@@ -1,18 +1,18 @@
-import { Input, styled } from "tamagui";
+import React, { type ComponentProps } from "react";
 
-export default styled(Input, {
-  size: false,
-  // @ts-expect-error tamagui 3 types font variants as an impossible string and array intersection
-  fontVariant: ["stylistic-one", "stylistic-two", "stylistic-three"],
-  fontSize: 15,
-  lineHeight: "web:4",
-  letterSpacing: "4",
-  height: "4",
-  padding: "s3",
-  borderColor: "borderBrandStrong hover:borderBrandStrong focus:borderBrandStrong focus-visible:borderBrandStrong",
-  color: "uiNeutralPrimary",
-  borderRadius: "r3",
-  placeholderTextColor: "uiNeutralSecondary",
-  outlineWidth: "focus-visible:0px",
-  outlineColor: "focus-visible:borderBrandStrong",
-});
+import { Input as HeroInput } from "heroui-native/input";
+
+import cn from "../../utils/cn";
+
+export default function Input({ className, ...properties }: ComponentProps<typeof HeroInput>) {
+  return (
+    <HeroInput
+      className={cn(
+        "h-14 rounded-2xl border-0 bg-surface px-4 font-normal text-subheadline text-foreground shadow-none",
+        className,
+      )}
+      placeholderColorClassName="text-subtle"
+      {...properties}
+    />
+  );
+}

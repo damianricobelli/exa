@@ -1,8 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
-
-import { View, XStack, YStack } from "tamagui";
+import { StyleSheet, View } from "react-native";
 
 import exaPromo from "../../assets/images/exa-promo.svg";
 import { ArrowRight } from "../../generated/icons/ArrowRight";
@@ -17,7 +15,7 @@ import ThemedSvg from "../shared/ThemedSvg";
 
 function ExaBanner() {
   return (
-    <View style={StyleSheet.absoluteFill} backgroundColor="backgroundBrand">
+    <View style={StyleSheet.absoluteFill} className="bg-accent">
       <ThemedSvg xml={exaPromo} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" />
     </View>
   );
@@ -39,43 +37,23 @@ export default function PromoSheet({
   const { promoEnd, refund } = getPromoMonths(language);
   return (
     <ModalSheet open={open} onClose={onClose} queued>
-      <SafeView paddingTop="s0" backgroundColor="backgroundSoft">
-        <YStack>
-          <View
-            borderRadius="r5"
-            borderWidth={4}
-            borderColor="backgroundSoft"
-            overflow="hidden"
-            aspectRatio={195 / 112}
-          >
+      <SafeView className="pt-0 bg-background">
+        <View>
+          <View className="rounded-2xl border-4 border-background overflow-hidden aspect-[1.7410714285714286]">
             <ExaBanner />
           </View>
-        </YStack>
-        <YStack gap="s5" paddingTop="s5" paddingHorizontal="s5">
-          <YStack gap="s5" alignItems="center" paddingHorizontal="s6" paddingBottom="s5">
-            <XStack
-              alignSelf="center"
-              backgroundColor="interactiveBaseSuccessDefault"
-              minHeight="s4_5"
-              borderRadius="r2"
-              alignItems="center"
-              justifyContent="center"
-              paddingHorizontal="s2"
-            >
-              <Text
-                color="interactiveOnBaseSuccessDefault"
-                caption2
-                textTransform="uppercase"
-                emphasized
-                textAlign="center"
-              >
+        </View>
+        <View className="gap-6 pt-6 px-6">
+          <View className="gap-6 items-center px-8 pb-6">
+            <View className="flex-row self-center bg-success min-h-5 rounded-sm items-center justify-center px-1">
+              <Text className="text-success-foreground uppercase text-center" caption2 emphasized>
                 {t("Limited-time offer")}
               </Text>
-            </XStack>
-            <Text emphasized title color="interactiveTextBrandDefault" textAlign="center">
+            </View>
+            <Text emphasized title className="text-link text-center">
               {t("Pay Later at 0% interest")}
             </Text>
-            <Text footnote secondary textAlign="center">
+            <Text footnote className="text-muted text-center">
               {t(
                 "Pay in 1, 2, or 3 installments at 0% interest on Exa Card purchases up to {{limit}}, through {{promoEnd}}. Interest is reimbursed in early {{refund}}.",
                 {
@@ -85,34 +63,28 @@ export default function PromoSheet({
                 },
               )}
             </Text>
-          </YStack>
-          <YStack gap="s5">
+          </View>
+          <View className="gap-6">
             <Button
               onPress={() => {
                 onClose();
                 onActionPress();
               }}
-              primary
             >
-              <Button.Text>{t("Choose 0% installments")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight />
-              </Button.Icon>
+              <Button.Label>{t("Choose 0% installments")}</Button.Label>
             </Button>
             <Text
-              cursor="pointer"
+              className="text-link text-center"
               onPress={() => {
                 presentArticle("14424639").catch(reportError);
               }}
               emphasized
               footnote
-              color="interactiveBaseBrandDefault"
-              textAlign="center"
             >
               {t("Learn more about the promo")}
             </Text>
-          </YStack>
-        </YStack>
+          </View>
+        </View>
       </SafeView>
     </ModalSheet>
   );

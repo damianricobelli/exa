@@ -1,12 +1,11 @@
 import React from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { getStringAsync } from "expo-clipboard";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, Separator, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { useForm, useStore } from "@tanstack/react-form";
 import { parse, safeParse } from "valibot";
 
@@ -32,7 +31,8 @@ import ExaSpinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import TextInput from "../shared/TextInput";
-import View from "../shared/View";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
 
 export default function Receiver() {
   const router = useRouter();
@@ -75,14 +75,14 @@ export default function Receiver() {
   if (!market || !amount || !installments || !maturity || (markets && !asset)) return <Redirect href="/loan" />;
   if (preset !== undefined && !address && (isConnecting || isReconnecting)) {
     return (
-      <SafeView fullScreen justifyContent="center" alignItems="center">
-        <ExaSpinner backgroundColor="transparent" />
+      <SafeView className="size-full justify-center items-center">
+        <ExaSpinner />
       </SafeView>
     );
   }
   return (
-    <SafeView fullScreen paddingBottom="s0" keyboard>
-      <View padded flexDirection="row" gap="s3_5" paddingBottom="s4" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full pb-0" keyboard>
+      <View className="p-4 flex-row gap-3 pb-4 justify-between items-center">
         <IconButton
           icon={ArrowLeft}
           aria-label={t("Back")}
@@ -111,103 +111,82 @@ export default function Receiver() {
         />
       </View>
       <ScrollView
-        backgroundColor="backgroundMild"
+        className="bg-background"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}
+        contentContainerClassName="grow"
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
       >
-        <YStack padding="s4" gap="s4" flex={1} justifyContent="space-between">
-          <YStack gap="s6">
-            <YStack gap="s4_5">
-              <Text primary emphasized body>
+        <View className="p-4 gap-4 flex-1 justify-between">
+          <View className="gap-8">
+            <View className="gap-5">
+              <Text emphasized body>
                 {t("Select where to receive the funding")}
               </Text>
-              <YStack gap="s3">
-                <XStack
-                  backgroundColor={external ? "backgroundSoft" : "interactiveBaseBrandSoftDefault"}
+              <View className="gap-2">
+                <Pressable
+                  className={cn(
+                    "flex-row min-h-18 rounded-xl items-center p-4 flex-1 gap-4",
+                    external ? "bg-surface" : "bg-accent-soft",
+                  )}
                   onPress={() => {
                     router.setParams({ external: "false" });
                   }}
-                  minHeight={72}
-                  borderRadius="r4"
-                  alignItems="center"
-                  padding="s4"
-                  flex={1}
-                  gap="s4"
-                  cursor="pointer"
                 >
-                  <XStack
-                    backgroundColor={external ? "backgroundStrong" : "interactiveBaseBrandDefault"}
-                    width="s4_5"
-                    height="s4_5"
-                    borderRadius="r4"
-                    alignItems="center"
-                    justifyContent="center"
+                  <View
+                    className={cn(
+                      "flex-row w-5 h-5 rounded-xl items-center justify-center",
+                      external ? "bg-surface-secondary" : "bg-accent",
+                    )}
                   >
-                    {!external && <Check size={12} color="interactiveOnBaseBrandDefault" />}
-                  </XStack>
-                  <YStack gap="s1" flex={1}>
+                    {!external && <Check size={12} className="text-accent-foreground" />}
+                  </View>
+                  <View className="gap-0.5 flex-1">
                     <Text headline>{t("Your Exa account")}</Text>
-                    <Text footnote color="uiNeutralSecondary">
+                    <Text footnote className="text-muted">
                       {t("Deposit {{symbol}} into your Exa App wallet", { symbol })}
                     </Text>
-                  </YStack>
-                </XStack>
-                <XStack
-                  backgroundColor={external ? "interactiveBaseBrandSoftDefault" : "backgroundSoft"}
+                  </View>
+                </Pressable>
+                <Pressable
+                  className={cn(
+                    "flex-row min-h-18 rounded-xl items-center p-4 flex-1 gap-4",
+                    external ? "bg-accent-soft" : "bg-surface",
+                  )}
                   onPress={() => {
                     router.setParams({ external: "true" });
                     form.setFieldValue("receiver", "");
                   }}
-                  minHeight={72}
-                  borderRadius="r4"
-                  alignItems="center"
-                  padding="s4"
-                  flex={1}
-                  gap="s4"
-                  cursor="pointer"
                 >
-                  <XStack
-                    backgroundColor={external ? "interactiveBaseBrandDefault" : "backgroundStrong"}
-                    width="s4_5"
-                    height="s4_5"
-                    borderRadius="r4"
-                    alignItems="center"
-                    justifyContent="center"
+                  <View
+                    className={cn(
+                      "flex-row w-5 h-5 rounded-xl items-center justify-center",
+                      external ? "bg-accent" : "bg-surface-secondary",
+                    )}
                   >
-                    {external && <Check size={12} color="interactiveOnBaseBrandDefault" />}
-                  </XStack>
-                  <YStack gap="s1" flex={1}>
+                    {external && <Check size={12} className="text-accent-foreground" />}
+                  </View>
+                  <View className="gap-0.5 flex-1">
                     <Text headline>{t("External address on {{chain}}", { chain: chain.name })}</Text>
-                    <Text footnote color="uiNeutralSecondary">
+                    <Text footnote className="text-muted">
                       {t("Deposit {{symbol}} directly to an external wallet", { symbol })}
                     </Text>
-                  </YStack>
-                </XStack>
+                  </View>
+                </Pressable>
                 {external && (
                   <form.Field name="receiver" validators={{ onChange: Address }}>
                     {({ state: { value }, handleChange, setValue }) => {
                       return (
-                        <XStack alignItems="center">
+                        <View className="flex-row items-center gap-2">
                           <TextInput
-                            flex={1}
+                            className="flex-1"
                             placeholder={t("Enter receiver address")}
-                            borderColor="uiNeutralTertiary hover:borderBrandStrong focus:borderBrandStrong focus-visible:borderBrandStrong"
-                            borderRightColor="transparent hover:borderBrandStrong focus:borderBrandStrong focus-visible:borderBrandStrong"
-                            borderTopRightRadius="r0"
-                            borderBottomRightRadius="r0"
                             value={value}
                             onChangeText={handleChange}
                             autoCapitalize="none"
                           />
                           <Button
-                            outlined
-                            borderColor="uiNeutralTertiary"
-                            borderRadius="r3"
-                            borderTopLeftRadius="r0"
-                            borderBottomLeftRadius="r0"
-                            borderLeftWidth={0}
-                            minHeight={44}
-                            height={44}
+                            variant="outline"
+                            className="px-4"
                             aria-label={t("Paste")}
                             onPress={() => {
                               getStringAsync()
@@ -217,25 +196,23 @@ export default function Receiver() {
                                 .catch(reportError);
                             }}
                           >
-                            <Button.Icon>
-                              <ClipboardPaste size={24} />
-                            </Button.Icon>
+                            <ClipboardPaste size={20} />
                           </Button>
-                        </XStack>
+                        </View>
                       );
                     }}
                   </form.Field>
                 )}
-              </YStack>
-            </YStack>
-          </YStack>
-          <YStack gap="s4_5">
+              </View>
+            </View>
+          </View>
+          <View className="gap-5">
             {external && (
-              <YStack gap="s4_5">
-                <Separator borderColor="borderNeutralSoft" />
-                <XStack gap="s3" alignItems="center">
-                  <TriangleAlert size={16} color="uiWarningSecondary" />
-                  <Text caption2 color="uiNeutralPlaceholder" flex={1}>
+              <View className="gap-5">
+                <Separator className="border-border" />
+                <View className="flex-row gap-2 items-center">
+                  <TriangleAlert size={16} className="text-warning" />
+                  <Text caption2 className="text-subtle flex-1">
                     <Trans
                       i18nKey="Send funds only to {{chain}} addresses. Sending assets to any other network will cause irreversible loss of funds. Arrival time ≈ 5 min.<learn> Learn more about sending funds.</learn>"
                       values={{ chain: chain.name }}
@@ -245,8 +222,7 @@ export default function Receiver() {
                             role="link"
                             caption2
                             emphasized
-                            color="uiBrandSecondary"
-                            cursor="pointer"
+                            className="text-link"
                             onPress={() => {
                               presentArticle("9056481").catch(reportError);
                             }}
@@ -255,23 +231,19 @@ export default function Receiver() {
                       }}
                     />
                   </Text>
-                </XStack>
-              </YStack>
+                </View>
+              </View>
             )}
             <Button
-              primary
               onPress={() => {
                 form.handleSubmit().catch(reportError);
               }}
               disabled={external ? !receiver || !isValid : !address}
             >
-              <Button.Text>{t("Review loan terms")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight />
-              </Button.Icon>
+              <Button.Label>{t("Review loan terms")}</Button.Label>
             </Button>
-          </YStack>
-        </YStack>
+          </View>
+        </View>
       </ScrollView>
     </SafeView>
   );

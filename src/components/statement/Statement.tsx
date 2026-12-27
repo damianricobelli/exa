@@ -1,9 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
-
-import { ScrollView, Separator, XStack, YStack } from "tamagui";
 
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
@@ -25,7 +24,8 @@ import InfoAlert from "../shared/InfoAlert";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
 
 export default function Statement() {
   const {
@@ -62,16 +62,8 @@ export default function Statement() {
   const lastCard = cards.length - 1;
 
   return (
-    <SafeView fullScreen paddingBottom="s0" backgroundColor="backgroundSoft">
-      <View
-        padded
-        flexDirection="row"
-        gap="s3_5"
-        paddingBottom="s4"
-        justifyContent="space-between"
-        alignItems="center"
-        backgroundColor="backgroundSoft"
-      >
+    <SafeView className="size-full pb-0 bg-background">
+      <View className="p-4 flex-row gap-3 pb-4 justify-between items-center bg-background">
         <IconButton
           icon={ArrowLeft}
           aria-label={t("Back")}
@@ -91,47 +83,45 @@ export default function Statement() {
           }}
         />
       </View>
-      <ScrollView backgroundColor="backgroundSoft" showsVerticalScrollIndicator={false} flex={1}>
-        <View backgroundColor="backgroundSoft" paddingHorizontal="s5" paddingBottom="s5" gap="s2">
-          <XStack gap="s3" alignItems="center">
-            <FileText size={20} color="uiNeutralPrimary" />
-            <Text emphasized title3 flex={1}>
+      <ScrollView className="bg-background flex-1" showsVerticalScrollIndicator={false}>
+        <View className="bg-background px-6 pb-6 gap-1">
+          <View className="flex-row gap-2 items-center">
+            <FileText size={20} className="text-foreground" />
+            <Text emphasized title3 className="flex-1">
               {t("Statement")}
             </Text>
             {ready && (
-              <XStack
-                gap="s2"
-                alignItems="center"
-                cursor="pointer"
+              <Pressable
+                className="flex-row gap-1 items-center"
                 role="button"
                 aria-label={t("Export")}
                 onPress={() => {
                   setExportOpen(true);
                 }}
               >
-                <Text emphasized footnote color="interactiveBaseBrandDefault">
+                <Text emphasized footnote className="text-link">
                   {t("Export")}
                 </Text>
-                <Upload size={16} color="interactiveBaseBrandDefault" />
-              </XStack>
+                <Upload size={16} className="text-link" />
+              </Pressable>
             )}
-          </XStack>
+          </View>
           {period && (
-            <Text footnote color="uiNeutralSecondary">
+            <Text footnote className="text-muted">
               {period}
             </Text>
           )}
         </View>
 
         {isLoading ? (
-          <YStack padding="s5" gap="s3">
+          <View className="p-6 gap-2">
             <Skeleton height={48} width="100%" radius={12} />
             <Skeleton height={48} width="100%" radius={12} />
             <Skeleton height={48} width="100%" radius={12} />
             <Skeleton height={48} width="100%" radius={12} />
-          </YStack>
+          </View>
         ) : isError && !data ? (
-          <YStack paddingHorizontal="s5">
+          <View className="px-6">
             <InfoAlert
               variant="error"
               exiting={null}
@@ -142,75 +132,73 @@ export default function Statement() {
                 refetch().catch(reportError);
               }}
             />
-          </YStack>
+          </View>
         ) : empty ? (
-          <YStack flex={1} alignItems="center" justifyContent="center" gap="s4" paddingVertical="s7">
-            <Text emphasized headline color="uiNeutralSecondary">
+          <View className="flex-1 items-center justify-center gap-4 py-10">
+            <Text emphasized headline className="text-muted">
               {t("No statement for this period")}
             </Text>
-          </YStack>
+          </View>
         ) : (
-          <YStack paddingHorizontal="s5" paddingTop="s3">
+          <View className="px-6 pt-2">
             {cards.map((card, index) => (
               <React.Fragment key={card.id}>
-                <TimelineRow node={<CreditCard size={16} color="uiNeutralPrimary" />} first={index === 0}>
+                <TimelineRow node={<CreditCard size={16} className="text-foreground" />} first={index === 0}>
                   <SectionTitle>{t("Card **** {{lastFour}} installments", { lastFour: card.lastFour })}</SectionTitle>
                 </TimelineRow>
                 {card.dates.map((dates) => (
                   <React.Fragment key={dates.key}>
                     <TimelineRow bullet>
-                      <Text emphasized caption2 color="uiNeutralSecondary">
+                      <Text emphasized caption2 className="text-muted">
                         {day(dates.label)}
                       </Text>
                     </TimelineRow>
                     {dates.rows.map((row) => (
                       <TimelineRow key={row.id}>
-                        <XStack gap="s3" alignItems="center">
-                          <YStack flex={1} gap="s1">
-                            <Text subHeadline color="uiNeutralPrimary">
-                              {row.merchant}
-                            </Text>
+                        <View className="flex-row gap-2 items-center">
+                          <View className="flex-1 gap-0.5">
+                            <Text subHeadline>{row.merchant}</Text>
                             {row.total > 1 && (
-                              <Text footnote color="uiNeutralSecondary">
+                              <Text footnote className="text-muted">
                                 {t("Installment {{current}} of {{total}}", {
                                   current: row.current,
                                   total: row.total,
                                 })}
                               </Text>
                             )}
-                          </YStack>
-                          <Text sensitive subHeadline color="uiNeutralSecondary">
+                          </View>
+                          <Text sensitive subHeadline className="text-muted">
                             {money(row.amount)}
                           </Text>
-                        </XStack>
+                        </View>
                       </TimelineRow>
                     ))}
                   </React.Fragment>
                 ))}
                 <TimelineRow
-                  node={<CircleCheck size={16} color="uiBrandSecondary" />}
+                  node={<CircleCheck size={16} className="text-link" />}
                   last={payments.length === 0 && index === lastCard}
                 >
-                  <XStack gap="s3" alignItems="center">
-                    <YStack flex={1}>
-                      <Text emphasized subHeadline color="uiNeutralPrimary">
+                  <View className="flex-row gap-2 items-center">
+                    <View className="flex-1">
+                      <Text emphasized subHeadline>
                         {t("Total installments")}
                       </Text>
-                      <Text footnote color="uiNeutralSecondary">
+                      <Text footnote className="text-muted">
                         {t("Card **** {{lastFour}}", { lastFour: card.lastFour })}
                       </Text>
-                    </YStack>
-                    <Text sensitive emphasized headline color="uiNeutralPrimary">
+                    </View>
+                    <Text sensitive emphasized headline>
                       {money(card.total)}
                     </Text>
-                  </XStack>
+                  </View>
                 </TimelineRow>
               </React.Fragment>
             ))}
 
             {payments.length > 0 && (
               <>
-                <TimelineRow node={<Coins size={16} color="uiNeutralSecondary" />}>
+                <TimelineRow node={<Coins size={16} className="text-muted" />}>
                   <SectionTitle>{t("Payments")}</SectionTitle>
                 </TimelineRow>
                 {payments.map((payment) => {
@@ -218,55 +206,55 @@ export default function Statement() {
                     payment.positionAmount > 0 ? (payment.positionAmount - payment.amount) / payment.positionAmount : 0;
                   return (
                     <TimelineRow key={payment.id} bullet>
-                      <XStack gap="s3" alignItems="center">
-                        <YStack flex={1} gap="s1">
-                          <Text emphasized caption2 color="uiNeutralSecondary">
+                      <View className="flex-row gap-2 items-center">
+                        <View className="flex-1 gap-0.5">
+                          <Text emphasized caption2 className="text-muted">
                             {day(payment.timestamp)}
                           </Text>
                           {off >= 0.0001 ? (
-                            <Text sensitive footnote color="uiSuccessSecondary">
+                            <Text sensitive footnote className="text-success">
                               {t("{{percent}} OFF", { percent: percent(off) })}
                             </Text>
                           ) : off <= -0.0001 ? (
-                            <Text sensitive footnote color="uiErrorSecondary">
+                            <Text sensitive footnote className="text-danger">
                               {t("{{percent}} late fee", { percent: percent(-off) })}
                             </Text>
                           ) : null}
-                        </YStack>
-                        <Text sensitive subHeadline color="uiNeutralSecondary">
+                        </View>
+                        <Text sensitive subHeadline className="text-muted">
                           {money(-payment.positionAmount)}
                         </Text>
-                      </XStack>
+                      </View>
                     </TimelineRow>
                   );
                 })}
-                <TimelineRow node={<CircleCheck size={16} color="uiBrandSecondary" />} last>
-                  <XStack gap="s3" alignItems="center">
-                    <Text flex={1} emphasized subHeadline color="uiNeutralPrimary">
+                <TimelineRow node={<CircleCheck size={16} className="text-link" />} last>
+                  <View className="flex-row gap-2 items-center">
+                    <Text className="flex-1" emphasized subHeadline>
                       {t("Total payments")}
                     </Text>
-                    <Text sensitive emphasized headline color="uiNeutralPrimary">
+                    <Text sensitive emphasized headline>
                       {money(-paid)}
                     </Text>
-                  </XStack>
+                  </View>
                 </TimelineRow>
               </>
             )}
-          </YStack>
+          </View>
         )}
       </ScrollView>
 
-      <View backgroundColor={ready ? "backgroundStrong" : "backgroundSoft"} paddingBottom={insets.bottom}>
+      <View className={ready ? "bg-surface-secondary" : "bg-background"} style={{ paddingBottom: insets.bottom }}>
         {ready && (
-          <XStack paddingHorizontal="s5" paddingVertical="s4" gap="s3" alignItems="center">
-            <FileText size={20} color="uiNeutralPrimary" />
-            <Text flex={1} emphasized headline color="uiNeutralPrimary">
+          <View className="flex-row px-6 py-4 gap-2 items-center">
+            <FileText size={20} className="text-foreground" />
+            <Text className="flex-1" emphasized headline>
               {t("Total due")}
             </Text>
-            <Text sensitive emphasized title3 color="uiNeutralPrimary">
+            <Text sensitive emphasized title3>
               {money(due)}
             </Text>
-          </XStack>
+          </View>
         )}
       </View>
       {maturity !== undefined && period && (
@@ -298,48 +286,35 @@ function TimelineRow({
   node?: React.ReactNode;
 }) {
   return (
-    <XStack gap="s3">
-      <YStack width="s5" alignItems="center">
+    <View className="flex-row gap-2">
+      <View className="w-6 items-center">
         <View
-          position="absolute"
-          top={first ? 11 : 0}
-          bottom={last ? undefined : 0}
-          height={last ? 11 : undefined}
-          left={11.25}
-          width={1.5}
-          backgroundColor="borderNeutralStrong"
+          className={cn(
+            "absolute left-[11.25px] w-[1.5px]",
+            first ? "top-[11px]" : "top-0",
+            last ? "h-[11px]" : "bottom-0",
+          )}
         />
         {node ? (
-          <YStack
-            width="s5"
-            height="s5"
-            borderRadius="r4"
-            backgroundColor="backgroundSoft"
-            alignItems="center"
-            justifyContent="center"
-          >
-            {node}
-          </YStack>
+          <View className="w-6 h-6 rounded-xl bg-surface items-center justify-center">{node}</View>
         ) : bullet ? (
-          <YStack height={22} justifyContent="center">
-            <View width={7} height={7} borderRadius="r2" backgroundColor="uiNeutralSecondary" />
-          </YStack>
+          <View className="h-5.5 justify-center">
+            <View className="w-[7px] h-[7px] rounded-sm bg-muted" />
+          </View>
         ) : null}
-      </YStack>
-      <YStack flex={1} paddingBottom="s4">
-        {children}
-      </YStack>
-    </XStack>
+      </View>
+      <View className="flex-1 pb-4">{children}</View>
+    </View>
   );
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <XStack alignItems="center" gap="s3" height="s5">
-      <Text emphasized subHeadline color="uiNeutralPrimary">
+    <View className="flex-row items-center gap-2 h-6">
+      <Text emphasized subHeadline>
         {children}
       </Text>
-      <Separator flex={1} borderColor="borderNeutralStrong" />
-    </XStack>
+      <Separator className="flex-1 border-border" />
+    </View>
   );
 }

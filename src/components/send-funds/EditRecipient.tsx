@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 
@@ -34,7 +33,6 @@ import SafeView from "../shared/SafeView";
 import SelectSheet from "../shared/SelectSheet";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function EditRecipient() {
   const business = useIsBusiness();
@@ -143,9 +141,9 @@ export default function EditRecipient() {
   const openField = openSelect ? fields.find((f) => f.path === openSelect) : undefined;
 
   return (
-    <SafeView fullScreen backgroundColor="backgroundMild" keyboard>
-      <View gap="s5" fullScreen padded>
-        <XStack gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full bg-background" keyboard>
+      <View className="gap-6 size-full p-4">
+        <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -154,7 +152,7 @@ export default function EditRecipient() {
               else router.replace("/send-funds");
             }}
           />
-          <Text emphasized subHeadline primary>
+          <Text emphasized subHeadline>
             {t("Edit beneficiary")}
           </Text>
           <IconButton
@@ -164,34 +162,34 @@ export default function EditRecipient() {
               presentArticle(business ? "18925774" : "8950801").catch(reportError);
             }}
           />
-        </XStack>
+        </View>
 
-        <ScrollView flex={1} showsVerticalScrollIndicator={false}>
-          <YStack flex={1} gap="s5">
-            <YStack gap="s2">
-              <Text title3 emphasized primary>
+        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+          <View className="flex-1 gap-6">
+            <View className="gap-1">
+              <Text title3 emphasized>
                 {isUSD ? t("Update details") : t("Update address")}
               </Text>
-              <Text footnote color="uiNeutralPlaceholder">
+              <Text footnote className="text-subtle">
                 {isUSD
                   ? t("Update the account details and/or the address. At least one is required.")
                   : t("Enter the beneficiary's complete new address. This replaces the current one.")}
               </Text>
-            </YStack>
+            </View>
 
             {sections.map((section) => (
-              <YStack key={section.title ?? "address"} gap="s4">
+              <View key={section.title ?? "address"} className="gap-4">
                 {section.title && (
-                  <YStack gap="s1">
-                    <Text emphasized footnote color="uiNeutralSecondary">
+                  <View className="gap-0.5">
+                    <Text emphasized footnote className="text-muted">
                       {t(section.title)}
                     </Text>
                     {section.subtitle && (
-                      <Text caption color="uiNeutralPlaceholder">
+                      <Text caption className="text-subtle">
                         {t(section.subtitle)}
                       </Text>
                     )}
-                  </YStack>
+                  </View>
                 )}
                 {section.fields.map((field) => (
                   <form.Field key={field.path} name={field.path} validators={{ onChange: validator(field) }}>
@@ -214,23 +212,19 @@ export default function EditRecipient() {
                     )}
                   </form.Field>
                 ))}
-              </YStack>
+              </View>
             ))}
-          </YStack>
+          </View>
         </ScrollView>
 
         <Button
-          primary
           disabled={!canContinue || updateMutation.isPending}
           loading={updateMutation.isPending}
           onPress={() => {
             form.handleSubmit().catch(reportError);
           }}
         >
-          <Button.Text>{t("Save changes")}</Button.Text>
-          <Button.Icon>
-            <ArrowRight />
-          </Button.Icon>
+          <Button.Label>{t("Save changes")}</Button.Label>
         </Button>
       </View>
 

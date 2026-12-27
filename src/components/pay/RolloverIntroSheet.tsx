@@ -1,10 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { Separator, XStack, YStack } from "tamagui";
 
 import chain from "@exactly/common/generated/chain";
 
@@ -20,7 +18,7 @@ import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import ThemedSvg from "../shared/ThemedSvg";
-import View from "../shared/View";
+import Separator from "../shared/Separator";
 
 export default function RolloverIntroSheet({
   payment,
@@ -63,56 +61,53 @@ export default function RolloverIntroSheet({
   }, [check, close, router, displayPayment]);
 
   return (
-    <ModalSheet open={open} onClose={close} backgroundColor="backgroundMild" scrollsUnderInset>
-      <ScrollView maxHeight="web:100vh">
-        <YStack backgroundColor="backgroundSoft" paddingTop="s5">
-          <View aspectRatio={2} justifyContent="center" alignItems="center">
-            <View width="100%" height="100%" style={StyleSheet.absoluteFill}>
+    <ModalSheet open={open} onClose={close} scrollsUnderInset>
+      <ScrollView className="web:max-h-screen">
+        <View className="bg-background pt-6">
+          <View className="aspect-[2] justify-center items-center">
+            <View className="size-full" style={StyleSheet.absoluteFill}>
               <ThemedSvg xml={calendarRollover} width="100%" height="100%" />
             </View>
           </View>
-          <Separator height={1} borderColor="borderNeutralSoft" />
-          <YStack paddingTop="s6" paddingHorizontal="s5" flex={1} backgroundColor="backgroundMild">
-            <YStack gap="s7">
-              <YStack gap="s4_5">
-                <Text primary emphasized title3>
+          <Separator className="h-px border-border" />
+          <View className="pt-8 px-6 flex-1 bg-background">
+            <View className="gap-10">
+              <View className="gap-5">
+                <Text emphasized title3>
                   {t("Refinance your debt")}
                 </Text>
-                <Text secondary subHeadline>
+                <Text className="text-muted" subHeadline>
                   {t(
                     "Roll over your debt to avoid penalties and gain more time to repay. It’s a smart way to manage your cash flow and possibly reduce your rate.",
                   )}
                 </Text>
-              </YStack>
-              <YStack gap="s4">
-                <XStack gap="s3" alignItems="center" justifyContent="center">
-                  <Siren strokeWidth={2.5} color="uiBrandSecondary" />
-                  <Text color="uiBrandSecondary" emphasized subHeadline>
+              </View>
+              <View className="gap-4">
+                <View className="flex-row gap-2 items-center justify-center">
+                  <Siren strokeWidth={2.5} className="text-link" />
+                  <Text className="text-link" emphasized subHeadline>
                     {t("Avoid penalties by extending your deadline")}
                   </Text>
-                </XStack>
-                <XStack gap="s3" alignItems="center" justifyContent="center">
-                  <CirclePercent strokeWidth={2.5} color="uiBrandSecondary" />
-                  <Text color="uiBrandSecondary" emphasized subHeadline>
+                </View>
+                <View className="flex-row gap-2 items-center justify-center">
+                  <CirclePercent strokeWidth={2.5} className="text-link" />
+                  <Text className="text-link" emphasized subHeadline>
                     {t("Refinance at a better rate")}
                   </Text>
-                </XStack>
-                <XStack gap="s3" alignItems="center" justifyContent="center">
-                  <Calendar strokeWidth={2.5} color="uiBrandSecondary" />
-                  <Text color="uiBrandSecondary" emphasized subHeadline>
+                </View>
+                <View className="flex-row gap-2 items-center justify-center">
+                  <Calendar strokeWidth={2.5} className="text-link" />
+                  <Text className="text-link" emphasized subHeadline>
                     {t("Get more time to repay")}
                   </Text>
-                </XStack>
-              </YStack>
-              <Button primary loading={checking} onPress={navigate}>
-                <Button.Text>{t("Review refinance details")}</Button.Text>
-                <Button.Icon>
-                  <ArrowRight />
-                </Button.Icon>
+                </View>
+              </View>
+              <Button loading={checking} onPress={navigate}>
+                <Button.Label>{t("Review refinance details")}</Button.Label>
               </Button>
-            </YStack>
-          </YStack>
-        </YStack>
+            </View>
+          </View>
+        </View>
         <Inset />
       </ScrollView>
     </ModalSheet>

@@ -1,11 +1,9 @@
 import React from "react";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import ModalSheet, { Inset, ScrollView } from "./ModalSheet";
 import SafeView from "./SafeView";
 import Text from "./Text";
-import View from "./View";
 
 export default function InfoSheet({
   children,
@@ -19,16 +17,16 @@ export default function InfoSheet({
   title: string;
 }) {
   return (
-    <ModalSheet open={open} onClose={onClose} backgroundColor="backgroundMild" scrollsUnderInset>
-      <SafeView paddingTop="s0" fullScreen>
-        <ScrollView maxHeight="web:100vh">
-          <View fullScreen flex={1}>
-            <YStack flex={1} paddingHorizontal="s4" paddingTop="s4" gap="s4">
+    <ModalSheet open={open} onClose={onClose} scrollsUnderInset>
+      <SafeView className="pt-0 size-full">
+        <ScrollView className="web:max-h-screen">
+          <View className="size-full flex-1">
+            <View className="flex-1 px-4 pt-4 gap-4">
               <Text headline emphasized>
                 {title}
               </Text>
               {children}
-            </YStack>
+            </View>
           </View>
           <Inset />
         </ScrollView>

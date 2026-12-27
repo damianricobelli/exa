@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { XStack, YStack } from "tamagui";
 
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { zeroAddress } from "viem";
@@ -35,7 +34,6 @@ import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 import { defaultSwap, type Swap } from "../swaps/Swaps";
 
 import type { ExternalAsset } from "../../utils/usePortfolio";
@@ -135,47 +133,31 @@ export default function ArrivalSheet({ focused }: { focused: boolean }) {
   }
   return (
     <ModalSheet open onClose={close} queued>
-      <SafeView paddingTop="s0" backgroundColor="backgroundSoft">
-        <View borderRadius="r5" borderWidth={4} borderColor="backgroundSoft" overflow="hidden">
+      <SafeView className="pt-0 bg-background">
+        <View className="rounded-2xl border-4 border-background overflow-hidden">
           <Conversion
             symbol={arrival.symbol}
             chainId={arrival.chainId}
             target={correlated}
-            borderRadius="r5"
-            paddingVertical="s7"
+            className="rounded-2xl py-10"
           />
         </View>
-        <YStack gap="s5" paddingTop="s5" paddingHorizontal="s5">
-          <YStack gap="s5" alignItems="center" paddingBottom="s5">
-            <XStack
-              alignSelf="center"
-              backgroundColor="interactiveBaseSuccessDefault"
-              minHeight="s4_5"
-              borderRadius="r2"
-              alignItems="center"
-              justifyContent="center"
-              paddingHorizontal="s2"
-            >
-              <Text
-                color="interactiveOnBaseSuccessDefault"
-                caption2
-                emphasized
-                textAlign="center"
-                textTransform="uppercase"
-              >
+        <View className="gap-6 pt-6 px-6">
+          <View className="gap-6 items-center pb-6">
+            <View className="flex-row self-center bg-success min-h-5 rounded-sm items-center justify-center px-1">
+              <Text className="text-success-foreground text-center uppercase" caption2 emphasized>
                 {t("{{symbol}} on {{network}}", { symbol: arrival.symbol, network })}
               </Text>
-            </XStack>
-            <Text emphasized title color="interactiveTextBrandDefault" textAlign="center">
+            </View>
+            <Text emphasized title className="text-link text-center">
               {t("Earn yield and increase your credit limit")}
             </Text>
-            <Text footnote secondary textAlign="center">
+            <Text footnote className="text-muted text-center">
               {copy.description}
             </Text>
-          </YStack>
-          <YStack gap="s5">
+          </View>
+          <View className="gap-6">
             <Button
-              primary
               onPress={() => {
                 close();
                 const source = tokens.find(
@@ -194,25 +176,20 @@ export default function ArrivalSheet({ focused }: { focused: boolean }) {
                 router.push("/swaps");
               }}
             >
-              <Button.Text>{copy.action}</Button.Text>
-              <Button.Icon>
-                <ArrowRight />
-              </Button.Icon>
+              <Button.Label>{copy.action}</Button.Label>
             </Button>
             <Text
-              cursor="pointer"
+              className="text-link text-center"
               onPress={() => {
                 presentArticle("8950805").catch(reportError);
               }}
               emphasized
               footnote
-              color="interactiveBaseBrandDefault"
-              textAlign="center"
             >
               {t("Learn more")}
             </Text>
-          </YStack>
-        </YStack>
+          </View>
+        </View>
       </SafeView>
     </ModalSheet>
   );

@@ -1,8 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { getTokens, Separator, XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { getName, registerLocale } from "i18n-iso-countries/index";
@@ -16,6 +14,7 @@ import useTimeZone from "../../utils/useTimeZone";
 import ModalSheet from "../shared/ModalSheet";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
+import Separator from "../shared/Separator";
 
 registerLocale(en);
 registerLocale(es);
@@ -44,16 +43,16 @@ export default function RateSheet({ onClose, open }: { onClose: () => void; open
   });
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <YStack gap="s7" backgroundColor="backgroundSoft">
-        <YStack gap="s4" paddingTop="s5" paddingHorizontal="s5">
+      <View className="gap-10 bg-background">
+        <View className="gap-4 pt-6 px-6">
           <Text emphasized headline>
             {t("QR payments exchange rate")}
           </Text>
-          <Text subHeadline secondary>
+          <Text subHeadline className="text-muted">
             {t("Rates are an estimate. You'll see the current rate before you confirm the payment.")}
           </Text>
-        </YStack>
-        <YStack paddingHorizontal="s5">
+        </View>
+        <View className="px-6">
           {loading && <RateRow currency="" name="" loading separated={false} />}
           {currencies.map((currency, index) => (
             <RateRow
@@ -66,13 +65,13 @@ export default function RateSheet({ onClose, open }: { onClose: () => void; open
             />
           ))}
           {quotes && !isStale && currencies.some((currency) => Number(quotes.rates[currency]) > 0) && (
-            <Text caption secondary paddingTop="s4">
+            <Text caption className="text-muted pt-4">
               {t("Rates were updated in the last minute.")}
             </Text>
           )}
           {(isError || (!isPending && currencies.some((currency) => !(Number(quotes.rates[currency]) > 0)))) && (
-            <XStack justifyContent="space-between" alignItems="center" gap="s3" paddingTop="s4">
-              <Text caption secondary flex={1}>
+            <View className="flex-row justify-between items-center gap-2 pt-4">
+              <Text caption className="text-muted flex-1">
                 {t("We can’t get a quote right now. Try again in a moment.")}
               </Text>
               <Pressable
@@ -81,19 +80,19 @@ export default function RateSheet({ onClose, open }: { onClose: () => void; open
                   refetch().catch(reportError);
                 }}
               >
-                <Text emphasized footnote color="interactiveBaseBrandDefault">
+                <Text emphasized footnote className="text-link">
                   {t("Try again")}
                 </Text>
               </Pressable>
-            </XStack>
+            </View>
           )}
-        </YStack>
+        </View>
         <Pressable onPress={onClose}>
-          <Text emphasized footnote color="interactiveBaseBrandDefault" alignSelf="center">
+          <Text emphasized footnote className="text-link self-center">
             {t("Close")}
           </Text>
         </Pressable>
-      </YStack>
+      </View>
     </ModalSheet>
   );
 }
@@ -115,24 +114,20 @@ function RateRow({
     i18n: { language },
   } = useTranslation();
   return (
-    <YStack>
-      {separated && <Separator borderColor="borderNeutralSoft" marginVertical="s4_5" />}
-      <XStack justifyContent="space-between" alignItems="center" gap="s3">
-        <XStack alignItems="center" gap="s3">
+    <View>
+      {separated && <Separator className="border-border my-5" />}
+      <View className="flex-row justify-between items-center gap-2">
+        <View className="flex-row items-center gap-2">
           <Text title2>{flag(currency)}</Text>
-          <Text subHeadline primary>
-            {name}
-          </Text>
-        </XStack>
+          <Text subHeadline>{name}</Text>
+        </View>
         {loading ? (
-          <Skeleton width={getTokens().space.s12.val} height={getTokens().space.s4.val} />
+          <Skeleton width={120} height={16} />
         ) : (
-          <Text callout primary>
-            {rate && Number(rate) > 0 ? format(rate, currency, language) : "—"}
-          </Text>
+          <Text callout>{rate && Number(rate) > 0 ? format(rate, currency, language) : "—"}</Text>
         )}
-      </XStack>
-    </YStack>
+      </View>
+    </View>
   );
 }
 

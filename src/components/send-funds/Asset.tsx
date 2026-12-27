@@ -1,9 +1,8 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { getTokens, ScrollView, XStack, YStack } from "tamagui";
 
 import { ChainType } from "@lifi/sdk";
 import { useQuery } from "@tanstack/react-query";
@@ -49,7 +48,7 @@ import SetupSheet from "../shared/SetupSheet";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
 import UnsupportedSheet from "../shared/UnsupportedSheet";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 export default function AssetSelection() {
   const business = useIsBusiness();
@@ -303,9 +302,9 @@ export default function AssetSelection() {
   if (typeof receiver !== "string" || !receiver) return <Redirect href="/send-funds/receiver" />;
 
   return (
-    <SafeView fullScreen paddingBottom="s0" keyboard>
-      <View gap="s4_5" fullScreen padded paddingBottom="s0">
-        <XStack gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full pb-0" keyboard>
+      <View className="gap-5 size-full p-4 pb-0">
+        <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -318,7 +317,7 @@ export default function AssetSelection() {
                 });
             }}
           />
-          <Text emphasized subHeadline primary>
+          <Text emphasized subHeadline>
             {t("Select asset to send")}
           </Text>
           <IconButton
@@ -328,23 +327,13 @@ export default function AssetSelection() {
               presentArticle(business ? "18925786" : advanced ? "17069822" : "9056481").catch(reportError);
             }}
           />
-        </XStack>
-        <XStack
-          alignItems="center"
-          gap="s2"
-          paddingLeft="s3_5"
-          borderWidth={1}
-          borderColor="borderNeutralSoft"
-          borderRadius="r3"
-          overflow="hidden"
-        >
-          <Search size={20} color="uiNeutralPlaceholder" />
+        </View>
+        <View className="flex-row items-center gap-1 pl-3 border border-border rounded-xl overflow-hidden">
+          <Search size={20} className="text-subtle" />
           <SearchInput
-            flex={1}
-            borderWidth={0}
-            backgroundColor="transparent"
+            className="flex-1 border-0"
             placeholder={t("Search assets")}
-            placeholderTextColor="uiNeutralPlaceholder"
+
             value={query}
             onChangeText={setQuery}
           />
@@ -353,21 +342,22 @@ export default function AssetSelection() {
               chains={chips}
               value={typeof filter === "number" ? filter : undefined}
               icon={
-                filter === "stocks" ? <ChartNoAxesCombined size={18} color="interactiveOnBaseBrandSoft" /> : undefined
+                filter === "stocks" ? (
+                  <ChartNoAxesCombined size={18} className="text-accent-soft-foreground" />
+                ) : undefined
               }
               onOpenChange={setNetworks}
             />
           )}
-        </XStack>
+        </View>
         {chips.length > 0 && (
           <ScrollView
             horizontal
-            flexGrow={0}
-            flexShrink={0}
+            className="grow-0 shrink-0"
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            <XStack gap="s3" alignItems="center">
+            <View className="flex-row gap-2 items-center">
               {(advanced && locked === undefined
                 ? [...pills.slice(0, 2), "stocks" as const, ...pills.slice(2)]
                 : pills
@@ -376,7 +366,7 @@ export default function AssetSelection() {
                   <Chip
                     key={item}
                     disabled={!compatible(base.id)}
-                    icon={<ChartNoAxesCombined size={16} color="uiNeutralPrimary" />}
+                    icon={<ChartNoAxesCombined size={16} className="text-foreground" />}
                     label={t("Stocks")}
                     selected={filter === "stocks"}
                     onPress={() => {
@@ -414,7 +404,7 @@ export default function AssetSelection() {
               )}
               {chips.length > pills.length && (
                 <Chip
-                  icon={<Ellipsis size={16} color="uiNeutralPrimary" />}
+                  icon={<Ellipsis size={16} className="text-foreground" />}
                   label={t("More")}
                   selected={false}
                   onPress={() => {
@@ -422,7 +412,7 @@ export default function AssetSelection() {
                   }}
                 />
               )}
-            </XStack>
+            </View>
           </ScrollView>
         )}
         {locked !== undefined &&
@@ -436,25 +426,18 @@ export default function AssetSelection() {
           !checking &&
           !isTokensError &&
           !reachFailed && (
-            <XStack padding="s3_5" borderRadius="r3" backgroundColor="uiNeutralTertiary">
-              <Text flex={1} subHeadline color="uiNeutralSecondary">
+            <View className="flex-row p-3 rounded-xl bg-surface-secondary">
+              <Text className="flex-1 text-muted" subHeadline>
                 {t("This QR code is for {{network}}. You have nothing to send there.", {
                   network:
                     chains?.find((item) => item.id === locked)?.name ?? alchemyChains.get(locked)?.name ?? network,
                 })}
               </Text>
-            </XStack>
+            </View>
           )}
         {reachFailed && (
-          <XStack
-            gap="s3"
-            alignItems="center"
-            justifyContent="space-between"
-            padding="s3_5"
-            borderRadius="r3"
-            backgroundColor="uiNeutralTertiary"
-          >
-            <Text flex={1} subHeadline color="uiNeutralSecondary">
+          <View className="flex-row gap-2 items-center justify-between p-3 rounded-xl bg-surface-secondary">
+            <Text className="flex-1 text-muted" subHeadline>
               {t("Couldn't load networks. Please try again.")}
             </Text>
             <Text
@@ -462,32 +445,30 @@ export default function AssetSelection() {
               subHeadline
               role="button"
               aria-label={t("Retry")}
-              cursor="pointer"
-              color="interactiveBaseBrandDefault"
-              opacity="press:0.7"
+              className="text-link active:opacity-70"
               onPress={() => {
                 refetchReach().catch(reportError);
               }}
             >
               {t("Retry")}
             </Text>
-          </XStack>
+          </View>
         )}
         <ScrollView
-          flex={1}
+          className="flex-1"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: insets.bottom + getTokens().space.s4.val }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
         >
-          <YStack flex={1} gap="s6">
+          <View className="flex-1 gap-8">
             {(owned.length > 0 || isPending || isBalancesPending || masked) && (
-              <YStack gap="s5">
-                <XStack gap="s3" alignItems="center">
-                  <BriefcaseBusiness size={16} color="uiNeutralPlaceholder" />
-                  <Text subHeadline color="uiNeutralPlaceholder">
+              <View className="gap-6">
+                <View className="flex-row gap-2 items-center">
+                  <BriefcaseBusiness size={16} className="text-subtle" />
+                  <Text subHeadline className="text-subtle">
                     {t("Your assets")}
                   </Text>
-                </XStack>
+                </View>
                 {owned.map((asset) => {
                   const { chainId } = asset;
                   const payMarkets = networkMarkets.get(chainId);
@@ -590,27 +571,20 @@ export default function AssetSelection() {
                   );
                 })}
                 {(isPending || isBalancesPending || masked) && <Skeleton width="100%" height={40} />}
-              </YStack>
+              </View>
             )}
             {advanced && (
-              <YStack gap="s5">
-                <XStack gap="s3" alignItems="center">
-                  <TrendingUp size={16} color="uiNeutralPlaceholder" />
-                  <Text subHeadline color="uiNeutralPlaceholder">
+              <View className="gap-6">
+                <View className="flex-row gap-2 items-center">
+                  <TrendingUp size={16} className="text-subtle" />
+                  <Text subHeadline className="text-subtle">
                     {t("Trending last 24h")}
                   </Text>
-                </XStack>
+                </View>
                 {isTokensPending && <Skeleton width="100%" height={40} />}
                 {isTokensError && !tokens && (
-                  <XStack
-                    gap="s3"
-                    alignItems="center"
-                    justifyContent="space-between"
-                    padding="s3_5"
-                    borderRadius="r3"
-                    backgroundColor="uiNeutralTertiary"
-                  >
-                    <Text flex={1} subHeadline color="uiNeutralSecondary">
+                  <View className="flex-row gap-2 items-center justify-between p-3 rounded-xl bg-surface-secondary">
+                    <Text className="flex-1 text-muted" subHeadline>
                       {t("Couldn't load trending assets. Please try again.")}
                     </Text>
                     <Text
@@ -618,16 +592,14 @@ export default function AssetSelection() {
                       subHeadline
                       role="button"
                       aria-label={t("Retry")}
-                      cursor="pointer"
-                      color="interactiveBaseBrandDefault"
-                      opacity="press:0.7"
+                      className="text-link active:opacity-70"
                       onPress={() => {
                         refetchTokens().catch(reportError);
                       }}
                     >
                       {t("Retry")}
                     </Text>
-                  </XStack>
+                  </View>
                 )}
                 {trending.map((token) => {
                   const chainName =
@@ -667,9 +639,9 @@ export default function AssetSelection() {
                   );
                 })}
                 {checking && !isTokensPending && !isTokensError && <Skeleton width="100%" height={40} />}
-              </YStack>
+              </View>
             )}
-          </YStack>
+          </View>
         </ScrollView>
       </View>
       <NetworkFilterSheet
@@ -734,11 +706,11 @@ function Row({
 }) {
   const { t } = useTranslation();
   return (
-    <XStack
-      gap="s3"
-      alignItems="center"
-      opacity={pending ? 0.7 : disabled ? "0.5 press:0.7" : "1 press:0.7"}
-      cursor={pending ? "default" : "pointer"}
+    <Pressable
+      className={cn(
+        "flex-row gap-2 items-center",
+        pending ? "opacity-70" : disabled ? "opacity-50 active:opacity-70" : "active:opacity-70",
+      )}
       role="button"
       aria-label={
         setup
@@ -751,25 +723,25 @@ function Row({
       onPress={pending ? undefined : onPress}
     >
       {logo}
-      <YStack gap="s2" flex={1}>
-        <Text emphasized callout primary numberOfLines={1}>
+      <View className="gap-1 flex-1">
+        <Text emphasized callout numberOfLines={1}>
           {title}
         </Text>
-        <Text footnote secondary numberOfLines={1}>
+        <Text footnote className="text-muted" numberOfLines={1}>
           {subtitle}
         </Text>
-      </YStack>
+      </View>
       {!!value && (
-        <YStack gap="s2" alignItems="flex-end">
-          <Text emphasized callout primary>
+        <View className="gap-1 items-end">
+          <Text emphasized callout>
             {value}
           </Text>
-          <Text caption secondary>
+          <Text caption className="text-muted">
             {detail}
           </Text>
-        </YStack>
+        </View>
       )}
-      {setup && <Clock size={16} color="interactiveOnBaseBrandSoft" />}
-    </XStack>
+      {setup && <Clock size={16} className="text-accent-soft-foreground" />}
+    </Pressable>
   );
 }

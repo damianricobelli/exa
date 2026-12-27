@@ -1,7 +1,5 @@
 import React from "react";
-
-import { YStack } from "tamagui";
-import type { RadiusTokens } from "tamagui";
+import { View } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -14,10 +12,10 @@ import { lifiChainsOptions } from "../../utils/lifi";
 export default function ChainLogo({
   chainId,
   size,
-  borderRadius = "r_0",
+  borderRadius = 9999,
   recycling,
 }: {
-  borderRadius?: RadiusTokens;
+  borderRadius?: number;
   chainId?: number;
   recycling?: boolean;
   size: number;
@@ -30,28 +28,22 @@ export default function ChainLogo({
   if (!data?.logoURI) {
     const name = data?.name ?? (targetChainId === chain.id ? chain.name : undefined);
     return (
-      <YStack
-        width={size}
-        height={size}
-        borderRadius={borderRadius}
-        backgroundColor="backgroundStrong"
-        alignItems="center"
-        justifyContent="center"
+      <View
+        className="bg-surface-secondary items-center justify-center"
+        style={{ width: size, height: size, borderRadius }}
       >
-        <Text fontSize={size * 0.4} fontWeight="bold" color="uiNeutralSecondary">
+        <Text className="font-semibold text-muted" style={{ fontSize: size * 0.4 }}>
           {name ? name.slice(0, 2).toUpperCase() : "—"}
         </Text>
-      </YStack>
+      </View>
     );
   }
   return (
     <Image
       source={{ uri: data.logoURI }}
       recyclingKey={recycling ? data.logoURI : undefined}
-      width={size}
-      height={size}
-      borderRadius={borderRadius}
-      overflow="hidden"
+      className="overflow-hidden"
+      style={{ width: size, height: size, borderRadius }}
     />
   );
 }

@@ -1,7 +1,6 @@
 import React, { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-
-import { Spinner, XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { alchemyChains } from "@exactly/common/generated/chain";
 
@@ -9,6 +8,8 @@ import { Clock } from "../../generated/icons/Clock";
 import { Info } from "../../generated/icons/Info";
 import AssetLogo from "../shared/AssetLogo";
 import Text from "../shared/Text";
+import cn from "../../utils/cn";
+import Spinner from "../shared/Spinner";
 
 export default function AssetRow({
   balance,
@@ -41,43 +42,40 @@ export default function AssetRow({
   } = useTranslation();
   const opacity = disabled ? 0.5 : 1;
   return (
-    <XStack
-      alignItems="center"
-      gap="s3_5"
-      cursor={pending ? "default" : "pointer"}
-      opacity={pending ? 0.7 : "1 press:0.7"}
+    <Pressable
+      className={cn("flex-row items-center gap-3", pending ? "opacity-70" : "active:opacity-70")}
       role="button"
       aria-busy={pending}
       onPress={pending ? undefined : onPress}
     >
-      <YStack opacity={opacity} role="img" aria-label={alchemyChains.get(chainId)?.name}>
+      <View style={{ opacity }} role="img" aria-label={alchemyChains.get(chainId)?.name}>
         <AssetLogo network chainId={chainId} symbol={symbol} uri={uri} width={40} height={40} />
-      </YStack>
-      <YStack gap="s2" flex={1} opacity={opacity}>
-        <Text callout color="uiNeutralPrimary" numberOfLines={1}>
+      </View>
+      <View className="gap-1 flex-1" style={{ opacity }}>
+        <Text callout numberOfLines={1}>
           {name}
         </Text>
-        <Text sensitive footnote color="uiNeutralSecondary" numberOfLines={1}>
+        <Text sensitive footnote className="text-muted" numberOfLines={1}>
           {balance}
         </Text>
-      </YStack>
-      <YStack gap="s2" alignItems="flex-end" opacity={opacity}>
-        <Text sensitive emphasized title3 color="uiNeutralPrimary" textAlign="right">
+      </View>
+      <View className="gap-1 items-end" style={{ opacity }}>
+        <Text sensitive emphasized title3 className="text-right">
           {`$${value.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
         </Text>
         {children}
-      </YStack>
+      </View>
       {pending ? (
-        <Spinner size="small" color="interactiveOnBaseBrandSoft" />
+        <Spinner size="sm" className="text-accent-soft-foreground" />
       ) : setup ? (
-        <YStack role="img" aria-label={t("Account setup in progress")}>
-          <Clock size={16} color="interactiveOnBaseBrandSoft" />
-        </YStack>
+        <View role="img" aria-label={t("Account setup in progress")}>
+          <Clock size={16} className="text-accent-soft-foreground" />
+        </View>
       ) : disabled ? (
-        <YStack role="img" aria-label={t("Not available")}>
-          <Info size={16} color="interactiveOnBaseBrandSoft" />
-        </YStack>
+        <View role="img" aria-label={t("Not available")}>
+          <Info size={16} className="text-accent-soft-foreground" />
+        </View>
       ) : null}
-    </XStack>
+    </Pressable>
   );
 }

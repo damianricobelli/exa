@@ -1,14 +1,12 @@
 import React from "react";
-import { Pressable } from "react-native";
-
-import { YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
 import { BASE_PRODUCT_ID, CLASSIC_PRODUCT_ID, PLATINUM_PRODUCT_ID } from "@exactly/common/panda";
 
 import CardContents from "./CardContents";
-import View from "../../shared/View";
+import cn from "../../../utils/cn";
 
 import type { CardDetails } from "../../../utils/server";
 
@@ -26,31 +24,26 @@ export default function ExaCard({
   const { data: card } = useQuery<CardDetails>({ queryKey: ["card", "details"] });
   const corporate = card?.productId === CLASSIC_PRODUCT_ID;
   return (
-    <YStack width="100%" borderRadius="r4" borderWidth={0}>
+    <View className="w-full rounded-xl border-0">
       <Pressable onPress={onPress}>
         <View
-          zIndex={3}
-          backgroundColor={
+          className={cn(
+            "z-3 rounded-xl border overflow-hidden",
             card?.productId === PLATINUM_PRODUCT_ID
-              ? "black"
+              ? "bg-black"
               : card?.productId === BASE_PRODUCT_ID
-                ? "baseBlue"
+                ? "bg-base"
                 : corporate
-                  ? "cardBusinessBackground"
-                  : "cardBackground"
-          }
-          borderColor={
+                  ? "bg-card-business"
+                  : "bg-card",
             card?.productId === PLATINUM_PRODUCT_ID
-              ? "black"
+              ? "border-black"
               : card?.productId === BASE_PRODUCT_ID
-                ? "baseBlue"
+                ? "border-base"
                 : corporate
-                  ? "cardBusinessBackground"
-                  : "cardBackground"
-          }
-          borderRadius="r4"
-          borderWidth={1}
-          overflow="hidden"
+                  ? "border-card-business"
+                  : "border-card",
+          )}
         >
           <CardContents
             isCredit={(card && card.mode > 0) ?? false}
@@ -61,6 +54,6 @@ export default function ExaCard({
           />
         </View>
       </Pressable>
-    </YStack>
+    </View>
   );
 }

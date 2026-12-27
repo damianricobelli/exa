@@ -1,8 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { formatUnits } from "viem";
 
@@ -18,7 +16,7 @@ import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import SearchInput from "../shared/SearchInput";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 import type { Chain, Token } from "@lifi/sdk";
 
@@ -80,79 +78,44 @@ export default function AssetSelectSheet({
   }, [onClose]);
 
   return (
-    <ModalSheet
-      open={open}
-      onClose={handleClose}
-      heightPercent={100}
-      backgroundColor="backgroundMild"
-      scrollsUnderInset
-    >
-      <SafeView paddingTop="s0" fullScreen>
-        <View padded paddingTop="s6" paddingBottom="s0" flex={1} gap="s4_5">
-          <XStack alignItems="center" justifyContent="center">
-            <Text fontSize={15} fontWeight="bold" textAlign="center" paddingHorizontal="s6">
-              {displayLabel}
-            </Text>
-            <IconButton position="absolute" right="s0" icon={X} aria-label={t("Close")} onPress={handleClose} />
-          </XStack>
-          <View position="relative" zIndex={10}>
-            <XStack
-              borderColor="uiNeutralTertiary"
-              width="100%"
-              borderWidth={1}
-              borderRadius="r3"
-              backgroundColor="backgroundSoft"
-              overflow="hidden"
-              alignItems="center"
-            >
-              <XStack alignItems="center" gap="s2" flex={1} paddingHorizontal="s3">
-                <Search size={18} color="uiNeutralSecondary" />
+    <ModalSheet open={open} onClose={handleClose} heightPercent={100} scrollsUnderInset>
+      <SafeView className="pt-0 size-full">
+        <View className="p-4 pt-8 pb-0 flex-1 gap-5">
+          <View className="flex-row items-center justify-center">
+            <Text className="text-[15px] font-semibold text-center px-8">{displayLabel}</Text>
+            <IconButton className="absolute right-0" icon={X} aria-label={t("Close")} onPress={handleClose} />
+          </View>
+          <View className="relative z-10">
+            <View className="flex-row w-full rounded-xl bg-surface overflow-hidden items-center">
+              <View className="flex-row items-center gap-1 flex-1 px-2">
+                <Search size={18} className="text-muted" />
                 <SearchInput
                   placeholder={t("Search tokens")}
                   value={searchQuery}
                   onChangeText={setSearchQuery}
-                  placeholderTextColor="uiNeutralPlaceholder"
-                  flex={1}
-                  borderWidth={0}
-                  borderColor="transparent focus:transparent focus-visible:transparent"
-                  backgroundColor="transparent focus:transparent"
-                  padding="s0"
-                  minHeight={44}
-                  color="uiNeutralPrimary"
-                  outlineWidth="focus-visible:0px"
-                  outlineColor="focus-visible:transparent"
+
+                  className="flex-1 border-0 border-transparent focus:border-transparent focus-visible:border-transparent focus:bg-transparent p-0 min-h-11 text-foreground"
                 />
-              </XStack>
+              </View>
               {groups.length > 1 && (
                 <Pressable role="button" aria-label={t("Filter by network")} onPress={() => setFilterOpen(!filterOpen)}>
-                  <XStack alignItems="center" gap="s2" paddingHorizontal="s3">
+                  <View className="flex-row items-center gap-1 px-2">
                     {chainFilter === undefined ? (
-                      <Network size={20} color="uiNeutralSecondary" />
+                      <Network size={20} className="text-muted" />
                     ) : (
                       <ChainLogo chainId={chainFilter} size={20} />
                     )}
-                    <ChevronDown size={16} color="uiNeutralSecondary" />
-                  </XStack>
+                    <ChevronDown size={16} className="text-muted" />
+                  </View>
                 </Pressable>
               )}
-            </XStack>
+            </View>
             {filterOpen && (
-              <YStack
-                position="absolute"
-                top="100%"
-                left="s0"
-                right="s0"
-                marginTop="s2"
-                backgroundColor="backgroundSoft"
-                borderRadius="r3"
-                borderWidth={1}
-                borderColor="borderNeutralSoft"
-                overflow="hidden"
-              >
-                <ScrollView maxHeight={360} showsVerticalScrollIndicator={false}>
+              <View className="absolute top-full mt-1 bg-surface rounded-xl overflow-hidden inset-x-0">
+                <ScrollView className="max-h-90" showsVerticalScrollIndicator={false}>
                   <FilterRow
                     active={chainFilter === undefined}
-                    icon={<Network size={24} color="uiNeutralPrimary" />}
+                    icon={<Network size={24} className="text-foreground" />}
                     label={t("All networks")}
                     onPress={() => {
                       setChainFilter(undefined);
@@ -172,29 +135,29 @@ export default function AssetSelectSheet({
                     />
                   ))}
                 </ScrollView>
-              </YStack>
+              </View>
             )}
           </View>
           <ScrollView
-            flex={1}
+            className="flex-1"
             showsVerticalScrollIndicator={false}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
           >
-            <YStack gap="s4">
+            <View className="gap-4">
               {filteredGroups.map((group) => (
-                <YStack key={group.chain.id} gap="s4">
-                  <YStack gap="s1" paddingHorizontal="s3">
-                    <Text footnote color="uiNeutralPlaceholder">
+                <View key={group.chain.id} className="gap-4">
+                  <View className="gap-0.5 px-2">
+                    <Text footnote className="text-subtle">
                       {group.chain.name}
                     </Text>
                     {!!group.note && (
-                      <Text footnote color="uiNeutralSecondary">
+                      <Text footnote className="text-muted">
                         {group.note}
                       </Text>
                     )}
-                  </YStack>
-                  <YStack gap="s3">
+                  </View>
+                  <View className="gap-2">
                     {group.assets.map(({ token, balance, usdValue }) => {
                       const isSelected = selected?.chain === group.chain.id && selected.address === token.address;
                       return (
@@ -205,31 +168,29 @@ export default function AssetSelectSheet({
                             handleClose();
                           }}
                         >
-                          <XStack
-                            padding="s3_5"
-                            alignItems="center"
-                            justifyContent="space-between"
-                            borderRadius="r3"
-                            backgroundColor={isSelected ? "interactiveBaseBrandSoftDefault" : "transparent"}
-                            gap="s3_5"
+                          <View
+                            className={cn(
+                              "flex-row p-3 items-center justify-between rounded-xl gap-3",
+                              isSelected ? "bg-accent-soft" : "bg-transparent",
+                            )}
                           >
-                            <XStack gap="s3_5" alignItems="center" flex={1}>
+                            <View className="flex-row gap-3 items-center flex-1">
                               <AssetLogo symbol={token.symbol} uri={token.logoURI} width={36} height={36} />
-                              <YStack flex={1}>
-                                <Text emphasized subHeadline color="uiNeutralPrimary">
+                              <View className="flex-1">
+                                <Text emphasized subHeadline>
                                   {token.symbol}
                                 </Text>
-                                <Text footnote color="uiNeutralSecondary" numberOfLines={1}>
+                                <Text footnote className="text-muted" numberOfLines={1}>
                                   {token.name}
                                 </Text>
-                              </YStack>
-                            </XStack>
+                              </View>
+                            </View>
                             {!hideBalances && (
-                              <YStack alignItems="flex-end" gap="s1">
-                                <Text callout color="uiNeutralPrimary">
+                              <View className="items-end gap-0.5">
+                                <Text callout>
                                   {`$${usdValue.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                                 </Text>
-                                <Text footnote color="uiNeutralSecondary">
+                                <Text footnote className="text-muted">
                                   {`${Number(formatUnits(balance, token.decimals)).toLocaleString(language, {
                                     minimumFractionDigits: 0,
                                     maximumFractionDigits: Math.min(
@@ -242,26 +203,26 @@ export default function AssetSelectSheet({
                                     useGrouping: false,
                                   })} ${token.symbol}`}
                                 </Text>
-                              </YStack>
+                              </View>
                             )}
-                          </XStack>
+                          </View>
                         </Pressable>
                       );
                     })}
-                  </YStack>
-                </YStack>
+                  </View>
+                </View>
               ))}
               {filteredGroups.length === 0 && (
-                <View alignItems="center" paddingVertical="s8">
-                  <Text footnote color="uiNeutralSecondary">
+                <View className="items-center py-12">
+                  <Text footnote className="text-muted">
                     {searchQuery || chainFilter !== undefined
                       ? t("No assets match your filters.")
                       : t("No assets with balance available to bridge.")}
                   </Text>
                 </View>
               )}
-            </YStack>
-            <Inset keyboard offset="s3_5" />
+            </View>
+            <Inset offset={12} />
           </ScrollView>
         </View>
       </SafeView>
@@ -282,18 +243,13 @@ function FilterRow({
 }) {
   return (
     <Pressable role="button" aria-label={label} onPress={onPress}>
-      <XStack
-        padding="s3_5"
-        alignItems="center"
-        gap="s3_5"
-        backgroundColor={active ? "interactiveBaseBrandSoftDefault" : "transparent"}
-      >
+      <View className={cn("flex-row p-3 items-center gap-3", active ? "bg-accent-soft" : "bg-transparent")}>
         {icon}
-        <Text emphasized subHeadline color="uiNeutralPrimary" flex={1}>
+        <Text emphasized subHeadline className="flex-1">
           {label}
         </Text>
-        {active && <Check size={16} color="uiBrandSecondary" />}
-      </XStack>
+        {active && <Check size={16} className="text-link" />}
+      </View>
     </Pressable>
   );
 }

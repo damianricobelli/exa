@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { ScrollView, XStack, YStack } from "tamagui";
 
 import HistorySheet from "./HistorySheet";
 import PaymentList from "./PaymentList";
@@ -15,7 +14,6 @@ import IconButton from "../shared/IconButton";
 import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function History() {
   const { t } = useTranslation();
@@ -24,15 +22,8 @@ export default function History() {
   const [selected, setSelected] = useState<number>();
 
   return (
-    <SafeView fullScreen backgroundColor="backgroundSoft">
-      <View
-        padded
-        flexDirection="row"
-        gap="s3_5"
-        paddingBottom="s4"
-        alignItems="center"
-        backgroundColor="backgroundSoft"
-      >
+    <SafeView className="size-full bg-background">
+      <View className="p-4 flex-row gap-3 pb-4 items-center bg-background">
         <IconButton
           icon={ArrowLeft}
           aria-label={t("Back")}
@@ -46,26 +37,25 @@ export default function History() {
         />
       </View>
       <ScrollView
-        backgroundColor="backgroundSoft"
+        className="bg-background flex-1"
         showsVerticalScrollIndicator={false}
-        flex={1}
         refreshControl={<RefreshControl onRefresh={refresh} />}
       >
-        <XStack paddingHorizontal="s5" paddingBottom="s5" alignItems="center">
+        <View className="flex-row px-6 pb-6 items-center">
           <Text emphasized title3>
             {t("Payment history")}
           </Text>
-        </XStack>
+        </View>
         {past?.length === 0 ? (
-          <YStack alignItems="center" justifyContent="center" paddingVertical="s7">
-            <Text emphasized headline color="uiNeutralSecondary">
+          <View className="items-center justify-center py-10">
+            <Text emphasized headline className="text-muted">
               {t("No payments yet")}
             </Text>
-          </YStack>
+          </View>
         ) : (
-          <YStack paddingHorizontal="s3" paddingBottom="s5">
+          <View className="px-2 pb-6">
             <PaymentList past={past} onSelect={setSelected} />
-          </YStack>
+          </View>
         )}
       </ScrollView>
       <HistorySheet maturity={selected} onClose={() => setSelected(undefined)} />

@@ -1,8 +1,8 @@
+import TextButton from "../shared/TextButton";
+import Slider from "../shared/Slider";
 import React, { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
-
-import { Separator, Slider, XStack, YStack } from "tamagui";
+import { Platform, View } from "react-native";
 
 import { formatUnits } from "viem";
 
@@ -12,6 +12,8 @@ import parseAmount from "../../utils/parseAmount";
 import AmountInput from "../shared/AmountInput";
 import AssetLogo from "../shared/AssetLogo";
 import Text from "../shared/Text";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
 
 export default function RepayAmountSelector({
   value,
@@ -59,9 +61,8 @@ export default function RepayAmountSelector({
   );
 
   const handleSliderChange = useCallback(
-    (values: number[]) => {
-      if (values[0] === undefined) return;
-      const sliderValue = Math.round(values[0] * 1e6) / 1e6;
+    (value: number) => {
+      const sliderValue = Math.round(value * 1e6) / 1e6;
       setEditingValue(undefined);
       if (
         sliderValue > 0 &&
@@ -82,114 +83,57 @@ export default function RepayAmountSelector({
   }, [onChange]);
 
   return (
-    <YStack
-      gap="s3"
-      borderRadius="r3"
-      backgroundColor="backgroundSoft"
-      paddingTop="s3"
-      paddingBottom="s3"
-      paddingHorizontal="s4"
-    >
-      <XStack justifyContent="flex-end" alignItems="center">
-        <Text
-          emphasized
-          subHeadline
-          color="uiBrandSecondary"
-          onPress={handleMaxPress}
-          cursor="pointer"
-          role="button"
-          aria-label={t("Set maximum repay amount")}
-          hitSlop={15}
-        >
+    <View className="gap-2 rounded-xl bg-surface pt-2 pb-2 px-4">
+      <View className="flex-row justify-end items-center">
+        <TextButton subHeadline onPress={handleMaxPress} aria-label={t("Set maximum repay amount")} hitSlop={15}>
           {t("Max")}
-        </Text>
-      </XStack>
-      <YStack gap="s4">
-        <YStack maxWidth="80%" minWidth="60%" alignSelf="center">
-          <XStack
-            justifyContent="center"
-            alignSelf="center"
-            alignItems="center"
-            hitSlop={15}
-            flexShrink={1}
-            gap="s2"
-            maxWidth="80%"
-            height={60}
-          >
+        </TextButton>
+      </View>
+      <View className="gap-4">
+        <View className="max-w-[80%] min-w-[60%] self-center">
+          <View className="flex-row justify-center self-center items-center shrink gap-1 max-w-[80%] h-15">
             <AssetLogo symbol="USDC" width={32} height={32} />
             <AmountInput
               aria-label={t("Repay amount")}
-              alignSelf="center"
-              backgroundColor="backgroundSoft"
-              borderBottomLeftRadius="r0"
-              borderBottomRightRadius="r0"
-              borderWidth={0}
-              color="uiNeutralPrimary"
-              cursor="pointer"
-              flex={1}
+              className="self-center bg-background rounded-bl-none rounded-br-none border-0 text-foreground cursor-pointer flex-1 text-[34px] font-normal tracking-[-0.2px] text-center"
               decimals={6}
               onBlur={() => {
                 setFocused(false);
                 setEditingValue(undefined);
               }}
               onChangeText={handleAmountChange}
-              onFocus={(event) => {
+              onFocus={() => {
                 setFocused(true);
-                if (Platform.OS === "web" && "select" in event.currentTarget) event.currentTarget.select();
               }}
               placeholder="0"
               selectTextOnFocus
-              fontSize={34}
-              fontWeight="400"
-              letterSpacing={-0.2}
-              textAlign="center"
               value={displayValue}
             />
-          </XStack>
-          <Separator height={1} borderColor={focused ? "borderBrandStrong" : "borderNeutralSoft"} />
-        </YStack>
-        <YStack justifyContent="space-between" flexWrap="wrap" alignItems="flex-start" gap="s3">
+          </View>
+          <Separator className={cn("h-px", focused ? "border-accent" : "border-border")} />
+        </View>
+        <View className="justify-between flex-wrap items-start gap-2">
           <Slider
-            onValueChange={handleSliderChange}
-            value={[Number(clampedValue) / 1e6]}
-            width="100%"
-            height={7}
-            min={0}
+            label={t("Repay amount slider")}
+            value={Number(clampedValue) / 1e6}
             max={Number(totalPositionRepay) / 1e6}
             step={sliderStep}
-          >
-            <Slider.Track height="100%" backgroundColor="backgroundBrandMild" borderRadius="r_0" overflow="hidden">
-              <Slider.TrackActive backgroundColor="uiBrandSecondary" />
-            </Slider.Track>
-            <Slider.Thumb
-              circular
-              index={0}
-              width="s4_5"
-              backgroundColor="uiBrandSecondary hover:uiBrandSecondary press:uiBrandSecondary"
-              borderColor="borderBrandStrong hover:borderBrandStrong press:borderBrandStrong"
-              hitSlop={10}
-              height="s4_5"
-              aria-label={t("Repay amount slider")}
-              aria-valuetext={`${(Number(clampedValue) / 1e6).toLocaleString(language, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })} USDC`}
-            />
-          </Slider>
+            onChange={handleSliderChange}
+          />
           {maxReached && (
-            <Text caption color="uiNeutralSecondary" aria-live="polite">
+            <Text caption className="text-muted" aria-live="polite">
               {canPayFullDebt ? t("Full repayment selected.") : t("Maximum amount selected.")}
             </Text>
           )}
-        </YStack>
+        </View>
         {balancerBalance !== undefined && positionValue > balancerBalance && (
-          <Text caption color="uiNeutralPlaceholder" aria-live="polite">
+          <Text caption className="text-subtle" aria-live="polite">
             {t("Limit {{amount}} per repay. Please split larger amounts into smaller payments.", {
               amount: `$${(Number(balancerBalance) / 1e6).toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
             })}
           </Text>
         )}
-      </YStack>
-    </YStack>
+      </View>
+    </View>
   );
 }

@@ -1,17 +1,15 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { Square, XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { marketUSDCAddress } from "@exactly/common/generated/chain";
 
-import GradientScrollView from "./GradientScrollView";
+import ResultView from "./ResultView";
 import IconButton from "./IconButton";
 import { X } from "../../generated/icons/X";
 import AssetLogo from "../shared/AssetLogo";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 import type { Hex } from "@exactly/common/validation";
 
@@ -37,19 +35,19 @@ export default function Failure({
     i18n: { language },
   } = useTranslation();
   return (
-    <GradientScrollView variant="error">
-      <View flex={1}>
-        <YStack gap="s7" paddingBottom="s9">
-          <IconButton alignSelf="flex-start" icon={X} aria-label={t("Close")} onPress={onClose} />
-          <XStack justifyContent="center" alignItems="center">
-            <Square borderRadius="r4" backgroundColor="interactiveBaseErrorSoftDefault" size="s10">
-              <X size={48} color="uiErrorSecondary" strokeWidth={2} />
-            </Square>
-          </XStack>
-          <YStack gap="s4_5" justifyContent="center" alignItems="center">
-            <Text secondary body>
+    <ResultView>
+      <View className="flex-1">
+        <View className="gap-10 pb-16">
+          <IconButton className="self-start" icon={X} aria-label={t("Close")} onPress={onClose} />
+          <View className="flex-row justify-center items-center">
+            <View className="items-center justify-center rounded-xl bg-danger-soft size-20">
+              <X size={48} className="text-danger" strokeWidth={2} />
+            </View>
+          </View>
+          <View className="gap-5 justify-center items-center">
+            <Text className="text-muted" body>
               {t("Failed")}&nbsp;
-              <Text emphasized primary body color={maturity <= timestamp ? "uiErrorSecondary" : "uiNeutralPrimary"}>
+              <Text emphasized className={maturity <= timestamp ? "text-danger" : "text-foreground"} body>
                 {t("Due {{date}}", {
                   date: useMemo(
                     () =>
@@ -63,47 +61,41 @@ export default function Failure({
                 })}
               </Text>
             </Text>
-            <XStack gap="s2" alignItems="center">
-              <Text title primary color="uiNeutralPrimary">
+            <View className="flex-row gap-1 items-center">
+              <Text title>
                 {(Number(repayAssets) / 1e6).toLocaleString(language, {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                   useGrouping: false,
                 })}
               </Text>
-              <Text title primary color="uiNeutralPrimary">
-                &nbsp;USDC&nbsp;
-              </Text>
+              <Text title>&nbsp;USDC&nbsp;</Text>
               <AssetLogo symbol="USDC" width={28} height={28} />
-            </XStack>
+            </View>
             {currency !== "USDC" && (
-              <XStack gap="s2" alignItems="center">
-                <Text headline primary color="uiNeutralPrimary">
-                  {t("with")}&nbsp;
-                </Text>
-                <Text title2 primary color="uiNeutralPrimary">
+              <View className="flex-row gap-1 items-center">
+                <Text headline>{t("with")}&nbsp;</Text>
+                <Text title2>
                   {amount.toLocaleString(language, {
                     maximumFractionDigits: selectedAsset === marketUSDCAddress ? 2 : 8,
                   })}
                 </Text>
-                <Text title2 primary color="uiNeutralPrimary">
-                  &nbsp;{currency}&nbsp;
-                </Text>
+                <Text title2>&nbsp;{currency}&nbsp;</Text>
                 {currency && <AssetLogo height={22} width={22} symbol={currency} />}
-              </XStack>
+              </View>
             )}
-          </YStack>
-        </YStack>
-        <View flex={2} justifyContent="flex-end">
-          <YStack alignItems="center" gap="s4">
+          </View>
+        </View>
+        <View className="flex-2 justify-end">
+          <View className="items-center gap-4">
             <Pressable onPress={onClose}>
-              <Text emphasized footnote color="uiBrandSecondary">
+              <Text emphasized footnote className="text-link">
                 {t("Close")}
               </Text>
             </Pressable>
-          </YStack>
+          </View>
         </View>
       </View>
-    </GradientScrollView>
+    </ResultView>
   );
 }

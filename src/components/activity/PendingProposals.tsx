@@ -1,10 +1,9 @@
+import cn from "../../utils/cn";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { getTokens, XStack, YStack } from "tamagui";
 
 import { useQuery, type MutationState } from "@tanstack/react-query";
 import { extractChain, type Chain } from "viem";
@@ -35,7 +34,9 @@ import reportError from "../../utils/reportError";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
 import useBridges, { dismiss, formatAmount, useChainName } from "../../utils/useBridges";
+import useNow from "../../utils/useNow";
 import usePendingOperations from "../../utils/usePendingOperations";
+import waitOf from "../../utils/waitOf";
 import AssetLogo from "../shared/AssetLogo";
 import { describe, palette, Progress, progressOf, short, toneOf, useLogoSize } from "../shared/BridgeBanner";
 import ChainLogo from "../shared/ChainLogo";
@@ -43,7 +44,6 @@ import IconButton from "../shared/IconButton";
 import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 import type { RouteFrom } from "../../utils/lifi";
 import type { Tracked } from "../../utils/useBridges";
@@ -94,35 +94,35 @@ function getProposal(proposal: Proposal, t: TFunction): ProposalWithMetadata {
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <Coins color="interactiveOnBaseInformationSoft" />,
+        icon: <Coins className="text-info-soft-foreground" />,
         decoded: decodeBorrowAtMaturity(data),
       };
     case ProposalType.RepayAtMaturity:
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <Coins color="interactiveOnBaseInformationSoft" />,
+        icon: <Coins className="text-info-soft-foreground" />,
         decoded: decodeRepayAtMaturity(data),
       };
     case ProposalType.CrossRepayAtMaturity:
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <Coins color="interactiveOnBaseInformationSoft" />,
+        icon: <Coins className="text-info-soft-foreground" />,
         decoded: decodeCrossRepayAtMaturity(data),
       };
     case ProposalType.RollDebt:
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <RefreshCw color="interactiveOnBaseInformationSoft" />,
+        icon: <RefreshCw className="text-info-soft-foreground" />,
         decoded: decodeRollDebt(data),
       };
     case ProposalType.Swap:
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <ArrowLeftRight color="interactiveOnBaseInformationSoft" />,
+        icon: <ArrowLeftRight className="text-info-soft-foreground" />,
         decoded: undefined,
       };
     case ProposalType.Redeem:
@@ -130,14 +130,14 @@ function getProposal(proposal: Proposal, t: TFunction): ProposalWithMetadata {
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <ArrowUpRight color="interactiveOnBaseInformationSoft" />,
+        icon: <ArrowUpRight className="text-info-soft-foreground" />,
         decoded: { receiver: decodeWithdraw(data) },
       };
     default:
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <SearchSlash color="interactiveOnBaseInformationSoft" />,
+        icon: <SearchSlash className="text-info-soft-foreground" />,
         decoded: undefined,
       };
   }
@@ -153,9 +153,9 @@ export default function PendingProposals() {
   } = usePendingOperations();
   const { bridges, now } = useBridges();
   return (
-    <SafeView fullScreen>
-      <View fullScreen padded>
-        <View flexDirection="row" gap="s3_5" paddingBottom="s4" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full">
+      <View className="size-full p-4">
+        <View className="flex-row gap-3 pb-4 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -167,10 +167,8 @@ export default function PendingProposals() {
               }
             }}
           />
-          <View flexDirection="row" alignItems="center">
-            <Text color="uiNeutralSecondary" fontSize={15} fontWeight="bold">
-              {t("Pending operations")}
-            </Text>
+          <View className="flex-row items-center">
+            <Text className="text-muted text-[15px] font-semibold">{t("Pending operations")}</Text>
           </View>
           <IconButton
             icon={CircleHelp}
@@ -195,19 +193,19 @@ export default function PendingProposals() {
             />
           }
         >
-          <View flex={1}>
+          <View className="flex-1">
             {count === 0 && bridges.length === 0 && (
-              <YStack alignItems="center" justifyContent="center" gap="s4" paddingTop="s4">
-                <Text textAlign="center" color="uiNeutralSecondary" emphasized headline>
+              <View className="items-center justify-center gap-4 pt-4">
+                <Text className="text-center text-muted" emphasized headline>
                   🙌
                 </Text>
-                <Text textAlign="center" color="uiNeutralSecondary" footnote>
+                <Text className="text-center text-muted" footnote>
                   {t("There are no pending operations!")}
                 </Text>
-              </YStack>
+              </View>
             )}
             {bridges.length > 0 && (
-              <Text caption emphasized color="uiNeutralSecondary" paddingTop="s2">
+              <Text caption emphasized className="text-muted pt-1">
                 {t("Bridges")}
               </Text>
             )}
@@ -215,20 +213,20 @@ export default function PendingProposals() {
               <BridgeItem key={bridge.id} bridge={bridge} now={now} />
             ))}
             {count > 0 && bridges.length > 0 && (
-              <Text caption emphasized color="uiNeutralSecondary" paddingTop="s4">
+              <Text caption emphasized className="text-muted pt-4">
                 {t("Requests")}
               </Text>
             )}
-            {pendingProposals.map(({ chainId, nonce, proposal }) => {
-              return <ProposalItem key={`${chainId}:${nonce}`} chainId={chainId} proposal={proposal} />;
+            {pendingProposals.map(({ chainId, nonce, proposal, unlock }) => {
+              return <ProposalItem key={`${chainId}:${nonce}`} chainId={chainId} proposal={proposal} unlock={unlock} />;
             })}
             {mutations.map((mutation) => {
               return <MutationItem key={mutation.id} mutation={mutation} />;
             })}
             {count > 0 && (
-              <View paddingHorizontal="s8" paddingTop="s4">
-                <Text color="uiNeutralPlaceholder" caption2 textAlign="center">
-                  {t("Each request takes about 1 minute to complete and is processed in order.")}
+              <View className="px-12 pt-4">
+                <Text className="text-subtle text-center" caption2>
+                  {t("Exa holds each request for about 1 minute, then processes them in order. You can close the app.")}
                 </Text>
               </View>
             )}
@@ -248,7 +246,7 @@ function BridgeItem({ bridge, now }: { bridge: Tracked; now: number }) {
   const name = useChainName();
   const size = useLogoSize();
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
-  const [, color] = palette(toneOf(bridge.state));
+  const { fill, text } = palette(toneOf(bridge.state));
   const progress = progressOf(bridge, now);
   const dismissible = bridge.result !== undefined || bridge.state === "unconfirmed";
   const label = describe(bridge, now, t, name, language, hidden);
@@ -256,10 +254,8 @@ function BridgeItem({ bridge, now }: { bridge: Tracked; now: number }) {
     dismiss(address, bridge.id);
   };
   return (
-    <XStack
-      gap="s4"
-      paddingVertical="s3"
-      alignItems="flex-start"
+    <View
+      className="flex-row gap-4 py-2 items-start"
       accessible
       aria-label={
         bridge.receiver
@@ -275,58 +271,53 @@ function BridgeItem({ bridge, now }: { bridge: Tracked; now: number }) {
         uri={bridge.toToken.logoURI}
         symbol={bridge.toToken.symbol}
         chainId={bridge.toToken.chainId ?? bridge.toChain}
-        width={getTokens().size.s6.val}
-        height={getTokens().size.s6.val}
+        width={32}
+        height={32}
       />
-      <YStack flex={1} gap="s2">
-        <XStack alignItems="center" justifyContent="space-between" gap="s3">
-          <Text subHeadline numberOfLines={1} flexShrink={1}>
+      <View className="flex-1 gap-1">
+        <View className="flex-row items-center justify-between gap-2">
+          <Text subHeadline numberOfLines={1} className="shrink">
             {bridge.quoted
               ? t("Transfer")
               : `${hidden ? "***" : formatAmount(bridge, language)} ${bridge.toToken.symbol}`}
           </Text>
-          <Text footnote emphasized numberOfLines={1} flexShrink={0} color={color}>
+          <Text footnote emphasized numberOfLines={1} className={cn("shrink-0", text)}>
             {short(bridge, now, t)}
           </Text>
-        </XStack>
-        <XStack alignItems="center" justifyContent="space-between" gap="s3">
-          <XStack alignItems="center" gap="s2" flexShrink={1}>
+        </View>
+        <View className="flex-row items-center justify-between gap-2">
+          <View className="flex-row items-center gap-1 shrink">
             <ChainLogo chainId={bridge.fromChain} size={size} />
-            <Text footnote color="uiNeutralSecondary">
+            <Text footnote className="text-muted">
               →
             </Text>
             <ChainLogo chainId={bridge.toChain} size={size} />
             {bridge.receiver && (
-              <Text footnote color="uiNeutralSecondary" numberOfLines={1} flexShrink={1}>
+              <Text footnote className="text-muted shrink" numberOfLines={1}>
                 {shortenHex(bridge.receiver, 4, 4)}
               </Text>
             )}
-          </XStack>
+          </View>
           {dismissible && (
-            <IconButton
-              icon={X}
-              size={getTokens().size.s4.val}
-              color="uiNeutralSecondary"
-              aria-label={t("Dismiss")}
-              onPress={onDismiss}
-            />
+            <IconButton icon={X} size={16} className="text-muted" aria-label={t("Dismiss")} onPress={onDismiss} />
           )}
-        </XStack>
+        </View>
         {progress !== undefined && (
-          <Progress color={color} value={progress} duration={bridge.duration} timestamp={bridge.timestamp} />
+          <Progress className={fill} value={progress} duration={bridge.duration} timestamp={bridge.timestamp} />
         )}
-      </YStack>
-    </XStack>
+      </View>
+    </View>
   );
 }
 
-function ProposalItem({ chainId, proposal }: { chainId: number; proposal: Proposal }) {
+function ProposalItem({ chainId, proposal, unlock }: { chainId: number; proposal: Proposal; unlock: bigint }) {
   const {
     t,
     i18n: { language },
   } = useTranslation();
   const { label, icon, decoded, market: proposalMarket, proposalType } = getProposal(proposal, t);
   const { market } = useAsset(proposalMarket, chainId);
+  const wait = waitOf(unlock, useNow(true), t);
   const symbol = market ? (market.symbol.slice(3) === "WETH" ? "ETH" : market.symbol.slice(3)) : null;
   const amount =
     proposalType === ProposalType.Redeem && market && market.totalFloatingDepositShares > 0n
@@ -365,34 +356,28 @@ function ProposalItem({ chainId, proposal }: { chainId: number; proposal: Propos
   const maturityDisplay = renderMaturity();
 
   return (
-    <XStack gap="s4" paddingVertical="s3">
-      <View
-        width="s7"
-        height="s7"
-        borderRadius="r3"
-        backgroundColor="interactiveBaseInformationSoftDefault"
-        justifyContent="center"
-        alignItems="center"
-      >
-        {icon}
-      </View>
-      <XStack justifyContent="space-between" flex={1}>
-        <YStack flex={1}>
+    <View className="flex-row gap-4 py-2">
+      <View className="w-10 h-10 rounded-xl bg-info-soft justify-center items-center">{icon}</View>
+      <View className="flex-row justify-between flex-1">
+        <View className="flex-1">
           <Text subHeadline maxFontSizeMultiplier={1} numberOfLines={1}>
             {label}
           </Text>
           {maturityDisplay && (
-            <Text footnote maxFontSizeMultiplier={1} color="uiNeutralSecondary" numberOfLines={1}>
+            <Text footnote maxFontSizeMultiplier={1} className="text-muted" numberOfLines={1}>
               {maturityDisplay}
             </Text>
           )}
-        </YStack>
-        <YStack alignItems="flex-end">
-          <Text primary emphasized subHeadline numberOfLines={1}>
+          <Text footnote className={cn("tabular-nums", wait.late ? "text-warning" : "text-link")}>
+            {wait.left > 0 ? t("Ready in {{time}}", { time: wait.text }) : wait.text}
+          </Text>
+        </View>
+        <View className="items-end">
+          <Text emphasized subHeadline numberOfLines={1}>
             {`$${(Number(usdValue) / 1e18).toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           </Text>
           {rendersAmount ? (
-            <Text secondary footnote maxFontSizeMultiplier={1} numberOfLines={1}>
+            <Text className="text-muted" footnote maxFontSizeMultiplier={1} numberOfLines={1}>
               {`${(Number(amount) / 10 ** (market?.decimals ?? 18)).toLocaleString(language, {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: Math.min(
@@ -402,9 +387,9 @@ function ProposalItem({ chainId, proposal }: { chainId: number; proposal: Propos
               })} ${symbol}`}
             </Text>
           ) : null}
-        </YStack>
-      </XStack>
-    </XStack>
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -420,27 +405,20 @@ function MutationItem({
   });
   // TODO map values to other supported mutations
   return (
-    <XStack gap="s4" paddingVertical="s3">
-      <View
-        width="s7"
-        height="s7"
-        borderRadius="r3"
-        backgroundColor="interactiveBaseInformationSoftDefault"
-        justifyContent="center"
-        alignItems="center"
-      >
-        <Shuffle color="interactiveOnBaseInformationSoft" />
+    <View className="flex-row gap-4 py-2">
+      <View className="w-10 h-10 rounded-xl bg-info-soft justify-center items-center">
+        <Shuffle className="text-info-soft-foreground" />
       </View>
-      <XStack justifyContent="space-between" flex={1}>
-        <YStack flex={1}>
+      <View className="flex-row justify-between flex-1">
+        <View className="flex-1">
           <Text subHeadline maxFontSizeMultiplier={1} numberOfLines={1}>
             {t("Bridge")}
           </Text>
-          <Text footnote maxFontSizeMultiplier={1} color="uiNeutralSecondary" numberOfLines={1}>
+          <Text footnote maxFontSizeMultiplier={1} className="text-muted" numberOfLines={1}>
             {sourceChainName} → {chain.name}
           </Text>
-        </YStack>
-      </XStack>
-    </XStack>
+        </View>
+      </View>
+    </View>
   );
 }

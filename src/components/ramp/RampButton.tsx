@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import { useRouter } from "expo-router";
 
@@ -12,7 +13,6 @@ import AddFundsOption from "../add-funds/AddFundsOption";
 import AssetLogo from "../shared/AssetLogo";
 import Image from "../shared/Image";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function RampButton({
   currency,
@@ -79,19 +79,11 @@ export default function RampButton({
       <AddFundsOption
         disabled={offramp}
         icon={
-          <View position="relative" width="s5" height="s5">
+          <View className="relative w-6 h-6">
             <AssetLogo symbol={currency} width={24} height={24} />
             {network && network in networkLogos && (
-              <View
-                position="absolute"
-                bottom={-4}
-                right={-4}
-                borderRadius="r_0"
-                borderWidth={1}
-                borderColor="white"
-                overflow="hidden"
-              >
-                <Image source={{ uri: networkLogos[network] }} width={14} height={14} borderRadius="r_0" />
+              <View className="absolute -bottom-1 -right-1 rounded-full border border-white overflow-hidden">
+                <Image source={{ uri: networkLogos[network] }} className="w-3.5 h-3.5 rounded-full" />
               </View>
             )}
           </View>

@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -15,6 +13,7 @@ import overcharge from "../../../utils/overcharge";
 import LocalCurrencySheet from "../../home/LocalCurrencySheet";
 import Text from "../../shared/Text";
 import ActivityIcon from "../ActivityIcon";
+import cn from "../../../utils/cn";
 
 import type { CreditActivity, DebitActivity, InstallmentsActivity, PandaActivity } from "@exactly/server/api/activity";
 
@@ -37,40 +36,40 @@ export default function CardActivity({
       : undefined;
   return (
     <>
-      <YStack gap="s7" paddingBottom="s9">
-        <XStack justifyContent="center" alignItems="center">
+      <View className="gap-10 pb-16">
+        <View className="flex-row justify-center items-center">
           <ActivityIcon item={item} processing={processing} refund={refund} variant="details" />
-        </XStack>
-        <YStack gap="s4_5" justifyContent="center" alignItems="center">
+        </View>
+        <View className="gap-5 justify-center items-center">
           <Text
             body
-            color={refund ? "uiNeutralSecondary" : processing ? "interactiveOnBaseWarningSoft" : "uiNeutralPrimary"}
+            className={refund ? "text-muted" : processing ? "text-warning-soft-foreground" : "text-foreground"}
           >
             {refund ? t("Refund") : processing ? t("Processing...") : t("Paid")}
-            <Text emphasized primary body whiteSpace="web:normal">
+            <Text emphasized className="web:whitespace-normal" body>
               &nbsp;
               {item.merchant.name}
             </Text>
           </Text>
-          <Text title primary color={refund ? "uiSuccessSecondary" : "uiNeutralPrimary"}>
+          <Text title className={refund ? "text-success" : "text-foreground"}>
             {`$${Math.abs(item.usdAmount).toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           </Text>
-          <Text secondary body>
+          <Text className="text-muted" body>
             {item.merchant.name}
           </Text>
-        </YStack>
-      </YStack>
-      <YStack gap="s7">
+        </View>
+      </View>
+      <View className="gap-10">
         {extra && (
-          <XStack gap="s4" padding="s4" borderRadius="r4" backgroundColor="interactiveBaseWarningSoftDefault">
-            <Info size={16} color="interactiveOnBaseWarningSoft" />
-            <YStack gap="s3" flex={1}>
+          <View className="flex-row gap-4 p-4 rounded-xl bg-warning-soft">
+            <Info size={16} className="text-warning-soft-foreground" />
+            <View className="gap-2 flex-1">
               <Text emphasized subHeadline>
                 {extra.exact
                   ? t("You paid about {{extra}} extra", { extra: extra.low })
                   : t("You paid {{low}} to {{high}} extra", { low: extra.low, high: extra.high })}
               </Text>
-              <Text footnote secondary>
+              <Text footnote className="text-muted">
                 {extra.exact
                   ? t(
                       "This purchase was charged in dollars instead of local currency. Next time, choose local currency to pay about {{price}}.",
@@ -86,20 +85,20 @@ export default function CardActivity({
                   setLearn(true);
                 }}
               >
-                <Text emphasized footnote color="interactiveOnBaseWarningSoft">
+                <Text emphasized footnote className="text-warning-soft-foreground">
                   {t("Learn more")}
                 </Text>
               </Pressable>
-            </YStack>
-          </XStack>
+            </View>
+          </View>
         )}
         {item.type === "panda" ? (
           <>
             {item.operations.map((operation) => (
-              <YStack key={operation.transactionHash} gap="s7">
+              <View key={operation.transactionHash} className="gap-10">
                 <PurchaseDetails item={operation} />
                 {item.usdAmount > 0 && <PaymentDetails item={operation} />}
-              </YStack>
+              </View>
             ))}
             {item.operations[0] && <TransactionDetails item={item.operations[0]} />}
           </>
@@ -110,7 +109,7 @@ export default function CardActivity({
             <TransactionDetails item={item} />
           </>
         )}
-      </YStack>
+      </View>
       <LocalCurrencySheet
         open={learn}
         onClose={() => {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Platform } from "react-native";
+import { AccessibilityInfo, Platform, Pressable, View } from "react-native";
 import {
   Easing,
   FadeIn,
@@ -11,16 +11,14 @@ import {
   withTiming,
 } from "react-native-reanimated";
 
-import { XStack } from "tamagui";
-
 import { onlineManager, useQuery } from "@tanstack/react-query";
 
 import AnimatedView from "./AnimatedView";
 import Text from "./Text";
-import View from "./View";
 import { CloudOff } from "../../generated/icons/CloudOff";
 import { RefreshCw } from "../../generated/icons/RefreshCw";
 import { WifiOff } from "../../generated/icons/WifiOff";
+import cn from "../../utils/cn";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { request } from "../../utils/update";
@@ -44,18 +42,14 @@ export default function OfflineBanner({ children }: { children: ReactNode }) {
     ? ({
         text: reloading ? t("Reloading...") : t("New version ready. Tap to reload"),
         Icon: RefreshCw,
-        background: "interactiveBaseInformationSoftDefault",
-        border: "borderInformationSoft",
-        icon: "uiInfoSecondary",
-        color: "uiInfoPrimary",
+        background: "bg-info-soft",
+        color: "text-info-soft-foreground",
       } as const)
     : ({
         text: internet ? t("Can't reach Exa") : t("No internet connection"),
         Icon: internet ? CloudOff : WifiOff,
-        background: "interactiveBaseWarningSoftDefault",
-        border: "borderWarningSoft",
-        icon: "uiWarningSecondary",
-        color: "uiWarningPrimary",
+        background: "bg-warning-soft",
+        color: "text-warning-soft-foreground",
       } as const);
   const { data: height = 0 } = useQuery<number>({ queryKey: ["banner"] });
   useEffect(() => {
@@ -77,32 +71,23 @@ export default function OfflineBanner({ children }: { children: ReactNode }) {
   }, [offset, target]);
   const spacer = useAnimatedStyle(/* istanbul ignore next */ () => ({ height: offset.value }));
   return (
-    <View flex={1}>
+    <View className="flex-1">
       <AnimatedView style={spacer} />
-      <View flex={1}>{children}</View>
+      <View className="flex-1">{children}</View>
       {shown && (
         <AnimatedView
           entering={FadeIn}
           exiting={FadeOut}
-          position="absolute"
-          top={0}
-          left={0}
-          right={0}
-          paddingTop={top}
-          backgroundColor={banner.background}
-          borderBottomWidth={1}
-          borderColor={banner.border}
+          className={cn("absolute top-0 inset-x-0", banner.background)}
+          style={{ paddingTop: top }}
           onLayout={({ nativeEvent }) => {
             if (nativeEvent.layout.height - top !== height) {
               queryClient.setQueryData(["banner"], nativeEvent.layout.height - top);
             }
           }}
         >
-          <XStack
-            justifyContent="center"
-            alignItems="center"
-            gap="s2"
-            paddingVertical="s3"
+          <Pressable
+            className="flex-row justify-center items-center gap-1 py-2"
             role={update ? "button" : "alert"}
             {...(Platform.OS !== "web" && { accessible: update })}
             onPress={
@@ -122,12 +107,12 @@ export default function OfflineBanner({ children }: { children: ReactNode }) {
             }
           >
             <AnimatedView style={spin}>
-              <banner.Icon size={16} color={banner.icon} />
+              <banner.Icon size={16} className={banner.color} />
             </AnimatedView>
-            <Text footnote emphasized color={banner.color}>
+            <Text footnote emphasized className={banner.color}>
               {banner.text}
             </Text>
-          </XStack>
+          </Pressable>
         </AnimatedView>
       )}
     </View>

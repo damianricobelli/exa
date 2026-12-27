@@ -1,12 +1,13 @@
+import cn from "../../utils/cn";
+import AnimatedView from "../shared/AnimatedView";
+import { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import React, { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Keyboard } from "react-native";
+import { Keyboard, Pressable, ScrollView, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { AnimatePresence, getTokens, ScrollView, Spinner, XStack, YStack, type TamaguiElement } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { ChainType } from "@lifi/sdk";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
@@ -44,7 +45,7 @@ import Spotlight from "../shared/Spotlight";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import TextInput from "../shared/TextInput";
-import View from "../shared/View";
+import Spinner from "../shared/Spinner";
 
 export default function ReceiverSelection() {
   const router = useRouter();
@@ -59,7 +60,7 @@ export default function ReceiverSelection() {
   const { data: spotlightSeen } = useQuery<boolean>({ queryKey: ["settings", "advanced-spotlight"] });
   const { data: chains } = useQuery(lifiChainsOptions);
   const [settings, setSettings] = useState(false);
-  const cogRef = useRef<TamaguiElement>(null);
+  const cogRef = useRef<React.ComponentRef<typeof View>>(null);
 
   const { address: account } = useAccount();
   useEffect(() => migrateContacts(account), [account]);
@@ -122,9 +123,9 @@ export default function ReceiverSelection() {
   }
 
   return (
-    <SafeView fullScreen paddingBottom="s0" keyboard>
-      <View gap="s4_5" fullScreen padded paddingBottom="s0">
-        <XStack gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full pb-0" keyboard>
+      <View className="gap-5 size-full p-4 pb-0">
+        <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -133,7 +134,7 @@ export default function ReceiverSelection() {
               else router.replace("/send-funds");
             }}
           />
-          <Text emphasized subHeadline primary>
+          <Text emphasized subHeadline>
             {t("Send to")}
           </Text>
           <View ref={cogRef}>
@@ -145,140 +146,103 @@ export default function ReceiverSelection() {
               }}
             />
           </View>
-        </XStack>
+        </View>
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + getTokens().space.s4.val }}
+          contentContainerClassName="grow"
+          contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <YStack flex={1} justifyContent="space-between" gap="s5">
-            <YStack gap="s4">
-              <YStack gap="s5">
+          <View className="flex-1 justify-between gap-6">
+            <View className="gap-4">
+              <View className="gap-6">
                 <form.Field name="receiver">
                   {({ state: { meta }, handleBlur, handleChange }) => (
-                    <YStack gap="s2">
-                      <XStack
-                        alignItems="center"
-                        gap="s2"
-                        paddingLeft="s3_5"
-                        borderWidth={1}
-                        borderColor="borderNeutralSoft"
-                        borderRadius="r3"
-                        overflow="hidden"
-                      >
-                        <Search size={20} color="uiNeutralPlaceholder" />
+                    <View className="gap-1">
+                      <View className="flex-row items-center gap-1 pl-3 border border-border rounded-xl overflow-hidden">
+                        <Search size={20} className="text-subtle" />
                         <TextInput
-                          flex={1}
-                          borderWidth={0}
-                          backgroundColor="transparent"
+                          className="flex-1 border-0"
                           placeholder={t("Enter ENS or wallet address")}
-                          placeholderTextColor="uiNeutralPlaceholder"
+
                           value={value}
                           onChangeText={handleChange}
                           onBlur={handleBlur}
                           autoCapitalize="none"
                         />
                         {name && resolving ? (
-                          <View
-                            width="s7"
-                            height="s7"
-                            backgroundColor="backgroundMild"
-                            alignItems="center"
-                            justifyContent="center"
-                          >
-                            <Spinner size="small" color="uiBrandSecondary" />
+                          <View className="w-10 h-10 bg-background items-center justify-center">
+                            <Spinner size="sm" className="text-link" />
                           </View>
                         ) : value ? (
-                          <View
-                            padding="s3"
-                            backgroundColor="backgroundMild"
-                            cursor="pointer"
-                            opacity="press:0.7"
+                          <Pressable
+                            className="p-2 bg-background active:opacity-70"
                             role="button"
                             aria-label={t("Clear")}
                             onPress={() => {
                               handleChange("");
                             }}
                           >
-                            <X size={24} color="iconBrandDefault" />
-                          </View>
+                            <X size={24} className="text-link" />
+                          </Pressable>
                         ) : (
-                          <View
-                            padding="s3"
-                            backgroundColor="backgroundMild"
-                            cursor="pointer"
-                            opacity="press:0.7"
+                          <Pressable
+                            className="p-2 bg-background active:opacity-70"
                             role="button"
                             aria-label={t("Scan QR code")}
                             onPress={() => {
                               router.push("/send-funds/qr");
                             }}
                           >
-                            <QrCode size={24} color="iconBrandDefault" />
-                          </View>
+                            <QrCode size={24} className="text-link" />
+                          </Pressable>
                         )}
-                      </XStack>
+                      </View>
                       {name && !resolved && !resolving ? (
-                        <Text padding="s3" footnote color="uiErrorSecondary">
+                        <Text className="p-2 text-danger" footnote>
                           {t("No address found for {{name}}", { name })}
                         </Text>
                       ) : !name && value && meta.isBlurred && !chainType ? (
-                        <Text padding="s3" footnote color="uiErrorSecondary">
+                        <Text className="p-2 text-danger" footnote>
                           {t("Invalid receiver address")}
                         </Text>
                       ) : undefined}
-                    </YStack>
+                    </View>
                   )}
                 </form.Field>
-                <AnimatePresence>
-                  {advanced && (
-                    <XStack
-                      key="advanced"
-                      transition={{ preset: "default", properties: "opacity, transform" }}
-                      opacity="enter:0 exit:0"
-                      transform="enter:translateY(-8px) exit:translateY(-8px)"
-                      gap="s2"
-                      alignSelf="center"
-                      alignItems="center"
-                      paddingHorizontal="s3_5"
-                      paddingVertical="s3"
-                      borderRadius="r3"
-                      backgroundColor="backgroundStrong"
+                {advanced && (
+                  <AnimatedView
+                    entering={FadeInUp.duration(180)}
+                    exiting={FadeOutUp.duration(150)}
+                    className="flex-row gap-1 self-center items-center px-3 py-2 rounded-xl bg-surface-secondary"
+                  >
+                    <Text caption2 className="text-muted">
+                      {t("Advanced mode on.")}
+                    </Text>
+                    <Text
+                      emphasized
+                      caption2
+                      className="text-link underline active:opacity-70"
+                      role="button"
+                      onPress={() => {
+                        setAdvanced(false);
+                      }}
                     >
-                      <Text caption2 secondary>
-                        {t("Advanced mode on.")}
-                      </Text>
-                      <Text
-                        emphasized
-                        caption2
-                        brand
-                        textDecorationLine="underline"
-                        role="button"
-                        cursor="pointer"
-                        opacity="press:0.7"
-                        onPress={() => {
-                          setAdvanced(false);
-                        }}
-                      >
-                        {t("Turn off")}
-                      </Text>
-                    </XStack>
-                  )}
-                </AnimatePresence>
+                      {t("Turn off")}
+                    </Text>
+                  </AnimatedView>
+                )}
                 {incompatible && (
-                  <View padding="s3_5" borderRadius="r3" backgroundColor="interactiveBaseErrorSoftDefault">
-                    <Text caption2 color="uiErrorSecondary">
+                  <View className="p-3 rounded-xl bg-danger-soft">
+                    <Text caption2 className="text-danger">
                       {t("This is a {{network}} address. Turn on Advanced mode to send to other networks.", {
                         network: chains?.find((item) => item.chainType === chainType)?.name ?? "",
                       })}{" "}
                       <Text
                         emphasized
                         caption2
-                        brand
-                        textDecorationLine="underline"
+                        className="text-link underline active:opacity-70"
                         role="link"
-                        cursor="pointer"
-                        opacity="press:0.7"
                         onPress={() => {
                           setAdvanced(true);
                         }}
@@ -288,34 +252,28 @@ export default function ReceiverSelection() {
                     </Text>
                   </View>
                 )}
-              </YStack>
+              </View>
               {!!target && (
-                <YStack gap="s4">
-                  <XStack
-                    gap="s3"
-                    alignItems="center"
-                    cursor="pointer"
-                    opacity="press:0.7"
+                <View className="gap-4">
+                  <Pressable
+                    className="flex-row gap-2 items-center active:opacity-70"
                     role="button"
                     aria-label={name ?? target}
                     onPress={() => {
                       submit(target, chainType ?? ChainType.EVM, name);
                     }}
                   >
-                    <View padding="s3" borderRadius="r3" backgroundColor="backgroundMild">
-                      <Wallet size={20} color="uiNeutralPrimary" />
+                    <View className="p-2 rounded-xl bg-surface">
+                      <Wallet size={20} className="text-foreground" />
                     </View>
-                    <Text flex={1} subHeadline primary mono={!name} numberOfLines={1}>
+                    <Text className={cn("flex-1", !name && "font-mono")} subHeadline numberOfLines={1}>
                       {name ?? shortenHex(target, 6, 6)}
                     </Text>
-                    <Check size={16} color="uiSuccessSecondary" />
-                  </XStack>
+                    <Check size={16} className="text-success" />
+                  </Pressable>
                   {!savedContacts?.some(({ address }) => address === target) && (
-                    <XStack
-                      gap="s3"
-                      alignItems="center"
-                      cursor="pointer"
-                      opacity="press:0.7"
+                    <Pressable
+                      className="flex-row gap-2 items-center active:opacity-70"
                       role="button"
                       aria-label={t("Save contact")}
                       onPress={() => {
@@ -326,18 +284,16 @@ export default function ReceiverSelection() {
                         toast.success(t("Contact saved successfully"), { duration: 2000 });
                       }}
                     >
-                      <View padding="s3" borderRadius="r3" backgroundColor="backgroundMild">
-                        <Plus size={20} color="interactiveOnBaseBrandSoft" />
+                      <View className="p-2 rounded-xl bg-surface">
+                        <Plus size={20} className="text-accent-soft-foreground" />
                       </View>
-                      <Text subHeadline primary>
-                        {t("Save contact")}
-                      </Text>
-                    </XStack>
+                      <Text subHeadline>{t("Save contact")}</Text>
+                    </Pressable>
                   )}
-                </YStack>
+                </View>
               )}
               {!value && (
-                <YStack gap="s6">
+                <View className="gap-8">
                   {(
                     [
                       {
@@ -353,18 +309,15 @@ export default function ReceiverSelection() {
                     ] as const
                   ).map(({ title, contacts, list }) =>
                     contacts?.length ? (
-                      <YStack key={title} gap="s5">
-                        <XStack gap="s3" alignItems="center">
-                          <ContactIcon size={16} color="uiNeutralSecondary" />
-                          <Text flex={1} subHeadline color="uiNeutralSecondary">
+                      <View key={title} className="gap-6">
+                        <View className="flex-row gap-2 items-center">
+                          <ContactIcon size={16} className="text-muted" />
+                          <Text className="flex-1 text-muted" subHeadline>
                             {title}
                           </Text>
                           {list === "recent" && (
-                            <XStack
-                              gap="s2"
-                              alignItems="center"
-                              cursor="pointer"
-                              opacity="press:0.7"
+                            <Pressable
+                              className="flex-row gap-1 items-center active:opacity-70"
                               role="button"
                               aria-label={t("Clear all")}
                               onPress={() => {
@@ -372,21 +325,18 @@ export default function ReceiverSelection() {
                                 toast.success(t("Recent contacts cleared"), { duration: 2000 });
                               }}
                             >
-                              <Text emphasized footnote brand>
+                              <Text emphasized footnote className="text-link">
                                 {t("Clear all")}
                               </Text>
-                              <X size={16} color="interactiveBaseBrandDefault" />
-                            </XStack>
+                              <X size={16} className="text-link" />
+                            </Pressable>
                           )}
-                        </XStack>
-                        <YStack gap="s5">
+                        </View>
+                        <View className="gap-6">
                           {contacts.map((contact) => (
-                            <XStack
+                            <Pressable
                               key={contact.address}
-                              gap="s3"
-                              alignItems="center"
-                              cursor="pointer"
-                              opacity="press:0.7"
+                              className="flex-row gap-2 items-center active:opacity-70"
                               role="button"
                               aria-label={contact.ens || contact.address}
                               onPress={() => {
@@ -409,19 +359,11 @@ export default function ReceiverSelection() {
                               }}
                             >
                               <View>
-                                <View borderRadius="r_0" overflow="hidden">
+                                <View className="rounded-full overflow-hidden">
                                   <Blocky seed={contact.address} />
                                 </View>
                                 {!!contact.chainType && contact.chainType !== ChainType.EVM && (
-                                  <View
-                                    position="absolute"
-                                    bottom={-2}
-                                    right={-2}
-                                    borderWidth={1}
-                                    borderColor="backgroundSoft"
-                                    borderRadius="r_0"
-                                    overflow="hidden"
-                                  >
+                                  <View className="absolute -bottom-0.5 -right-0.5 border border-background rounded-full overflow-hidden">
                                     <ChainLogo
                                       chainId={chains?.find((item) => item.chainType === contact.chainType)?.id}
                                       size={16}
@@ -429,12 +371,10 @@ export default function ReceiverSelection() {
                                   </View>
                                 )}
                               </View>
-                              <YStack gap="s2" flex={1}>
-                                <Text subHeadline primary>
-                                  {contact.ens || shortenHex(contact.address, 6, 6)}
-                                </Text>
+                              <View className="gap-1 flex-1">
+                                <Text subHeadline>{contact.ens || shortenHex(contact.address, 6, 6)}</Text>
                                 {!!contact.date && (
-                                  <Text caption secondary numberOfLines={1}>
+                                  <Text caption className="text-muted" numberOfLines={1}>
                                     {t("Sent on {{date}}", {
                                       date: new Date(contact.date).toLocaleDateString(language, {
                                         month: "long",
@@ -443,13 +383,13 @@ export default function ReceiverSelection() {
                                     })}
                                   </Text>
                                 )}
-                              </YStack>
+                              </View>
                               {list === "recent" ? (
                                 !savedContacts?.some(({ address }) => address === contact.address) && (
                                   <IconButton
                                     icon={Plus}
                                     size={16}
-                                    color="uiBrandSecondary"
+                                    className="text-link"
                                     aria-label={t("Save contact")}
                                     onPress={(event) => {
                                       event.stopPropagation();
@@ -468,7 +408,7 @@ export default function ReceiverSelection() {
                                 <IconButton
                                   icon={Pencil}
                                   size={16}
-                                  color="uiBrandSecondary"
+                                  className="text-link"
                                   aria-label={t("Edit contact")}
                                   onPress={(event) => {
                                     event.stopPropagation();
@@ -477,17 +417,16 @@ export default function ReceiverSelection() {
                                   }}
                                 />
                               )}
-                            </XStack>
+                            </Pressable>
                           ))}
-                        </YStack>
-                      </YStack>
+                        </View>
+                      </View>
                     ) : undefined,
                   )}
-                </YStack>
+                </View>
               )}
-            </YStack>
+            </View>
             <Button
-              primary
               disabled={!ready}
               onPress={() => {
                 if (!chainType && !resolved) return;
@@ -498,10 +437,9 @@ export default function ReceiverSelection() {
                 );
               }}
             >
-              <Button.Text>{ready ? t("Continue") : t("Enter recipient's address")}</Button.Text>
-              <Button.Icon>{ready ? <ArrowRight size={20} /> : <ArrowUp size={20} />}</Button.Icon>
+              <Button.Label>{ready ? t("Continue") : t("Enter recipient's address")}</Button.Label>
             </Button>
-          </YStack>
+          </View>
         </ScrollView>
       </View>
       <AdvancedSheet
@@ -523,7 +461,7 @@ export default function ReceiverSelection() {
             setSettings(true);
           }}
         >
-          <Text footnote centered>
+          <Text footnote className="text-center">
             <Trans
               i18nKey="Turn on <strong>Advanced mode</strong> at any time"
               components={{ strong: <Text emphasized footnote /> }}

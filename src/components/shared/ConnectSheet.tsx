@@ -1,6 +1,5 @@
 import React from "react";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -38,45 +37,38 @@ export default function ConnectSheet({
       }}
     >
       <ScrollView>
-        <SafeView backgroundColor="backgroundSoft" paddingHorizontal="s5" paddingTop="web:s5">
-          <YStack gap="s7">
-            <YStack gap="s4">
-              <Text primary title3 textAlign="left">
+        <SafeView className="bg-background px-6 web:pt-6">
+          <View className="gap-10">
+            <View className="gap-4">
+              <Text className="text-left" title3>
                 {title}
               </Text>
-              <Text secondary subHeadline textAlign="left">
+              <Text className="text-muted text-left" subHeadline>
                 {description}
               </Text>
-            </YStack>
-            <YStack gap="s4" alignItems="stretch">
+            </View>
+            <View className="gap-4 items-stretch">
               {isPasskeyEnabled && (
                 <Button
-                  primary
                   onPress={() => {
                     onClose("webauthn");
                   }}
                 >
-                  <Button.Text>{webAuthnText}</Button.Text>
-                  <Button.Icon>
-                    <Fingerprint />
-                  </Button.Icon>
+                  <Button.Label>{webAuthnText}</Button.Label>
                 </Button>
               )}
               {isOwnerAvailable ? (
                 <Button
-                  secondary
+                  variant="secondary"
                   onPress={() => {
                     onClose("siwe");
                   }}
                 >
-                  <Button.Text>{siweText}</Button.Text>
-                  <Button.Icon>
-                    <Wallet />
-                  </Button.Icon>
+                  <Button.Label>{siweText}</Button.Label>
                 </Button>
               ) : null}
-            </YStack>
-          </YStack>
+            </View>
+          </View>
         </SafeView>
       </ScrollView>
     </ModalSheet>

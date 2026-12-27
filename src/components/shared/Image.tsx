@@ -1,17 +1,19 @@
 import React from "react";
+import { View, type ViewProps } from "react-native";
 
 import { Image as ExpoImage, type ImageProps } from "expo-image";
 
-import { View, type ViewProps } from "tamagui";
+import cn from "../../utils/cn";
 
 export default function Image({
-  source,
+  className,
   contentFit,
   recyclingKey,
+  source,
   ...properties
-}: Omit<ViewProps, "children"> & Pick<ImageProps, "contentFit" | "recyclingKey" | "source">) {
+}: Omit<ViewProps, "children"> & Pick<ImageProps, "contentFit" | "recyclingKey" | "source"> & { className?: string }) {
   return (
-    <View overflow="hidden" {...properties}>
+    <View className={cn("overflow-hidden", className)} {...properties}>
       <ExpoImage
         source={source}
         contentFit={contentFit}

@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { getTokens, XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -13,7 +12,6 @@ import scannedReceiver from "../../utils/scannedReceiver";
 import useTimeZone from "../../utils/useTimeZone";
 import Scanner, { ScanError } from "../send-funds/Scanner";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function Scan() {
   const router = useRouter();
@@ -31,7 +29,7 @@ export default function Scan() {
   }, [invalid]);
 
   return (
-    <View fullScreen position="relative" backgroundColor="backgroundSoft">
+    <View className="size-full relative bg-background">
       <Scanner
         paused={rates}
         onClose={() => {
@@ -52,30 +50,22 @@ export default function Scan() {
           return false;
         }}
       >
-        <YStack alignItems="center" gap="s4">
+        <View className="items-center gap-4">
           {invalid && <ScanError>{t("This QR code isn't supported yet. Try another one.")}</ScanError>}
-          <XStack
+          <Pressable
             role="button"
-            tabIndex={0}
+            className="flex-row items-center gap-1 py-4 px-6 rounded-full bg-subtle active:opacity-70"
             aria-label={t("Pay with QR at stores in {{flags}}", { flags })}
-            alignItems="center"
-            gap="s2"
-            paddingVertical="s4"
-            paddingHorizontal="s5"
-            borderRadius="r_0"
-            backgroundColor="grayscaleLight11"
-            cursor="pointer"
-            opacity="1 press:0.7"
             onPress={() => {
               setRates(true);
             }}
           >
-            <Text footnote emphasized color="grayscaleLight1">
+            <Text footnote emphasized className="text-white">
               {t("Pay with QR at stores in {{flags}}", { flags })}
             </Text>
-            <ChevronRight size={getTokens().iconSize.md.val} color={getTokens().color.grayscaleLight1.val} />
-          </XStack>
-        </YStack>
+            <ChevronRight size={20} className="text-white" />
+          </Pressable>
+        </View>
       </Scanner>
       <RateSheet
         open={rates}

@@ -1,8 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { ThumbsUp } from "../../generated/icons/ThumbsUp";
 import { presentArticle } from "../../utils/intercom";
@@ -28,29 +26,26 @@ export default function EducationSheet({
   const { t } = useTranslation();
   return (
     <ModalSheet open={open} onClose={onClose} scrollsUnderInset>
-      <ScrollView showsVerticalScrollIndicator={false} maxHeight="web:100vh">
-        <SafeView backgroundColor="backgroundSoft" paddingHorizontal="s5" paddingTop="web:s7">
-          <YStack gap="s5">
-            <Text emphasized primary headline>
+      <ScrollView showsVerticalScrollIndicator={false} className="web:max-h-screen">
+        <SafeView className="bg-background px-6 web:pt-10">
+          <View className="gap-6">
+            <Text emphasized headline>
               {title}
             </Text>
             {children}
-            <Button primary width="100%" onPress={onClose}>
-              <Button.Text>{t("Got it!")}</Button.Text>
-              <Button.Icon>
-                <ThumbsUp />
-              </Button.Icon>
+            <Button onPress={onClose}>
+              <Button.Label>{t("Got it!")}</Button.Label>
             </Button>
             <Pressable
               onPress={() => {
                 presentArticle(article).catch(reportError);
               }}
             >
-              <Text emphasized footnote color="uiBrandSecondary" centered>
+              <Text emphasized footnote className="text-link text-center">
                 {t("Learn more")}
               </Text>
             </Pressable>
-          </YStack>
+          </View>
         </SafeView>
         <Inset />
       </ScrollView>

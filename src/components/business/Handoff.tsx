@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import Article from "./Article";
 import { ArrowUpRight } from "../../generated/icons/ArrowUpRight";
@@ -23,23 +22,20 @@ export default function Handoff({
   const { t } = useTranslation();
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <YStack gap="s7" paddingHorizontal="s5" paddingTop="s7" backgroundColor="backgroundSoft">
-        <YStack gap="s4">
+      <View className="gap-10 px-6 pt-10 bg-background">
+        <View className="gap-4">
           <Text emphasized headline>
             {t("Continue verification")}
           </Text>
-          <Text subHeadline color="uiNeutralSecondary">
+          <Text subHeadline className="text-muted">
             {t("We'll open a new tab to finish your verification. Come back here when you're done.")}
           </Text>
           {kyb && <Article id="18925751" label={t("What you need")} />}
-        </YStack>
-        <Button primary onPress={onContinue}>
-          <Button.Text>{t("Continue")}</Button.Text>
-          <Button.Icon>
-            <ArrowUpRight />
-          </Button.Icon>
+        </View>
+        <Button onPress={onContinue}>
+          <Button.Label>{t("Continue")}</Button.Label>
         </Button>
-      </YStack>
+      </View>
     </ModalSheet>
   );
 }

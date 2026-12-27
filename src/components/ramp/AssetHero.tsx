@@ -1,4 +1,5 @@
 import React from "react";
+import { View } from "react-native";
 
 import ARS from "../../assets/images/ars.svg";
 import background from "../../assets/images/background.svg";
@@ -15,7 +16,6 @@ import USD from "../../assets/images/usd.svg";
 import USDC from "../../assets/images/usdc.svg";
 import USDT from "../../assets/images/usdt.svg";
 import ThemedSvg from "../shared/ThemedSvg";
-import View from "../shared/View";
 
 type SvgComponent = React.FC<{ height: string; viewBox?: string; width: string }>;
 type Layer = { Svg: SvgComponent; viewBox?: string };
@@ -41,8 +41,8 @@ export default function AssetHero({
   const isCrypto = !!network;
   const offramp = direction === "offramp";
   return (
-    <View width="100%" aspectRatio={1} flexShrink={1} alignSelf="center">
-      <View position="absolute" width="100%" height="100%">
+    <View className="w-full aspect-square shrink self-center">
+      <View className="size-full absolute">
         <ThemedSvg xml={background} width="100%" height="100%" />
       </View>
       {(
@@ -65,7 +65,7 @@ export default function AssetHero({
         .filter((v): v is Layer => !!v)
         .map(({ Svg, viewBox }, index) => (
           // eslint-disable-next-line @eslint-react/no-array-index-key -- stateless svg layers, never reordered
-          <View key={index} position="absolute" width="100%" height="100%">
+          <View key={index} className="size-full absolute">
             <Svg width="100%" height="100%" {...(viewBox && { viewBox })} />
           </View>
         ))}

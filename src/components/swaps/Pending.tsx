@@ -1,9 +1,6 @@
 import React from "react";
 import { Trans, useTranslation } from "react-i18next";
-
-import { LinearGradient } from "expo-linear-gradient";
-
-import { ScrollView, Square, styled, useTheme, XStack, YStack } from "tamagui";
+import { ScrollView, View } from "react-native";
 
 import { ArrowDown } from "../../generated/icons/ArrowDown";
 import { X } from "../../generated/icons/X";
@@ -14,7 +11,6 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import ExaSpinner from "../shared/Spinner";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 import type { Token } from "@lifi/sdk";
 
@@ -39,41 +35,30 @@ export default function Pending({
   toToken: Token;
   toUsdAmount: number;
 }) {
-  const theme = useTheme();
   const {
     t,
     i18n: { language },
   } = useTranslation();
   return (
-    <View fullScreen backgroundColor="backgroundSoft">
-      <StyledGradient
-        locations={[0.5, 1]}
-        position="absolute"
-        top="s0"
-        left="s0"
-        right="s0"
-        height={220}
-        opacity={0.8}
-        colors={[theme.backgroundStrong.val, theme.backgroundSoft.val]}
-      />
-      <SafeView flex={1} backgroundColor="transparent">
-        <ScrollView showsVerticalScrollIndicator={false} flex={1} padding="s4">
-          <YStack gap="s7" paddingBottom="s9">
-            <IconButton alignSelf="flex-start" icon={X} aria-label={t("Close")} onPress={onClose} />
-            <XStack justifyContent="center" alignItems="center">
-              <Square borderRadius="r4" backgroundColor="backgroundStrong" size="s10">
-                <ExaSpinner backgroundColor="transparent" color="uiNeutralPrimary" />
-              </Square>
-            </XStack>
-            <YStack gap="s4_5" justifyContent="center" alignItems="center">
-              <Text secondary body>
+    <View className="size-full bg-background">
+      <SafeView className="flex-1">
+        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 p-4">
+          <View className="gap-10 pb-16">
+            <IconButton className="self-start" icon={X} aria-label={t("Close")} onPress={onClose} />
+            <View className="flex-row justify-center items-center">
+              <View className="items-center justify-center rounded-xl bg-surface-secondary size-20">
+                <ExaSpinner size="lg" className="text-foreground" />
+              </View>
+            </View>
+            <View className="gap-5 justify-center items-center">
+              <Text className="text-muted" body>
                 <Trans
                   i18nKey="Processing <em>swap request</em>"
-                  components={{ em: <Text secondary body emphasized /> }}
+                  components={{ em: <Text className="text-muted" body emphasized /> }}
                 />
               </Text>
               {network ? (
-                <Text footnote secondary textAlign="center">
+                <Text footnote className="text-muted text-center">
                   {duration
                     ? t("Funds are on their way to {{network}}. This can take ~{{minutes}} min.", {
                         network,
@@ -82,10 +67,10 @@ export default function Pending({
                     : t("Funds are on their way to {{network}}. This can take a few minutes.", { network })}
                 </Text>
               ) : null}
-              <Text title primary color="uiNeutralPrimary">
+              <Text title>
                 {`$${fromUsdAmount.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               </Text>
-              <XStack gap="s2" alignItems="center">
+              <View className="flex-row gap-1 items-center">
                 <AssetLogo
                   uri={fromToken.logoURI}
                   symbol={fromToken.symbol}
@@ -93,15 +78,15 @@ export default function Pending({
                   width={16}
                   height={16}
                 />
-                <Text emphasized secondary subHeadline>
+                <Text emphasized className="text-muted" subHeadline>
                   {formatTokenAmount(fromAmount, fromToken.decimals, language)}
                 </Text>
-              </XStack>
-              <ArrowDown size={24} color="interactiveBaseBrandDefault" />
-              <Text title primary color="uiNeutralPrimary">
+              </View>
+              <ArrowDown size={24} className="text-link" />
+              <Text title>
                 {`$${toUsdAmount.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               </Text>
-              <XStack gap="s2" alignItems="center">
+              <View className="flex-row gap-1 items-center">
                 <AssetLogo
                   uri={toToken.logoURI}
                   symbol={toToken.symbol}
@@ -109,16 +94,14 @@ export default function Pending({
                   width={16}
                   height={16}
                 />
-                <Text emphasized secondary subHeadline>
+                <Text emphasized className="text-muted" subHeadline>
                   {formatTokenAmount(toAmount, toToken.decimals, language)}
                 </Text>
-              </XStack>
-            </YStack>
-          </YStack>
+              </View>
+            </View>
+          </View>
         </ScrollView>
       </SafeView>
     </View>
   );
 }
-
-const StyledGradient = styled(LinearGradient, {});

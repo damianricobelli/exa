@@ -1,12 +1,10 @@
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Keyboard } from "react-native";
+import { Keyboard, Pressable, ScrollView, View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 
 import { selectionAsync } from "expo-haptics";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
-
-import { ScrollView, Separator, Spinner, XStack, YStack } from "tamagui";
 
 import { spanToTraceHeader, startNewTrace } from "@sentry/browser";
 import { timestampInSeconds } from "@sentry/core";
@@ -103,7 +101,9 @@ import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Tabs from "../shared/Tabs";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
+import Spinner from "../shared/Spinner";
 
 import type { Credential } from "@exactly/common/validation";
 import type { Estimate, ExtendedTransactionInfo, Token } from "@lifi/sdk";
@@ -1192,15 +1192,8 @@ export default function Swaps() {
   useCover(focused && (isSwapping || isSwapSuccess || !!writeContractError));
   if (!isSwapping && !isSwapSuccess && !writeContractError)
     return (
-      <SafeView fullScreen backgroundColor="backgroundSoft" keyboard>
-        <View
-          padded
-          flexDirection="row"
-          gap="s3_5"
-          paddingBottom="s4"
-          justifyContent="space-between"
-          alignItems="center"
-        >
+      <SafeView className="size-full bg-background" keyboard>
+        <View className="p-4 flex-row gap-3 pb-4 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -1212,7 +1205,7 @@ export default function Swaps() {
               }
             }}
           />
-          <Text primary emphasized subHeadline>
+          <Text emphasized subHeadline>
             {t("Swaps")}
           </Text>
           <IconButton
@@ -1224,74 +1217,65 @@ export default function Swaps() {
           />
         </View>
         {chain.id === base.id && !isKYCFetched ? (
-          <YStack flex={1} justifyContent="center" alignItems="center" padding="s4">
-            <Spinner size="large" color="uiBrandSecondary" />
-          </YStack>
+          <View className="flex-1 justify-center items-center p-4">
+            <Spinner size="lg" className="text-link" />
+          </View>
         ) : processing ? (
-          <YStack flex={1} justifyContent="center" alignItems="center" gap="s3" padding="s4">
-            <IdCard size={48} color="uiBrandSecondary" />
-            <Text emphasized primary headline textAlign="center">
+          <View className="flex-1 justify-center items-center gap-2 p-4">
+            <IdCard size={48} className="text-link" />
+            <Text emphasized className="text-center" headline>
               {t("Verification in review")}
             </Text>
-            <Text secondary footnote textAlign="center">
+            <Text className="text-muted text-center" footnote>
               {t("Your identity verification is under review. We'll let you know once it's been processed.")}
             </Text>
-          </YStack>
+          </View>
         ) : failed ? (
-          <YStack flex={1} justifyContent="center" alignItems="center" gap="s3" padding="s4">
-            <IdCard size={48} color="uiBrandSecondary" />
-            <Text emphasized primary headline textAlign="center">
+          <View className="flex-1 justify-center items-center gap-2 p-4">
+            <IdCard size={48} className="text-link" />
+            <Text emphasized className="text-center" headline>
               {t("We couldn’t verify your identity")}
             </Text>
-            <Text secondary footnote textAlign="center">
+            <Text className="text-muted text-center" footnote>
               {t("This may be due to missing or incorrect information. Please contact support to resolve it.")}
             </Text>
             <Button
-              primary
-              marginTop="s4"
+              className="mt-4"
               onPress={() => {
                 present().catch(reportError);
               }}
             >
-              <Button.Text>{t("Contact support")}</Button.Text>
-              <Button.Icon>
-                <Headset />
-              </Button.Icon>
+              <Button.Label>{t("Contact support")}</Button.Label>
             </Button>
-          </YStack>
+          </View>
         ) : unavailable ? (
-          <YStack flex={1} justifyContent="center" alignItems="center" gap="s3" padding="s4">
-            <TriangleAlert size={48} color="uiNeutralSecondary" />
-            <Text emphasized primary headline textAlign="center">
+          <View className="flex-1 justify-center items-center gap-2 p-4">
+            <TriangleAlert size={48} className="text-muted" />
+            <Text emphasized className="text-center" headline>
               {t("An error occurred. Please try again later.")}
             </Text>
             <Button
-              primary
-              marginTop="s4"
+              className="mt-4"
               loading={isKYCFetching}
               disabled={isKYCFetching}
               onPress={() => {
                 refetchKYC().catch(reportError);
               }}
             >
-              <Button.Text>{t("Retry")}</Button.Text>
-              <Button.Icon>
-                <RefreshCw />
-              </Button.Icon>
+              <Button.Label>{t("Retry")}</Button.Label>
             </Button>
-          </YStack>
+          </View>
         ) : unverified ? (
-          <YStack flex={1} justifyContent="center" alignItems="center" gap="s3" padding="s4">
-            <IdCard size={48} color="uiBrandSecondary" />
-            <Text emphasized primary headline textAlign="center">
+          <View className="flex-1 justify-center items-center gap-2 p-4">
+            <IdCard size={48} className="text-link" />
+            <Text emphasized className="text-center" headline>
               {t("Verify your identity")}
             </Text>
-            <Text secondary footnote textAlign="center">
+            <Text className="text-muted text-center" footnote>
               {t("Complete identity verification to start swapping.")}
             </Text>
             <Button
-              primary
-              marginTop="s4"
+              className="mt-4"
               loading={beginKYC.isPending}
               disabled={beginKYC.isPending}
               onPress={() => {
@@ -1311,43 +1295,36 @@ export default function Swaps() {
                 });
               }}
             >
-              <Button.Text>{t("Begin verifying")}</Button.Text>
-              <Button.Icon>
-                <IdCard />
-              </Button.Icon>
+              <Button.Label>{t("Begin verifying")}</Button.Label>
             </Button>
-          </YStack>
+          </View>
         ) : balancesUnavailable || chainsUnavailable ? (
-          <YStack flex={1} justifyContent="center" alignItems="center" gap="s3" padding="s4">
-            <TriangleAlert size={48} color="uiNeutralSecondary" />
-            <Text emphasized primary headline textAlign="center">
+          <View className="flex-1 justify-center items-center gap-2 p-4">
+            <TriangleAlert size={48} className="text-muted" />
+            <Text emphasized className="text-center" headline>
               {t("An error occurred. Please try again later.")}
             </Text>
             <Button
-              primary
-              marginTop="s4"
+              className="mt-4"
               loading={isBalancesFetching || isChainsFetching}
               disabled={isBalancesFetching || isChainsFetching}
               onPress={() => {
                 (balancesUnavailable ? refetchBalances() : refetchChains()).catch(reportError);
               }}
             >
-              <Button.Text>{t("Retry")}</Button.Text>
-              <Button.Icon>
-                <RefreshCw />
-              </Button.Icon>
+              <Button.Label>{t("Retry")}</Button.Label>
             </Button>
-          </YStack>
+          </View>
         ) : empty ? (
-          <YStack flex={1} justifyContent="center" alignItems="center" gap="s3" padding="s4">
-            <TriangleAlert size={48} color="uiNeutralSecondary" />
-            <Text emphasized primary headline textAlign="center">
+          <View className="flex-1 justify-center items-center gap-2 p-4">
+            <TriangleAlert size={48} className="text-muted" />
+            <Text emphasized className="text-center" headline>
               {t("Nothing to swap yet")}
             </Text>
-            <Text secondary footnote textAlign="center">
+            <Text className="text-muted text-center" footnote>
               {t("Deposit assets to start swapping.")}
             </Text>
-          </YStack>
+          </View>
         ) : (
           <>
             {tabs && (
@@ -1359,12 +1336,7 @@ export default function Swaps() {
                     label: t("Stocks"),
                     Icon: ChartNoAxesCombined,
                     badge: !stocksTabSeen && (
-                      <Text
-                        pill
-                        caption2
-                        color="interactiveOnBaseBrandDefault"
-                        backgroundColor="interactiveBaseBrandDefault"
-                      >
+                      <Text className="rounded-sm px-1 py-0.5 font-semibold text-accent-foreground bg-accent" caption2>
                         {t("NEW")}
                       </Text>
                     ),
@@ -1379,43 +1351,33 @@ export default function Swaps() {
               showsVerticalScrollIndicator={false}
               keyboardDismissMode="on-drag"
               keyboardShouldPersistTaps="handled"
-              flex={1}
+              className="flex-1"
             >
-              <View padded>
-                <YStack paddingBottom="s3" gap="s4_5">
+              <View className="p-4">
+                <View className="pb-2 gap-5">
                   <MarketClosedBanner
                     open={
                       [fromToken, toToken].some((side) => !!side && isStock(allowlists, side.token)) && !marketOpen()
                     }
                   />
-                  <AnimatedView layout={LinearTransition} gap="s4_5">
-                    <YStack>
+                  <AnimatedView layout={LinearTransition} className="gap-5">
+                    <View>
                       {(["from", "to"] as const).map((type) => {
                         const paying = type === "from";
                         const tokenData = paying ? fromToken : toToken;
                         return (
                           <React.Fragment key={type}>
                             {!paying && (
-                              <XStack paddingTop="s3_5" justifyContent="center" alignItems="center" zIndex={1}>
-                                <XStack
-                                  position="absolute"
-                                  width="s8"
-                                  height="s8"
-                                  borderRadius="r_0"
-                                  borderWidth={4}
-                                  borderColor="backgroundSoft"
-                                  backgroundColor={locked ? "interactiveDisabled" : "interactiveBaseBrandSoftDefault"}
-                                  justifyContent="center"
-                                  alignItems="center"
-                                  cursor={locked ? "not-allowed" : "pointer"}
+                              <View className="flex-row pt-3 justify-center items-center z-1">
+                                <Pressable
+                                  className={cn(
+                                    "flex-row absolute w-12 h-12 rounded-full border-4 border-background justify-center items-center active:opacity-85",
+                                    locked ? "bg-surface-secondary" : "bg-accent-soft",
+                                  )}
                                   role="button"
                                   aria-label={t("Switch tokens")}
                                   aria-disabled={locked}
                                   disabled={locked}
-                                  rotate={`${flips * 180}deg`}
-                                  transition="quick"
-                                  opacity="press:0.85"
-                                  scale="press:0.9"
                                   onPress={() => {
                                     selectionAsync().catch(reportError);
                                     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -1436,10 +1398,10 @@ export default function Swaps() {
                                 >
                                   <ArrowDownUp
                                     size={20}
-                                    color={locked ? "interactiveOnDisabled" : "interactiveOnBaseBrandSoft"}
+                                    className={locked ? "text-subtle" : "text-accent-soft-foreground"}
                                   />
-                                </XStack>
-                              </XStack>
+                                </Pressable>
+                              </View>
                             )}
                             <TokenInput
                               key={String(tokenData?.external)}
@@ -1478,7 +1440,7 @@ export default function Swaps() {
                           </React.Fragment>
                         );
                       })}
-                    </YStack>
+                    </View>
                     {priced && (
                       <PriceSummary
                         key={`${priced.token.chainId}:${priced.token.address}`}
@@ -1517,17 +1479,15 @@ export default function Swaps() {
                         }
                       />
                     )}
-                    <Text caption2 color="interactiveOnDisabled">
+                    <Text caption2 className="text-subtle">
                       <Trans
                         i18nKey="Swaps are provided via <provider>LI.FI</provider> on decentralized networks. Some assets may not be available in every country, so please check your local regulations before swapping."
                         components={{
                           provider: (
                             <Text
                               role="link"
-                              cursor="pointer"
+                              className="text-subtle underline"
                               caption2
-                              color="interactiveOnDisabled"
-                              textDecorationLine="underline"
                               onPress={() => {
                                 Keyboard.dismiss();
                                 openBrowser(`https://li.fi/`).catch(reportError);
@@ -1538,25 +1498,19 @@ export default function Swaps() {
                       />
                     </Text>
                   </AnimatedView>
-                </YStack>
+                </View>
               </View>
             </ScrollView>
-            <YStack padding="s4" gap="s3">
+            <View className="p-4 gap-2">
               {(!!failure || insufficientGas || rerouting || transient || !!kept) && (
-                <XStack
-                  gap="s4"
-                  alignItems="center"
-                  backgroundColor={severe ? "interactiveBaseErrorSoftDefault" : "interactiveBaseInformationSoftDefault"}
-                  borderRadius="r3"
-                  paddingHorizontal="s4"
-                  paddingVertical="s3"
-                >
-                  {severe ? (
-                    <OctagonX size={16} color="uiErrorSecondary" />
-                  ) : (
-                    <Info size={16} color="uiInfoSecondary" />
+                <View
+                  className={cn(
+                    "flex-row gap-4 items-center rounded-xl px-4 py-2",
+                    severe ? "bg-danger-soft" : "bg-info-soft",
                   )}
-                  <Text caption2 color={severe ? "uiErrorSecondary" : "uiInfoSecondary"} flex={1}>
+                >
+                  {severe ? <OctagonX size={16} className="text-danger" /> : <Info size={16} className="text-info" />}
+                  <Text caption2 className={cn("flex-1", severe ? "text-danger" : "text-info")}>
                     {failure === "collateral"
                       ? t("This swap would leave your collateral below what your debt requires. Try a smaller amount.")
                       : failure === "route"
@@ -1582,88 +1536,72 @@ export default function Swaps() {
                                         : kept))}
                   </Text>
                   {!failure && reducible && !gasReserve && (
-                    <View role="button" cursor="pointer" hitSlop={16} onPress={maximize}>
-                      <Text caption2 emphasized color="uiErrorSecondary">
+                    <Pressable role="button" hitSlop={16} onPress={maximize}>
+                      <Text caption2 emphasized className="text-danger">
                         {t("Use max")}
                       </Text>
-                    </View>
+                    </Pressable>
                   )}
-                </XStack>
+                </View>
               )}
               {impact >= 0.02 && (
-                <XStack gap="s3" alignItems="center">
-                  <TriangleAlert size={16} color="uiWarningSecondary" />
-                  <Text caption color="uiWarningSecondary" flex={1}>
+                <View className="flex-row gap-2 items-center">
+                  <TriangleAlert size={16} className="text-warning" />
+                  <Text caption className="text-warning flex-1">
                     {t("High price impact: you receive {{percent}}% less value than you pay.", {
                       percent: (impact * 100).toFixed(1),
                     })}
                   </Text>
-                </XStack>
+                </View>
               )}
               {showWarning && (
-                <YStack gap="s4_5">
-                  <Separator borderColor={danger ? "borderErrorStrong" : "borderNeutralSoft"} />
-                  <YStack gap="s3_5">
+                <View className="gap-5">
+                  <Separator className={danger ? "border-danger" : "border-border"} />
+                  <View className="gap-3">
                     {danger ? (
-                      <XStack gap="s3" alignItems="flex-start">
-                        <TriangleAlert size={16} color="uiErrorSecondary" />
-                        <Text caption color="uiErrorSecondary" flex={1}>
+                      <View className="flex-row gap-2 items-start">
+                        <TriangleAlert size={16} className="text-danger" />
+                        <Text caption className="text-danger flex-1">
                           {t("Swapping this much of your collateral could instantly trigger liquidation.")}
                         </Text>
-                      </XStack>
+                      </View>
                     ) : null}
-                    <XStack
-                      gap="s3"
-                      alignItems="center"
-                      cursor="pointer"
+                    <Pressable
+                      className="flex-row gap-2 items-center"
                       onPress={() => {
                         setAcknowledged(!acknowledged);
                       }}
                     >
-                      <Checkbox danger={danger} checked={acknowledged}>
-                        <Checkbox.Indicator>
-                          <Check
-                            size={16}
-                            color={danger ? "interactiveOnBaseErrorDefault" : "interactiveOnBaseBrandDefault"}
-                          />
-                        </Checkbox.Indicator>
-                      </Checkbox>
-                      <Text caption color={danger ? "uiErrorSecondary" : "uiNeutralSecondary"} flex={1}>
+                      <Checkbox danger={danger} checked={acknowledged} />
+                      <Text caption className={cn("flex-1", danger ? "text-danger" : "text-muted")}>
                         {t("I acknowledge the risks of swapping this much of my collateral assets.")}
                       </Text>
-                    </XStack>
-                  </YStack>
-                  <Separator borderColor="borderNeutralSoft" />
-                </YStack>
+                    </Pressable>
+                  </View>
+                  <Separator className="border-border" />
+                </View>
               )}
               <Button
-                primary={!(caution && acknowledged)}
-                dangerSecondary={caution && acknowledged}
+                variant={caution && acknowledged ? "danger-soft" : "primary"}
                 disabled={disabled || (caution && !acknowledged)}
                 loading={isSimulating && !!route && !isInsufficientBalance && !undeployed}
-                width="100%"
                 onPress={() => {
                   swap();
                 }}
               >
-                <Button.Text>{buttonLabel}</Button.Text>
-                <Button.Icon>{failure === "account" ? <Clock /> : danger ? <TriangleAlert /> : <Repeat />}</Button.Icon>
+                <Button.Label>{buttonLabel}</Button.Label>
               </Button>
               {failure === "account" && account && (
                 <Button
-                  transparent
-                  width="100%"
+                  variant="ghost"
                   onPress={() => {
                     newMessage(deploymentMessage(t, account, fromChain)).catch(reportError);
                   }}
                 >
-                  <Button.Text>{t("Contact support")}</Button.Text>
-                  <Button.Icon>
-                    <Headset />
-                  </Button.Icon>
+                  <Button.Label>{t("Contact support")}</Button.Label>
                 </Button>
               )}
-            </YStack>
+            </View>
             <TokenSelectModal
               key={tokenSelectionType}
               withBalanceOnly={tokenSelectionType === "from"}
@@ -1778,7 +1716,7 @@ function nativeOutput(from: Swap["fromToken"], to: Token) {
   return from?.external === false && to.chainId === from.token.chainId && to.address === zeroAddress;
 }
 
-export const swapsScrollReference: RefObject<null | ScrollView> = { current: null };
+export const swapsScrollReference: RefObject<null | React.ComponentRef<typeof ScrollView>> = { current: null };
 
 function quotedUSD(estimate: Estimate | undefined, type: "from" | "to") {
   const quoted = type === "from" ? estimate?.fromAmountUSD : estimate?.toAmountUSD;

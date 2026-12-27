@@ -1,10 +1,10 @@
+import Action from "../shared/Action";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { selectionAsync } from "expo-haptics";
 import { Redirect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
-
-import { ScrollView, XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 import { object, optional, pipe, regex, safeParse, string, transform } from "valibot";
@@ -54,8 +54,8 @@ import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import UnsupportedSheet from "../shared/UnsupportedSheet";
-import View from "../shared/View";
 import { defaultSwap, sameToken, type Swap } from "../swaps/Swaps";
+import cn from "../../utils/cn";
 
 import type { Credential } from "@exactly/common/validation";
 import type { Token } from "@lifi/sdk";
@@ -157,8 +157,8 @@ export default function Asset() {
   const priced =
     protocol && symbol ? { address, chainId, symbol, priceUSD: formatUnits(protocol.usdPrice, 18) } : entry;
   return (
-    <SafeView fullScreen backgroundColor="backgroundSoft" paddingBottom="s0">
-      <View padded flexDirection="row" alignItems="center" justifyContent="space-between">
+    <SafeView className="size-full bg-background pb-0">
+      <View className="p-4 flex-row items-center justify-between">
         <IconButton
           icon={ArrowLeft}
           aria-label={t("Back")}
@@ -179,12 +179,11 @@ export default function Asset() {
         />
       </View>
       <ScrollView
-        flex={1}
-        backgroundColor="backgroundMild"
+        className="flex-1 bg-background"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom }}
       >
-        <View padded gap="s4_5" backgroundColor="backgroundSoft" paddingBottom="s5">
+        <View className="p-4 gap-5 bg-background pb-6">
           <MarketClosedBanner open={stock && !marketOpen()} />
           {priced ? (
             <PriceChart
@@ -209,7 +208,7 @@ export default function Asset() {
             <Skeleton width="100%" height={320} />
           )}
           {(chainId === chain.id || (alchemyChains.get(chainId)?.smartAccount && factory === true)) && (
-            <XStack gap="s3">
+            <View className="flex-row gap-2">
               {[
                 ...(!token || isRestricted(country, allowlists, token)
                   ? []
@@ -266,43 +265,31 @@ export default function Asset() {
                   ((supported && amount === 0n) ||
                     (!!remote && (checking || (deployed === false && stakeFetching && !stakeChecked))));
                 return (
-                  <Button.Column
+                  <Action
                     key={key}
+                    icon={Icon}
+                    label={title}
                     primary={key === "buy"}
-                    secondary={key !== "buy"}
+                    dimmed={!supported}
                     disabled={disabled}
-                    flex={1}
-                    opacity={supported ? 1 : 0.5}
-                    aria-label={title}
-                    onPress={
-                      disabled
-                        ? undefined
-                        : () => {
-                            selectionAsync().catch(reportError);
-                            if (supported) onPress();
-                            else setUnsupported(true);
-                          }
-                    }
-                  >
-                    <Button width="100%" padding="s3_5" justifyContent="center" minHeight="auto" aria-hidden>
-                      <Button.Icon>
-                        <Icon />
-                      </Button.Icon>
-                    </Button>
-                    <Button.Label>{title}</Button.Label>
-                  </Button.Column>
+                    onPress={() => {
+                      selectionAsync().catch(reportError);
+                      if (supported) onPress();
+                      else setUnsupported(true);
+                    }}
+                  />
                 );
               })}
-            </XStack>
+            </View>
           )}
         </View>
-        <View padded gap="s5" paddingTop="s6">
+        <View className="p-4 gap-6 pt-8">
           {amount > 0n && (
-            <YStack borderRadius="r3" backgroundColor="backgroundSoft">
-              <Text headline emphasized padding="s4">
+            <View className="rounded-xl bg-surface">
+              <Text headline emphasized className="p-4">
                 {t("Balance")}
               </Text>
-              <XStack alignItems="center" gap="s3" paddingHorizontal="s4" paddingTop="s4" paddingBottom="s4_5">
+              <View className="flex-row items-center gap-2 px-4 pt-4 pb-5">
                 <AssetLogo
                   network
                   height={32}
@@ -311,7 +298,7 @@ export default function Asset() {
                   symbol={symbol}
                   uri={protocol ? undefined : entry?.logoURI}
                 />
-                <YStack gap="s2">
+                <View className="gap-1">
                   <Amount
                     amount={
                       (protocol
@@ -321,7 +308,7 @@ export default function Asset() {
                         : 0) + (external?.usdValue ?? 0)
                     }
                   />
-                  <Text sensitive caption color="uiNeutralSecondary">
+                  <Text sensitive caption className="text-muted">
                     {stock && shares !== undefined
                       ? t("{{amount}} shares", {
                           count: shares,
@@ -329,16 +316,16 @@ export default function Asset() {
                         })
                       : `${formatTokenAmount(amount, decimals, language)} ${symbol}`}
                   </Text>
-                </YStack>
-              </XStack>
-            </YStack>
+                </View>
+              </View>
+            </View>
           )}
           {market && stats.some((key) => market[key] != null) && (
-            <YStack borderRadius="r3" backgroundColor="backgroundSoft">
-              <Text headline emphasized padding="s4">
+            <View className="rounded-xl bg-surface">
+              <Text headline emphasized className="p-4">
                 {t("Onchain stats")}
               </Text>
-              <XStack flexWrap="wrap" rowGap="s6" paddingHorizontal="s4" paddingTop="s4" paddingBottom="s4_5">
+              <View className="flex-row flex-wrap gap-y-8 px-4 pt-4 pb-5">
                 {stats.map((key) => {
                   const value = market[key];
                   if (value == null) return null;
@@ -346,33 +333,31 @@ export default function Asset() {
                     ([threshold]) => Math.round((value / threshold) * 1e4) >= 1e4,
                   ) ?? [1, ""];
                   return (
-                    <YStack key={key} width="50%" gap="s3" paddingRight="s3">
+                    <View key={key} className="w-1/2 gap-2 pr-2">
                       <Text title2>
                         {`$${(value / divisor).toLocaleString(language, { maximumFractionDigits: 1 })}`}
-                        <Text title2 color="uiNeutralSecondary">
+                        <Text title2 className="text-muted">
                           {suffix}
                         </Text>
                       </Text>
-                      <XStack
-                        alignItems="center"
-                        gap="s2"
-                        cursor="pointer"
+                      <Pressable
+                        className="flex-row items-center gap-1"
                         role="button"
                         aria-label={t(labels[key])}
                         onPress={() => {
                           setInfo(key);
                         }}
                       >
-                        <Text caption color="uiNeutralSecondary" numberOfLines={1} flexShrink={1}>
+                        <Text caption className="text-muted shrink" numberOfLines={1}>
                           {t(labels[key])}
                         </Text>
-                        <Info size={12} color="interactiveOnBaseBrandSoft" y={1} />
-                      </XStack>
-                    </YStack>
+                        <Info size={12} className="text-accent-soft-foreground" y={1} />
+                      </Pressable>
+                    </View>
                   );
                 })}
-              </XStack>
-            </YStack>
+              </View>
+            </View>
           )}
         </View>
       </ScrollView>
@@ -384,7 +369,7 @@ export default function Asset() {
         }}
       >
         {info && (
-          <Text subHeadline color="uiNeutralSecondary">
+          <Text subHeadline className="text-muted">
             {t(descriptions[info])}
           </Text>
         )}

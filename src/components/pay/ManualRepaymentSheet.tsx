@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-
-import { getTokens, Separator, XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Check } from "../../generated/icons/Check";
@@ -9,7 +8,8 @@ import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
 
 export default function ManualRepaymentSheet({
   open,
@@ -29,15 +29,15 @@ export default function ManualRepaymentSheet({
   const [acknowledged, setAcknowledged] = useState(true);
   return (
     <ModalSheet key={open ? "open" : "closed"} open={open} onClose={onClose} scrollsUnderInset>
-      <SafeView paddingTop="s0" fullScreen backgroundColor="backgroundSoft">
-        <ScrollView maxHeight="web:100vh">
-          <View fullScreen flex={1}>
-            <YStack flex={1} paddingHorizontal="s5" paddingTop="s5" gap="s4">
-              <YStack flex={1} gap="s5">
+      <SafeView className="pt-0 size-full bg-background">
+        <ScrollView className="web:max-h-screen">
+          <View className="size-full flex-1">
+            <View className="flex-1 px-6 pt-6 gap-4">
+              <View className="flex-1 gap-6">
                 <Text emphasized headline>
                   {t("How installment repayment works")}
                 </Text>
-                <Text subHeadline secondary>
+                <Text subHeadline className="text-muted">
                   <Trans
                     i18nKey="When you make a purchase using an installment plan, <highlight>you must pay each installment manually before the due date.</highlight> Otherwise, a daily penalty of {{rate}} is added while the payment is late."
                     values={{
@@ -47,47 +47,37 @@ export default function ManualRepaymentSheet({
                         maximumFractionDigits: 2,
                       }),
                     }}
-                    components={{ highlight: <Text color="uiInfoSecondary" /> }}
+                    components={{ highlight: <Text className="text-info" /> }}
                   />
                 </Text>
-              </YStack>
-              <Separator height={1} borderColor="borderNeutralSoft" paddingVertical="s2" />
-              <YStack gap="s4_5">
-                <XStack
-                  alignItems="center"
-                  gap="s4"
-                  flex={1}
-                  justifyContent="flex-start"
+              </View>
+              <Separator className="h-px border-border py-1" />
+              <View className="gap-5">
+                <Pressable
+                  className="flex-row items-center gap-4 flex-1 justify-start"
                   onPress={() => {
                     setAcknowledged(!acknowledged);
                   }}
                 >
-                  <XStack cursor="pointer" gap="s3" flex={1} alignItems="center">
+                  <View className="flex-row cursor-pointer gap-2 flex-1 items-center">
                     <View
-                      width="s4"
-                      height="s4"
-                      backgroundColor={acknowledged ? "backgroundBrand" : "transparent"}
-                      borderColor="backgroundBrand"
-                      borderWidth={1}
-                      borderRadius="r2"
-                      justifyContent="center"
-                      alignItems="center"
+                      className={cn(
+                        "w-4 h-4 border-accent border rounded-sm justify-center items-center",
+                        acknowledged ? "bg-accent" : "bg-transparent",
+                      )}
                     >
-                      {acknowledged && <Check size={getTokens().iconSize.xs.val} color="white" />}
+                      {acknowledged && <Check size={12} className="text-white" />}
                     </View>
-                    <Text color="uiNeutralSecondary" caption flex={1}>
+                    <Text className="text-muted flex-1" caption>
                       {t("I understand I have to repay each installment before the due date to avoid daily penalties.")}
                     </Text>
-                  </XStack>
-                </XStack>
-                <Button onPress={onActionPress} primary disabled={!acknowledged}>
-                  <Button.Text>{t("Close")}</Button.Text>
-                  <Button.Icon>
-                    <ArrowRight />
-                  </Button.Icon>
+                  </View>
+                </Pressable>
+                <Button onPress={onActionPress} disabled={!acknowledged}>
+                  <Button.Label>{t("Close")}</Button.Label>
                 </Button>
-              </YStack>
-            </YStack>
+              </View>
+            </View>
           </View>
           <Inset />
         </ScrollView>

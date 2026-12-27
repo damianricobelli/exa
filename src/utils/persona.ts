@@ -321,9 +321,7 @@ function handleCancel() {
 }
 
 export type KYCMutationResult =
-  | { kyc: KYCStatus; status: "blocked" }
-  | { kyc: KYCStatus; status: "complete" }
-  | { status: "cancel" };
+  { kyc: KYCStatus; status: "blocked" } | { kyc: KYCStatus; status: "complete" } | { status: "cancel" };
 
 export function kycMutationOptions(): Pick<
   UseMutationOptions<KYCMutationResult, Error, Span | undefined>,

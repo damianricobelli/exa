@@ -1,14 +1,12 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PixelRatio, Pressable } from "react-native";
+import { PixelRatio, Pressable, ScrollView, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 import { selectionAsync } from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { useQuery } from "@tanstack/react-query";
 
 import chain, { alchemyChains, chains } from "@exactly/common/generated/chain";
@@ -41,7 +39,7 @@ import ShareButton from "../shared/ShareButton";
 import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 export default function AddCrypto() {
   const business = useIsBusiness();
@@ -149,11 +147,11 @@ export default function AddCrypto() {
   }
 
   return (
-    <SafeView fullScreen>
-      <View gap="s3_5" fullScreen padded>
-        <View gap="s5" paddingBottom="s3">
-          <XStack gap="s3" justifyContent="space-around" alignItems="center">
-            <View position="absolute" left="s0">
+    <SafeView className="size-full">
+      <View className="gap-3 size-full p-4">
+        <View className="gap-6 pb-2">
+          <View className="flex-row gap-2 justify-around items-center">
+            <View className="absolute left-0">
               <IconButton
                 icon={X}
                 aria-label={t("Close")}
@@ -162,17 +160,17 @@ export default function AddCrypto() {
                 }}
               />
             </View>
-            <View flexDirection="row" alignItems="center" alignSelf="center">
-              <Text emphasized subHeadline primary>
+            <View className="flex-row items-center self-center">
+              <Text emphasized subHeadline>
                 {t("Deposit")}
               </Text>
             </View>
-          </XStack>
+          </View>
         </View>
-        <ScrollView showsVerticalScrollIndicator={false} flex={1} contentContainerStyle={{ flexGrow: 1 }}>
-          <YStack gap="s5" flexGrow={1}>
-            <YStack gap="s2">
-              <XStack gap="s2">
+        <ScrollView showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="grow">
+          <View className="gap-6 grow">
+            <View className="gap-1">
+              <View className="flex-row gap-1">
                 <AssetChip
                   assets={assets}
                   isPending={!isBridge && !asset && isPending}
@@ -182,29 +180,15 @@ export default function AddCrypto() {
                   name={networkName}
                   logo={
                     bridgeLogoURI ? (
-                      <Image
-                        source={{ uri: bridgeLogoURI }}
-                        width="s5"
-                        height="s5"
-                        borderRadius="r_0"
-                        overflow="hidden"
-                      />
+                      <Image source={{ uri: bridgeLogoURI }} className="w-6 h-6 rounded-full overflow-hidden" />
                     ) : (
                       <ChainLogo chainId={receiveChainId} size={24} />
                     )
                   }
                 />
-              </XStack>
-              <YStack
-                backgroundColor="backgroundSoft"
-                borderTopLeftRadius="r2"
-                borderTopRightRadius="r2"
-                borderBottomLeftRadius="r5"
-                borderBottomRightRadius="r5"
-                padding="s4_5"
-                gap="s4"
-              >
-                <Text footnote secondary centered>
+              </View>
+              <View className="bg-background rounded-tl-sm rounded-tr-sm rounded-bl-2xl rounded-br-2xl p-5 gap-4">
+                <Text footnote className="text-muted text-center">
                   {t("Wallet address")}
                 </Text>
                 {address && !memo ? (
@@ -213,10 +197,8 @@ export default function AddCrypto() {
                       bridgeLogoURI ? (
                         <Image
                           source={{ uri: bridgeLogoURI }}
-                          width={size}
-                          height={size}
-                          borderRadius="r_0"
-                          overflow="hidden"
+                          className="rounded-full overflow-hidden"
+                          style={{ width: size, height: size }}
                         />
                       ) : (
                         <ChainLogo chainId={receiveChainId} size={size} />
@@ -226,31 +208,29 @@ export default function AddCrypto() {
                 ) : null}
                 <Pressable hitSlop={15} onPress={copy} disabled={!address}>
                   {address ? (
-                    <Text mono title3 centered>
+                    <Text className="font-mono text-center" title3>
                       {address}
                     </Text>
                   ) : isBridge && isError && !isFetching ? (
-                    <Text color="uiErrorSecondary" centered>
-                      {t("Failed to load deposit address.")}
-                    </Text>
+                    <Text className="text-danger text-center">{t("Failed to load deposit address.")}</Text>
                   ) : (
                     <Skeleton width="100%" height={54} />
                   )}
                 </Pressable>
-              </YStack>
-            </YStack>
+              </View>
+            </View>
             {!!memo && (
-              <YStack gap="s4" backgroundColor="backgroundSoft" padding="s4_5" borderRadius="r3">
-                <Text emphasized secondary caption color="uiNeutralPlaceholder">
+              <View className="gap-4 bg-surface p-5 rounded-xl">
+                <Text emphasized className="text-muted text-subtle" caption>
                   {t("Memo")}
                 </Text>
-                <XStack gap="s3" alignItems="center" justifyContent="space-between">
-                  <Text emphasized secondary footnote mono>
+                <View className="flex-row gap-2 items-center justify-between">
+                  <Text emphasized className="text-muted font-mono" footnote>
                     {memo}
                   </Text>
                   <IconButton
                     icon={Copy}
-                    color="interactiveBaseBrandDefault"
+                    className="text-link"
                     aria-label={t("Copy memo")}
                     onPress={() => {
                       if (!memo) return;
@@ -265,21 +245,18 @@ export default function AddCrypto() {
                         .catch(reportError);
                     }}
                   />
-                </XStack>
-                <Text caption2 color="uiNeutralPlaceholder">
+                </View>
+                <Text caption2 className="text-subtle">
                   {t("The memo is required. Deposits sent without it may be permanently lost.")}
                 </Text>
-              </YStack>
+              </View>
             )}
-            <View flexGrow={1} />
-            <YStack gap="s3_5">
+            <View className="grow" />
+            <View className="gap-3">
               {isBridge && <BridgeDisclaimer />}
               {!!asset && (receiveChainId ? !(card && (cardPending || cardAssets.includes(symbol))) : other) && (
-                <Callout
-                  background="interactiveBaseInformationSoftDefault"
-                  icon={<Info size={16} width={16} height={16} color="uiInfoSecondary" />}
-                >
-                  <Text caption2 color="uiInfoSecondary">
+                <Callout className="bg-info-soft" icon={<Info size={16} className="text-info" />}>
+                  <Text caption2 className="text-info">
                     {target
                       ? t("Once received, you'll need to bridge to {{asset}} on {{chain}}.", { asset, chain: target })
                       : other
@@ -296,7 +273,7 @@ export default function AddCrypto() {
                   </Text>
                 </Callout>
               )}
-            </YStack>
+            </View>
             <CopyAddressSheet
               open={copyAddressShown}
               onClose={() => {
@@ -315,14 +292,7 @@ export default function AddCrypto() {
                 title={t("Supported assets")}
                 article={business ? "18925786" : "8950805"}
               >
-                <XStack
-                  backgroundColor="backgroundMild"
-                  borderRadius="r4"
-                  padding="s4_5"
-                  justifyContent="center"
-                  flexWrap="wrap"
-                  gap="s3_5"
-                >
+                <View className="flex-row bg-surface rounded-xl p-5 justify-center flex-wrap gap-3">
                   {isPending
                     ? Array.from({ length: 5 }, (_, index) => (
                         <Skeleton key={index} height={40} width={40} radius="round" />
@@ -330,8 +300,8 @@ export default function AddCrypto() {
                     : supportedAssets.map((collateral) => (
                         <AssetLogo key={collateral} symbol={collateral} width={40} height={40} />
                       ))}
-                </XStack>
-                <Text subHeadline secondary>
+                </View>
+                <Text subHeadline className="text-muted">
                   {t(
                     "Only {{assets}} on {{chain}} serve as collateral, earn yield while held, and increase your Exa Card credit limit.",
                     { assets: supportedAssets.join(", "), chain: chain.name },
@@ -339,33 +309,27 @@ export default function AddCrypto() {
                 </Text>
               </EducationSheet>
             )}
-          </YStack>
+          </View>
         </ScrollView>
-        <YStack gap="s3_5">
+        <View className="gap-3">
           {isBridge && isError && !isFetching ? (
             <Button
-              secondary
+              variant="secondary"
               onPress={() => {
                 refetch().catch(reportError);
               }}
             >
-              <Button.Text>{t("Retry")}</Button.Text>
-              <Button.Icon>
-                <RefreshCw size={18 * fontScale} />
-              </Button.Icon>
+              <Button.Label>{t("Retry")}</Button.Label>
             </Button>
           ) : (
-            <XStack alignItems="center" gap="s3">
+            <View className="flex-row items-center gap-2">
               <ShareButton disabled={!address} onPress={share} />
-              <Button primary flex={1} onPress={copy} disabled={!address}>
-                <Button.Text>{t("Copy")}</Button.Text>
-                <Button.Icon>
-                  <Copy size={18 * fontScale} />
-                </Button.Icon>
+              <Button className="flex-1" onPress={copy} disabled={!address}>
+                <Button.Label>{t("Copy")}</Button.Label>
               </Button>
-            </XStack>
+            </View>
           )}
-        </YStack>
+        </View>
       </View>
     </SafeView>
   );
@@ -374,24 +338,15 @@ export default function AddCrypto() {
 function AssetChip({ assets, isPending, onPress }: { assets: string[]; isPending: boolean; onPress?: () => void }) {
   const { t } = useTranslation();
   return (
-    <YStack
-      flex={1}
-      backgroundColor="backgroundSoft"
-      borderTopLeftRadius="r5"
-      borderTopRightRadius="r2"
-      borderBottomLeftRadius="r2"
-      borderBottomRightRadius="r2"
-      padding="s4_5"
-      gap="s4"
-      cursor={onPress ? "pointer" : undefined}
+    <Pressable
+      className="flex-1 bg-background rounded-tl-2xl rounded-tr-sm rounded-bl-sm rounded-br-sm p-5 gap-4"
       role={onPress ? "button" : undefined}
-      tabIndex={onPress ? 0 : undefined}
       onPress={onPress}
     >
-      <Text footnote secondary centered>
+      <Text footnote className="text-muted text-center">
         {t("Asset")}
       </Text>
-      <XStack alignItems="center" justifyContent="center" gap="s2">
+      <View className="flex-row items-center justify-center gap-1">
         {isPending ? (
           <Skeleton width={24} height={24} radius="round" />
         ) : assets.length === 1 ? (
@@ -403,38 +358,33 @@ function AssetChip({ assets, isPending, onPress }: { assets: string[]; isPending
           </>
         ) : (
           assets.map((symbol, index) => (
-            <XStack key={symbol} marginRight={index < assets.length - 1 ? -12 : 0} zIndex={index}>
+            <View
+              key={symbol}
+              className={cn("flex-row", index < assets.length - 1 ? "-mr-3" : "mr-0")}
+              style={{ zIndex: index }}
+            >
               <AssetLogo symbol={symbol} width={24} height={24} />
-            </XStack>
+            </View>
           ))
         )}
-      </XStack>
-    </YStack>
+      </View>
+    </Pressable>
   );
 }
 
 function NetworkChip({ logo, name }: { logo: React.ReactElement; name: string }) {
   const { t } = useTranslation();
   return (
-    <YStack
-      flex={1}
-      backgroundColor="backgroundSoft"
-      borderTopLeftRadius="r2"
-      borderTopRightRadius="r5"
-      borderBottomLeftRadius="r2"
-      borderBottomRightRadius="r2"
-      padding="s4_5"
-      gap="s4"
-    >
-      <Text footnote secondary centered>
+    <View className="flex-1 bg-background rounded-tl-sm rounded-tr-2xl rounded-bl-sm rounded-br-sm p-5 gap-4">
+      <Text footnote className="text-muted text-center">
         {t("Network")}
       </Text>
-      <XStack alignItems="center" justifyContent="center" gap="s2">
+      <View className="flex-row items-center justify-center gap-1">
         {logo}
         <Text emphasized title3 numberOfLines={1}>
           {name}
         </Text>
-      </XStack>
-    </YStack>
+      </View>
+    </View>
   );
 }

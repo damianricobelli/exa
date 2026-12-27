@@ -1,7 +1,6 @@
 import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -38,12 +37,12 @@ export default function TimeoutSheet({
   const open = pending && failureCount >= 5 && dismissedKey !== key;
   return (
     <ModalSheet open={open} onClose={dismiss}>
-      <YStack gap="s7" backgroundColor="backgroundSoft">
-        <YStack gap="s5" paddingTop="s7" paddingHorizontal="s5">
+      <View className="gap-10 bg-background">
+        <View className="gap-6 pt-10 px-6">
           <Text emphasized headline>
             {t("Taking longer than usual")}
           </Text>
-          <Text subHeadline color="uiNeutralSecondary">
+          <Text subHeadline className="text-muted">
             {contacted
               ? t(
                   "Thanks for reaching out. Our team will reply soon. You can keep waiting while your card finishes setting up.",
@@ -52,28 +51,16 @@ export default function TimeoutSheet({
                   "Your card is still being set up. This is taking a bit longer than expected. You can keep waiting or reach out to our support team.",
                 )}
           </Text>
-        </YStack>
-        <YStack gap="s5" paddingHorizontal="s5">
-          <Button primary width="100%" onPress={contacted ? dismiss : contact}>
-            <Button.Text>{contacted ? t("Keep waiting") : t("Contact support")}</Button.Text>
-            {!contacted && (
-              <Button.Icon>
-                <Headset />
-              </Button.Icon>
-            )}
+        </View>
+        <View className="gap-6 px-6">
+          <Button onPress={contacted ? dismiss : contact}>
+            <Button.Label>{contacted ? t("Keep waiting") : t("Contact support")}</Button.Label>
           </Button>
-          <Text
-            cursor="pointer"
-            emphasized
-            footnote
-            color="interactiveBaseBrandDefault"
-            textAlign="center"
-            onPress={contacted ? contact : dismiss}
-          >
+          <Text className="text-link text-center" emphasized footnote onPress={contacted ? contact : dismiss}>
             {contacted ? t("Contact support again") : t("Keep waiting")}
           </Text>
-        </YStack>
-      </YStack>
+        </View>
+      </View>
       <OnHidden message={messageRef} />
     </ModalSheet>
   );

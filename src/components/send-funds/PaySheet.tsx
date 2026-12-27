@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-
-import { XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -79,39 +78,28 @@ export default function PaySheet({
   }
   return (
     <ModalSheet open={open} onClose={close} scrollsUnderInset>
-      <YStack gap="s4_5" backgroundColor="backgroundSoft" paddingTop="s7" paddingHorizontal="s4">
-        <Text emphasized subHeadline primary textAlign="center">
+      <View className="gap-5 bg-background pt-10 px-4">
+        <Text emphasized subHeadline className="text-center">
           {t("Pay with")}
         </Text>
-        <XStack
-          alignItems="center"
-          gap="s2"
-          paddingLeft="s3_5"
-          borderWidth={1}
-          borderColor="borderNeutralSoft"
-          borderRadius="r3"
-          overflow="hidden"
-        >
-          <Search size={20} color="uiNeutralPlaceholder" />
+        <View className="flex-row items-center gap-1 pl-3 border border-border rounded-xl overflow-hidden">
+          <Search size={20} className="text-subtle" />
           <SearchInput
-            flex={1}
-            borderWidth={0}
-            backgroundColor="transparent"
+            className="flex-1 border-0"
             placeholder={t("Search assets")}
-            placeholderTextColor="uiNeutralPlaceholder"
+
             value={query}
             onChangeText={setQuery}
           />
-        </XStack>
+        </View>
         {networks.length > 1 && (
           <ScrollView
             horizontal
-            flexGrow={0}
-            flexShrink={0}
+            className="grow-0 shrink-0"
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            <XStack gap="s3" alignItems="center">
+            <View className="flex-row gap-2 items-center">
               {networks.map((item) => (
                 <Chip
                   key={item.id}
@@ -123,20 +111,20 @@ export default function PaySheet({
                   }}
                 />
               ))}
-            </XStack>
+            </View>
           </ScrollView>
         )}
         <ScrollView
-          maxHeight={400}
+          className="max-h-100"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-          <YStack gap="s6">
+          <View className="gap-8">
             {groups.map((group) => (
-              <YStack key={group.id} gap="s5">
+              <View key={group.id} className="gap-6">
                 {groups.length > 1 && (
-                  <Text subHeadline color="uiNeutralPlaceholder">
+                  <Text subHeadline className="text-subtle">
                     {chains?.find((item) => item.id === group.id)?.name ??
                       alchemyChains.get(group.id)?.name ??
                       chain.name}
@@ -164,14 +152,11 @@ export default function PaySheet({
                     ),
                   });
                   return (
-                    <XStack
+                    <Pressable
                       key={`${asset.chainId}:${asset.type === "external" ? asset.address : asset.market}`}
-                      gap="s3"
-                      alignItems="center"
-                      cursor="pointer"
+                      className="flex-row gap-2 items-center active:opacity-70"
                       role="button"
                       aria-label={t("{{symbol}}, {{balance}} available", { symbol: asset.symbol, balance })}
-                      opacity="press:0.7"
                       onPress={() => {
                         onSelect(asset.type === "external" ? asset.address : asset.market, group.id);
                         close();
@@ -185,36 +170,36 @@ export default function PaySheet({
                         chainId={group.id}
                         network
                       />
-                      <YStack gap="s2" flex={1}>
-                        <Text emphasized callout primary numberOfLines={1}>
+                      <View className="gap-1 flex-1">
+                        <Text emphasized callout numberOfLines={1}>
                           {asset.symbol}
                         </Text>
-                        <Text footnote secondary numberOfLines={1}>
+                        <Text footnote className="text-muted" numberOfLines={1}>
                           {name}
                         </Text>
-                      </YStack>
-                      <YStack gap="s2" alignItems="flex-end">
-                        <Text emphasized callout primary>
+                      </View>
+                      <View className="gap-1 items-end">
+                        <Text emphasized callout>
                           {`$${asset.usdValue.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                         </Text>
-                        <Text caption secondary>
+                        <Text caption className="text-muted">
                           {balance}
                         </Text>
-                      </YStack>
-                    </XStack>
+                      </View>
+                    </Pressable>
                   );
                 })}
-              </YStack>
+              </View>
             ))}
             {groups.length === 0 && (
-              <Text textAlign="center" footnote color="uiNeutralSecondary">
+              <Text className="text-center text-muted" footnote>
                 {t("No available assets.")}
               </Text>
             )}
-          </YStack>
+          </View>
           <Inset />
         </ScrollView>
-      </YStack>
+      </View>
     </ModalSheet>
   );
 }

@@ -1,5 +1,7 @@
-import { styled } from "tamagui";
+import React, { type ComponentProps } from "react";
 
 import Input from "./Input";
 
-export default styled(Input, { inputMode: "numeric", autoComplete: "off" });
+export default function NumberInput(properties: ComponentProps<typeof Input>) {
+  return <Input inputMode="numeric" autoComplete="off" {...properties} />;
+}

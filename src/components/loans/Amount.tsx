@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { ScrollView, XStack, YStack } from "tamagui";
 
 import { parse } from "valibot";
 import { formatUnits } from "viem";
@@ -30,7 +29,6 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function Amount() {
   const router = useRouter();
@@ -58,8 +56,8 @@ export default function Amount() {
 
   if (!market || (markets && !asset)) return <Redirect href="/loan" />;
   return (
-    <SafeView fullScreen paddingBottom="s0" keyboard>
-      <View padded flexDirection="row" gap="s3_5" paddingBottom="s4" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full pb-0" keyboard>
+      <View className="p-4 flex-row gap-3 pb-4 justify-between items-center">
         <IconButton
           icon={ArrowLeft}
           aria-label={t("Back")}
@@ -80,20 +78,21 @@ export default function Amount() {
         />
       </View>
       <ScrollView
-        backgroundColor="backgroundMild"
+        className="bg-background"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}
+        contentContainerClassName="grow"
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
       >
-        <YStack padding="s4" gap="s4" flex={1} justifyContent="space-between">
-          <YStack gap="s4">
-            <YStack gap="s6">
-              <YStack gap="s3_5">
-                <Text primary emphasized body>
+        <View className="p-4 gap-4 flex-1 justify-between">
+          <View className="gap-4">
+            <View className="gap-8">
+              <View className="gap-3">
+                <Text emphasized body>
                   {t("Select amount")}
                 </Text>
                 {markets && asset && (
-                  <XStack alignItems="center" gap="s2">
-                    <Text footnote color="uiNeutralPlaceholder">
+                  <View className="flex-row items-center gap-1">
+                    <Text footnote className="text-subtle">
                       {t("Available funding")}
                       {": "}
                       {Number(formatUnits(borrowAvailable, asset.decimals)).toLocaleString(language, {
@@ -104,15 +103,15 @@ export default function Amount() {
                     <IconButton
                       icon={CircleHelp}
                       size={16}
-                      color="uiNeutralSecondary"
+                      className="text-muted"
                       aria-label={t("Available funding info")}
                       onPress={() => {
                         presentArticle("11550408").catch(reportError);
                       }}
                     />
-                  </XStack>
+                  </View>
                 )}
-              </YStack>
+              </View>
               <AmountSelector
                 market={market}
                 value={amount}
@@ -124,35 +123,28 @@ export default function Amount() {
               />
 
               {insufficient && (
-                <XStack gap="s3" flex={1} alignItems="center">
-                  <TriangleAlert size={16} color="uiErrorSecondary" />
-                  <Text secondary caption flex={1}>
+                <View className="flex-row gap-2 flex-1 items-center">
+                  <TriangleAlert size={16} className="text-danger" />
+                  <Text className="text-muted flex-1" caption>
                     {t("You’re trying to borrow more than your collateral allows. Please enter a lower amount.")}
                   </Text>
-                </XStack>
+                </View>
               )}
-            </YStack>
-          </YStack>
-          <YStack gap="s4_5">
+            </View>
+          </View>
+          <View className="gap-5">
             {warning && !insufficient && (
-              <XStack
-                gap="s3"
-                flex={1}
-                alignItems="center"
-                cursor="pointer"
+              <Pressable
+                className="flex-row gap-2 flex-1 items-center"
                 onPress={() => {
                   setAcknowledged(!acknowledged);
                 }}
               >
-                <Checkbox checked={acknowledged}>
-                  <Checkbox.Indicator>
-                    <Check size={16} color="white" />
-                  </Checkbox.Indicator>
-                </Checkbox>
-                <Text secondary caption flex={1}>
+                <Checkbox checked={acknowledged} />
+                <Text className="text-muted flex-1" caption>
                   {t("I acknowledge the risks of borrowing this much against my collateral.")}
                 </Text>
-              </XStack>
+              </Pressable>
             )}
             <Button
               onPress={() => {
@@ -161,17 +153,13 @@ export default function Amount() {
                   params: { market, amount: String(amount) },
                 });
               }}
-              primary={!warning || !acknowledged}
-              dangerSecondary={warning && acknowledged}
+              variant={warning && acknowledged ? "danger-soft" : "primary"}
               disabled={disabled}
             >
-              <Button.Text>{t("Continue")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight />
-              </Button.Icon>
+              <Button.Label>{t("Continue")}</Button.Label>
             </Button>
-          </YStack>
-        </YStack>
+          </View>
+        </View>
       </ScrollView>
     </SafeView>
   );

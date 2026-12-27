@@ -4,8 +4,6 @@ import { useTranslation } from "react-i18next";
 import { selectionAsync } from "expo-haptics";
 import { useRouter } from "expo-router";
 
-import { Spinner } from "tamagui";
-
 import { getAddress } from "viem";
 import { useReadContracts } from "wagmi";
 
@@ -16,6 +14,7 @@ import { stockAbi, toShares } from "../../utils/lifi";
 import reportError from "../../utils/reportError";
 import { Trend } from "../shared/PriceChart";
 import Text from "../shared/Text";
+import Spinner from "../shared/Spinner";
 
 import type { PortfolioAsset } from "../../utils/usePortfolio";
 
@@ -71,9 +70,9 @@ export default function Stocks({
   if (assets.length === 0) {
     if (titled) return null;
     return pending ? (
-      <Spinner color="interactiveOnBaseBrandSoft" padding="s6" />
+      <Spinner className="text-accent-soft-foreground" />
     ) : (
-      <Text footnote color="uiNeutralSecondary" textAlign="center" padding="s6">
+      <Text footnote className="text-muted text-center p-8">
         {t("You don't hold any tokenized stocks yet.")}
       </Text>
     );

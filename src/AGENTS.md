@@ -1,16 +1,16 @@
 # mobile app (`app`)
 
-- **stack**: react native, expo, tamagui, tanstack query.
+- **stack**: react native, expo, heroui native and uniwind on ios and android, heroui on the web, tanstack query, tanstack form.
 - **ux first**: the app is where every layer reaches the user. each tap answers at once, each wait shows what is happening, each screen leaves the user sure of what happened and what comes next, and updates apply when the user leaves the app, on any screen that shows no result or sheet, bringing back what they typed and picked.
 - **architecture**: smart components (screens) vs dumb components (ui only). complex logic in one place is preferred - easier to reason about the whole thing.
-- **styling**: tamagui tokens preferred. no manual dark mode logic.
+- **styling**: classes backed by the tokens of `src/global.css`. no manual dark mode logic.
 - **data**: tanstack query is the single source of truth - including ui state (e.g., `["settings", "sensitive"]`). **no `useEffect` for data fetching**. side effects like navigation setup, cleanup, and third-party sdk init are acceptable.
 
 ## component design
 
 - **composition over configuration**: build complex uis by composing smaller, single-purpose components. avoid monolithic components with dozens of props.
 - **colocate logic by flow**: when a screen represents a single user journey or state machine, keep all its logic in one place - even if the screen is complex. this applies to onchain operations (send, borrow, repay), settings screens, or any cohesive flow. benefits: easier to reason about the whole picture, avoids prop drilling, simpler debugging, fewer re-renders. split only when combining distinct flows that could exist independently.
-- **dumb components are still encouraged**: colocating logic doesn't mean abandoning composition. extract reusable ui (buttons, inputs, cards) as dumb components. the rule is about *logic*, not *markup*.
+- **dumb components are still encouraged**: colocating logic doesn't mean abandoning composition. extract reusable ui (buttons, inputs, cards) as dumb components. the rule is about _logic_, not _markup_.
 - **smart vs. dumb components**:
   - **smart components (screens)**: handle data fetching, state management, and business logic. connected to hooks (`useQuery`).
   - **dumb components (ui)**: receive data and callbacks via props. no knowledge of application state.
@@ -41,17 +41,17 @@
 
 - **owner calls**: every call the owner's wallet sends itself goes through `sendOwnerCalls` (`src/utils/accountClient.ts`). it tries `wallet_sendCalls` and, only with `experimental_fallback`, falls back to one transaction per call, each after the previous one succeeded. it never signs or sends a new transaction after a failed send (a lost response can hide a broadcast): when the wallet's node doesn't answer, it rebroadcasts the same signed bytes through the app's node, and it returns the hash when that node accepts them or either node knows it. it appends only the `dataSuffix` a call brings: a `dataSuffix` capability is dropped on fallback.
 
-## styling (tamagui)
+## styling (uniwind)
 
-- **design tokens only**: all styling must use predefined tokens from `tamagui.config.ts`. never use hardcoded values. a token missing from its scale is dropped silently (dev logs only the first one per session). `space` only has `s*` keys and `radius` only `r*`, so padding, margins and gaps take `s4`, never `4`. width and height read `size`, where `4` resolves to tamagui's 44, not 16. tokens are flat values without `$`.
-  - ✅ `padding="s4"`
-  - ✅ `color="uiNeutralPrimary"`
-  - ❌ `padding: 16`
-  - ❌ `color: '#ff0000'`
-- **active states**: style a checked checkbox through an `activeStyle` prop built with `style()`, as the shared `Checkbox` does.
-- **no justified links**: never set `textAlign="justify"` on text with pressable spans. android's hit test ignores justification, so taps miss the link.
-- **stacks over views**: use `XStack` and `YStack` for layout instead of react native's `View`.
-- **responsive styles**: use value prefixes for platforms and states (`paddingBottom="web:s7 android:s5"`, `opacity="1 press:0.7"`, `opacity="1 enter:0 exit:0"`).
+- **one theme**: `src/global.css` holds every color, font and text size for ios, android and the web, in light, dark and base. style through `className` and never hardcode a color.
+  - ✅ `className="bg-surface text-muted"`
+  - ❌ `style={{ color: "#ff0000" }}`
+- **platform pairs**: a shared component over heroui has two files with the same props, `Button.tsx` with `heroui-native` and `Button.web.tsx` with `@heroui/react`. screens import `./Button` and never import heroui directly.
+- **merge classes**: a component that takes `className` merges it last with `cn`, so the caller wins.
+- **accent colors**: props that take a color, such as `color` on icons, read it with `useThemeColor` or a class, never a literal.
+- **motion**: animate `transform` and `opacity` only, with reanimated or the pressable `active:` classes, and honor reduced motion.
+- **no justified links**: never use `text-justify` on text with pressable spans. android's hit test ignores justification, so taps miss the link.
+- **variants over conditions**: use prefixes for platforms and states (`web:pb-4 android:pb-3`, `active:opacity-70`).
 
 ## navigation (expo router)
 

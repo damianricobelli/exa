@@ -20,5 +20,9 @@
   "Pending operations → {{count}}_one": "Pending operation → {{count}}",
   "Pending operations → {{count}}_other": "Pending operations → {{count}}",
   "You repay {{count}} installments of_one": "You repay {{count}} installment of",
-  "You repay {{count}} installments of_other": "You repay {{count}} installments of"
+  "You repay {{count}} installments of_other": "You repay {{count}} installments of",
+  "{{count}} installments of {{amount}}_one": "{{count}} installment of {{amount}}",
+  "{{count}} installments of {{amount}}_other": "{{count}} installments of {{amount}}",
+  "In {{count}} installments_one": "In {{count}} installment",
+  "In {{count}} installments_other": "In {{count}} installments"
 }

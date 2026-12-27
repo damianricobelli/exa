@@ -1,6 +1,5 @@
 import React from "react";
-
-import { getTokens, Square } from "tamagui";
+import { View } from "react-native";
 
 import CategoryIcon from "./CategoryIcon";
 import PayIcon from "./PayIcon";
@@ -12,6 +11,7 @@ import { Import } from "../../generated/icons/Import";
 import { ShoppingCart } from "../../generated/icons/ShoppingCart";
 import { SquareDashed } from "../../generated/icons/SquareDashed";
 import Image from "../shared/Image";
+import cn from "../../utils/cn";
 
 import type payState from "./payState";
 import type { ActivityItem } from "../../utils/queryClient";
@@ -35,33 +35,41 @@ export default function ActivityIcon({
   const card = item.type === "panda" || (item.type === "card" && variant === "details");
   const uri = card && !refund && !processing ? item.merchant?.icon : undefined;
   return (
-    <Square size={size.frame} borderRadius={size.radius} backgroundColor={uri ? "white" : "backgroundStrong"}>
+    <View
+      className={cn("items-center justify-center", uri ? "bg-white" : "bg-surface-secondary")}
+      style={{ width: size.frame, height: size.frame, borderRadius: size.radius }}
+    >
       {pay ? (
-        <PayIcon state={pay} size={getTokens().iconSize[size.pay].val} />
+        <PayIcon state={pay} size={size.pay} />
       ) : uri ? (
-        <Image source={{ uri }} recyclingKey={uri} width={size.logo} height={size.logo} contentFit="contain" />
+        <Image
+          source={{ uri }}
+          recyclingKey={uri}
+          style={{ width: size.logo, height: size.logo }}
+          contentFit="contain"
+        />
       ) : refund ? (
-        <Import {...size.icon} color="uiSuccessSecondary" />
+        <Import {...size.icon} className="text-success" />
       ) : processing ? (
-        <ClockAlert {...size.icon} color="interactiveOnBaseWarningSoft" />
+        <ClockAlert {...size.icon} className="text-warning-soft-foreground" />
       ) : card ? (
-        <CategoryIcon {...size.icon} mcc={item.merchant?.mcc} color="uiNeutralPrimary" />
+        <CategoryIcon {...size.icon} mcc={item.merchant?.mcc} />
       ) : item.type === "card" ? (
-        <ShoppingCart {...size.icon} color="uiNeutralPrimary" />
+        <ShoppingCart {...size.icon} className="text-foreground" />
       ) : item.type === "received" ? (
-        <ArrowDownToLine {...size.icon} color="interactiveOnBaseSuccessSoft" />
+        <ArrowDownToLine {...size.icon} className="text-success-soft-foreground" />
       ) : item.type === "sent" ? (
-        <ArrowUpFromLine {...size.icon} color="interactiveOnBaseErrorSoft" />
+        <ArrowUpFromLine {...size.icon} className="text-danger-soft-foreground" />
       ) : item.type === "repay" ? (
-        <CircleDollarSign {...size.icon} color="interactiveOnBaseErrorSoft" />
+        <CircleDollarSign {...size.icon} className="text-danger-soft-foreground" />
       ) : (
-        <SquareDashed {...size.icon} color="uiNeutralPrimary" />
+        <SquareDashed {...size.icon} className="text-foreground" />
       )}
-    </Square>
+    </View>
   );
 }
 
 const variants = {
-  row: { frame: "s7", radius: "r3", logo: 26, pay: "lg", icon: {} },
-  details: { frame: "s10", radius: "r4", logo: 52, pay: "xxl", icon: { size: 48, strokeWidth: 2 } },
+  row: { frame: 40, radius: 12, logo: 26, pay: 20, icon: {} },
+  details: { frame: 80, radius: 20, logo: 52, pay: 40, icon: { size: 48, strokeWidth: 2 } },
 } as const;

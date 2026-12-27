@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { toast } from "@tamagui/toast";
+import { toast } from "./toast";
 
 import { useQuery } from "@tanstack/react-query";
 import { isAfter, subHours, subYears } from "date-fns";

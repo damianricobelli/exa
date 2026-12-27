@@ -1,10 +1,9 @@
 import type { ComponentProps, ComponentPropsWithoutRef, ComponentType } from "react";
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, View } from "react-native";
 
 import { getStringAsync } from "expo-clipboard";
-
-import { XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 import { check, length, maxLength, minLength, pipe, regex, safeParse, string } from "valibot";
@@ -18,7 +17,7 @@ import subdivisions, { subdivisionsOptions } from "../../utils/subdivisions";
 import NumberInput from "../shared/NumberInput";
 import Text from "../shared/Text";
 import TextInput from "../shared/TextInput";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 import type { ArrowRight } from "../../generated/icons/ArrowRight";
 import type { GenericSchema } from "valibot";
@@ -197,24 +196,24 @@ export function Field({
 }) {
   const { t } = useTranslation();
   return (
-    <YStack gap="s2">
-      <XStack gap="s2" alignItems="baseline">
-        <Text footnote emphasized primary>
+    <View className="gap-1">
+      <View className="flex-row gap-1 items-baseline">
+        <Text footnote emphasized>
           {label}
         </Text>
         {optional && (
-          <Text footnote color="uiNeutralPlaceholder">
+          <Text footnote className="text-subtle">
             ({t("optional")})
           </Text>
         )}
-      </XStack>
+      </View>
       {children}
       {error && (
-        <Text footnote color="uiErrorSecondary">
+        <Text footnote className="text-danger">
           {t(error)}
         </Text>
       )}
-    </YStack>
+    </View>
   );
 }
 
@@ -232,36 +231,18 @@ export function TextField({
 }) {
   const Entry = inputMode === "numeric" ? NumberInput : TextInput;
   return (
-    <XStack
-      backgroundColor="backgroundSoft"
-      borderRadius="r3"
-      borderWidth={1}
-      borderColor="borderNeutralSoft"
-      alignItems="center"
-      overflow="hidden"
-    >
+    <View className="flex-row bg-surface rounded-xl items-center overflow-hidden">
       <Entry
         autoCapitalize={autoCapitalize}
-        flex={1}
-        alignSelf="native:stretch"
-        height="native:auto"
-        marginVertical="native:-s1"
+        className={cn("flex-1 bg-transparent", multiline && "h-auto min-h-24 py-4")}
         placeholder={placeholder}
         value={value}
         onChangeText={onChangeText}
-        borderWidth={0}
-        backgroundColor="transparent"
         multiline={multiline}
         numberOfLines={multiline ? 4 : undefined}
-        minHeight={multiline ? 96 : undefined}
       />
-      <View
-        backgroundColor="interactiveBaseBrandSoftDefault"
-        padding="s3_5"
-        alignSelf="stretch"
-        justifyContent="center"
-        alignItems="center"
-        cursor="pointer"
+      <Pressable
+        className="bg-accent-soft p-3 self-stretch justify-center items-center"
         onPress={() => {
           getStringAsync()
             .then((clip) => {
@@ -270,9 +251,9 @@ export function TextField({
             .catch(reportError);
         }}
       >
-        <ClipboardPaste size={24} color="iconBrandDefault" />
-      </View>
-    </XStack>
+        <ClipboardPaste size={24} className="text-link" />
+      </Pressable>
+    </View>
   );
 }
 
@@ -290,32 +271,22 @@ export function SelectField({
   value: string;
 }) {
   return (
-    <XStack
-      backgroundColor="backgroundSoft"
-      borderRadius="r3"
-      borderWidth={1}
-      borderColor="borderNeutralSoft"
-      alignItems="center"
-      cursor={disabled ? "default" : "pointer"}
-      opacity={disabled ? 0.5 : 1}
-      overflow="hidden"
+    <Pressable
+      className={cn(
+        "flex-row bg-surface rounded-xl border border-border items-center overflow-hidden",
+        disabled && "opacity-50",
+      )}
       onPress={disabled ? undefined : onPress}
       role="button"
       aria-disabled={disabled}
     >
-      <Text flex={1} padding="s3" color={value ? "uiNeutralPrimary" : "uiNeutralPlaceholder"}>
+      <Text className={cn("flex-1 p-2", value ? "text-foreground" : "text-subtle")}>
         {(displayValue ?? value) || placeholder}
       </Text>
-      <View
-        backgroundColor="interactiveBaseBrandSoftDefault"
-        padding="s3_5"
-        alignSelf="stretch"
-        justifyContent="center"
-        alignItems="center"
-      >
-        <ChevronDown size={24} color="iconBrandDefault" />
+      <View className="bg-accent-soft p-3 self-stretch justify-center items-center">
+        <ChevronDown size={24} className="text-link" />
       </View>
-    </XStack>
+    </Pressable>
   );
 }
 
@@ -332,73 +303,63 @@ export function OptionField({
 }) {
   const { t } = useTranslation();
   return (
-    <YStack gap="s4" role="radiogroup" aria-label={t(label)}>
+    <View className="gap-4" role="radiogroup" aria-label={t(label)}>
       {options.map(({ value: option, label: name, icon: Icon, time, fee }) => {
         const selected = value === option;
         return (
-          <XStack
+          <Pressable
             key={option}
-            gap="s3_5"
-            alignItems="center"
-            padding="s4_5"
-            backgroundColor="backgroundSoft"
-            borderRadius="r5"
-            borderWidth={1}
-            borderColor={selected ? "borderBrandStrong" : "borderNeutralSoft"}
-            cursor="pointer"
-            opacity="press:0.7"
+            className={cn(
+              "flex-row gap-3 items-center p-5 bg-surface rounded-2xl border active:opacity-70",
+              selected ? "border-accent" : "border-border",
+            )}
             role="radio"
             aria-checked={selected}
             onPress={() => {
               onChange(option);
             }}
           >
-            <YStack flex={1} gap="s3_5">
-              <XStack gap="s3" alignItems="center">
+            <View className="flex-1 gap-3">
+              <View className="flex-row gap-2 items-center">
                 {Icon && <Icon size={24} color="iconBrandDefault" />}
-                <Text emphasized headline primary>
+                <Text emphasized headline>
                   {t(name)}
                 </Text>
-              </XStack>
-              <XStack gap="s6">
+              </View>
+              <View className="flex-row gap-8">
                 {time && (
                   <OptionDetail label={t("Estimated time")}>
-                    <Text footnote color="uiNeutralSecondary">
+                    <Text footnote className="text-muted">
                       {t(time)}
                     </Text>
                   </OptionDetail>
                 )}
                 {fee && (
                   <OptionDetail label={t("Fees")}>
-                    <XStack gap="s2" alignItems="center">
-                      <Text footnote strikeThrough color="uiNeutralSecondary">
+                    <View className="flex-row gap-1 items-center">
+                      <Text footnote className="line-through text-muted">
                         {fee}
                       </Text>
-                      <Text footnote emphasized color="uiSuccessSecondary">
+                      <Text footnote emphasized className="text-success">
                         {t("Free")}
                       </Text>
-                    </XStack>
+                    </View>
                   </OptionDetail>
                 )}
-              </XStack>
-            </YStack>
-            <View
-              width="s5"
-              height="s5"
-              borderRadius="r_0"
-              borderWidth={1}
-              borderColor={selected ? "borderBrandStrong" : "borderNeutralSoft"}
-              alignItems="center"
-              justifyContent="center"
-            >
-              {selected && (
-                <View width="s3_5" height="s3_5" borderRadius="r_0" backgroundColor="interactiveBaseBrandDefault" />
-              )}
+              </View>
             </View>
-          </XStack>
+            <View
+              className={cn(
+                "w-6 h-6 rounded-full border items-center justify-center",
+                selected ? "border-accent" : "border-border",
+              )}
+            >
+              {selected && <View className="w-3 h-3 rounded-full bg-accent" />}
+            </View>
+          </Pressable>
         );
       })}
-    </YStack>
+    </View>
   );
 }
 
@@ -469,11 +430,11 @@ export function FieldInput({
 
 function OptionDetail({ label, children }: { children: React.ReactNode; label: string }) {
   return (
-    <YStack gap="s1">
-      <Text caption2 color="uiNeutralPlaceholder">
+    <View className="gap-0.5">
+      <Text caption2 className="text-subtle">
         {label}
       </Text>
       {children}
-    </YStack>
+    </View>
   );
 }

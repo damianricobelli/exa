@@ -1,11 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { PixelRatio, Pressable } from "react-native";
+import { PixelRatio, Pressable, View } from "react-native";
 import { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 
 import { useRouter } from "expo-router";
-
-import { Spinner, XStack } from "tamagui";
 
 import chain from "@exactly/common/generated/chain";
 
@@ -18,7 +16,7 @@ import reportError from "../../utils/reportError";
 import useOnboardingSteps from "../../utils/useOnboardingSteps";
 import AnimatedView from "../shared/AnimatedView";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import Spinner from "../shared/Spinner";
 
 import type useBeginKYC from "../../utils/useBeginKYC";
 import type { KYCState } from "../../utils/useKYC";
@@ -61,59 +59,49 @@ export default function GettingStarted({
       entering={FadeIn}
       exiting={FadeOut}
       layout={LinearTransition}
-      backgroundColor="backgroundBrandSoft"
-      borderWidth={1}
-      borderColor="borderBrandSoft"
-      borderRadius="r3"
+      className="bg-accent-soft border border-accent rounded-xl"
     >
-      <XStack justifyContent="space-between" alignItems="center" padding="s4">
-        <Text emphasized headline color="uiBrandSecondary" maxFontSizeMultiplier={1.3}>
+      <View className="flex-row justify-between items-center p-4">
+        <Text emphasized headline className="text-link" maxFontSizeMultiplier={1.3}>
           {t("Getting Started")}
         </Text>
         <Pressable hitSlop={15}>
-          <XStack gap="s1" alignItems="center">
+          <View className="flex-row gap-0.5 items-center">
             <Pressable
               hitSlop={15}
               onPress={() => {
                 router.push("/getting-started");
               }}
             >
-              <Text emphasized footnote color="interactiveBaseBrandDefault">
+              <Text emphasized footnote className="text-link">
                 {t("View all steps")}
               </Text>
             </Pressable>
-            <ChevronRight size={14 * PixelRatio.getFontScale()} color="interactiveTextBrandDefault" />
-          </XStack>
+            <ChevronRight size={14 * PixelRatio.getFontScale()} className="text-link" />
+          </View>
         </Pressable>
-      </XStack>
-      <XStack justifyContent="space-between" alignItems="center" padding="s4">
-        <XStack gap="s3" alignItems="center" flex={1}>
+      </View>
+      <View className="flex-row justify-between items-center p-4">
+        <View className="flex-row gap-2 items-center flex-1">
           {step?.id === "add-funds" ? (
-            <ArrowDownToLine size={24 * PixelRatio.getFontScale()} color="uiBrandSecondary" />
+            <ArrowDownToLine size={24 * PixelRatio.getFontScale()} className="text-link" />
           ) : (
-            <IdCard size={24 * PixelRatio.getFontScale()} color="uiBrandSecondary" />
+            <IdCard size={24 * PixelRatio.getFontScale()} className="text-link" />
           )}
-          <Text emphasized headline color="uiBrandSecondary" maxFontSizeMultiplier={1.3}>
+          <Text emphasized headline className="text-link" maxFontSizeMultiplier={1.3}>
             {step ? t(step.title, { chain: chain.name }) : ""}
           </Text>
-        </XStack>
+        </View>
         <Pressable hitSlop={15} onPress={handleStepPress}>
-          <View
-            width={44}
-            height={44}
-            backgroundColor="interactiveBaseBrandDefault"
-            borderRadius="r3"
-            justifyContent="center"
-            alignItems="center"
-          >
+          <View className="w-11 h-11 bg-accent rounded-xl justify-center items-center">
             {beginning ? (
-              <Spinner color="interactiveOnBaseBrandDefault" size="small" />
+              <Spinner className="text-accent-foreground" size="sm" />
             ) : (
-              <ArrowRight size={24 * PixelRatio.getFontScale()} color="interactiveOnBaseBrandDefault" />
+              <ArrowRight size={24 * PixelRatio.getFontScale()} className="text-accent-foreground" />
             )}
           </View>
         </Pressable>
-      </XStack>
+      </View>
     </AnimatedView>
   );
 }

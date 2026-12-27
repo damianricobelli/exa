@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import { formatUnits } from "viem";
 
@@ -34,13 +33,13 @@ export default function UnsupportedSheet({
   const pendingMessageRef = useRef<null | string>(null);
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <YStack gap="s7" backgroundColor="backgroundSoft">
-        <YStack gap="s5" paddingTop="s7" paddingHorizontal="s5">
+      <View className="gap-10 bg-background">
+        <View className="gap-6 pt-10 px-6">
           <Text emphasized headline>
             {t(reason === "token" ? "Non-supported token" : "Non-supported network")}
           </Text>
-          <YStack gap="s4">
-            <Text subHeadline color="uiNeutralSecondary">
+          <View className="gap-4">
+            <Text subHeadline className="text-muted">
               {reason === "token"
                 ? t(
                     "This token isn't supported yet, so it can't be swapped or sent through the app for now. We're continuously working to add support for more tokens, and this one may be supported in the future.",
@@ -49,14 +48,14 @@ export default function UnsupportedSheet({
                     "This network isn't supported yet, so assets on it can't be recovered through the app for now. We're continuously working to add support for more networks, and this one may be supported in the future.",
                   )}
             </Text>
-            <Text subHeadline color="uiNeutralSecondary">
+            <Text subHeadline className="text-muted">
               {reason === "token"
                 ? t("You can contact us to share feedback and help us prioritize which tokens to support next.")
                 : t("You can contact us to share feedback and help us prioritize which networks to support next.")}
             </Text>
-          </YStack>
-        </YStack>
-        <YStack paddingHorizontal="s5">
+          </View>
+        </View>
+        <View className="px-6">
           <Button
             onPress={() => {
               pendingMessageRef.current =
@@ -88,16 +87,11 @@ export default function UnsupportedSheet({
                   : "";
               onClose();
             }}
-            primary
-            width="100%"
           >
-            <Button.Text>{t("Contact support")}</Button.Text>
-            <Button.Icon>
-              <Headset />
-            </Button.Icon>
+            <Button.Label>{t("Contact support")}</Button.Label>
           </Button>
-        </YStack>
-      </YStack>
+        </View>
+      </View>
       <PresentSupportOnHide pendingMessage={pendingMessageRef} />
     </ModalSheet>
   );

@@ -1,12 +1,10 @@
+import useColor from "../../utils/useColor";
 import React, { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
-import { Stop } from "react-native-svg";
+import { Platform, Pressable, View } from "react-native";
 import { LineChart } from "react-native-wagmi-charts";
 
 import { impactAsync, ImpactFeedbackStyle, selectionAsync } from "expo-haptics";
-
-import { useTheme, XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 import { curveStep } from "d3-shape";
@@ -25,6 +23,7 @@ import { isStock, marketOpen, statsOptions } from "../../utils/lifi";
 import { defaultRange, ranges, useFeed, useHistory } from "../../utils/prices";
 import reportError from "../../utils/reportError";
 import useAllowlists from "../../utils/useAllowlists";
+import cn from "../../utils/cn";
 
 import type { Token } from "@lifi/sdk";
 
@@ -43,7 +42,9 @@ export default function PriceChart({
     t,
     i18n: { language },
   } = useTranslation();
-  const theme = useTheme();
+  const success = useColor("success");
+  const danger = useColor("danger");
+  const muted = useColor("muted");
   const allowlists = useAllowlists();
   const [picked, setPicked] = useState<keyof typeof ranges>();
   const range = picked ?? defaultRange(allowlists, token);
@@ -86,60 +87,60 @@ export default function PriceChart({
   const price = usd(value, language).slice(1);
   const amount = (quote: number) => (inverse ? `${usd(quote, language).slice(1)} ${symbol}` : usd(quote, language));
   return (
-    <YStack gap="s4">
-      <YStack gap="s4">
-        <XStack alignItems="center" gap="s4">
-          <YStack flex={1} gap="s1">
-            <Text title3 numberOfLines={1} {...(Platform.OS === "ios" && { lineHeight: "fit" })} adjustsFontSizeToFit>
+    <View className="gap-4">
+      <View className="gap-4">
+        <View className="flex-row items-center gap-4">
+          <View className="flex-1 gap-0.5">
+            <Text title3 numberOfLines={1} adjustsFontSizeToFit>
               {name}
             </Text>
-            <Text footnote color="uiNeutralSecondary">
+            <Text footnote className="text-muted">
               {symbol}
             </Text>
-          </YStack>
+          </View>
           {logo}
-        </XStack>
+        </View>
         {point || data === null || isError ? (
-          <XStack alignItems="center" aria-label={amount(value)}>
+          <View className="flex-row items-center" aria-label={amount(value)}>
             {!inverse && (
-              <Text aria-hidden callout color="uiNeutralSecondary">
+              <Text aria-hidden callout className="text-muted">
                 $
               </Text>
             )}
             <Text aria-hidden largeTitle numberOfLines={1}>
               {price.slice(0, -digits - 1)}
             </Text>
-            <Text aria-hidden callout color="uiNeutralSecondary" alignSelf="flex-start">
+            <Text aria-hidden callout className="text-muted self-start">
               {price.slice(-digits - 1)}
             </Text>
             {inverse && (
-              <Text aria-hidden callout color="uiNeutralSecondary">
+              <Text aria-hidden callout className="text-muted">
                 {` ${symbol}`}
               </Text>
             )}
-          </XStack>
+          </View>
         ) : (
           <Skeleton width={140} height={47} />
         )}
         {data === null || (isError && !points) ? null : base !== undefined && point && !isPlaceholderData ? (
-          <Text subHeadline emphasized color={tint(direction * change)}>
+          <Text subHeadline emphasized className={tint(direction * change)}>
             {`${sign(rounded(point.value - base))}${amount(Math.abs(point.value - base))} (${sign(change)}${percent(Math.abs(change), language)})`}
           </Text>
         ) : (
           <Skeleton width={180} height={21} />
         )}
         {closed && onchain !== undefined && last && (
-          <XStack gap="s2" alignItems="center" flexWrap="wrap">
-            <Text caption color="uiNeutralSecondary">
+          <View className="flex-row gap-1 items-center flex-wrap">
+            <Text caption className="text-muted">
               {t("Onchain price: {{price}}", { price: usd(onchain, language) })}
             </Text>
             <Change from={last.value} to={onchain} label={t("vs. last close")} />
-          </XStack>
+          </View>
         )}
-      </YStack>
-      <YStack
-        height={height + 16}
-        opacity={isPlaceholderData ? 0.5 : 1}
+      </View>
+      <View
+        className={cn(isPlaceholderData && "opacity-50")}
+        style={{ height: height + 16 }}
         role="img"
         aria-label={
           first && last
@@ -150,31 +151,28 @@ export default function PriceChart({
           setWidth(nativeEvent.layout.width);
         }}
       >
-        <YStack height="s4">
+        <View className="h-4">
           {x !== undefined && point && (
             <Text
               caption2
-              color="uiNeutralSecondary"
-              position="absolute"
-              width={160}
-              left={Math.min(Math.max(x - 80, 0), width - 160)}
-              textAlign="center"
+              className="text-muted absolute w-40 text-center"
+              style={{ left: Math.min(Math.max(x - 80, 0), width - 160) }}
               numberOfLines={1}
             >
               {`${formats.day.format(point.timestamp)} - ${formats.time.format(point.timestamp)}`}
             </Text>
           )}
-        </YStack>
+        </View>
         {data === null ? (
-          <YStack flex={1} alignItems="center" justifyContent="center" gap="s3">
-            <ChartLine size={24} color="uiNeutralPlaceholder" />
-            <Text footnote color="uiNeutralSecondary">
+          <View className="flex-1 items-center justify-center gap-2">
+            <ChartLine size={24} className="text-subtle" />
+            <Text footnote className="text-muted">
               {t("Price history unavailable")}
             </Text>
-          </YStack>
+          </View>
         ) : isError && !points ? (
-          <YStack flex={1} alignItems="center" justifyContent="center" gap="s3">
-            <Text footnote color="uiNeutralSecondary">
+          <View className="flex-1 items-center justify-center gap-2">
+            <Text footnote className="text-muted">
               {t("Price history unavailable")}
             </Text>
             <Chip
@@ -185,73 +183,63 @@ export default function PriceChart({
                 refetch().catch(reportError);
               }}
             />
-          </YStack>
+          </View>
         ) : width > 0 && points && first && last ? (
           <Plot
             points={points}
             width={width}
-            color={theme[tint(direction * delta(first.value, last.value))].val}
+            color={direction * change > 0 ? success : direction * change < 0 ? danger : muted}
             onSelect={setSelected}
           />
         ) : (
           <Skeleton width="100%" height={height} />
         )}
-      </YStack>
-      <XStack gap="s3" justifyContent="center">
+      </View>
+      <View className="flex-row gap-2 justify-center">
         {(Object.keys(ranges) as (keyof typeof ranges)[]).map((key) => (
-          <XStack
+          <Pressable
             key={key}
-            padding="s3"
-            borderRadius="r3"
-            backgroundColor={key === range ? "interactiveBaseBrandSoftDefault" : "transparent"}
-            cursor="pointer"
+            className={cn(
+              "flex-row p-2 rounded-xl active:opacity-70",
+              key === range ? "bg-accent-soft" : "bg-transparent",
+            )}
             role="button"
             aria-label={t(key)}
-            opacity="press:0.7"
             onPress={() => {
               selectionAsync().catch(reportError);
               setPicked(key);
             }}
           >
-            <Text footnote color={key === range ? "interactiveOnBaseBrandSoft" : "uiNeutralSecondary"}>
+            <Text footnote className={key === range ? "text-accent-soft-foreground" : "text-muted"}>
               {t(key)}
             </Text>
-          </XStack>
+          </Pressable>
         ))}
         {invertible && (
-          <XStack
-            render="button"
-            {...(Platform.OS === "web" ? { type: "button" as const } : { accessible: true })}
-            padding="s3"
-            gap="s2"
-            alignItems="center"
-            borderRadius="r3"
-            borderWidth={0}
-            backgroundColor="transparent"
-            cursor="pointer"
+          <Pressable
+            className="flex-row p-2 gap-1 items-center rounded-xl active:opacity-70"
             role="button"
             aria-label={inverse ? `USD/${symbol}` : `${symbol}/USD`}
-            opacity="press:0.7"
             onPress={() => {
               selectionAsync().catch(reportError);
               setFlipped(!flipped);
             }}
           >
-            <ArrowLeftRight size={12} color="uiNeutralSecondary" />
-            <Text footnote color="uiNeutralSecondary">
+            <ArrowLeftRight size={12} className="text-muted" />
+            <Text footnote className="text-muted">
               {inverse ? `USD/${symbol}` : `${symbol}/USD`}
             </Text>
-          </XStack>
+          </Pressable>
         )}
-      </XStack>
+      </View>
       {data && (
-        <Text caption2 color="uiNeutralPlaceholder" textAlign="center">
+        <Text caption2 className="text-subtle text-center">
           {t("Last updated: {{time}}", {
             time: formatDistanceToNowStrict(data.updated, { addSuffix: true, locale: date() }),
           })}
         </Text>
       )}
-    </YStack>
+    </View>
   );
 }
 
@@ -265,21 +253,14 @@ export function PriceSummary({ token, onPress }: { onPress: () => void; token: T
   const first = data?.points[0];
   const last = data?.points.at(-1);
   return (
-    <XStack
-      alignItems="center"
-      gap="s4"
-      padding="s4"
-      borderWidth={1}
-      borderColor="borderNeutralSoft"
-      borderRadius="r3"
-      cursor="pointer"
+    <Pressable
+      className="flex-row items-center gap-4 p-4 border border-border rounded-xl active:opacity-70"
       role="button"
       aria-label={t("{{symbol}} price", { symbol: token.symbol })}
-      opacity="press:0.7"
       onPress={onPress}
     >
-      <YStack flex={1} gap="s2">
-        <Text footnote color="uiNeutralSecondary">
+      <View className="flex-1 gap-1">
+        <Text footnote className="text-muted">
           {t("{{symbol}} price", { symbol: token.symbol })}
         </Text>
         {data === null || (isError && !data) ? (
@@ -296,9 +277,9 @@ export function PriceSummary({ token, onPress }: { onPress: () => void; token: T
         ) : (
           <Skeleton width={120} height={36} />
         )}
-      </YStack>
-      <ChevronRight size={16} color="interactiveOnBaseBrandSoft" />
-    </XStack>
+      </View>
+      <ChevronRight size={16} className="text-accent-soft-foreground" />
+    </Pressable>
   );
 }
 
@@ -314,16 +295,16 @@ export function Trend({ chainId, address, symbol }: { address: string; chainId: 
   if (!first || !last) return null;
   const change = delta(first.value, last.value);
   return (
-    <XStack gap="s2" alignItems="center">
-      {change > 0 ? <TrendingUp size={16} color={tint(change)} /> : null}
-      {change < 0 ? <TrendingDown size={16} color={tint(change)} /> : null}
-      <Text caption emphasized color={tint(change)}>
+    <View className="flex-row gap-1 items-center">
+      {change > 0 ? <TrendingUp size={16} className={tint(change)} /> : null}
+      {change < 0 ? <TrendingDown size={16} className={tint(change)} /> : null}
+      <Text caption emphasized className={tint(change)}>
         {`${sign(change)}${percent(Math.abs(change), language)}`}
       </Text>
-      <Text caption color="uiNeutralSecondary">
+      <Text caption className="text-muted">
         {t("24h")}
       </Text>
-    </XStack>
+    </View>
   );
 }
 
@@ -338,7 +319,8 @@ const Plot = memo(function Plot({
   points: { timestamp: number; value: number }[];
   width: number;
 }) {
-  const theme = useTheme();
+  const muted = useColor("muted");
+  const subtle = useColor("subtle");
   return (
     <LineChart.Provider
       data={points}
@@ -350,19 +332,14 @@ const Plot = memo(function Plot({
     >
       <LineChart width={width} height={height} yGutter={24} xAxisLabelHeight={0} shape={curveStep}>
         <LineChart.Path color={color} width={2}>
-          <LineChart.Gradient>
-            <Stop offset="0%" stopColor={color} stopOpacity={0.3} />
-            <Stop offset="50%" stopColor={color} stopOpacity={0.1} />
-            <Stop offset="100%" stopColor={color} stopOpacity={0} />
-          </LineChart.Gradient>
           <LineChart.HorizontalLine
             at={{ value: points[0]?.value ?? 0 }}
-            color={theme.uiNeutralSecondary.val}
+            color={muted}
             lineProps={{ strokeWidth: 0.5, strokeDasharray: "6 4" }}
           />
         </LineChart.Path>
         <LineChart.CursorLine
-          color={theme.uiNeutralPlaceholder.val}
+          color={subtle}
           showLabel={false}
           lineProps={{ strokeWidth: 1, strokeDasharray: undefined }}
         />
@@ -389,14 +366,14 @@ function Change({ from, to, label }: { from: number; label: string; to: number }
   } = useTranslation();
   const change = delta(from, to);
   return (
-    <XStack gap="s2" alignItems="center">
-      <Text caption emphasized color={tint(change)}>
+    <View className="flex-row gap-1 items-center">
+      <Text caption emphasized className={tint(change)}>
         {`${sign(rounded(to - from))}${usd(Math.abs(to - from), language)} (${sign(change)}${percent(Math.abs(change), language)})`}
       </Text>
-      <Text caption color="uiNeutralSecondary" numberOfLines={1} flexShrink={1}>
+      <Text caption className="text-muted shrink" numberOfLines={1}>
         {label}
       </Text>
-    </XStack>
+    </View>
   );
 }
 
@@ -411,9 +388,9 @@ function sign(change: number) {
 }
 
 function tint(change: number) {
-  if (change > 0) return "uiSuccessSecondary";
-  if (change < 0) return "uiErrorSecondary";
-  return "uiNeutralSecondary";
+  if (change > 0) return "text-success";
+  if (change < 0) return "text-danger";
+  return "text-muted";
 }
 
 function usd(value: number, language: string) {

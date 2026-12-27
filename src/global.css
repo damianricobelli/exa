@@ -1,0 +1,296 @@
+@import "tailwindcss";
+@import "uniwind";
+@import "@heroui/styles/themes/shared/theme.css";
+@import "heroui-native/styles";
+@import "@heroui/styles/base/overlay-motion.css" supports(selector(div > div));
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/components/alert-dialog.css" layer(components) supports(selector(div > div));
+@import "@heroui/styles/components/button.css" layer(components) supports(selector(div > div));
+@import "@heroui/styles/components/checkbox.css" layer(components) supports(selector(div > div));
+@import "@heroui/styles/components/sheet.css" layer(components) supports(selector(div > div));
+@import "@heroui/styles/components/skeleton.css" layer(components) supports(selector(div > div));
+@import "@heroui/styles/components/slider.css" layer(components) supports(selector(div > div));
+@import "@heroui/styles/components/spinner.css" layer(components) supports(selector(div > div));
+@import "@heroui/styles/components/switch.css" layer(components) supports(selector(div > div));
+@import "@heroui/styles/components/toast.css" layer(components) supports(selector(div > div));
+
+@source "../node_modules/heroui-native/lib";
+
+@theme {
+  --font-normal: "SplineSans-Regular";
+  --font-medium: "SplineSans-SemiBold";
+  --font-semibold: "SplineSans-SemiBold";
+  --font-bold: "SplineSans-SemiBold";
+  --font-mono: "SplineSansMono-Medium";
+
+  --text-large-title: 2.125rem;
+  --text-large-title--line-height: 2.5rem;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.125rem;
+  --text-title2: 1.4375rem;
+  --text-title2--line-height: 1.875rem;
+  --text-title3: 1.3125rem;
+  --text-title3--line-height: 1.6875rem;
+  --text-headline: 1.125rem;
+  --text-headline--line-height: 1.4375rem;
+  --text-callout: 1.0625rem;
+  --text-callout--line-height: 1.375rem;
+  --text-subheadline: 1rem;
+  --text-subheadline--line-height: 1.3125rem;
+  --text-footnote: 0.875rem;
+  --text-footnote--line-height: 1.125rem;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.0625rem;
+  --text-caption2: 0.75rem;
+  --text-caption2--line-height: 1rem;
+
+  --ease-smooth: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --color-card: #1a211e;
+  --color-card-business: #19181a;
+  --color-card-preview: #1a181a;
+  --color-base: #0000ff;
+}
+
+@theme inline static {
+  --color-subtle: var(--subtle);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-hover: var(--accent-soft-hover);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-hover: var(--danger-soft-hover);
+  --color-danger-soft-foreground: var(--danger-soft-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-foreground: var(--warning-soft-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-foreground: var(--info-soft-foreground);
+  --color-debit: var(--debit);
+  --color-debit-foreground: var(--debit-foreground);
+  --color-debit-soft: var(--debit-soft);
+  --color-debit-border: var(--debit-border);
+  --color-credit: var(--credit);
+  --color-credit-foreground: var(--credit-foreground);
+  --color-credit-soft: var(--credit-soft);
+  --color-credit-border: var(--credit-border);
+}
+
+@utility hit-area {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+}
+
+@layer theme {
+  :root {
+    --disabled-opacity: 0.5;
+    --ring-offset-width: 2px;
+    --cursor-interactive: pointer;
+    --cursor-disabled: not-allowed;
+    --skeleton-animation: shimmer;
+
+    @variant light {
+      color-scheme: light;
+      --background: #fbfdfc;
+      --foreground: #1a211e;
+      --surface: #f0f3f2;
+      --surface-secondary: #e6e9e8;
+      --surface-tertiary: #d7dad9;
+      --overlay: #fbfdfc;
+      --backdrop: #00000066;
+      --muted: #5f6563;
+      --subtle: #6f7774;
+      --default: #f0f3f2;
+      --fill: #f0f3f2;
+      --fill-hover: #e6e9e8;
+      --segment: #fbfdfc;
+      --border: #dfe2e0;
+      --separator: #dfe2e0;
+      --accent: #12a594;
+      --accent-foreground: #06211d;
+      --accent-hover: #0d9b8a;
+      --accent-soft: #e0f8f3;
+      --accent-soft-hover: #ccf3ea;
+      --accent-soft-foreground: #00705f;
+      --link: #00705f;
+      --focus: #00705f;
+      --danger: #ce2c31;
+      --danger-foreground: #fffcfc;
+      --danger-soft: #feebec;
+      --danger-soft-hover: #ffdbdc;
+      --danger-soft-foreground: #ce2c31;
+      --warning: #a84100;
+      --warning-foreground: #fefcfb;
+      --warning-soft: #ffefd6;
+      --warning-soft-foreground: #a84100;
+      --success: #1c774f;
+      --success-foreground: #fbfefc;
+      --success-soft: #e6f6eb;
+      --success-soft-foreground: #1c774f;
+      --info: #0d74ce;
+      --info-foreground: #fbfdff;
+      --info-soft: #e6f4fe;
+      --info-soft-foreground: #0b68ba;
+      --debit: #2775ca;
+      --debit-foreground: #ebf5ff;
+      --debit-soft: #f9feff;
+      --debit-border: #bee7f5;
+      --credit: #8e4ec6;
+      --credit-foreground: #fefcfe;
+      --credit-soft: #fefcfe;
+      --credit-border: #ead5f9;
+      --surface-foreground: var(--foreground);
+      --surface-secondary-foreground: var(--foreground);
+      --surface-tertiary-foreground: var(--foreground);
+      --overlay-foreground: var(--foreground);
+      --default-foreground: var(--foreground);
+      --segment-foreground: var(--foreground);
+      --field-background: var(--surface);
+      --field-foreground: var(--foreground);
+      --field-placeholder: var(--subtle);
+      --field-border: transparent;
+      --surface-shadow: 0 0 0 0 transparent;
+      --overlay-shadow: 0 0 0 0 transparent;
+      --field-shadow: 0 0 0 0 transparent;
+    }
+
+    @variant dark {
+      color-scheme: dark;
+      --background: #101211;
+      --foreground: #eceeed;
+      --surface: #1a1c1b;
+      --surface-secondary: #272a29;
+      --surface-tertiary: #373b39;
+      --overlay: #171918;
+      --backdrop: #00000099;
+      --muted: #adb5b2;
+      --subtle: #8b9691;
+      --default: #1a1c1b;
+      --fill: #1a1c1b;
+      --fill-hover: #272a29;
+      --segment: #373b39;
+      --border: #2e3130;
+      --separator: #2e3130;
+      --accent: #12a594;
+      --accent-foreground: #06211d;
+      --accent-hover: #0eb39e;
+      --accent-soft: #0d2d2a;
+      --accent-soft-hover: #023b37;
+      --accent-soft-foreground: #0bd8b6;
+      --link: #0bd8b6;
+      --focus: #0bd8b6;
+      --danger: #ff9592;
+      --danger-foreground: #191111;
+      --danger-soft: #3b1219;
+      --danger-soft-hover: #500f1c;
+      --danger-soft-foreground: #ff9592;
+      --warning: #ffa057;
+      --warning-foreground: #17120e;
+      --warning-soft: #331e0b;
+      --warning-soft-foreground: #ffa057;
+      --success: #3dd68c;
+      --success-foreground: #0e1512;
+      --success-soft: #132d21;
+      --success-soft-foreground: #3dd68c;
+      --info: #70b8ff;
+      --info-foreground: #0d1520;
+      --info-soft: #0d2847;
+      --info-soft-foreground: #70b8ff;
+      --debit: #2775ca;
+      --debit-foreground: #ebf5ff;
+      --debit-soft: #0d141f;
+      --debit-border: #154467;
+      --credit: #8e4ec6;
+      --credit-foreground: #fefcfe;
+      --credit-soft: #18111b;
+      --credit-border: #48295c;
+      --surface-foreground: var(--foreground);
+      --surface-secondary-foreground: var(--foreground);
+      --surface-tertiary-foreground: var(--foreground);
+      --overlay-foreground: var(--foreground);
+      --default-foreground: var(--foreground);
+      --segment-foreground: var(--foreground);
+      --field-background: var(--surface);
+      --field-foreground: var(--foreground);
+      --field-placeholder: var(--subtle);
+      --field-border: transparent;
+      --surface-shadow: 0 0 0 0 transparent;
+      --overlay-shadow: 0 0 0 0 transparent;
+      --field-shadow: 0 0 0 0 transparent;
+    }
+
+    @variant base {
+      color-scheme: light;
+      --background: #ffffff;
+      --foreground: #0a0b0d;
+      --surface: #eef0f3;
+      --surface-secondary: #dee1e7;
+      --surface-tertiary: #b1b7c3;
+      --overlay: #ffffff;
+      --backdrop: #00000066;
+      --muted: #32353d;
+      --subtle: #717886;
+      --default: #eef0f3;
+      --fill: #eef0f3;
+      --fill-hover: #dee1e7;
+      --segment: #ffffff;
+      --border: #dee1e7;
+      --separator: #dee1e7;
+      --accent: #0000ff;
+      --accent-foreground: #ffffff;
+      --accent-hover: #0010bf;
+      --accent-soft: #eef0f3;
+      --accent-soft-hover: #dee1e7;
+      --accent-soft-foreground: #0a0b0d;
+      --link: #0000ff;
+      --focus: #0000ff;
+      --danger: #ce2c31;
+      --danger-foreground: #fffcfc;
+      --danger-soft: #feebec;
+      --danger-soft-hover: #ffdbdc;
+      --danger-soft-foreground: #ce2c31;
+      --warning: #a84100;
+      --warning-foreground: #fefcfb;
+      --warning-soft: #ffefd6;
+      --warning-soft-foreground: #a84100;
+      --success: #1c774f;
+      --success-foreground: #fbfefc;
+      --success-soft: #e6f6eb;
+      --success-soft-foreground: #1c774f;
+      --info: #0d74ce;
+      --info-foreground: #fbfdff;
+      --info-soft: #e6f4fe;
+      --info-soft-foreground: #0b68ba;
+      --debit: #2775ca;
+      --debit-foreground: #ebf5ff;
+      --debit-soft: #f9feff;
+      --debit-border: #bee7f5;
+      --credit: #8e4ec6;
+      --credit-foreground: #fefcfe;
+      --credit-soft: #fefcfe;
+      --credit-border: #ead5f9;
+      --surface-foreground: var(--foreground);
+      --surface-secondary-foreground: var(--foreground);
+      --surface-tertiary-foreground: var(--foreground);
+      --overlay-foreground: var(--foreground);
+      --default-foreground: var(--foreground);
+      --segment-foreground: var(--foreground);
+      --field-background: var(--surface);
+      --field-foreground: var(--foreground);
+      --field-placeholder: var(--subtle);
+      --field-border: transparent;
+      --surface-shadow: 0 0 0 0 transparent;
+      --overlay-shadow: 0 0 0 0 transparent;
+      --field-shadow: 0 0 0 0 transparent;
+    }
+  }
+}

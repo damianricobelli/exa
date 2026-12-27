@@ -1,3 +1,4 @@
+import "../global.css";
 import "../utils/onesignal";
 import "../utils/subdivisions";
 

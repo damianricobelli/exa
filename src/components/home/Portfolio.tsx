@@ -1,9 +1,8 @@
 import React from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
-
-import { ScrollView, XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -35,7 +34,6 @@ import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Tabs from "../shared/Tabs";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 import type { PortfolioAsset } from "../../utils/usePortfolio";
 
@@ -66,8 +64,8 @@ export default function Portfolio() {
   });
 
   return (
-    <SafeView fullScreen backgroundColor="backgroundSoft" paddingBottom="s0">
-      <View padded flexDirection="row" gap="s3_5" paddingBottom="s4" alignItems="center">
+    <SafeView className="size-full bg-background pb-0">
+      <View className="p-4 flex-row gap-3 pb-4 items-center">
         <IconButton
           icon={ArrowLeft}
           aria-label={t("Back")}
@@ -79,7 +77,7 @@ export default function Portfolio() {
             }
           }}
         />
-        <Text flex={1} emphasized subHeadline textAlign="center" color="uiNeutralPrimary">
+        <Text className="flex-1 text-center" emphasized subHeadline>
           {t("Portfolio")}
         </Text>
         <IconButton
@@ -91,7 +89,7 @@ export default function Portfolio() {
         />
       </View>
       <ScrollView
-        backgroundColor="backgroundSoft"
+        className="bg-background"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom }}
         refreshControl={
@@ -103,18 +101,18 @@ export default function Portfolio() {
         }
       >
         {deposits.failed.length > 0 && (
-          <View paddingHorizontal="s4" paddingTop="s5">
+          <View className="px-4 pt-6">
             <DepositsAlert failed={deposits.failed} />
           </View>
         )}
-        <YStack paddingTop="s5" gap="s6" alignItems="center">
+        <View className="pt-6 gap-8 items-center">
           {isPending || deposits.isPending ? (
-            <YStack key="portfolio-skeleton" gap="s4_5" alignItems="center">
+            <View key="portfolio-skeleton" className="gap-5 items-center">
               <Skeleton height={40} width={180} />
               <Skeleton height={20} width={100} />
-            </YStack>
+            </View>
           ) : (
-            <YStack key={tab} gap="s4_5" alignItems="center" transition="default" opacity="enter:0">
+            <View key={tab} className="gap-5 items-center">
               <Amount
                 amount={
                   {
@@ -132,7 +130,7 @@ export default function Portfolio() {
                   }}
                 />
               ) : null}
-            </YStack>
+            </View>
           )}
           <Tabs
             items={[
@@ -145,23 +143,23 @@ export default function Portfolio() {
               router.setParams({ tab: value === "all" ? undefined : value });
             }}
           />
-        </YStack>
+        </View>
         {isPending ? (
-          <YStack key="list-skeleton" paddingRight="s4" paddingBottom="s4" paddingLeft="s4" paddingTop="s5" gap="s6">
+          <View key="list-skeleton" className="pr-4 pb-4 pl-4 pt-6 gap-8">
             {Array.from({ length: 4 }, (_, index) => (
-              <XStack key={index} alignItems="center" gap="s3_5">
+              <View key={index} className="flex-row items-center gap-3">
                 <Skeleton height={40} width={40} radius="round" />
-                <YStack gap="s2" flex={1}>
+                <View className="gap-1 flex-1">
                   <Skeleton height={15} width={110} />
                   <Skeleton height={12} width={70} />
-                </YStack>
-                <YStack gap="s2" alignItems="flex-end">
+                </View>
+                <View className="gap-1 items-end">
                   <Skeleton height={15} width={70} />
                   <Skeleton height={12} width={40} />
-                </YStack>
-              </XStack>
+                </View>
+              </View>
             ))}
-          </YStack>
+          </View>
         ) : (
           <>
             {tab === "stocks" ? null : <AssetList titled={tab === "all"} />}
@@ -178,17 +176,15 @@ export default function Portfolio() {
           </>
         )}
         {tab === "stocks" ? null : (
-          <View padding="s4">
-            <Text caption2 color="interactiveOnDisabled">
+          <View className="p-4">
+            <Text caption2 className="text-subtle">
               <Trans
                 i18nKey="Performance is variable, not guaranteed, and powered by <protocol>Exactly Protocol</protocol>. Yields depend on protocol performance and network activity. Past performance does not guarantee future results."
                 components={{
                   protocol: (
                     <Text
-                      cursor="pointer"
+                      className="text-subtle underline"
                       caption2
-                      color="interactiveOnDisabled"
-                      textDecorationLine="underline"
                       aria-label={t("Exactly protocol website")}
                       role="link"
                       onPress={() => {

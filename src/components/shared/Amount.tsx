@@ -1,19 +1,18 @@
-import React, { type ComponentPropsWithoutRef } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
-
-import { XStack } from "tamagui";
+import { Platform, View, type ViewProps } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
 import Text from "./Text";
+import cn from "../../utils/cn";
 
 export default function Amount({
   amount,
   label,
   status = "neutral",
   ...properties
-}: ComponentPropsWithoutRef<typeof XStack> & {
+}: ViewProps & {
   amount: number;
   label?: string;
   status?: "danger" | "neutral" | "success";
@@ -27,17 +26,15 @@ export default function Amount({
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  const { color, wholeColor } = palette[status];
+  const { small, large } = palette[status];
   const whole = formatted.slice(0, -3) || "0";
   const decimal = formatted.slice(-3);
   const web = Platform.OS === "web";
   const a11y = hidden ? "***" : (label ?? `$${formatted}`);
 
   return (
-    <XStack
-      alignItems="center"
-      position="relative"
-      overflow="hidden"
+    <View
+      className="flex-row items-center relative overflow-hidden"
       aria-label={web ? undefined : a11y}
       tabIndex={0}
       {...properties}
@@ -46,13 +43,12 @@ export default function Amount({
         sensitive
         aria-label={web ? a11y : undefined}
         aria-hidden={!web}
-        position="absolute"
-        opacity={0}
+        className="absolute opacity-0"
         pointerEvents="none"
       >
         {`$${formatted}`}
       </Text>
-      <Text aria-hidden fontSize={17} lineHeight="17px" color={color} maxFontSizeMultiplier={1} marginBottom="ios:s2">
+      <Text aria-hidden className={cn("text-[17px] leading-[17px] ios:mb-1", small)} maxFontSizeMultiplier={1}>
         $
       </Text>
       <Text
@@ -60,30 +56,24 @@ export default function Amount({
         sensitive
         maxFontSizeMultiplier={1}
         numberOfLines={1}
-        fontSize={36}
-        color={wholeColor}
-        lineHeight="36px"
+        className={cn("text-[36px] leading-[36px]", large)}
       >
         {whole}
       </Text>
       <Text
         aria-hidden
         sensitive
-        fontSize={17}
-        lineHeight="17px"
-        color={color}
+        className={cn("text-[17px] leading-[17px] self-start mt-0.5 ios:mt-0", small)}
         maxFontSizeMultiplier={1}
-        alignSelf="flex-start"
-        marginTop="s1 ios:s0"
       >
         {decimal}
       </Text>
-    </XStack>
+    </View>
   );
 }
 
 const palette = {
-  neutral: { color: "uiNeutralSecondary", wholeColor: "uiNeutralPrimary" },
-  danger: { color: "uiErrorTertiary", wholeColor: "uiErrorSecondary" },
-  success: { color: "uiSuccessTertiary", wholeColor: "uiSuccessSecondary" },
+  neutral: { small: "text-muted", large: "text-foreground" },
+  danger: { small: "text-danger", large: "text-danger" },
+  success: { small: "text-success", large: "text-success" },
 };

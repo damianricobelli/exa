@@ -1,10 +1,8 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 
 import { SplashScreen, useRouter, useUnstableGlobalHref } from "expo-router";
-
-import { YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -33,40 +31,28 @@ export default function NotFound() {
   }, []);
 
   return (
-    <SafeView fullScreen gap="s4" padded backgroundColor="backgroundSoft">
-      <YStack flex={1} gap="s7">
-        <YStack flex={1} justifyContent="center" gap="s3_5">
-          <Image
-            source={errorImage}
-            contentFit="contain"
-            width="100%"
-            aspectRatio={1}
-            flexShrink={1}
-            paddingHorizontal="s8"
-          />
-          <YStack gap="s5">
-            <Text emphasized textAlign="center" color="interactiveTextBrandDefault" title>
+    <SafeView className="size-full gap-4 p-4 bg-background">
+      <View className="flex-1 gap-10">
+        <View className="flex-1 justify-center gap-3">
+          <Image source={errorImage} contentFit="contain" className="w-full aspect-square shrink px-12" />
+          <View className="gap-6">
+            <Text emphasized className="text-center text-link" title>
               {t("We couldn’t find that page")}
             </Text>
-            <Text color="uiNeutralSecondary" footnote textAlign="center">
+            <Text className="text-muted text-center" footnote>
               {t("The link you followed doesn’t match any screen in the app.")}
             </Text>
-          </YStack>
-        </YStack>
-      </YStack>
-      <YStack paddingBottom="s7" gap="s4">
+          </View>
+        </View>
+      </View>
+      <View className="pb-10 gap-4">
         {Platform.OS !== "web" && (
           <Button
             onPress={() => {
               openBrowser(`https://${domain}${href}`).catch(reportError);
             }}
-            primary
-            width="100%"
           >
-            <Button.Text>{t("Open in browser")}</Button.Text>
-            <Button.Icon>
-              <ExternalLink />
-            </Button.Icon>
+            <Button.Label>{t("Open in browser")}</Button.Label>
           </Button>
         )}
         <Pressable
@@ -75,11 +61,11 @@ export default function NotFound() {
             router.replace(credential ? "/(main)/(home)" : "/(auth)");
           }}
         >
-          <Text emphasized footnote centered color="interactiveBaseBrandDefault">
+          <Text emphasized footnote className="text-center text-link">
             {t("Go home")}
           </Text>
         </Pressable>
-      </YStack>
+      </View>
     </SafeView>
   );
 }

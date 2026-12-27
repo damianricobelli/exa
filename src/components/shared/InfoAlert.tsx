@@ -1,10 +1,8 @@
 import React from "react";
 import type { ComponentPropsWithoutRef, ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import { FadeIn, FadeOut } from "react-native-reanimated";
-
-import { Spinner, View, XStack } from "tamagui";
 
 import AnimatedView from "./AnimatedView";
 import Text from "./Text";
@@ -12,6 +10,8 @@ import { AlertTriangle } from "../../generated/icons/AlertTriangle";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { Info } from "../../generated/icons/Info";
 import { X } from "../../generated/icons/X";
+import cn from "../../utils/cn";
+import Spinner from "./Spinner";
 
 export default function InfoAlert({
   title,
@@ -33,31 +33,28 @@ export default function InfoAlert({
   variant?: keyof typeof variants;
 }) {
   const { t } = useTranslation();
-  const { bg, iconBg, icon: variantIcon, color, text } = variants[variant];
+  const { background, icon: variantIcon, text } = variants[variant];
   const Icon = icon ?? variantIcon;
   return (
     <AnimatedView
       entering={FadeIn}
       exiting={exiting ?? undefined}
-      flexDirection="row"
-      borderRadius="r3"
-      backgroundColor={bg}
-      overflow="hidden"
+      className={cn("flex-row rounded-xl overflow-hidden", background)}
     >
-      <View padding="s4" backgroundColor={iconBg} justifyContent="center" alignItems="center" alignSelf="stretch">
-        <Icon size={32} color={color} />
+      <View className="pl-4 pt-4">
+        <Icon size={20} className={text} />
       </View>
-      <View gap="s2" padding="s4" flex={1}>
-        <XStack gap="s3" alignItems="flex-start">
-          <Text subHeadline color={text} flex={1}>
+      <View className="gap-1 p-4 pl-3 flex-1">
+        <View className="flex-row gap-2 items-start">
+          <Text subHeadline className={cn("flex-1", text)}>
             {title}
           </Text>
           {onDismiss && (
             <Pressable role="button" aria-label={t("Dismiss")} hitSlop={14} onPress={onDismiss}>
-              <X size={16} color={text} />
+              <X size={16} className={text} />
             </Pressable>
           )}
-        </XStack>
+        </View>
         <Pressable
           disabled={loading}
           onPress={() => {
@@ -65,12 +62,12 @@ export default function InfoAlert({
           }}
         >
           {actionText && (
-            <XStack gap="s1" alignItems="center">
-              <Text emphasized subHeadline color={text}>
+            <View className="flex-row gap-0.5 items-center">
+              <Text emphasized subHeadline className={text}>
                 {actionText}
               </Text>
-              {loading ? <Spinner color={text} /> : <ChevronRight size={16} color={text} strokeWidth={3} />}
-            </XStack>
+              {loading ? <Spinner className={text} /> : <ChevronRight size={16} className={text} strokeWidth={3} />}
+            </View>
           )}
         </Pressable>
       </View>
@@ -79,25 +76,7 @@ export default function InfoAlert({
 }
 
 const variants = {
-  error: {
-    bg: "interactiveBaseErrorSoftDefault",
-    iconBg: "interactiveBaseErrorDefault",
-    icon: AlertTriangle,
-    color: "interactiveOnBaseErrorDefault",
-    text: "interactiveOnBaseErrorSoft",
-  },
-  info: {
-    bg: "interactiveBaseInformationSoftDefault",
-    iconBg: "interactiveBaseInformationDefault",
-    icon: Info,
-    color: "interactiveOnBaseInformationDefault",
-    text: "interactiveOnBaseInformationSoft",
-  },
-  warning: {
-    bg: "interactiveBaseWarningSoftDefault",
-    iconBg: "interactiveBaseWarningDefault",
-    icon: AlertTriangle,
-    color: "interactiveOnBaseWarningDefault",
-    text: "interactiveOnBaseWarningSoft",
-  },
+  error: { background: "bg-danger-soft", icon: AlertTriangle, text: "text-danger-soft-foreground" },
+  info: { background: "bg-info-soft", icon: Info, text: "text-info-soft-foreground" },
+  warning: { background: "bg-warning-soft", icon: AlertTriangle, text: "text-warning-soft-foreground" },
 } as const;

@@ -1,17 +1,18 @@
 import React, { useId, useMemo } from "react";
 import { SvgXml, type SvgProps } from "react-native-svg";
 
-import { useTheme, useThemeName } from "tamagui";
+import { useUniwind } from "uniwind";
+
+import useColor from "../../utils/useColor";
 
 const fallbackHue = 222;
 const tealMin = 140;
 const tealMax = 200;
 
 export default function ThemedSvg({ xml, ...properties }: SvgProps & { xml: unknown }) {
-  const theme = useTheme();
   const elementId = useId().replaceAll(":", "");
-  const brandHue = hueOf(theme.iconBrandDefault.val);
-  const isBaseTheme = useThemeName() === "light_base";
+  const brandHue = hueOf(useColor("accent"));
+  const isBaseTheme = useUniwind().theme === "base";
   const themed = useMemo(
     () => inject(xml as string, elementId, brandHue, isBaseTheme),
     [xml, elementId, brandHue, isBaseTheme],

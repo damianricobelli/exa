@@ -290,11 +290,7 @@ async function restart(route: string | undefined, fixed: boolean, boot: boolean,
 
 export function screen() {
   const dark = Appearance.getColorScheme() === "dark";
-  const splashes = Platform.OS === "ios" ? Constants.expoConfig?.ios?.splash : Constants.expoConfig?.android?.splash;
-  return {
-    backgroundColor: dark ? splashes?.dark?.backgroundColor : splashes?.backgroundColor,
-    image: dark ? splashDark : splash,
-  };
+  return dark ? { backgroundColor: "#101211", image: splashDark } : { backgroundColor: "#FBFDFC", image: splash };
 }
 
 function flag(rollback: boolean) {

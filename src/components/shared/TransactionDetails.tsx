@@ -1,10 +1,8 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
-
-import { Separator, XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -18,6 +16,8 @@ import { lifiChainsOptions } from "../../utils/lifi";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import Text from "../shared/Text";
+import cn from "../../utils/cn";
+import Separator from "./Separator";
 
 export default function TransactionDetails({ chainId, fee, hash }: { chainId?: number; fee?: string; hash?: string }) {
   const { t } = useTranslation();
@@ -31,39 +31,37 @@ export default function TransactionDetails({ chainId, fee, hash }: { chainId?: n
     return found && { name: found.name, explorer: found.metamask.blockExplorerUrls[0] };
   }, [chainId, chains]);
   return (
-    <YStack gap="s4">
-      <YStack gap="s4">
+    <View className="gap-4">
+      <View className="gap-4">
         <Text emphasized headline>
           {t("Transaction details")}
         </Text>
-        <Separator height={1} borderColor="borderNeutralSoft" />
-      </YStack>
-      <YStack gap="s3_5">
-        <XStack justifyContent="space-between">
-          <Text emphasized footnote color="uiNeutralSecondary">
+        <Separator className="h-px border-border" />
+      </View>
+      <View className="gap-3">
+        <View className="flex-row justify-between">
+          <Text emphasized footnote className="text-muted">
             {t("Network fee")}
           </Text>
-          <Text callout color={fee ? "uiNeutralPrimary" : "uiSuccessSecondary"}>
+          <Text callout className={fee ? "text-foreground" : "text-success"}>
             {fee ?? t("FREE")}
           </Text>
-        </XStack>
-        <XStack justifyContent="space-between">
-          <Text emphasized footnote color="uiNeutralSecondary">
+        </View>
+        <View className="flex-row justify-between">
+          <Text emphasized footnote className="text-muted">
             {t("Network")}
           </Text>
-          <XStack gap="s3" alignItems="center">
-            <Text callout color="uiNeutralPrimary" alignContent="center">
+          <View className="flex-row gap-2 items-center">
+            <Text callout className="content-center">
               {network?.name}
             </Text>
             <ChainLogo chainId={chainId} size={20} />
-          </XStack>
-        </XStack>
+          </View>
+        </View>
         {hash && (
-          <XStack
+          <Pressable
             hitSlop={15}
-            justifyContent="space-between"
-            alignItems="center"
-            cursor="pointer"
+            className="flex-row justify-between items-center"
             onPress={() => {
               setStringAsync(hash)
                 .then(() => Alert.alert(t("Copied"), t("The transaction hash has been copied to the clipboard.")))
@@ -73,43 +71,37 @@ export default function TransactionDetails({ chainId, fee, hash }: { chainId?: n
                 });
             }}
           >
-            <Text emphasized footnote color="uiNeutralSecondary">
+            <Text emphasized footnote className="text-muted">
               {t("Transaction hash")}
             </Text>
-            <XStack
-              gap="s2"
-              alignItems="center"
-              cursor="pointer"
+            <Pressable
+              className="flex-row gap-1 items-center"
               onPress={(event) => {
                 event.stopPropagation();
                 if (!network?.explorer) return;
                 openBrowser(`${network.explorer.replace(/\/$/, "")}/tx/${hash}`).catch(reportError);
               }}
             >
-              <Text callout mono textDecorationLine="underline">
+              <Text callout className="font-mono underline">
                 {shortenHex(hash)}
               </Text>
-              <ExternalLink size={20} color="uiBrandPrimary" />
-            </XStack>
-          </XStack>
+              <ExternalLink size={20} className="text-link" />
+            </Pressable>
+          </Pressable>
         )}
-        <XStack justifyContent="space-between">
-          <Text emphasized footnote color="uiNeutralSecondary">
+        <View className="flex-row justify-between">
+          <Text emphasized footnote className="text-muted">
             {t("Date")}
           </Text>
-          <Text callout color="uiNeutralPrimary">
-            {format(now, "yyyy-MM-dd")}
-          </Text>
-        </XStack>
-        <XStack justifyContent="space-between">
-          <Text emphasized footnote color="uiNeutralSecondary">
+          <Text callout>{format(now, "yyyy-MM-dd")}</Text>
+        </View>
+        <View className="flex-row justify-between">
+          <Text emphasized footnote className="text-muted">
             {t("Time")}
           </Text>
-          <Text callout color="uiNeutralPrimary">
-            {format(now, "HH:mm:ss")}
-          </Text>
-        </XStack>
-      </YStack>
-    </YStack>
+          <Text callout>{format(now, "HH:mm:ss")}</Text>
+        </View>
+      </View>
+    </View>
   );
 }

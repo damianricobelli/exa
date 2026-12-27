@@ -1,9 +1,15 @@
 import React from "react";
 
-import { useThemeName } from "tamagui";
+import { Skeleton as HeroSkeleton } from "heroui-native/skeleton";
 
-import { Skeleton as MotiSkeleton } from "moti/skeleton";
-
-export default function Skeleton({ ...properties }: Parameters<typeof MotiSkeleton>[0]) {
-  return <MotiSkeleton {...properties} colorMode={useThemeName() === "dark" ? "dark" : "light"} />;
+export default function Skeleton({
+  height = 32,
+  radius = 8,
+  width = 32,
+}: {
+  height?: number | `${number}%`;
+  radius?: "round" | number;
+  width?: number | `${number}%`;
+}) {
+  return <HeroSkeleton style={{ height, width, borderRadius: radius === "round" ? 9999 : radius }} />;
 }

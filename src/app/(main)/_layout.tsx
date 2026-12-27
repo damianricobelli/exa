@@ -1,12 +1,11 @@
 import React, { useEffect } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 
 import { Stack } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 
 import Intro from "../../components/business/Intro";
-import View from "../../components/shared/View";
 import { enablePrompt } from "../../utils/onesignal";
 import useBackgroundColor from "../../utils/useBackgroundColor";
 import useBeginKYC from "../../utils/useBeginKYC";
@@ -26,7 +25,7 @@ export default function AppLayout() {
   const { data, isPending } = useQuery<KYCStatus>({ queryKey: ["kyc", "status"], enabled: business });
   if (business && isPending) {
     return (
-      <View fullScreen justifyContent="center" alignItems="center" backgroundColor="backgroundSoft">
+      <View className="size-full justify-center items-center bg-background">
         {Platform.OS === "web" && React.createElement("div", { className: "spinner" })}
       </View>
     );

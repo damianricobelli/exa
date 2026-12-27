@@ -1,9 +1,9 @@
 import React from "react";
+import { View } from "react-native";
 
 import AssetSelector from "../shared/AssetSelector";
 import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
-import View from "../shared/View";
 
 import type { Address } from "@exactly/common/validation";
 
@@ -19,9 +19,9 @@ export default function AssetSelectionSheet({
   open: boolean;
 }) {
   return (
-    <ModalSheet open={open} onClose={onClose} backgroundColor="backgroundMild">
-      <SafeView paddingTop="s0" fullScreen>
-        <View padded paddingTop="s6" paddingBottom="s0" fullScreen flex={1}>
+    <ModalSheet open={open} onClose={onClose}>
+      <SafeView className="pt-0 size-full">
+        <View className="p-4 pt-8 pb-0 size-full flex-1">
           <AssetSelector
             chainId={chainId}
             sortBy="usdcFirst"

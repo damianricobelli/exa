@@ -1,11 +1,10 @@
+import { TextInput } from "react-native";
 import React, { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 
 import { selectionAsync } from "expo-haptics";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { ScrollView, XStack, YStack, type TamaguiElement } from "tamagui";
 
 import { focusManager, useQueries, useQuery } from "@tanstack/react-query";
 import { safeParse } from "valibot";
@@ -52,7 +51,7 @@ import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 export default function Amount() {
   const business = useIsBusiness();
@@ -77,7 +76,7 @@ export default function Amount() {
   const payChainParameter = typeof fromChain === "string" ? Number(fromChain) : chain.id;
   const destinationChain = typeof toChain === "string" ? Number(toChain) : chain.id;
 
-  const inputRef = useRef<null | TamaguiElement>(null);
+  const inputRef = useRef<null | React.ComponentRef<typeof TextInput>>(null);
   const restored = useDraft("send-funds/amount", (): Entry => entry);
   const [entry, setEntry] = useState(restored ?? empty);
   const mode = display === "usd" ? "usd" : "token";
@@ -291,7 +290,7 @@ export default function Amount() {
     chains?.find((item) => item.id === destinationChain)?.name ??
     alchemyChains.get(destinationChain)?.name ??
     chain.name;
-  const color = exceeds ? "uiErrorSecondary" : amount > 0n ? "uiNeutralPrimary" : "uiNeutralPlaceholder";
+  const color = exceeds ? "text-danger" : amount > 0n ? "text-foreground" : "text-subtle";
 
   const pick =
     entry.pick ??
@@ -332,9 +331,9 @@ export default function Amount() {
   }
 
   return (
-    <SafeView fullScreen keyboard>
-      <View gap="s4_5" fullScreen padded>
-        <XStack gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full" keyboard>
+      <View className="gap-5 size-full p-4">
+        <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -347,7 +346,6 @@ export default function Amount() {
             <Text
               emphasized
               subHeadline
-              primary
               numberOfLines={1}
               onPress={() => {
                 inputRef.current?.blur();
@@ -367,14 +365,14 @@ export default function Amount() {
               presentArticle(business ? "18925786" : advanced ? "17069822" : "9056481").catch(reportError);
             }}
           />
-        </XStack>
+        </View>
         <ScrollView
-          flex={1}
+          className="flex-1"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ flexGrow: 1 }}
+          contentContainerClassName="grow"
         >
-          <YStack flex={1} gap="s6" alignItems="center" justifyContent="center">
+          <View className="flex-1 gap-8 items-center justify-center">
             <AmountField
               ref={inputRef}
               aria-label={t("Amount")}
@@ -384,45 +382,37 @@ export default function Amount() {
               decimals={mode === "usd" ? 2 : destinationDecimals}
               selection={max && !entry.typed ? { start: 0, end: value.length } : undefined}
               onChangeText={change}
-              color={color}
+              className={color}
             />
-            <XStack
-              gap="s3"
-              alignItems="center"
-              cursor="pointer"
+            <Pressable
+              className="flex-row gap-2 items-center active:opacity-70"
               hitSlop={12}
               role="button"
               aria-label={t("Switch amount currency")}
-              opacity="press:0.7"
               onPress={() => {
                 selectionAsync().catch(reportError);
                 router.setParams({ mode: mode === "token" ? "usd" : undefined });
               }}
             >
-              <ArrowDownUp size={20} color="interactiveBaseBrandDefault" />
-              <Text title3 color="uiNeutralPlaceholder">
+              <ArrowDownUp size={20} className="text-link" />
+              <Text title3 className="text-subtle">
                 {mode === "usd"
                   ? `${Number(formatUnits(destinationAmount, destinationDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${destination?.symbol ?? ""}`
                   : `$${Number(formatUnits(floorCents(usdAmount), 18)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               </Text>
-            </XStack>
-          </YStack>
-          <YStack gap="s3" marginTop="s4_5">
+            </Pressable>
+          </View>
+          <View className="gap-2 mt-5">
             {(!!advanced || !!pay) && (
               <>
-                <Text emphasized subHeadline primary paddingHorizontal="s4">
+                <Text emphasized subHeadline className="px-4">
                   {t("Pay with")}
                 </Text>
-                <XStack alignItems="center" borderWidth={1} borderColor="borderNeutralStrong" borderRadius="r3">
-                  <XStack
-                    flex={1}
-                    gap="s3"
-                    padding="s4"
-                    alignItems="center"
-                    cursor={advanced ? "pointer" : undefined}
+                <View className="flex-row items-center border border-border rounded-xl">
+                  <Pressable
+                    className={cn("flex-row flex-1 gap-2 p-4 items-center", advanced && "active:opacity-70")}
                     role={advanced ? "button" : undefined}
                     aria-label={advanced ? t("Select an asset") : undefined}
-                    opacity={advanced ? "press:0.7" : undefined}
                     onPress={
                       advanced
                         ? () => {
@@ -441,36 +431,30 @@ export default function Amount() {
                           chainId={payChain}
                           network
                         />
-                        <YStack gap="s2" flex={1}>
-                          <Text callout primary>
-                            {paySymbol}
-                          </Text>
-                          <Text footnote secondary>
+                        <View className="gap-1 flex-1">
+                          <Text callout>{paySymbol}</Text>
+                          <Text footnote className="text-muted">
                             {`$${Number(formatUnits(floorCents(payUSD), 18)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} `}
-                            <Text footnote color="uiNeutralPlaceholder">
+                            <Text footnote className="text-subtle">
                               {`(${Number(formatUnits(available, payDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })})`}
                             </Text>
                           </Text>
-                        </YStack>
+                        </View>
                       </>
                     ) : (
                       <>
-                        <View width="s6" height="s6" borderRadius="r_0" backgroundColor="interactiveDisabled" />
-                        <Text flex={1} callout primary>
+                        <View className="w-8 h-8 rounded-full bg-surface-secondary" />
+                        <Text className="flex-1" callout>
                           {t("Select an asset")}
                         </Text>
                       </>
                     )}
-                  </XStack>
+                  </Pressable>
                   {!!pay && (
-                    <View
-                      alignSelf="stretch"
-                      justifyContent="center"
-                      paddingRight={advanced ? "s2" : "s4"}
-                      cursor="pointer"
+                    <Pressable
+                      className={cn("self-stretch justify-center active:opacity-85", advanced ? "pr-1" : "pr-4")}
                       role="button"
                       accessible
-                      opacity="press:0.85"
                       {...(Platform.OS === "web" && {
                         onMouseDown: (event: { preventDefault: () => void }) => {
                           event.preventDefault();
@@ -481,66 +465,43 @@ export default function Amount() {
                         setEntry({ mode: "max", pick, text: "" });
                       }}
                     >
-                      <View
-                        paddingVertical="s2"
-                        paddingHorizontal="s3"
-                        borderRadius="r2"
-                        backgroundColor={max ? "interactiveBaseBrandDefault" : "interactiveBaseBrandSoftDefault"}
-                      >
+                      <View className={cn("py-1 px-2 rounded-sm", max ? "bg-accent" : "bg-accent-soft")}>
                         <Text
                           emphasized
                           footnote
-                          color={max ? "interactiveOnBaseBrandDefault" : "interactiveOnBaseBrandSoft"}
+                          className={max ? "text-accent-foreground" : "text-accent-soft-foreground"}
                         >
                           {t("MAX")}
                         </Text>
                       </View>
-                    </View>
+                    </Pressable>
                   )}
                   {advanced && (
-                    <View
+                    <Pressable
                       aria-hidden
-                      alignSelf="stretch"
-                      justifyContent="center"
-                      paddingRight="s4"
-                      cursor="pointer"
-                      opacity="press:0.7"
+                      className="self-stretch justify-center pr-4 active:opacity-70"
                       onPress={() => {
                         setPayOpen(true);
                       }}
                     >
-                      <ChevronRight size={20} color="interactiveBaseBrandDefault" />
-                    </View>
+                      <ChevronRight size={20} className="text-link" />
+                    </Pressable>
                   )}
-                </XStack>
+                </View>
               </>
             )}
             {exceeds && (
-              <XStack
-                gap="s4"
-                alignItems="center"
-                backgroundColor="interactiveBaseErrorSoftDefault"
-                borderRadius="r3"
-                paddingHorizontal="s4"
-                paddingVertical="s3_5"
-              >
-                <CircleX size={16} color="uiErrorSecondary" />
-                <Text caption2 color="uiErrorSecondary" flex={1}>
+              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-3">
+                <CircleX size={16} className="text-danger" />
+                <Text caption2 className="text-danger flex-1">
                   {t("Insufficient balance. Try a different amount.")}
                 </Text>
-              </XStack>
+              </View>
             )}
             {coarse && !exceeds && (
-              <XStack
-                gap="s4"
-                alignItems="center"
-                backgroundColor="interactiveBaseWarningSoftDefault"
-                borderRadius="r3"
-                paddingHorizontal="s4"
-                paddingVertical="s3_5"
-              >
-                <TriangleAlert size={16} color="uiWarningSecondary" />
-                <Text caption2 color="uiWarningSecondary" flex={1}>
+              <View className="flex-row gap-4 items-center bg-warning-soft rounded-xl px-4 py-3">
+                <TriangleAlert size={16} className="text-warning" />
+                <Text caption2 className="text-warning flex-1">
                   {t("{{symbol}} can’t represent this amount. ${{amount}} will be sent.", {
                     symbol: destination?.symbol,
                     amount: Number(formatUnits(sentUSD, 18)).toLocaleString(language, {
@@ -549,64 +510,42 @@ export default function Amount() {
                     }),
                   })}
                 </Text>
-              </XStack>
+              </View>
             )}
             {unpriced && (
-              <XStack
-                gap="s4"
-                alignItems="center"
-                backgroundColor="interactiveBaseErrorSoftDefault"
-                borderRadius="r3"
-                paddingHorizontal="s4"
-                paddingVertical="s3_5"
-              >
-                <CircleX size={16} color="uiErrorSecondary" />
-                <Text caption2 color="uiErrorSecondary" flex={1}>
+              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-3">
+                <CircleX size={16} className="text-danger" />
+                <Text caption2 className="text-danger flex-1">
                   {t("Price unavailable for {{symbol}}. Choose another asset to send.", {
                     symbol: destination.symbol,
                   })}
                 </Text>
-              </XStack>
+              </View>
             )}
             {unpricedPay && (
-              <XStack
-                gap="s4"
-                alignItems="center"
-                backgroundColor="interactiveBaseErrorSoftDefault"
-                borderRadius="r3"
-                paddingHorizontal="s4"
-                paddingVertical="s3_5"
-              >
-                <CircleX size={16} color="uiErrorSecondary" />
-                <Text caption2 color="uiErrorSecondary" flex={1}>
+              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-3">
+                <CircleX size={16} className="text-danger" />
+                <Text caption2 className="text-danger flex-1">
                   {t("Price unavailable for {{symbol}}. Choose another asset to pay with.", { symbol: paySymbol })}
                 </Text>
-              </XStack>
+              </View>
             )}
             {blocked && (
-              <XStack
-                gap="s4"
-                alignItems="center"
-                backgroundColor="interactiveBaseErrorSoftDefault"
-                borderRadius="r3"
-                paddingHorizontal="s4"
-                paddingVertical="s3_5"
-              >
-                <CircleX size={16} color="uiErrorSecondary" />
-                <Text caption2 color="uiErrorSecondary" flex={1}>
+              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-3">
+                <CircleX size={16} className="text-danger" />
+                <Text caption2 className="text-danger flex-1">
                   {failed
                     ? t("Couldn't load asset details. Please try again.")
                     : t("This asset is no longer available on {{network}}. Choose another asset to send.", {
                         network: networkName,
                       })}
                 </Text>
-              </XStack>
+              </View>
             )}
-          </YStack>
+          </View>
         </ScrollView>
         {blocked && (
           <Button
-            primary
             loading={priceFailed ? expired.some(({ isFetching }) => isFetching) : isTokensError && isTokensFetching}
             onPress={() => {
               if (priceFailed) for (const { refetch } of expired) refetch().catch(reportError);
@@ -614,15 +553,11 @@ export default function Amount() {
               else router.dismissTo({ pathname: "/send-funds/asset", params: { receiver, ens, chainType, network } });
             }}
           >
-            <Button.Text>{failed ? t("Try again") : t("Change send asset")}</Button.Text>
-            <Button.Icon>
-              <ArrowRight size={20} />
-            </Button.Icon>
+            <Button.Label>{failed ? t("Try again") : t("Change send asset")}</Button.Label>
           </Button>
         )}
         {!exceeds && !unpriced && !unpricedPay && !blocked && (
           <Button
-            primary
             loading={waiting}
             disabled={destinationAmount <= 0n || fromAmount <= 0n || !pay || !destination || waiting}
             onPress={() => {
@@ -633,12 +568,9 @@ export default function Amount() {
               proceed();
             }}
           >
-            <Button.Text>
+            <Button.Label>
               {destinationAmount <= 0n ? t("Enter amount") : pay ? t("Review") : t("Select an asset")}
-            </Button.Text>
-            <Button.Icon>
-              {destinationAmount > 0n && pay ? <ArrowRight size={20} /> : <ArrowUp size={20} />}
-            </Button.Icon>
+            </Button.Label>
           </Button>
         )}
       </View>

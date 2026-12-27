@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import {
   Easing,
   useAnimatedStyle,
@@ -10,16 +10,14 @@ import {
   withTiming,
 } from "react-native-reanimated";
 
-import { getTokens, XStack, type ColorTokens } from "tamagui";
-
 import { useQuery } from "@tanstack/react-query";
 
 import AnimatedView from "./AnimatedView";
 import AssetLogo from "./AssetLogo";
 import ChainLogo from "./ChainLogo";
 import Text from "./Text";
-import View from "./View";
 import { formatAmount } from "../../utils/useBridges";
+import cn from "../../utils/cn";
 
 import type { Bridge, Tracked } from "../../utils/useBridges";
 import type { TFunction } from "i18next";
@@ -27,12 +25,12 @@ import type { TFunction } from "i18next";
 export default function BridgeBanner({ bridge, now }: { bridge: Tracked; now: number }) {
   const { t, i18n } = useTranslation();
   const size = useLogoSize();
-  const [, color] = palette(toneOf(bridge.state));
+  const { text } = palette(toneOf(bridge.state));
   const amount = formatAmount(bridge, i18n.language);
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   return (
     <>
-      <XStack alignItems="center" gap="s3" flexWrap="wrap">
+      <View className="flex-row items-center gap-2 flex-wrap">
         <AssetLogo
           uri={bridge.toToken.logoURI}
           symbol={bridge.toToken.symbol}
@@ -40,19 +38,19 @@ export default function BridgeBanner({ bridge, now }: { bridge: Tracked; now: nu
           width={size}
           height={size}
         />
-        <Text emphasized footnote color={color} flexShrink={0}>
+        <Text emphasized footnote className={cn("shrink-0", text)}>
           {bridge.quoted ? t("Transfer") : `${hidden ? "***" : amount} ${bridge.toToken.symbol}`}
         </Text>
-        <XStack alignItems="center" gap="s2" aria-hidden>
+        <View className="flex-row items-center gap-1" aria-hidden>
           <ChainLogo chainId={bridge.fromChain} size={size} />
-          <Text footnote color={color}>
+          <Text footnote className={text}>
             →
           </Text>
           <ChainLogo chainId={bridge.toChain} size={size} />
-        </XStack>
-      </XStack>
-      <View flex={1} />
-      <Text footnote color={color} flexShrink={0} numberOfLines={1}>
+        </View>
+      </View>
+      <View className="flex-1" />
+      <Text footnote className={cn("shrink-0", text)} numberOfLines={1}>
         {short(bridge, now, t)}
       </Text>
     </>
@@ -148,19 +146,19 @@ export function toneOf(state: Tracked["state"]): Tone {
 export function palette(tone: Tone) {
   switch (tone) {
     case "error":
-      return ["interactiveBaseErrorSoftDefault", "interactiveOnBaseErrorSoft"] as const;
+      return { background: "bg-danger-soft", fill: "bg-danger", text: "text-danger-soft-foreground" };
     case "warning":
-      return ["interactiveBaseWarningSoftDefault", "interactiveOnBaseWarningSoft"] as const;
+      return { background: "bg-warning-soft", fill: "bg-warning", text: "text-warning-soft-foreground" };
     case "success":
-      return ["interactiveBaseSuccessSoftDefault", "interactiveOnBaseSuccessSoft"] as const;
+      return { background: "bg-success-soft", fill: "bg-success", text: "text-success-soft-foreground" };
     case "information":
-      return ["interactiveBaseInformationSoftDefault", "interactiveOnBaseInformationSoft"] as const;
+      return { background: "bg-info-soft", fill: "bg-info", text: "text-info-soft-foreground" };
   }
 }
 
 export function useLogoSize() {
   const { fontScale } = useWindowDimensions();
-  return Math.round(getTokens().size.s4.val * Math.min(Math.max(fontScale, 1), 2));
+  return Math.round(16 * Math.min(Math.max(fontScale, 1), 2));
 }
 
 export function minutesLeft({ timestamp, duration = 0 }: Bridge, now: number) {
@@ -175,12 +173,12 @@ export function progressOf({ state, timestamp, duration }: Tracked, now: number)
 }
 
 export function Progress({
-  color,
+  className,
   value,
   duration,
   timestamp,
 }: {
-  color: ColorTokens;
+  className: string;
   duration?: number;
   timestamp?: number;
   value: "indeterminate" | number;
@@ -210,8 +208,7 @@ export function Progress({
   );
   return (
     <View
-      height="s1"
-      overflow="hidden"
+      className="h-0.5 overflow-hidden"
       role="progressbar"
       aria-label={t("Progress")}
       aria-busy={indeterminate}
@@ -219,39 +216,16 @@ export function Progress({
       aria-valuemax={100}
       aria-valuenow={indeterminate ? undefined : Math.round(value * 100)}
     >
-      <View style={StyleSheet.absoluteFill} backgroundColor={color} opacity={0.2} />
+      <View className={cn("absolute inset-0 opacity-20", className)} />
       {indeterminate ? (
         <AnimatedView
-          position="absolute"
-          top={0}
-          bottom={0}
-          left={reduced ? "35%" : 0}
-          width="28%"
-          borderRadius="r_0"
-          backgroundColor={color}
+          className={cn("absolute top-0 bottom-0 w-[28%] rounded-full", reduced ? "left-[35%]" : "left-0", className)}
           style={reduced ? undefined : segment}
         />
       ) : (
-        <AnimatedView
-          position="absolute"
-          top={0}
-          bottom={0}
-          left={0}
-          overflow="hidden"
-          backgroundColor={color}
-          style={fill}
-        >
+        <AnimatedView className={cn("absolute inset-y-0 left-0 overflow-hidden", className)} style={fill}>
           {!reduced && value < 1 && (
-            <AnimatedView
-              position="absolute"
-              top={0}
-              bottom={0}
-              left={0}
-              width="30%"
-              backgroundColor="backgroundSoft"
-              opacity={0.5}
-              style={glow}
-            />
+            <AnimatedView className="absolute top-0 bottom-0 left-0 w-[30%] bg-background opacity-50" style={glow} />
           )}
         </AnimatedView>
       )}

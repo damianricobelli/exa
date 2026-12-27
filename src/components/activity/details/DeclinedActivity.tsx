@@ -1,12 +1,10 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 
-import { toast } from "@tamagui/toast";
-import { Separator, View, XStack, YStack } from "tamagui";
-
+import { toast } from "../../../utils/toast";
 import { format } from "date-fns";
 import { getName, registerLocale } from "i18n-iso-countries/index";
 import en from "i18n-iso-countries/langs/en.json";
@@ -21,6 +19,7 @@ import { Copy } from "../../../generated/icons/Copy";
 import reportError from "../../../utils/reportError";
 import Text from "../../shared/Text";
 import ActivityIcon from "../ActivityIcon";
+import Separator from "../../shared/Separator";
 
 import type { PandaActivity } from "@exactly/server/api/activity";
 
@@ -46,65 +45,57 @@ export default function DeclinedActivity({ item }: { item: PandaActivity }) {
   );
   return (
     <>
-      <YStack gap="s7" paddingBottom="s7">
-        <XStack justifyContent="center" alignItems="center">
+      <View className="gap-10 pb-10">
+        <View className="flex-row justify-center items-center">
           <ActivityIcon item={item} variant="details" />
-        </XStack>
-        <YStack gap="s4_5" justifyContent="center" alignItems="center">
-          <Text body color="uiErrorSecondary">
+        </View>
+        <View className="gap-5 justify-center items-center">
+          <Text body className="text-danger">
             {t("Failed")}
-            <Text emphasized primary body whiteSpace="web:normal">
+            <Text emphasized className="web:whitespace-normal" body>
               &nbsp;
               {item.merchant.name}
             </Text>
           </Text>
-          <Text title strikeThrough color="uiErrorSecondary">
+          <Text title className="line-through text-danger">
             {amount}
           </Text>
           {location ? (
-            <Text secondary body>
+            <Text className="text-muted" body>
               {location}
             </Text>
           ) : null}
-        </YStack>
-      </YStack>
-      <YStack gap="s7">
-        <XStack borderRadius="r3" backgroundColor="interactiveBaseErrorSoftDefault" overflow="hidden">
-          <View
-            padding="s4"
-            backgroundColor="interactiveBaseErrorDefault"
-            justifyContent="center"
-            alignItems="center"
-            alignSelf="stretch"
-          >
-            <AlertTriangle size={32} color="interactiveOnBaseErrorDefault" />
+        </View>
+      </View>
+      <View className="gap-10">
+        <View className="flex-row rounded-xl bg-danger-soft overflow-hidden">
+          <View className="p-4 bg-danger justify-center items-center self-stretch">
+            <AlertTriangle size={32} className="text-danger-foreground" />
           </View>
-          <View padding="s4" flex={1} justifyContent="center">
-            <Text subHeadline color="interactiveOnBaseErrorSoft">
+          <View className="p-4 flex-1 justify-center">
+            <Text subHeadline className="text-danger-soft-foreground">
               {t("There was an error when processing your payment: {{reason}}", {
                 reason: t(item.reason ?? "transaction declined"),
               })}
             </Text>
           </View>
-        </XStack>
-        <YStack gap="s4">
-          <YStack gap="s4">
+        </View>
+        <View className="gap-4">
+          <View className="gap-4">
             <Text emphasized headline>
               {t("Purchase details")}
             </Text>
-            <Separator height={1} borderColor="borderNeutralSoft" />
-          </YStack>
-          <YStack gap="s3_5">
-            <XStack justifyContent="space-between">
-              <Text emphasized footnote color="uiNeutralSecondary">
+            <Separator className="h-px border-border" />
+          </View>
+          <View className="gap-3">
+            <View className="flex-row justify-between">
+              <Text emphasized footnote className="text-muted">
                 {t("Amount")}
               </Text>
-              <Text callout color="uiNeutralPrimary">
-                {amount}
-              </Text>
-            </XStack>
-            <XStack justifyContent="space-between">
-              <Text emphasized footnote color="uiNeutralSecondary">
+              <Text callout>{amount}</Text>
+            </View>
+            <View className="flex-row justify-between">
+              <Text emphasized footnote className="text-muted">
                 {t("ID")}
               </Text>
               <Pressable
@@ -117,33 +108,27 @@ export default function DeclinedActivity({ item }: { item: PandaActivity }) {
                 }}
                 hitSlop={15}
               >
-                <XStack gap="s3">
-                  <Text callout color="uiNeutralPrimary">
-                    {shortenHex(item.id)}
-                  </Text>
-                  <Copy size={20} color="uiNeutralPrimary" />
-                </XStack>
+                <View className="flex-row gap-2">
+                  <Text callout>{shortenHex(item.id)}</Text>
+                  <Copy size={20} className="text-foreground" />
+                </View>
               </Pressable>
-            </XStack>
-            <XStack justifyContent="space-between">
-              <Text emphasized footnote color="uiNeutralSecondary">
+            </View>
+            <View className="flex-row justify-between">
+              <Text emphasized footnote className="text-muted">
                 {t("Date")}
               </Text>
-              <Text callout color="uiNeutralPrimary">
-                {format(item.timestamp, "yyyy-MM-dd")}
-              </Text>
-            </XStack>
-            <XStack justifyContent="space-between">
-              <Text emphasized footnote color="uiNeutralSecondary">
+              <Text callout>{format(item.timestamp, "yyyy-MM-dd")}</Text>
+            </View>
+            <View className="flex-row justify-between">
+              <Text emphasized footnote className="text-muted">
                 {t("Time")}
               </Text>
-              <Text callout color="uiNeutralPrimary">
-                {format(item.timestamp, "HH:mm:ss")}
-              </Text>
-            </XStack>
-          </YStack>
-        </YStack>
-      </YStack>
+              <Text callout>{format(item.timestamp, "HH:mm:ss")}</Text>
+            </View>
+          </View>
+        </View>
+      </View>
     </>
   );
 }

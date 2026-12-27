@@ -1,9 +1,8 @@
 import React, { useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { ScrollView, XStack, YStack } from "tamagui";
 
 import CreditLine from "./CreditLine";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
@@ -19,22 +18,21 @@ import IconButton from "../shared/IconButton";
 import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function Loans() {
   const { t } = useTranslation();
   const router = useRouter();
   const [rolloverIntro, setRolloverIntro] = useState<{ chainId: number; maturity: string }>();
   return (
-    <SafeView fullScreen tab backgroundColor="backgroundSoft">
-      <View fullScreen backgroundColor="backgroundMild">
-        <View position="absolute" top="s0" left="s0" right="s0" height="50%" backgroundColor="backgroundSoft" />
+    <SafeView className="size-full pb-0 bg-background">
+      <View className="size-full bg-background">
+        <View className="absolute top-0 h-1/2 bg-background inset-x-0" />
         <ScrollView
           ref={loansScrollReference}
-          backgroundColor="transparent"
-          contentContainerStyle={{ flexGrow: 1, backgroundColor: "backgroundMild" }}
+          className="flex-1"
+          contentContainerClassName="grow"
+          contentContainerStyle={{ backgroundColor: "backgroundMild" }}
           showsVerticalScrollIndicator={false}
-          flex={1}
           refreshControl={
             <RefreshControl
               onRefresh={() =>
@@ -44,9 +42,9 @@ export default function Loans() {
           }
         >
           <>
-            <View backgroundColor="backgroundSoft" padded>
-              <YStack paddingBottom="s3" gap="s4_5">
-                <XStack alignItems="center" justifyContent="space-between">
+            <View className="bg-background p-4">
+              <View className="pb-2 gap-5">
+                <View className="flex-row items-center justify-between">
                   <IconButton
                     icon={ArrowLeft}
                     aria-label={t("Back")}
@@ -58,26 +56,26 @@ export default function Loans() {
                       }
                     }}
                   />
-                  <Text emphasized subHeadline textAlign="center">
+                  <Text emphasized subHeadline className="text-center">
                     {t("Exactly Protocol")}
                   </Text>
                   <IconButton
                     icon={CircleHelp}
-                    color="uiNeutralSecondary"
+                    className="text-muted"
                     aria-label={t("Help")}
                     onPress={() => {
                       presentArticle("11541409").catch(reportError);
                     }}
                   />
-                </XStack>
-                <Text subHeadline secondary>
+                </View>
+                <Text subHeadline className="text-muted">
                   {t(
                     "Get fixed-interest funding using your assets as collateral, no credit check needed. Choose an amount and repayment plan to receive USDC.",
                   )}
                 </Text>
-              </YStack>
+              </View>
             </View>
-            <View gap="s6" padded>
+            <View className="gap-8 p-4">
               <CreditLine />
               <UpcomingPayments
                 onSelect={(maturity, chainId) =>
@@ -85,13 +83,13 @@ export default function Loans() {
                 }
               />
             </View>
-            <XStack gap="s4" alignItems="flex-start" padding="s4" flexWrap="wrap">
-              <Text caption2 color="interactiveOnDisabled">
+            <View className="flex-row gap-4 items-start p-4 flex-wrap">
+              <Text caption2 className="text-subtle">
                 {t(
                   "You are accessing a decentralized protocol using your crypto as collateral. The Exa App does not issue funding or provide credit. No credit checks or intermediaries are involved.",
                 )}
               </Text>
-            </XStack>
+            </View>
             <PaymentSheet onRolloverIntro={setRolloverIntro} />
             <RolloverIntroSheet payment={rolloverIntro} onClose={() => setRolloverIntro(undefined)} />
           </>
@@ -101,4 +99,4 @@ export default function Loans() {
   );
 }
 
-export const loansScrollReference: RefObject<null | ScrollView> = { current: null };
+export const loansScrollReference: RefObject<null | React.ComponentRef<typeof ScrollView>> = { current: null };

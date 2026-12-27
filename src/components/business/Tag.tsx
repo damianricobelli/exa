@@ -1,24 +1,18 @@
 import React from "react";
 
 import Text from "../shared/Text";
+import cn from "../../utils/cn";
 
 export default function Tag({ label, variant }: { label: string; variant: "error" | "success" | "warning" }) {
   return (
-    <Text
-      pill
-      caption2
-      textTransform="uppercase"
-      alignSelf="flex-start"
-      color={colors[variant].color}
-      backgroundColor={colors[variant].backgroundColor}
-    >
+    <Text className={cn("self-start overflow-hidden rounded-full px-2 py-0.5 font-semibold", colors[variant])} caption2>
       {label}
     </Text>
   );
 }
 
 const colors = {
-  error: { color: "interactiveOnBaseErrorDefault", backgroundColor: "interactiveBaseErrorDefault" },
-  success: { color: "interactiveOnBaseSuccessDefault", backgroundColor: "interactiveBaseSuccessDefault" },
-  warning: { color: "interactiveOnBaseWarningDefault", backgroundColor: "interactiveBaseWarningDefault" },
+  error: "bg-danger-soft text-danger-soft-foreground",
+  success: "bg-success-soft text-success-soft-foreground",
+  warning: "bg-warning-soft text-warning-soft-foreground",
 } as const;

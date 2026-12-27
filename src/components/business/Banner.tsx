@@ -1,15 +1,13 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import Tag from "./Tag";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { Clock } from "../../generated/icons/Clock";
 import { ClockAlert } from "../../generated/icons/ClockAlert";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 export default function Banner({
   step,
@@ -27,50 +25,32 @@ export default function Banner({
   if (step === "pending") {
     return (
       <Pressable role="button" onPress={onPress} style={{ alignSelf: "stretch" }}>
-        <XStack
-          backgroundColor="backgroundBrandSoft"
-          borderWidth={1}
-          borderColor="borderBrandSoft"
-          borderRadius="r3"
-          padding="s4"
-          alignItems="center"
-          gap="s3"
-        >
-          <YStack flex={1} gap="s2">
-            <Text emphasized headline color="uiBrandSecondary">
+        <View className="flex-row bg-accent-soft border border-accent rounded-xl p-4 items-center gap-2">
+          <View className="flex-1 gap-1">
+            <Text emphasized headline className="text-link">
               {title}
             </Text>
-            <Text footnote color="uiBrandSecondary">
+            <Text footnote className="text-link">
               {description}
             </Text>
-          </YStack>
-          <ChevronRight size={24} color="interactiveBaseBrandDefault" />
-        </XStack>
+          </View>
+          <ChevronRight size={24} className="text-link" />
+        </View>
       </Pressable>
     );
   }
   return (
     <Pressable role="button" onPress={onPress} style={{ alignSelf: "stretch" }}>
-      <XStack
-        backgroundColor="backgroundSoft"
-        borderWidth={1}
-        borderColor="borderNeutralSoft"
-        borderRadius="r3"
-        padding="s4"
-        alignItems="center"
-        gap="s4"
-      >
+      <View className="flex-row bg-surface rounded-xl p-4 items-center gap-4">
         <View
-          width="s7"
-          height="s7"
-          borderRadius="r3"
-          alignItems="center"
-          justifyContent="center"
-          backgroundColor={error ? "interactiveBaseErrorSoftDefault" : "interactiveBaseWarningSoftDefault"}
+          className={cn(
+            "w-10 h-10 rounded-xl items-center justify-center",
+            error ? "bg-danger-soft" : "bg-warning-soft",
+          )}
         >
-          {error ? <ClockAlert size={24} color="uiErrorSecondary" /> : <Clock size={24} color="uiWarningSecondary" />}
+          {error ? <ClockAlert size={24} className="text-danger" /> : <Clock size={24} className="text-warning" />}
         </View>
-        <YStack flex={1} gap="s2">
+        <View className="flex-1 gap-1">
           <Tag
             label={
               {
@@ -82,15 +62,15 @@ export default function Banner({
             }
             variant={error ? "error" : "warning"}
           />
-          <Text emphasized headline primary>
+          <Text emphasized headline>
             {title}
           </Text>
-          <Text footnote secondary>
+          <Text footnote className="text-muted">
             {description}
           </Text>
-        </YStack>
-        <ChevronRight size={24} color={error ? "uiErrorSecondary" : "uiWarningSecondary"} />
-      </XStack>
+        </View>
+        <ChevronRight size={24} className={error ? "text-danger" : "text-warning"} />
+      </View>
     </Pressable>
   );
 }

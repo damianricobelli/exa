@@ -1,9 +1,8 @@
 import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { ScrollView, YStack } from "tamagui";
 
 import { spanToJSON, startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, type Span } from "@sentry/react-native";
@@ -24,7 +23,6 @@ import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import ThemedSvg from "../shared/ThemedSvg";
-import View from "../shared/View";
 
 export default function KYC() {
   const { t } = useTranslation();
@@ -164,10 +162,10 @@ export default function KYC() {
   }
 
   return (
-    <SafeView fullScreen>
-      <View gap="s4_5" fullScreen padded>
-        <View gap="s4_5">
-          <View flexDirection="row" gap="s3" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full">
+      <View className="gap-5 size-full p-4">
+        <View className="gap-5">
+          <View className="flex-row gap-2 justify-between items-center">
             <IconButton
               icon={ArrowLeft}
               aria-label={t("Back")}
@@ -183,15 +181,15 @@ export default function KYC() {
             />
           </View>
         </View>
-        <ScrollView flex={1}>
-          <View flex={1} gap="s4_5">
-            <YStack flex={1} padding="s4" gap="s6">
-              <YStack flex={1} justifyContent="center">
-                <View width="100%" aspectRatio={1} justifyContent="center" alignItems="center">
+        <ScrollView className="flex-1">
+          <View className="flex-1 gap-5">
+            <View className="flex-1 p-4 gap-8">
+              <View className="flex-1 justify-center">
+                <View className="w-full aspect-square justify-center items-center">
                   <ThemedSvg xml={faceId} width="100%" height="100%" />
                 </View>
-                <YStack gap="s4" alignSelf="center">
-                  <Text title emphasized textAlign="center" color="interactiveTextBrandDefault">
+                <View className="gap-4 self-center">
+                  <Text title emphasized className="text-center text-link">
                     {update
                       ? isAddress
                         ? t("Your address needs to be verified")
@@ -200,7 +198,7 @@ export default function KYC() {
                           : t("Your ID needs to be updated")
                       : t("We need more information about you")}
                   </Text>
-                  <Text color="uiNeutralPlaceholder" footnote textAlign="center">
+                  <Text className="text-subtle text-center" footnote>
                     {update
                       ? isAddress
                         ? t("There was an issue with your address. Please update your information to continue.")
@@ -209,23 +207,20 @@ export default function KYC() {
                           : t("There was an issue with your tax ID. Please update your information to continue.")
                       : t("You’ll be able to add funds soon.")}
                   </Text>
-                </YStack>
-              </YStack>
-            </YStack>
+                </View>
+              </View>
+            </View>
           </View>
         </ScrollView>
         {isBridge ? <BridgeDisclaimer /> : <MantecaDisclaimer />}
-        <Button onPress={handlePress} primary disabled={isPending} loading={isPending}>
-          <Button.Text>
+        <Button onPress={handlePress} disabled={isPending} loading={isPending}>
+          <Button.Label>
             {isPending
               ? t("Starting...")
               : update && !undocumented
                 ? t("Update information")
                 : t("Continue verification")}
-          </Button.Text>
-          <Button.Icon>
-            <ArrowRight />
-          </Button.Icon>
+          </Button.Label>
         </Button>
       </View>
     </SafeView>

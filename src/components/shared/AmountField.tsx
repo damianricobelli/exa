@@ -1,23 +1,21 @@
 import React, { useState, type ComponentProps, type RefObject } from "react";
-import { Platform } from "react-native";
+import { Platform, Pressable, View, type TextInput } from "react-native";
 
 import { useLocales } from "expo-localization";
 
-import { XStack, YStack, type TamaguiElement } from "tamagui";
-
 import AmountInput from "./AmountInput";
 import Text from "./Text";
+import cn from "../../utils/cn";
 
 export default function AmountField({
-  color,
+  className,
   ref,
   suffix = false,
   symbol,
   value,
   ...properties
-}: Omit<ComponentProps<typeof AmountInput>, "color" | "fontSize" | "height" | "ref"> & {
-  color: ComponentProps<typeof Text>["color"];
-  ref: RefObject<null | TamaguiElement>;
+}: Omit<ComponentProps<typeof AmountInput>, "ref"> & {
+  ref: RefObject<null | React.ComponentRef<typeof TextInput>>;
   suffix?: boolean;
   symbol?: string;
 }) {
@@ -28,23 +26,21 @@ export default function AmountField({
   const [line, setLine] = useState(0);
   const size = room && digits ? Math.min(56, Math.max(20, Math.floor((probe * room * 0.9) / (digits + unit)))) : 56;
   const label = !!symbol && (
-    <Text fontSize={size} color={color} maxFontSizeMultiplier={1}>
+    <Text style={{ fontSize: size }} className={className} maxFontSizeMultiplier={1}>
       {symbol}
     </Text>
   );
   return (
-    <YStack
-      alignSelf="stretch"
-      alignItems="center"
+    <View
+      className="self-stretch items-center"
       onLayout={({ nativeEvent }) => {
         setRoom(nativeEvent.layout.width);
       }}
     >
       <Text
         aria-hidden
-        position="absolute"
-        opacity={0}
-        fontSize={probe}
+        className="absolute opacity-0"
+        style={{ fontSize: probe }}
         numberOfLines={1}
         maxFontSizeMultiplier={1}
         onLayout={({ nativeEvent }) => {
@@ -55,9 +51,8 @@ export default function AmountField({
       </Text>
       <Text
         aria-hidden
-        position="absolute"
-        opacity={0}
-        fontSize={probe}
+        className="absolute opacity-0"
+        style={{ fontSize: probe }}
         numberOfLines={1}
         maxFontSizeMultiplier={1}
         onLayout={({ nativeEvent }) => {
@@ -69,9 +64,8 @@ export default function AmountField({
       {Platform.OS === "ios" && (
         <Text
           aria-hidden
-          position="absolute"
-          opacity={0}
-          fontSize={size}
+          className="absolute opacity-0"
+          style={{ fontSize: size }}
           numberOfLines={1}
           maxFontSizeMultiplier={1}
           onLayout={({ nativeEvent }) => {
@@ -81,38 +75,28 @@ export default function AmountField({
           0
         </Text>
       )}
-      <YStack
-        minHeight="7"
-        maxWidth="100%"
-        justifyContent="center"
+      <Pressable
+        className="min-h-[7px] max-w-full justify-center"
         hitSlop={12}
         onPress={() => {
           ref.current?.focus();
         }}
       >
-        <XStack gap="s2" alignItems="baseline" justifyContent="center">
+        <View className="flex-row gap-1 items-baseline justify-center">
           {!suffix && label}
           <AmountInput
             ref={ref}
             placeholder="0"
             value={value}
-            fontSize={size}
+            className={cn("p-0 border-0 bg-transparent text-center max-w-full", className)}
+            style={{ fontSize: size, width: (digits * size) / probe, height: line ? line * size : "auto" }}
             maxFontSizeMultiplier={1}
-            width={(digits * size) / probe}
-            height={line ? line * size : "auto"}
-            padding="s0"
-            borderWidth={0}
-            backgroundColor="transparent"
-            textAlign="center"
-            maxWidth="100%"
-            color={color}
-            placeholderTextColor="uiNeutralPlaceholder"
             {...properties}
           />
           {suffix && label}
-        </XStack>
-      </YStack>
-    </YStack>
+        </View>
+      </Pressable>
+    </View>
   );
 }
 

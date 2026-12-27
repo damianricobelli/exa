@@ -17,19 +17,14 @@ export default function PaymentRow({ maturity, onSelect }: { maturity: number; o
   );
   return (
     <Button
-      transparent
+      variant="ghost"
       aria-label={label}
       onPress={() => {
         selectionAsync().catch(reportError);
         onSelect(maturity);
       }}
     >
-      <Button.Text emphasized={false} color="uiNeutralPrimary">
-        {label}
-      </Button.Text>
-      <Button.Icon>
-        <ChevronRight size={20} color="interactiveBaseBrandDefault" />
-      </Button.Icon>
+      <Button.Label className="font-normal text-foreground">{label}</Button.Label>
     </Button>
   );
 }

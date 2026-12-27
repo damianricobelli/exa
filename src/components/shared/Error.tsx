@@ -1,8 +1,6 @@
 import React from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import * as Sentry from "@sentry/react-native";
 
@@ -18,30 +16,22 @@ import reportError from "../../utils/reportError";
 export default function Error({ resetError }: { resetError: () => void }) {
   const { t } = useTranslation();
   return (
-    <SafeView fullScreen gap="s4" padded backgroundColor="backgroundSoft">
-      <YStack flex={1} gap="s7">
-        <YStack flex={1} justifyContent="center" gap="s3_5">
-          <Image
-            source={errorImage}
-            contentFit="contain"
-            width="100%"
-            aspectRatio={1}
-            flexShrink={1}
-            paddingHorizontal="s8"
-          />
-          <YStack gap="s5">
-            <Text emphasized textAlign="center" color="interactiveTextBrandDefault" title>
+    <SafeView className="size-full gap-4 p-4 bg-background">
+      <View className="flex-1 gap-10">
+        <View className="flex-1 justify-center gap-3">
+          <Image source={errorImage} contentFit="contain" className="w-full aspect-square shrink px-12" />
+          <View className="gap-6">
+            <Text emphasized className="text-center text-link" title>
               {t("Something’s not working as expected")}
             </Text>
-            <Text color="uiNeutralSecondary" footnote textAlign="center">
+            <Text className="text-muted text-center" footnote>
               <Trans
                 i18nKey="Check out our <x>X</x> or <discord>Discord</discord> for updates—or report the issue so we can take a closer look."
                 components={{
                   x: (
                     <Text
                       footnote
-                      textDecorationLine="underline"
-                      color="interactiveBaseBrandDefault"
+                      className="underline text-link"
                       role="link"
                       aria-label={t("Open Exa on X")}
                       onPress={() => {
@@ -52,8 +42,7 @@ export default function Error({ resetError }: { resetError: () => void }) {
                   discord: (
                     <Text
                       footnote
-                      textDecorationLine="underline"
-                      color="interactiveBaseBrandDefault"
+                      className="underline text-link"
                       role="link"
                       aria-label={t("Open Exa Discord")}
                       onPress={() => {
@@ -64,32 +53,27 @@ export default function Error({ resetError }: { resetError: () => void }) {
                 }}
               />
             </Text>
-          </YStack>
-        </YStack>
-      </YStack>
-      <YStack paddingBottom="s7" gap="s4">
+          </View>
+        </View>
+      </View>
+      <View className="pb-10 gap-4">
         <Button
           onPress={() => {
             Sentry.showFeedbackWidget();
           }}
-          primary
-          width="100%"
         >
-          <Button.Text>{t("Send error report")}</Button.Text>
-          <Button.Icon>
-            <File />
-          </Button.Icon>
+          <Button.Label>{t("Send error report")}</Button.Label>
         </Button>
         <Pressable
           onPress={() => {
             resetError();
           }}
         >
-          <Text emphasized footnote centered color="interactiveBaseBrandDefault">
+          <Text emphasized footnote className="text-center text-link">
             {t("Retry")}
           </Text>
         </Pressable>
-      </YStack>
+      </View>
     </SafeView>
   );
 }

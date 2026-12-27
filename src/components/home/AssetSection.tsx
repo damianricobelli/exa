@@ -1,6 +1,5 @@
 import React, { type ReactNode } from "react";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import Text from "../shared/Text";
 
@@ -14,25 +13,18 @@ export default function AssetSection({
   title?: string;
 }) {
   return (
-    <YStack
-      paddingVertical="s3"
-      transition="default"
-      opacity="enter:0"
-      transform="translateY(0px) enter:translateY(20px)"
-    >
+    <View className="py-2">
       {title ? (
-        <YStack padding="s4" gap="s2">
-          <Text emphasized headline color="uiNeutralPrimary">
+        <View className="p-4 gap-1">
+          <Text emphasized headline>
             {title}
           </Text>
-          <Text footnote secondary>
+          <Text footnote className="text-muted">
             {description}
           </Text>
-        </YStack>
+        </View>
       ) : null}
-      <YStack paddingHorizontal="s4" paddingTop="s4" paddingBottom="s4_5" gap="s6">
-        {children}
-      </YStack>
-    </YStack>
+      <View className="px-4 pt-4 pb-5 gap-8">{children}</View>
+    </View>
   );
 }

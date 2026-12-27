@@ -1,10 +1,8 @@
 import React, { memo, use, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PixelRatio, useWindowDimensions } from "react-native";
+import { PixelRatio, useWindowDimensions, View } from "react-native";
 
 import { useFocusEffect } from "expo-router";
-
-import { useTheme } from "tamagui";
 
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
@@ -23,12 +21,10 @@ import ProposalBanner from "../shared/ProposalBanner";
 import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function Activity() {
   const { data: activity, isPending } = useQuery<ActivityEvent[]>({ queryKey: ["activity"] });
   const { fontScale } = useWindowDimensions();
-  const theme = useTheme();
   const [limit, setLimit] = useState(page);
 
   const layout = useMemo(() => {
@@ -68,16 +64,15 @@ export default function Activity() {
   });
 
   return (
-    <SafeView fullScreen tab backgroundColor="backgroundSoft">
-      <View fullScreen gap="s5" flex={1} backgroundColor={filled ? "backgroundMild" : "backgroundSoft"}>
-        <View position="absolute" top="s0" left="s0" right="s0" height="50%" backgroundColor="backgroundSoft" />
+    <SafeView className="size-full pb-0 bg-background">
+      <View className="size-full gap-6 flex-1 bg-background">
+        <View className="absolute top-0 h-1/2 bg-background inset-x-0" />
         <FlashList<ActivityItemType>
           ref={listRef}
           maintainVisibleContentPosition={{ disabled: true }}
           contentContainerStyle={{
             flexGrow: 1,
             paddingBottom: use(TabBarContext),
-            backgroundColor: filled ? theme.backgroundMild.val : theme.backgroundSoft.val,
           }}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl onRefresh={refresh} reloads />}
@@ -107,10 +102,8 @@ const ListHeader = memo(function ListHeader({ title }: { title: boolean }) {
   return (
     <View>
       {title && (
-        <View padded backgroundColor="backgroundSoft">
-          <Text fontSize={20} fontWeight="bold">
-            {t("All Activity")}
-          </Text>
+        <View className="p-4 bg-background">
+          <Text className="text-[20px] font-semibold">{t("All Activity")}</Text>
         </View>
       )}
       <ProposalBanner />
@@ -122,8 +115,8 @@ ListHeader.displayName = "ListHeader";
 
 const HeaderRow = memo(function HeaderRow({ date, height }: { date: string; height: number }) {
   return (
-    <View height={height} paddingHorizontal="s4" paddingVertical="s3" backgroundColor="backgroundSoft">
-      <Text subHeadline color="uiNeutralSecondary">
+    <View className="px-4 py-2 bg-background" style={{ height }}>
+      <Text subHeadline className="text-muted">
         {date}
       </Text>
     </View>

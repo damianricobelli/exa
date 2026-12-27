@@ -1,11 +1,9 @@
 import React from "react";
-import { Pressable } from "react-native";
-
-import { XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { Check } from "../../generated/icons/Check";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 export default function Step({
   title,
@@ -26,79 +24,53 @@ export default function Step({
 }) {
   if (status === "completed") {
     return (
-      <XStack
-        backgroundColor="interactiveBaseSuccessSoftDefault"
-        alignItems="center"
-        padding="s4_5"
-        borderRadius="r3"
-        borderWidth={1}
-        borderColor="borderSuccessSoft"
-        gap="s3_5"
-      >
-        <View
-          width="s4_5"
-          height="s4_5"
-          borderRadius="r_0"
-          backgroundColor="uiSuccessSecondary"
-          borderWidth={1}
-          borderColor="uiSuccessTertiary"
-          alignItems="center"
-          justifyContent="center"
-        >
-          <Check size={12} strokeWidth={4} color="interactiveOnBaseSuccessDefault" />
+      <View className="flex-row bg-success-soft items-center p-5 rounded-xl border border-success gap-3">
+        <View className="w-5 h-5 rounded-full bg-success border border-success items-center justify-center">
+          <Check size={12} strokeWidth={4} className="text-success-foreground" />
         </View>
-        <Text emphasized subHeadline color="interactiveOnBaseSuccessSoft">
+        <Text emphasized subHeadline className="text-success-soft-foreground">
           {title}
         </Text>
-      </XStack>
+      </View>
     );
   }
 
   return (
-    <XStack
-      backgroundColor="backgroundSoft"
-      alignItems="center"
-      padding="s4_5"
-      borderRadius="r3"
-      borderWidth={1}
-      borderColor="borderNeutralSoft"
-      gap="s3_5"
-    >
+    <View className="flex-row bg-surface items-center p-5 rounded-xl gap-3">
       {icon}
-      <YStack gap="s4_5" flexGrow={1} flexBasis={0}>
+      <View className="gap-5 grow basis-0">
         {tag && (
-          <XStack
-            alignSelf="flex-start"
-            backgroundColor={status === "failed" ? "interactiveBaseErrorDefault" : "interactiveBaseWarningDefault"}
-            borderRadius="r2"
-            paddingHorizontal="s2"
-            paddingVertical="s1"
+          <View
+            className={cn(
+              "flex-row self-start rounded-sm px-1 py-0.5",
+              status === "failed" ? "bg-danger" : "bg-warning",
+            )}
           >
             <Text
               emphasized
               caption2
-              color={status === "failed" ? "interactiveOnBaseErrorDefault" : "interactiveOnBaseWarningDefault"}
+              className={status === "failed" ? "text-danger-foreground" : "text-warning-foreground"}
             >
               {tag}
             </Text>
-          </XStack>
+          </View>
         )}
-        <YStack gap="s3_5">
-          <Text emphasized subHeadline primary>
+        <View className="gap-3">
+          <Text emphasized subHeadline>
             {title}
           </Text>
-          <Text footnote secondary>
+          <Text footnote className="text-muted">
             {description}
           </Text>
-        </YStack>
+        </View>
         {action && (
           <Pressable hitSlop={15} onPress={onPress}>
-            <Text emphasized footnote color="interactiveBaseBrandDefault">
+            <Text emphasized footnote className="text-link">
               {action}
             </Text>
           </Pressable>
         )}
-      </YStack>
-    </XStack>
+      </View>
+    </View>
   );
 }

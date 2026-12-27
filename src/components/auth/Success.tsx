@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import { useRouter } from "expo-router";
 
@@ -9,44 +10,30 @@ import Image from "../shared/Image";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function Success() {
   const { t } = useTranslation();
   const router = useRouter();
   return (
-    <SafeView fullScreen backgroundColor="backgroundSoft">
-      <View fullScreen padded>
-        <View justifyContent="center" alignItems="center" flexGrow={1} flexShrink={1}>
-          <Image
-            source={accountCreated}
-            contentFit="contain"
-            width="100%"
-            aspectRatio={1}
-            flexShrink={1}
-            paddingHorizontal="s5"
-          />
-          <View gap="s5" justifyContent="center">
-            <Text emphasized title brand centered>
+    <SafeView className="size-full bg-background">
+      <View className="size-full p-4">
+        <View className="justify-center items-center grow shrink">
+          <Image source={accountCreated} contentFit="contain" className="w-full aspect-square shrink px-6" />
+          <View className="gap-6 justify-center">
+            <Text emphasized title className="text-link text-center">
               {t("Account created successfully!")}
             </Text>
           </View>
         </View>
         <View>
-          <View flexDirection="row" alignSelf="stretch">
+          <View className="flex-row self-stretch">
             <Button
-              primary
-              flex={1}
-              marginTop="s4"
-              marginBottom="s5"
+              className="flex-1 mt-4 mb-6"
               onPress={() => {
                 router.replace("/(main)/(home)");
               }}
             >
-              <Button.Text>{t("Get started")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight />
-              </Button.Icon>
+              <Button.Label>{t("Get started")}</Button.Label>
             </Button>
           </View>
         </View>

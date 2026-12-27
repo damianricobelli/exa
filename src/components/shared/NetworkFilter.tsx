@@ -1,11 +1,9 @@
-import React, { type ComponentPropsWithoutRef } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { XStack } from "tamagui";
+import { Pressable, View, type PressableProps } from "react-native";
 
 import ChainLogo from "./ChainLogo";
 import SelectSheet from "./SelectSheet";
-import View from "./View";
 import { ChevronDown } from "../../generated/icons/ChevronDown";
 
 export default function NetworkFilter({
@@ -15,7 +13,7 @@ export default function NetworkFilter({
   icon,
   size = 18,
   ...properties
-}: ComponentPropsWithoutRef<typeof XStack> & {
+}: PressableProps & {
   chains: { disabled?: boolean; id: number; name: string }[];
   icon?: React.ReactNode;
   onOpenChange: (open: boolean) => void;
@@ -26,15 +24,10 @@ export default function NetworkFilter({
   const selectable = chains.filter((item) => !item.disabled);
   const sole = selectable.length === 1 ? selectable[0] : undefined;
   return (
-    <XStack
-      alignItems="center"
-      gap="s2"
-      padding="s3_5"
-      backgroundColor="backgroundMild"
-      cursor="pointer"
+    <Pressable
+      className="flex-row items-center gap-1 p-3 bg-background active:opacity-70"
       role="button"
       aria-label={t("Select network")}
-      opacity="press:0.7"
       {...properties}
       onPress={() => {
         onOpenChange(true);
@@ -46,8 +39,8 @@ export default function NetworkFilter({
         ) : (
           <ChainLogo chainId={value ?? sole?.id} size={size} />
         ))}
-      <ChevronDown size={size + 2} color="uiNeutralPrimary" />
-    </XStack>
+      <ChevronDown size={size + 2} className="text-foreground" />
+    </Pressable>
   );
 }
 
@@ -106,15 +99,7 @@ export function NetworkFilterSheet({
 
 function Mosaic({ chains, size }: { chains: { id: number }[]; size: number }) {
   return (
-    <View
-      width={size}
-      height={size}
-      flexDirection="row"
-      flexWrap="wrap"
-      justifyContent="center"
-      alignContent="center"
-      gap="s1"
-    >
+    <View className="flex-row flex-wrap justify-center content-center gap-0.5" style={{ width: size, height: size }}>
       {chains.slice(0, 4).map((item) => (
         <ChainLogo key={item.id} chainId={item.id} size={size / 2 - 1} />
       ))}

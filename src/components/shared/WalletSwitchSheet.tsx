@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import shortenHex from "@exactly/common/shortenHex";
 
@@ -19,32 +18,30 @@ export default function WalletSwitchSheet() {
   const { signIn } = useAuth();
   return (
     <ModalSheet open={mismatch} onClose={() => undefined} dismissible={false}>
-      <YStack gap="s7" backgroundColor="backgroundSoft">
-        <YStack gap="s5" paddingTop="s7" paddingHorizontal="s5">
+      <View className="gap-10 bg-background">
+        <View className="gap-6 pt-10 px-6">
           <Text emphasized headline>
             {t("Your wallet changed")}
           </Text>
-          <Text subHeadline color="uiNeutralSecondary">
+          <Text subHeadline className="text-muted">
             {t(
               "You logged in with {{session}}, but your wallet is now using {{wallet}}. Switch back to {{session}} in your wallet to keep using this account, or continue with {{wallet}}.",
               { session: shortenHex(credential?.credentialId ?? ""), wallet: shortenHex(address ?? "") },
             )}
           </Text>
-        </YStack>
-        <YStack paddingHorizontal="s5">
+        </View>
+        <View className="px-6">
           <Button
-            primary
-            width="100%"
             onPress={() => {
               logout()
                 .then(() => signIn({ method: "siwe" }))
                 .catch(reportError);
             }}
           >
-            <Button.Text>{t("Continue with {{wallet}}", { wallet: shortenHex(address ?? "") })}</Button.Text>
+            <Button.Label>{t("Continue with {{wallet}}", { wallet: shortenHex(address ?? "") })}</Button.Label>
           </Button>
-        </YStack>
-      </YStack>
+        </View>
+      </View>
     </ModalSheet>
   );
 }

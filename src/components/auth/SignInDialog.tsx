@@ -5,9 +5,6 @@ import { Linking, Platform } from "react-native";
 import rpId, { domains } from "@exactly/common/rpId";
 import tenants from "@exactly/common/tenants";
 
-import { ExternalLink } from "../../generated/icons/ExternalLink";
-import { RefreshCw } from "../../generated/icons/RefreshCw";
-import { Settings } from "../../generated/icons/Settings";
 import { loginUnidentified, newMessage, present } from "../../utils/intercom";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
@@ -49,7 +46,6 @@ export default function SignInDialog({
             "Your passkey is unlocked with Face ID or Touch ID. Open Settings, go to Face ID & Passcode and check that Face ID or Touch ID is set up. If it is locked, unlock your phone with your passcode. Then come back and try again.",
           )}
           action={{
-            icon: <Settings />,
             label: t("Go to Settings"),
             onPress: () => {
               onClose();
@@ -68,7 +64,6 @@ export default function SignInDialog({
             "Your passkey needs a screen lock to keep it safe. Open Settings and set up a PIN, pattern or password. Then come back and try again.",
           )}
           action={{
-            icon: <Settings />,
             label: t("Go to Settings"),
             onPress: () => {
               onClose();
@@ -87,7 +82,6 @@ export default function SignInDialog({
             "Stolen Device Protection is on, so away from familiar places like home or work your passkey can only be unlocked with Face ID or Touch ID, not your passcode. Try again and unlock it with Face ID or Touch ID.",
           )}
           action={{
-            icon: <RefreshCw />,
             label: t("Try again"),
             onPress: () => {
               onClose();
@@ -106,7 +100,6 @@ export default function SignInDialog({
             "Finish or close the passkey prompt that is already open, then try again. If you don’t see one, close the app completely and open it again.",
           )}
           action={{
-            icon: <RefreshCw />,
             label: t("Try again"),
             onPress: () => {
               onClose();
@@ -125,7 +118,6 @@ export default function SignInDialog({
             "If you already have an account, your passkey is saved in the password manager you used to create it, like Google Password Manager or 1Password. Make sure that password manager is installed on this device, signed in to the same account and turned on in your passwords settings. Then try again.",
           )}
           action={{
-            icon: <RefreshCw />,
             label: t("Try again"),
             onPress: () => {
               onClose();
@@ -150,7 +142,6 @@ export default function SignInDialog({
             "Your browser couldn’t reach the service that keeps your passkeys. Close and reopen your browser, then try again. If you opened Exa from a link inside another app, open it in your browser instead.",
           )}
           action={{
-            icon: <RefreshCw />,
             label: t("Try again"),
             onPress: () => {
               onClose();
@@ -175,7 +166,6 @@ export default function SignInDialog({
             "Your browser wallet doesn’t have an account yet. Open its extension, create or import a wallet, then come back and try again.",
           )}${ownerConfig.connectors.filter(({ id, type }) => type === "injected" && id !== "injected").length > 1 ? ` ${t("You have more than one wallet in this browser. To use another one, turn off the extension that has no account, then reload this page.")}` : ""}`}
           action={{
-            icon: <RefreshCw />,
             label: t("Try again"),
             onPress: () => {
               onClose();
@@ -207,7 +197,6 @@ export default function SignInDialog({
           action={
             Platform.OS === "android"
               ? {
-                  icon: <Settings />,
                   label: t("Choose password manager"),
                   onPress: () => {
                     onClose();
@@ -215,7 +204,6 @@ export default function SignInDialog({
                   },
                 }
               : {
-                  icon: <RefreshCw />,
                   label: t("Try again"),
                   onPress: () => {
                     onClose();
@@ -247,7 +235,6 @@ export default function SignInDialog({
                 )
           }
           action={{
-            icon: <RefreshCw />,
             label: t("Try again"),
             onPress: () => {
               onClose();
@@ -266,7 +253,6 @@ export default function SignInDialog({
     case "tenant": {
       const tenant = Object.hasOwn(tenants, origin);
       const retry = {
-        icon: <RefreshCw />,
         label: t("Try again"),
         onPress: () => {
           onClose();
@@ -276,7 +262,6 @@ export default function SignInDialog({
       const business =
         !tenant && businessOrigin
           ? {
-              icon: <ExternalLink />,
               label: t("Open Exa for Business"),
               onPress: () => {
                 if (Platform.OS === "web") {

@@ -1,10 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { LinearGradient } from "expo-linear-gradient";
-
-import { ScrollView, Square, styled, useTheme, XStack, YStack } from "tamagui";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { ArrowDown } from "../../generated/icons/ArrowDown";
 import { X } from "../../generated/icons/X";
@@ -15,7 +11,6 @@ import AssetLogo from "../shared/AssetLogo";
 import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 import type { Token } from "@lifi/sdk";
 
@@ -36,28 +31,17 @@ export default function Failure({
   toToken: Token;
   toUsdAmount: number;
 }) {
-  const theme = useTheme();
   const {
     t,
     i18n: { language },
   } = useTranslation();
   return (
-    <View fullScreen backgroundColor="backgroundSoft">
-      <StyledGradient
-        locations={[0.5, 1]}
-        position="absolute"
-        top="s0"
-        left="s0"
-        right="s0"
-        height={220}
-        opacity={0.2}
-        colors={[theme.uiErrorSecondary.val, theme.backgroundSoft.val]}
-      />
-      <SafeView flex={1} backgroundColor="transparent">
-        <ScrollView showsVerticalScrollIndicator={false} flex={1} padding="s4">
-          <YStack gap="s7" paddingBottom="s9">
+    <View className="size-full bg-background">
+      <SafeView className="flex-1">
+        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 p-4">
+          <View className="gap-10 pb-16">
             <IconButton
-              alignSelf="flex-start"
+              className="self-start"
               icon={X}
               aria-label={t("Close")}
               onPress={() => {
@@ -65,23 +49,23 @@ export default function Failure({
                 onClose();
               }}
             />
-            <XStack justifyContent="center" alignItems="center">
-              <Square borderRadius="r4" backgroundColor="interactiveBaseErrorSoftDefault" size="s10">
-                <X size={48} color="uiErrorSecondary" strokeWidth={2} />
-              </Square>
-            </XStack>
-            <YStack gap="s4_5" justifyContent="center" alignItems="center">
-              <Text secondary body>
+            <View className="flex-row justify-center items-center">
+              <View className="items-center justify-center rounded-xl bg-danger-soft size-20">
+                <X size={48} className="text-danger" strokeWidth={2} />
+              </View>
+            </View>
+            <View className="gap-5 justify-center items-center">
+              <Text className="text-muted" body>
                 {t("Failed")}
               </Text>
-              <Text title primary color="uiNeutralPrimary">
+              <Text title>
                 {`$${fromUsdAmount.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               </Text>
-              <XStack gap="s2" alignItems="center">
-                <Text emphasized secondary subHeadline>
+              <View className="flex-row gap-1 items-center">
+                <Text emphasized className="text-muted" subHeadline>
                   {formatTokenAmount(fromAmount, fromToken.decimals, language)}
                 </Text>
-                <Text emphasized secondary subHeadline>
+                <Text emphasized className="text-muted" subHeadline>
                   {fromToken.symbol}
                 </Text>
                 <AssetLogo
@@ -91,16 +75,16 @@ export default function Failure({
                   width={16}
                   height={16}
                 />
-              </XStack>
-              <ArrowDown size={24} color="uiNeutralPrimary" />
-              <Text title primary color="uiNeutralPrimary">
+              </View>
+              <ArrowDown size={24} className="text-foreground" />
+              <Text title>
                 {`$${toUsdAmount.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               </Text>
-              <XStack gap="s2" alignItems="center">
-                <Text emphasized secondary subHeadline>
+              <View className="flex-row gap-1 items-center">
+                <Text emphasized className="text-muted" subHeadline>
                   {formatTokenAmount(toAmount, toToken.decimals, language)}
                 </Text>
-                <Text emphasized secondary subHeadline>
+                <Text emphasized className="text-muted" subHeadline>
                   {toToken.symbol}
                 </Text>
                 <AssetLogo
@@ -110,25 +94,23 @@ export default function Failure({
                   width={16}
                   height={16}
                 />
-              </XStack>
-            </YStack>
-          </YStack>
+              </View>
+            </View>
+          </View>
         </ScrollView>
-        <YStack alignItems="center" gap="s4" padding="s4">
+        <View className="items-center gap-4 p-4">
           <Pressable
             onPress={() => {
               queryClient.invalidateQueries({ queryKey: ["swap"] }).catch(reportError);
               onClose();
             }}
           >
-            <Text emphasized footnote color="uiBrandSecondary">
+            <Text emphasized footnote className="text-link">
               {t("Close")}
             </Text>
           </Pressable>
-        </YStack>
+        </View>
       </SafeView>
     </View>
   );
 }
-
-const StyledGradient = styled(LinearGradient, {});

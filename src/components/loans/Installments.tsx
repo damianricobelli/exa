@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { getTokens, ScrollView, YStack } from "tamagui";
 
 import { parse } from "valibot";
 
@@ -21,7 +20,6 @@ import InstallmentSelector from "../shared/InstallmentSelector";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function Installments() {
   const router = useRouter();
@@ -33,8 +31,8 @@ export default function Installments() {
 
   if (!market || !amount || (markets && !asset)) return <Redirect href="/loan" />;
   return (
-    <SafeView fullScreen paddingBottom="s0">
-      <View padded flexDirection="row" gap="s3_5" paddingBottom="s4" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full pb-0">
+      <View className="p-4 flex-row gap-3 pb-4 justify-between items-center">
         <IconButton
           icon={ArrowLeft}
           aria-label={t("Back")}
@@ -54,16 +52,12 @@ export default function Installments() {
           }}
         />
       </View>
-      <ScrollView
-        backgroundColor="backgroundMild"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1 }}
-      >
-        <YStack padding="s4" gap="s4" flex={1} justifyContent="space-between">
-          <YStack gap="s4">
-            <YStack gap="s6">
-              <YStack gap="s4_5">
-                <Text primary emphasized body>
+      <ScrollView className="bg-background" showsVerticalScrollIndicator={false} contentContainerClassName="grow">
+        <View className="p-4 gap-4 flex-1 justify-between">
+          <View className="gap-4">
+            <View className="gap-8">
+              <View className="gap-5">
+                <Text emphasized body>
                   {t("Select your funding installment plan")}
                 </Text>
                 <InstallmentSelector
@@ -74,17 +68,12 @@ export default function Installments() {
                   totalAmount={amount}
                   market={market}
                 />
-              </YStack>
-            </YStack>
-          </YStack>
-        </YStack>
+              </View>
+            </View>
+          </View>
+        </View>
       </ScrollView>
-      <YStack
-        gap="s4"
-        padding="s4"
-        paddingBottom={insets.bottom + getTokens().space.s4.val}
-        backgroundColor="backgroundSoft"
-      >
+      <View className="gap-4 p-4 bg-background" style={{ paddingBottom: insets.bottom + 16 }}>
         {installments ? <LoanSummary market={market} amount={amount} installments={installments} /> : null}
         <Button
           onPress={() => {
@@ -93,15 +82,11 @@ export default function Installments() {
               params: { market, amount: String(amount), installments: String(installments) },
             });
           }}
-          primary
           disabled={!installments}
         >
-          <Button.Text>{t("Continue")}</Button.Text>
-          <Button.Icon>
-            <ArrowRight />
-          </Button.Icon>
+          <Button.Label>{t("Continue")}</Button.Label>
         </Button>
-      </YStack>
+      </View>
     </SafeView>
   );
 }

@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { YStack } from "tamagui";
 
 import { ThumbsUp } from "../../generated/icons/ThumbsUp";
 import ModalSheet from "../shared/ModalSheet";
@@ -26,31 +25,25 @@ export default function ReferenceSheet({
 
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <YStack gap="s7" backgroundColor="backgroundSoft">
-        <YStack gap="s5" paddingTop="s7" paddingHorizontal="s5">
+      <View className="gap-10 bg-background">
+        <View className="gap-6 pt-10 px-6">
           <Text emphasized headline>
             {t("Reference")}
           </Text>
-          <Text subHeadline color="uiNeutralSecondary">
+          <Text subHeadline className="text-muted">
             {t(
               "The reference is saved with this contact. To use a different one, delete the contact and add it again.",
             )}
           </Text>
-        </YStack>
-        <YStack gap="s4" paddingHorizontal="s5">
-          <Button primary width="100%" onPress={onClose}>
-            <Button.Text>{t("Got it!")}</Button.Text>
-            <Button.Icon>
-              <ThumbsUp />
-            </Button.Icon>
+        </View>
+        <View className="gap-4 px-6">
+          <Button onPress={onClose}>
+            <Button.Label>{t("Got it!")}</Button.Label>
           </Button>
           <Text
             emphasized
             footnote
-            textAlign="center"
-            color="interactiveTextBrandDefault"
-            cursor="pointer"
-            opacity="press:0.7"
+            className="text-center text-link active:opacity-70"
             onPress={() => {
               onClose();
               router.replace({ pathname: "/send-funds/recipients", params: { currency, provider } });
@@ -58,8 +51,8 @@ export default function ReferenceSheet({
           >
             {t("Go to contacts")}
           </Text>
-        </YStack>
-      </YStack>
+        </View>
+      </View>
     </ModalSheet>
   );
 }

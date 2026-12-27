@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { getTokens, ScrollView, XStack, YStack } from "tamagui";
 
 import { parse } from "valibot";
 
@@ -23,7 +22,7 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 export default function Maturity() {
   const router = useRouter();
@@ -39,8 +38,8 @@ export default function Maturity() {
   if (markets && installments > maxInstallments)
     return <Redirect href={{ pathname: "/loan/installments", params: { market, amount: String(amount) } }} />;
   return (
-    <SafeView fullScreen paddingBottom="s0">
-      <View padded flexDirection="row" gap="s3_5" paddingBottom="s4" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full pb-0">
+      <View className="p-4 flex-row gap-3 pb-4 justify-between items-center">
         <IconButton
           icon={ArrowLeft}
           aria-label={t("Back")}
@@ -63,59 +62,41 @@ export default function Maturity() {
           }}
         />
       </View>
-      <ScrollView
-        backgroundColor="backgroundMild"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1 }}
-      >
-        <YStack gap="s4" justifyContent="space-between">
-          <YStack gap="s4" padding="s4">
-            <YStack gap="s4_5">
-              <YStack gap="s4_5">
-                <Text primary emphasized body>
+      <ScrollView className="bg-background" showsVerticalScrollIndicator={false} contentContainerClassName="grow">
+        <View className="gap-4 justify-between">
+          <View className="gap-4 p-4">
+            <View className="gap-5">
+              <View className="gap-5">
+                <Text emphasized body>
                   {t("Select first due date")}
                 </Text>
-                <YStack gap="s3">
+                <View className="gap-2">
                   {Array.from({ length: maxInstallments }).map((_, index) => {
                     const option = firstMaturity + index * MATURITY_INTERVAL;
                     const selected = option === Number(maturity);
                     const invalid = index + installments > maxInstallments;
                     return (
-                      <XStack
+                      <Pressable
                         key={option}
                         onPress={() => {
                           if (invalid) return;
                           router.setParams({ maturity: String(option) });
                         }}
-                        flex={1}
-                        gap="s4"
-                        minHeight={60}
-                        backgroundColor={
-                          selected
-                            ? "interactiveBaseBrandSoftDefault"
-                            : invalid
-                              ? "interactiveDisabled"
-                              : "backgroundSoft"
-                        }
-                        borderRadius="r4"
-                        alignItems="center"
-                        paddingRight="s4"
-                        paddingLeft="s4"
-                        paddingVertical="s4_5"
-                        cursor={invalid ? "not-allowed" : "pointer"}
+                        className={cn(
+                          "flex-row flex-1 gap-4 min-h-15 rounded-xl items-center pr-4 pl-4 py-5",
+                          selected ? "bg-accent-soft" : invalid ? "bg-surface-secondary" : "bg-surface",
+                        )}
                       >
-                        <XStack
-                          backgroundColor={selected ? "interactiveBaseBrandDefault" : "backgroundStrong"}
-                          width="s4_5"
-                          height="s4_5"
-                          borderRadius="r4"
-                          alignItems="center"
-                          justifyContent="center"
+                        <View
+                          className={cn(
+                            "flex-row w-5 h-5 rounded-xl items-center justify-center",
+                            selected ? "bg-accent" : "bg-surface-secondary",
+                          )}
                         >
-                          {selected && <Check size={12} color="interactiveOnBaseBrandDefault" />}
-                        </XStack>
-                        <YStack>
-                          <Text headline color={invalid ? "interactiveOnDisabled" : "uiNeutralPrimary"}>
+                          {selected && <Check size={12} className="text-accent-foreground" />}
+                        </View>
+                        <View>
+                          <Text headline className={invalid ? "text-subtle" : "text-foreground"}>
                             {new Date(option * 1000).toLocaleDateString(language, {
                               year: "numeric",
                               month: "short",
@@ -123,26 +104,21 @@ export default function Maturity() {
                             })}
                           </Text>
                           {invalid ? (
-                            <Text footnote color="uiNeutralPlaceholder">
+                            <Text footnote className="text-subtle">
                               {t("Available for {{count}} installments or less", { count: maxInstallments - index })}
                             </Text>
                           ) : null}
-                        </YStack>
-                      </XStack>
+                        </View>
+                      </Pressable>
                     );
                   })}
-                </YStack>
-              </YStack>
-            </YStack>
-          </YStack>
-        </YStack>
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
       </ScrollView>
-      <YStack
-        gap="s4"
-        padding="s4"
-        paddingBottom={insets.bottom + getTokens().space.s4.val}
-        backgroundColor="backgroundSoft"
-      >
+      <View className="gap-4 p-4 bg-background" style={{ paddingBottom: insets.bottom + 16 }}>
         <LoanSummary market={market} amount={amount} installments={installments} maturity={maturity} />
         <Button
           onPress={() => {
@@ -156,15 +132,11 @@ export default function Maturity() {
               },
             });
           }}
-          primary
           disabled={!maturity}
         >
-          <Button.Text>{t("Continue")}</Button.Text>
-          <Button.Icon>
-            <ArrowRight />
-          </Button.Icon>
+          <Button.Label>{t("Continue")}</Button.Label>
         </Button>
-      </YStack>
+      </View>
     </SafeView>
   );
 }

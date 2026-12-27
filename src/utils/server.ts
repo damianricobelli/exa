@@ -23,6 +23,7 @@ import { login as loginIntercom, type Session } from "./intercom";
 import { decrypt, decryptPIN, encryptPIN, session } from "./panda";
 import queryClient, { APIError, isServer, NetworkError, type AuthMethod } from "./queryClient";
 import reportError, { classifyError, requestSpans } from "./reportError";
+import settled from "./settled";
 import { isBusiness } from "./useIsBusiness";
 import ownerConfig, { reconnected, walletChainId } from "./wagmi/owner";
 
@@ -202,36 +203,6 @@ const api = hc<ExaAPI>(base, {
     return response;
   },
 });
-
-function settled<T>(request: Promise<T>, code: string, timeout = 10 * 60_000) {
-  if (Platform.OS !== "android") return request;
-  return new Promise<T>((resolve, reject) => {
-    let grace: ReturnType<typeof setTimeout> | undefined;
-    const ceiling = setTimeout(() => {
-      end();
-      reject(new Error("TimeoutError"));
-    }, timeout);
-    const subscription = AppState.addEventListener("change", (state) => {
-      clearTimeout(grace);
-      if (state !== "active") return;
-      grace = setTimeout(() => {
-        end();
-        reportError(new Error("passkey request abandoned"), { level: "warning", fingerprint: [code, "abandoned"] });
-        reject(Object.assign(new Error("UserCancelled"), { code, abandoned: true }));
-      }, 3000);
-    });
-    function end() {
-      clearTimeout(ceiling);
-      clearTimeout(grace);
-      subscription.remove();
-    }
-    request.then(resolve, reject).finally(end);
-  }).catch((error: unknown) => {
-    if (!(error instanceof Error && /\bTimeoutError\b/.test(error.message))) throw error;
-    reportError(new Error("passkey request expired"), { level: "warning", fingerprint: [code, "ceiling"] });
-    throw Object.assign(new Error("UserCancelled"), { code, abandoned: true });
-  });
-}
 
 const expired = new WeakSet<AbortSignal>();
 function deadline(signal?: AbortSignal) {
@@ -962,7 +933,11 @@ export async function startOfframp(
   const response = await api.ramp.off.$post({ json: offramp });
   if (!response.ok) {
     const body = await response.json();
-    throw Object.assign(new APIError("POST", response, body.code), "amount" in body && { amount: body.amount });
+    throw Object.assign(
+      new APIError("POST", response, body.code),
+      "amount" in body && { amount: body.amount },
+      "expireAt" in body && { expireAt: new Date(body.expireAt).getTime() },
+    );
   }
   return response.json();
 }

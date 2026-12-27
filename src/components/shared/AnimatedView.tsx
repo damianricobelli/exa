@@ -1,5 +1,5 @@
 import React, { type ComponentProps, type ComponentPropsWithoutRef } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import Animated, {
   defineAnimation,
   LinearTransition,
@@ -8,8 +8,6 @@ import Animated, {
   type AnimationObject,
   type LayoutAnimationsValues,
 } from "react-native-reanimated";
-
-import { View } from "tamagui";
 
 const ViewWithForwardedRef = ({
   forwardedRef,

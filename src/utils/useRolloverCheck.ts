@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { toast } from "@tamagui/toast";
+import { toast } from "./toast";
 
 import { useProposalManagerQuery } from "./useProposalManager";
 

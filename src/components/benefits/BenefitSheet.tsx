@@ -1,7 +1,7 @@
+import cn from "../../utils/cn";
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { ExternalLink } from "../../generated/icons/ExternalLink";
 import openBrowser from "../../utils/openBrowser";
@@ -32,76 +32,68 @@ export default function BenefitSheet({ benefit, open, onClose }: BenefitSheetPro
 
   return (
     <ModalSheet open={open} onClose={onClose} scrollsUnderInset>
-      <SafeView paddingTop="s0" fullScreen backgroundColor="backgroundSoft">
+      <SafeView className="pt-0 size-full bg-background">
         <Scroll>
-          <YStack gap="s3" paddingHorizontal="s5" paddingTop="s7">
-            <YStack gap="s3" paddingBottom="s4">
+          <View className="gap-2 px-6 pt-10">
+            <View className="gap-2 pb-4">
               {benefit.image ? (
                 <Image
                   source={benefit.image}
                   contentFit="contain"
-                  width="100%"
-                  aspectRatio={1}
-                  maxHeight="s14"
-                  alignSelf="center"
+                  className="w-full aspect-square max-h-52 self-center"
                   role="img"
                   aria-label={t(benefit.partner)}
                 />
               ) : (
-                <XStack alignItems="center" gap="s3">
+                <View className="flex-row items-center gap-2">
                   <LogoComponent width={32} height={32} />
                   <Text emphasized title3>
                     {t(benefit.partner)}
                   </Text>
-                </XStack>
+                </View>
               )}
-              <Text emphasized title centered={!!benefit.image}>
+              <Text emphasized title className={cn(benefit.image && "text-center")}>
                 {t(benefit.longTitle ?? benefit.title)}
               </Text>
               {benefit.features && (
-                <YStack gap="s5" paddingTop="s4">
+                <View className="gap-6 pt-4">
                   {benefit.features.map(({ icon: Icon, title, description }) => (
-                    <XStack key={title} gap="s4">
-                      <Icon size={24} color="uiBrandSecondary" />
-                      <YStack flex={1} gap="s2">
+                    <View key={title} className="flex-row gap-4">
+                      <Icon size={24} className="text-link" />
+                      <View className="flex-1 gap-1">
                         <Text emphasized headline>
                           {t(title)}
                         </Text>
-                        <Text footnote secondary>
+                        <Text footnote className="text-muted">
                           {t(description)}
                         </Text>
-                      </YStack>
-                    </XStack>
+                      </View>
+                    </View>
                   ))}
-                </YStack>
+                </View>
               )}
               {benefit.descriptions && (
-                <YStack gap="s4">
+                <View className="gap-4">
                   {benefit.descriptions.map((description) => (
-                    <Text key={description} subHeadline secondary>
+                    <Text key={description} subHeadline className="text-muted">
                       {t(description)}
                     </Text>
                   ))}
-                </YStack>
+                </View>
               )}
-            </YStack>
+            </View>
             <Button
-              backgroundColor="interactiveBaseBrandDefault"
-              justifyContent="space-between"
-              minHeight="s9"
-              padding="s4"
+              className="bg-accent justify-between min-h-16 p-4"
               onPress={() => {
                 const { url, external } = benefit;
                 if (!url) return;
                 openBrowser(url.replace("{language}", language.split("-")[0] ?? "en"), { external }).catch(reportError);
               }}
             >
-              <Button.Text emphasized subHeadline color="interactiveOnBaseBrandDefault">
-                {benefit.buttonText ? t(benefit.buttonText) : t("Get benefit")}
-              </Button.Text>
-              <ExternalLink size={20} color="interactiveOnBaseBrandDefault" />
+              <Button.Label>{benefit.buttonText ? t(benefit.buttonText) : t("Get benefit")}</Button.Label>
+              <ExternalLink size={20} className="text-accent-foreground" />
             </Button>
-          </YStack>
+          </View>
         </Scroll>
       </SafeView>
     </ModalSheet>

@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import TransactionDetails from "./TransactionDetails";
 import AssetLogo from "../../shared/AssetLogo";
@@ -18,30 +17,30 @@ export default function RepayActivity({ item }: { item: Extract<ActivityItem, { 
   } = useTranslation();
   return (
     <>
-      <YStack gap="s7" paddingBottom="s9">
-        <XStack justifyContent="center" alignItems="center">
+      <View className="gap-10 pb-16">
+        <View className="flex-row justify-center items-center">
           <ActivityIcon item={item} variant="details" />
-        </XStack>
-        <YStack gap="s4_5" justifyContent="center" alignItems="center">
-          <Text primary body emphasized textAlign="center">
+        </View>
+        <View className="gap-5 justify-center items-center">
+          <Text className="text-center" body emphasized>
             {t("Debt payment")}
           </Text>
-          <Text title primary color="uiErrorSecondary">
+          <Text title className="text-danger">
             {`$${usdAmount.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           </Text>
-          <XStack gap="s3" alignItems="center">
-            <Text emphasized subHeadline color="uiNeutralSecondary">
+          <View className="flex-row gap-2 items-center">
+            <Text emphasized subHeadline className="text-muted">
               {amount.toLocaleString(language, { maximumFractionDigits: 8, minimumFractionDigits: 0 })}
               &nbsp;
               {currency}
             </Text>
             <AssetLogo symbol={currency} width={16} height={16} />
-          </XStack>
-        </YStack>
-      </YStack>
-      <YStack flex={1} gap="s7">
+          </View>
+        </View>
+      </View>
+      <View className="flex-1 gap-10">
         <TransactionDetails item={item} />
-      </YStack>
+      </View>
     </>
   );
 }

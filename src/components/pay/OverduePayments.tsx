@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, View } from "react-native";
 
 import { selectionAsync } from "expo-haptics";
-
-import { Separator, XStack, YStack } from "tamagui";
 
 import chain, { alchemyChains } from "@exactly/common/generated/chain";
 import { WAD } from "@exactly/lib";
@@ -13,7 +12,8 @@ import reportError from "../../utils/reportError";
 import useDebts from "../../utils/useDebts";
 import usePendingOperations from "../../utils/usePendingOperations";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
 
 export default function OverduePayments({
   exclude,
@@ -33,13 +33,13 @@ export default function OverduePayments({
   );
   if (payments.length === 0) return null;
   return (
-    <View backgroundColor="backgroundSoft" borderRadius="r3" overflow="hidden">
-      <XStack padding="s4">
+    <View className="bg-surface rounded-xl overflow-hidden">
+      <View className="flex-row p-4">
         <Text emphasized headline>
           {t("Overdue payments")}
         </Text>
-      </XStack>
-      <YStack role="list" paddingHorizontal="s4" paddingBottom="s4" paddingTop="s3_5" gap="s4">
+      </View>
+      <View role="list" className="px-4 pb-4 pt-3 gap-4">
         {payments.map(({ chainId, decimals, maturity, previewValue, position }, index) => {
           const processing = isProcessing(maturity, chainId);
           const discount = Number(WAD - (previewValue * WAD) / position) / 1e18;
@@ -55,30 +55,28 @@ export default function OverduePayments({
           })}`;
           return (
             <React.Fragment key={`${chainId}:${maturity}`}>
-              {index > 0 && <Separator borderColor="borderNeutralSoft" />}
-              <XStack
+              {index > 0 && <Separator className="border-border" />}
+              <Pressable
                 aria-label={formattedDate}
                 role="button"
                 aria-disabled={processing}
-                cursor="pointer"
-                alignItems="center"
-                gap="s3"
+                className="flex-row items-center gap-2"
                 onPress={() => {
                   if (processing) return;
                   selectionAsync().catch(reportError);
                   onSelect(maturity, chainId);
                 }}
               >
-                <YStack flex={1} gap="s2">
-                  <Text emphasized subHeadline color={processing ? "interactiveTextDisabled" : "uiNeutralPrimary"}>
+                <View className="flex-1 gap-1">
+                  <Text emphasized subHeadline className={processing ? "text-subtle" : "text-foreground"}>
                     {formattedDate}
                   </Text>
                   {chainId !== chain.id && (
-                    <Text footnote color="uiNeutralSecondary">
+                    <Text footnote className="text-muted">
                       {alchemyChains.get(chainId)?.name}
                     </Text>
                   )}
-                  <Text emphasized footnote color={processing ? "interactiveTextDisabled" : "uiErrorSecondary"}>
+                  <Text emphasized footnote className={processing ? "text-subtle" : "text-danger"}>
                     {processing
                       ? t("Processing")
                       : `+${Math.abs(discount).toLocaleString(language, {
@@ -87,16 +85,16 @@ export default function OverduePayments({
                           maximumFractionDigits: 2,
                         })}`}
                   </Text>
-                </YStack>
-                <Text sensitive emphasized title3 color={processing ? "interactiveTextDisabled" : "uiErrorSecondary"}>
+                </View>
+                <Text sensitive emphasized title3 className={processing ? "text-subtle" : "text-danger"}>
                   {formattedAmount}
                 </Text>
-                <ChevronRight size={20} color={processing ? "iconDisabled" : "interactiveBaseBrandDefault"} />
-              </XStack>
+                <ChevronRight size={20} className={processing ? "text-subtle" : "text-link"} />
+              </Pressable>
             </React.Fragment>
           );
         })}
-        <Text caption color="uiNeutralSecondary">
+        <Text caption className="text-muted">
           <Text emphasized>{t("You must repay each installment manually before its due date.")} </Text>
           {t("If not, a {{rate}} penalty is added every day the payment is late.", {
             rate: penalty.toLocaleString(language, {
@@ -106,7 +104,7 @@ export default function OverduePayments({
             }),
           })}
         </Text>
-      </YStack>
+      </View>
     </View>
   );
 }

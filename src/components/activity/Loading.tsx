@@ -1,25 +1,23 @@
 import React from "react";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import LoadingRow from "./LoadingRow";
 import Skeleton from "../shared/Skeleton";
-import View from "../shared/View";
 
 export default function Loading({ dateHeight }: { dateHeight: number }) {
   return (
-    <YStack flex={1}>
+    <View className="flex-1">
       {groups.map((rows, group) => (
-        <YStack key={rows}>
-          <View height={dateHeight} paddingHorizontal="s4" justifyContent="center" backgroundColor="backgroundSoft">
+        <View key={rows}>
+          <View className="px-4 justify-center bg-background" style={{ height: dateHeight }}>
             <Skeleton width={84} height={14} />
           </View>
           {Array.from({ length: rows }, (_, index) => (
             <LoadingRow key={index} isLast={group === groups.length - 1 && index === rows - 1} />
           ))}
-        </YStack>
+        </View>
       ))}
-    </YStack>
+    </View>
   );
 }
 

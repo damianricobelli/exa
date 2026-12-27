@@ -1,9 +1,8 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { Separator, XStack, YStack } from "tamagui";
 
 import { formatUnits } from "viem";
 import { useBytecode } from "wagmi";
@@ -17,6 +16,7 @@ import useMarkets from "../../utils/useMarkets";
 import AssetLogo from "../shared/AssetLogo";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
+import Separator from "../shared/Separator";
 
 export default function CreditLine() {
   const { address } = useAccount();
@@ -28,14 +28,14 @@ export default function CreditLine() {
   const { data: bytecode } = useBytecode({ address, chainId: chain.id, query: { enabled: !!address } });
   const { markets, firstMaturity } = useMarkets({ enabled: !!bytecode });
   return (
-    <YStack backgroundColor="backgroundSoft" borderRadius="r3">
-      <XStack padding="s4">
-        <Text emphasized body primary>
+    <View className="bg-surface rounded-xl">
+      <View className="flex-row p-4">
+        <Text emphasized body>
           {t("Available funding")}
         </Text>
-      </XStack>
-      <YStack padding="s4" paddingTop="s0">
-        <XStack alignItems="center" gap="s2">
+      </View>
+      <View className="p-4 pt-0">
+        <View className="flex-row items-center gap-1">
           <AssetLogo symbol="USDC" width={20} height={20} />
           <Text emphasized title2 sensitive>
             {(markets ? Number(formatUnits(borrowLimit(markets, marketUSDCAddress), 6)) : 0).toLocaleString(language, {
@@ -43,15 +43,15 @@ export default function CreditLine() {
               maximumFractionDigits: 2,
             })}
           </Text>
-        </XStack>
-        <Separator height={1} borderColor="borderNeutralSoft" marginVertical="s4" />
-        <YStack gap="s5">
-          <YStack gap="s2">
-            <XStack alignItems="center" flexWrap="wrap">
-              <Text secondary footnote>
+        </View>
+        <Separator className="h-px border-border my-4" />
+        <View className="gap-6">
+          <View className="gap-1">
+            <View className="flex-row items-center flex-wrap">
+              <Text className="text-muted" footnote>
                 {t("Next due date:")}{" "}
               </Text>
-              <Text primary footnote>
+              <Text footnote>
                 {useMemo(
                   () =>
                     new Date(firstMaturity * 1000).toLocaleDateString(language, {
@@ -62,30 +62,24 @@ export default function CreditLine() {
                   [firstMaturity, language],
                 )}
               </Text>
-            </XStack>
-            <XStack alignItems="center" flexWrap="wrap">
-              <Text secondary footnote>
+            </View>
+            <View className="flex-row items-center flex-wrap">
+              <Text className="text-muted" footnote>
                 {t("Installments due:")}{" "}
               </Text>
-              <Text primary footnote>
-                {t("Every 28 days")}
-              </Text>
-            </XStack>
-          </YStack>
+              <Text footnote>{t("Every 28 days")}</Text>
+            </View>
+          </View>
           <Button
             aria-label={t("Explore funding options")}
             onPress={() => {
               router.push({ pathname: "/loan/amount", params: { market: marketUSDCAddress } });
             }}
-            primary
           >
-            <Button.Text>{t("Explore funding options")}</Button.Text>
-            <Button.Icon>
-              <ArrowRight />
-            </Button.Icon>
+            <Button.Label>{t("Explore funding options")}</Button.Label>
           </Button>
-        </YStack>
-      </YStack>
-    </YStack>
+        </View>
+      </View>
+    </View>
   );
 }

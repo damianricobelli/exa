@@ -26,14 +26,9 @@ export default function ProcessingBalanceBanner() {
     <AnimatedView
       entering={FadeIn}
       exiting={FadeOut}
-      backgroundColor="interactiveBaseWarningSoftDefault"
-      display="flex"
-      flexDirection="row"
-      justifyContent="space-between"
-      paddingVertical="s3"
-      paddingHorizontal="s4"
+      className="bg-warning-soft flex flex-row justify-between py-2 px-4"
     >
-      <Text emphasized footnote color="interactiveOnBaseWarningSoft">
+      <Text emphasized footnote className="text-warning-soft-foreground">
         {t("Processing balance → {{amount}}", {
           amount: `$${processingBalance.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         })}

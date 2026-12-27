@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-
-import { Separator, XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { formatUnits } from "viem";
 
@@ -10,6 +9,8 @@ import useAsset from "../../utils/useAsset";
 import AmountInput from "../shared/AmountInput";
 import AssetLogo from "../shared/AssetLogo";
 import Text from "../shared/Text";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
 
 import type { Hex } from "@exactly/common/validation";
 
@@ -30,26 +31,10 @@ export default function AmountSelector({
   const [focused, setFocused] = useState(false);
 
   return (
-    <YStack
-      gap="s3"
-      borderRadius="r3"
-      backgroundColor="backgroundSoft"
-      paddingTop="s6"
-      paddingBottom="s5"
-      paddingHorizontal="s4"
-    >
-      <YStack gap="s6">
-        <YStack maxWidth="80%" minWidth="60%" alignSelf="center">
-          <XStack
-            justifyContent="center"
-            alignSelf="center"
-            alignItems="center"
-            hitSlop={15}
-            flexShrink={1}
-            gap="s2"
-            maxWidth="80%"
-            height={60}
-          >
+    <View className="gap-2 rounded-xl bg-surface pt-8 pb-6 px-4">
+      <View className="gap-8">
+        <View className="max-w-[80%] min-w-[60%] self-center">
+          <View className="flex-row justify-center self-center items-center shrink gap-1 max-w-[80%] h-15" hitSlop={15}>
             <AssetLogo
               symbol={selectedMarket?.symbol.slice(3) === "WETH" ? "ETH" : (selectedMarket?.symbol.slice(3) ?? "")}
               width={32}
@@ -71,49 +56,28 @@ export default function AmountSelector({
                 setFocused(false);
               }}
               value={input ?? (value > 0n && selectedMarket ? formatUnits(value, selectedMarket.decimals) : "")}
-              color={warning ? "interactiveBaseErrorDefault" : "uiNeutralPrimary"}
-              alignSelf="center"
-              borderWidth={0}
-              fontSize={34}
-              fontWeight="400"
-              letterSpacing={-0.2}
-              cursor="pointer"
-              textAlign="center"
-              backgroundColor="backgroundSoft"
-              borderBottomLeftRadius="r0"
-              borderBottomRightRadius="r0"
-              flex={1}
+              className={cn(
+                "self-center border-0 text-[34px] font-normal tracking-[-0.2px] cursor-pointer text-center bg-background rounded-bl-none rounded-br-none flex-1",
+                warning ? "text-danger" : "text-foreground",
+              )}
             />
-          </XStack>
-          <Separator
-            height={1}
-            borderColor={warning ? "borderErrorStrong" : focused ? "borderBrandStrong" : "borderNeutralSoft"}
-          />
-        </YStack>
-        <XStack gap="s4" justifyContent="center" flexWrap="wrap" alignItems="center">
+          </View>
+          <Separator className={cn("h-px", warning ? "border-danger" : focused ? "border-accent" : "border-border")} />
+        </View>
+        <View className="flex-row gap-4 justify-center flex-wrap items-center">
           {Array.from({ length: 4 }).map((_, index) => {
             const percentage = index === 0 ? 5 : index * 25;
             const amount = (borrowAvailable * BigInt(percentage)) / 100n;
             const selected = value > 0n && value === amount;
             const danger = selected && index === 3;
             return (
-              <XStack
+              <Pressable
                 key={percentage}
-                borderWidth={1}
-                borderRadius="r_0"
-                alignItems="center"
-                justifyContent="center"
-                paddingVertical="s2"
-                paddingHorizontal="s4"
-                borderColor={selected ? (danger ? "borderErrorStrong" : "borderBrandStrong") : "borderNeutralSoft"}
-                cursor="pointer"
-                backgroundColor={
-                  selected
-                    ? danger
-                      ? "interactiveBaseErrorSoftDefault"
-                      : "interactiveBaseBrandSoftDefault"
-                    : "backgroundMild"
-                }
+                className={cn(
+                  "flex-row border rounded-full items-center justify-center py-1 px-4",
+                  selected ? (danger ? "border-danger" : "border-accent") : "border-border",
+                  selected ? (danger ? "bg-danger-soft" : "bg-accent-soft") : "bg-surface",
+                )}
                 onPress={() => {
                   if (!selectedMarket) return;
                   setInput(formatUnits(amount, selectedMarket.decimals));
@@ -121,21 +85,17 @@ export default function AmountSelector({
                 }}
               >
                 <Text
-                  color={
-                    selected
-                      ? danger
-                        ? "interactiveOnBaseErrorSoft"
-                        : "interactiveOnBaseBrandSoft"
-                      : "uiNeutralSecondary"
-                  }
+                  className={cn(
+                    "text-center",
+                    selected ? (danger ? "text-danger-soft-foreground" : "text-accent-soft-foreground") : "text-muted",
+                  )}
                   footnote
-                  textAlign="center"
                 >{`${percentage}%`}</Text>
-              </XStack>
+              </Pressable>
             );
           })}
-        </XStack>
-      </YStack>
-    </YStack>
+        </View>
+      </View>
+    </View>
   );
 }

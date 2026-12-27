@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { ScrollView, YStack } from "tamagui";
 
 import AssetHero from "./AssetHero";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
@@ -15,7 +14,6 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function RampOnboard({ direction }: { direction: "offramp" | "onramp" }) {
   const { t } = useTranslation();
@@ -42,10 +40,10 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
   const method = currency in bridgeMethods ? bridgeMethods[currency as keyof typeof bridgeMethods] : undefined;
 
   return (
-    <SafeView fullScreen>
-      <View gap="s4_5" fullScreen padded>
-        <View gap="s4_5">
-          <View flexDirection="row" gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full">
+      <View className="gap-5 size-full p-4">
+        <View className="gap-5">
+          <View className="flex-row gap-3 justify-between items-center">
             <IconButton
               icon={ArrowLeft}
               aria-label={t("Back")}
@@ -56,13 +54,13 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
             />
           </View>
         </View>
-        <View flex={1} gap="s4_5">
-          <YStack flex={1} padding="s4" gap="s6">
-            <YStack flex={1} justifyContent="center">
+        <View className="flex-1 gap-5">
+          <View className="flex-1 p-4 gap-8">
+            <View className="flex-1 justify-center">
               <AssetHero direction={direction} currency={currency || undefined} network={network || undefined} />
-              <ScrollView flexGrow={0} flexShrink={0} maxHeight="100%">
-                <YStack gap="s4" alignSelf="center">
-                  <Text title emphasized textAlign="center" color="interactiveTextBrandDefault">
+              <ScrollView className="grow-0 shrink-0 max-h-full">
+                <View className="gap-4 self-center">
+                  <Text title emphasized className="text-center text-link">
                     {offramp
                       ? isCrypto
                         ? t("Send {{crypto}} to {{network}}", { crypto: currency, network })
@@ -73,7 +71,7 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
                           ? t("Receive USDC from euro transfers")
                           : t("Turn {{currency}} transfers to onchain USDC", { currency })}
                   </Text>
-                  <Text color="uiNeutralPlaceholder" footnote textAlign="center">
+                  <Text className="text-subtle text-center" footnote>
                     {offramp
                       ? isCrypto
                         ? t("Send USDC from your Exa account and receive {{crypto}} on {{network}}.", {
@@ -99,13 +97,13 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
                               "Transfer from accounts in your name and automatically receive USDC in your Exa account.",
                             )}
                   </Text>
-                </YStack>
+                </View>
               </ScrollView>
-            </YStack>
-          </YStack>
+            </View>
+          </View>
         </View>
 
-        <YStack gap="s4_5">
+        <View className="gap-5">
           <Button
             onPress={() => {
               router.push({
@@ -113,20 +111,14 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
                 params: { currency, provider, ...(network && { network }) },
               });
             }}
-            primary
           >
-            <Button.Text>{t("Continue")}</Button.Text>
-            <Button.Icon>
-              <ArrowRight />
-            </Button.Icon>
+            <Button.Label>{t("Continue")}</Button.Label>
           </Button>
           {offramp && (
             <Text
-              cursor="pointer"
+              className="text-link text-center"
               emphasized
               footnote
-              color="interactiveBaseBrandDefault"
-              textAlign="center"
               onPress={() => {
                 presentArticle("8950801").catch(reportError);
               }}
@@ -134,7 +126,7 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
               {t("Learn more about transfer times")}
             </Text>
           )}
-        </YStack>
+        </View>
       </View>
     </SafeView>
   );

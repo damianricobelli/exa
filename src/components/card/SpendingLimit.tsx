@@ -1,10 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
-import { XStack, YStack } from "tamagui";
-
-import { Skeleton } from "moti/skeleton";
-
+import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
 
 export default function SpendingLimit({ title, limit, spent }: { limit?: number; spent: number; title: string }) {
@@ -17,26 +15,26 @@ export default function SpendingLimit({ title, limit, spent }: { limit?: number;
       ? Math.max(0, Math.min(100, (spent / limit) * 100))
       : undefined;
   return (
-    <YStack justifyContent="flex-start" paddingHorizontal="s3">
-      <XStack flex={1} height={46} alignItems="center" justifyContent="space-between">
-        <XStack gap="s2" alignItems="center">
+    <View className="justify-start px-2">
+      <View className="flex-row flex-1 h-11.5 items-center justify-between">
+        <View className="flex-row gap-1 items-center">
           <Text emphasized callout>
             {title}
           </Text>
-          <Text callout color="uiNeutralSecondary">
+          <Text callout className="text-muted">
             →
           </Text>
           {limit ? (
-            <Text callout sensitive color="uiNeutralSecondary">
+            <Text callout sensitive className="text-muted">
               {`$${limit.toLocaleString(language, { style: "decimal", maximumFractionDigits: 0 })}`}
             </Text>
           ) : (
             <Skeleton width={100} height={16} />
           )}
-        </XStack>
-        <XStack gap="s2" alignItems="center">
+        </View>
+        <View className="flex-row gap-1 items-center">
           {limit ? (
-            <Text callout sensitive color="uiBrandSecondary">
+            <Text callout sensitive className="text-link">
               {t("{{amount}} left", {
                 amount: `$${(limit - spent).toLocaleString(language, {
                   style: "decimal",
@@ -47,15 +45,15 @@ export default function SpendingLimit({ title, limit, spent }: { limit?: number;
           ) : (
             <Skeleton width={100} height={16} />
           )}
-        </XStack>
-      </XStack>
-      <XStack flex={1} height="s3" alignItems="center" justifyContent="space-between">
-        <XStack width="100%" height="s3" borderRadius="r_0" backgroundColor="backgroundBrandMild">
+        </View>
+      </View>
+      <View className="flex-row flex-1 h-2 items-center justify-between">
+        <View className="flex-row w-full h-2 rounded-full bg-accent-soft">
           {percent === undefined ? null : (
-            <XStack width={`${percent}%`} height="s3" borderRadius="r_0" backgroundColor="uiBrandSecondary" />
+            <View className="flex-row h-2 rounded-full bg-accent" style={{ width: `${percent}%` }} />
           )}
-        </XStack>
-      </XStack>
-    </YStack>
+        </View>
+      </View>
+    </View>
   );
 }

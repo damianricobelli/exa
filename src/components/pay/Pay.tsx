@@ -1,9 +1,9 @@
+import type { TFunction } from "i18next";
 import React, { use, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { useFocusEffect, useRouter } from "expo-router";
-
-import { ScrollView, XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceStrict } from "date-fns";
@@ -36,7 +36,6 @@ import useDebts from "../../utils/useDebts";
 import usePendingOperations from "../../utils/usePendingOperations";
 import useRolloverCheck from "../../utils/useRolloverCheck";
 import useStatements from "../../utils/useStatements";
-import useTabPress from "../../utils/useTabPress";
 import TabBarContext from "../context/TabBarContext";
 import Amount from "../shared/Amount";
 import IconButton from "../shared/IconButton";
@@ -45,7 +44,7 @@ import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 export default function Pay() {
   const {
@@ -67,12 +66,7 @@ export default function Pay() {
   const [rolloverIntro, setRolloverIntro] = useState<{ chainId: number; maturity: string }>();
   const [historyMaturity, setHistoryMaturity] = useState<number>();
   const [infoType, setInfoType] = useState<"discount" | "fees" | "total" | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
-  useTabPress("pay-mode", () => {
-    scrollRef.current?.scrollTo({ y: 0, animated: true });
-    refresh().catch(reportError);
-  });
-
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const hasPayments = debts.length > 0;
   const statements = useStatements();
   const empty = !hasPayments && statements?.length === 0;
@@ -97,43 +91,36 @@ export default function Pay() {
   );
 
   return (
-    <SafeView fullScreen tab backgroundColor="backgroundSoft">
-      <View fullScreen backgroundColor={empty ? "backgroundSoft" : "backgroundMild"}>
-        <View position="absolute" top="s0" left="s0" right="s0" height="50%" backgroundColor="backgroundSoft" />
+    <SafeView className="size-full pb-0 bg-background">
+      <View className="size-full bg-background">
+        <View className="absolute top-0 h-1/2 bg-background inset-x-0" />
         <ScrollView
           ref={scrollRef}
-          backgroundColor="transparent"
+          className="flex-1"
+          contentContainerClassName="grow"
           contentContainerStyle={{
-            flexGrow: 1,
             paddingBottom: use(TabBarContext),
             backgroundColor: empty ? "backgroundSoft" : "backgroundMild",
           }}
           showsVerticalScrollIndicator={false}
-          flex={1}
           refreshControl={<RefreshControl onRefresh={refresh} reloads />}
         >
           {empty ? (
             <Empty />
           ) : (
-            <XStack
-              backgroundColor="backgroundSoft"
-              paddingHorizontal="s4"
-              paddingVertical="s3"
-              justifyContent="space-between"
-              alignItems="center"
-            >
+            <View className="flex-row bg-background px-4 py-2 justify-between items-center">
               <Text emphasized title3>
                 {t("Payments")}
               </Text>
               <IconButton
                 icon={hidden ? EyeOff : Eye}
-                color="uiNeutralSecondary"
+                className="text-muted"
                 aria-label={hidden ? t("Show sensitive") : t("Hide sensitive")}
                 onPress={() => {
                   queryClient.setQueryData(["settings", "sensitive"], !hidden);
                 }}
               />
-            </XStack>
+            </View>
           )}
           {hasPayments && (
             <>
@@ -143,7 +130,7 @@ export default function Pay() {
                 t={t}
                 onInfoPress={() => setInfoType("total")}
               />
-              <View padded paddingTop="s5" gap="s5">
+              <View className="p-4 pt-6 gap-6">
                 {first && (
                   <FirstMaturityCard
                     chainId={first.chainId}
@@ -185,14 +172,11 @@ export default function Pay() {
               <PaymentSheet onRolloverIntro={setRolloverIntro} />
               <RolloverIntroSheet payment={rolloverIntro} onClose={() => setRolloverIntro(undefined)} />
               <InfoSheet open={infoType === "total"} onClose={() => setInfoType(null)} title={t("Total outstanding")}>
-                <Text body color="uiNeutralSecondary">
+                <Text body className="text-muted">
                   {t("This total includes all your purchases, loans, interest, and any applicable late fees.")}
                 </Text>
-                <Button primary onPress={() => setInfoType(null)}>
-                  <Button.Text>{t("Got it!")}</Button.Text>
-                  <Button.Icon>
-                    <Check />
-                  </Button.Icon>
+                <Button onPress={() => setInfoType(null)}>
+                  <Button.Label>{t("Got it!")}</Button.Label>
                 </Button>
               </InfoSheet>
               <InfoSheet
@@ -200,80 +184,48 @@ export default function Pay() {
                 onClose={() => setInfoType(null)}
                 title={t("Early repayment discount")}
               >
-                <Text body color="uiNeutralSecondary">
+                <Text body className="text-muted">
                   {t(
                     "You can repay early and save on interest. The final amount updates automatically before you confirm.",
                   )}
                 </Text>
                 <Button
-                  primary
                   onPress={() => {
                     presentArticle("10245778").catch(reportError);
                   }}
                 >
-                  <Button.Text>{t("Learn more")}</Button.Text>
-                  <Button.Icon>
-                    <ExternalLink />
-                  </Button.Icon>
+                  <Button.Label>{t("Learn more")}</Button.Label>
                 </Button>
-                <Text
-                  footnote
-                  emphasized
-                  color="interactiveTextBrandDefault"
-                  cursor="pointer"
-                  textAlign="center"
-                  onPress={() => setInfoType(null)}
-                >
+                <Text footnote emphasized className="text-link text-center" onPress={() => setInfoType(null)}>
                   {t("Close")}
                 </Text>
               </InfoSheet>
               <InfoSheet open={infoType === "fees"} onClose={() => setInfoType(null)} title={t("Late payment fees")}>
-                <Text body color="uiNeutralSecondary">
+                <Text body className="text-muted">
                   {t(
                     "Late fees are charged daily after the due date. The rate applies to your full balance (principal + interest) and keeps adding up until you pay.",
                   )}
                 </Text>
-                <Text emphasized body color="uiNeutralSecondary">
+                <Text emphasized body className="text-muted">
                   {t("Example: On a $100 balance, a 0.45% daily fee adds $0.45 per day.")}
                 </Text>
                 <Button
-                  primary
                   onPress={() => {
                     presentArticle("10245778").catch(reportError);
                   }}
                 >
-                  <Button.Text>{t("Learn more")}</Button.Text>
-                  <Button.Icon>
-                    <ExternalLink />
-                  </Button.Icon>
+                  <Button.Label>{t("Learn more")}</Button.Label>
                 </Button>
-                <Text
-                  footnote
-                  emphasized
-                  color="interactiveTextBrandDefault"
-                  cursor="pointer"
-                  textAlign="center"
-                  onPress={() => setInfoType(null)}
-                >
+                <Text footnote emphasized className="text-link text-center" onPress={() => setInfoType(null)}>
                   {t("Close")}
                 </Text>
               </InfoSheet>
             </>
           )}
           {!empty && (
-            <YStack paddingHorizontal="s4" paddingTop={hasPayments ? "s4" : "s6"} paddingBottom="s6" gap="s6">
+            <View className={cn("px-4 pb-8 gap-8", hasPayments ? "pt-4" : "pt-8")}>
               {!hasPayments && complete && (
-                <View
-                  backgroundColor="backgroundSoft"
-                  borderRadius="r3"
-                  paddingHorizontal="s4"
-                  paddingTop="s4"
-                  paddingBottom="s5"
-                  shadowColor="backgroundStrong"
-                  shadowOffset={{ width: 0, height: 6 }}
-                  shadowOpacity={0.6}
-                  shadowRadius={28}
-                >
+                <View className="bg-surface rounded-xl px-4 pt-4 pb-6">
                   <EmptyMessage
                     emoji="🎉"
                     title={t("No payments pending")}
@@ -282,7 +234,7 @@ export default function Pay() {
                 </View>
               )}
               <PaymentHistory onSelect={setHistoryMaturity} />
-            </YStack>
+            </View>
           )}
         </ScrollView>
       </View>
@@ -300,32 +252,32 @@ function TotalOutstandingCard({
   amount: number;
   count: number;
   onInfoPress: () => void;
-  t: (key: string, options?: Record<string, unknown>) => string;
+  t: TFunction;
 }) {
   return (
-    <View backgroundColor="backgroundSoft" paddingHorizontal="s6" paddingTop="s4" paddingBottom="s5" gap="s4">
-      <XStack gap="s3" justifyContent="space-between" alignItems="center">
-        <XStack gap="s2" alignItems="center">
+    <View className="bg-background px-8 pt-4 pb-6 gap-4">
+      <View className="flex-row gap-2 justify-between items-center">
+        <View className="flex-row gap-1 items-center">
           <Text emphasized headline>
             {t("Total outstanding")}
           </Text>
           <IconButton
             icon={Info}
             size={16}
-            color="interactiveBaseBrandDefault"
+            className="text-link"
             aria-label={t("Total outstanding info")}
             onPress={onInfoPress}
           />
-        </XStack>
-      </XStack>
-      <XStack justifyContent="space-between" alignItems="center">
+        </View>
+      </View>
+      <View className="flex-row justify-between items-center">
         <Amount amount={amount} />
         {count > 0 && (
-          <Text body color="uiNeutralSecondary">
+          <Text body className="text-muted">
             {t("in {{count}} payments", { count })}
           </Text>
         )}
-      </XStack>
+      </View>
     </View>
   );
 }
@@ -353,7 +305,7 @@ function FirstMaturityCard({
   onViewStatement: () => void;
   processing: boolean;
   summary: ReturnType<typeof useDebts>["debts"][number];
-  t: (key: string, options?: Record<string, unknown>) => string;
+  t: TFunction;
 }) {
   const { previewValue, position: positionAmount, overdue: isOverdue } = summary;
   const maturityDate = useMemo(() => new Date(Number(maturity) * 1000), [maturity]);
@@ -367,73 +319,65 @@ function FirstMaturityCard({
   const originalAmount = Number(positionAmount) / 10 ** summary.decimals;
 
   return (
-    <View
-      backgroundColor="backgroundSoft"
-      borderRadius="r3"
-      overflow="hidden"
-      shadowColor="uiNeutralSecondary"
-      shadowOffset={{ width: 0, height: 2 }}
-      shadowOpacity={0.15}
-      shadowRadius="s3"
-    >
-      <YStack padding="s4" gap="s1">
-        <XStack gap="s3" alignItems="center">
-          <XStack gap="s2" alignItems="center" flex={1}>
-            <Text emphasized headline color={isOverdue ? "uiErrorSecondary" : "uiNeutralPrimary"}>
+    <View className="bg-surface rounded-xl overflow-hidden">
+      <View className="p-4 gap-0.5">
+        <View className="flex-row gap-2 items-center">
+          <View className="flex-row gap-1 items-center flex-1">
+            <Text emphasized headline className={isOverdue ? "text-danger" : "text-foreground"}>
               {isOverdue
                 ? t("{{time}} past due", { time: timeDistance })
                 : t("Due in {{time}}", { time: timeDistance })}
             </Text>
-          </XStack>
+          </View>
           {chainId === chain.id && (
-            <XStack gap="s1" alignItems="center" cursor="pointer" onPress={onViewStatement}>
-              <Text emphasized footnote color="interactiveBaseBrandDefault">
+            <Pressable className="flex-row gap-0.5 items-center" onPress={onViewStatement}>
+              <Text emphasized footnote className="text-link">
                 {t("View statement")}
               </Text>
-              <FileText size={16} color="interactiveBaseBrandDefault" />
-            </XStack>
+              <FileText size={16} className="text-link" />
+            </Pressable>
           )}
-        </XStack>
-        <Text caption color="uiNeutralSecondary">
+        </View>
+        <Text caption className="text-muted">
           {maturityDate.toLocaleDateString(language, { year: "numeric", month: "short", day: "numeric" })}
           {` - ${maturityDate.toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit", timeZoneName: "short" })}`}
         </Text>
         {chainId !== chain.id && (
-          <Text caption color="uiNeutralSecondary">
+          <Text caption className="text-muted">
             {alchemyChains.get(chainId)?.name}
           </Text>
         )}
-      </YStack>
-      <XStack padding="s4" gap="s3_5" alignItems="center">
+      </View>
+      <View className="flex-row p-4 gap-3 items-center">
         <Amount
           amount={Number(previewValue) / 10 ** summary.decimals}
           status={isOverdue ? "danger" : "success"}
-          flex={1}
+          className="flex-1"
         />
-        <YStack alignItems="flex-end" gap="s3">
+        <View className="items-end gap-2">
           {processing ? (
-            <Text emphasized subHeadline color="interactiveTextDisabled">
+            <Text emphasized subHeadline className="text-subtle">
               {t("Processing")}
             </Text>
           ) : isOverdue ? (
             <>
-              <Text sensitive body color="uiErrorSecondary">
+              <Text sensitive body className="text-danger">
                 {penaltyPercent.toLocaleString(language, {
                   style: "percent",
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}
               </Text>
-              <Text emphasized subHeadline color="uiErrorSecondary">
+              <Text emphasized subHeadline className="text-danger">
                 {t("Late payment fee")}
               </Text>
             </>
           ) : discount >= 0.001 ? (
             <>
-              <Text sensitive body strikeThrough color="uiNeutralSecondary">
+              <Text sensitive body className="line-through text-muted">
                 {`$${originalAmount.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               </Text>
-              <Text emphasized subHeadline color="uiSuccessSecondary">
+              <Text emphasized subHeadline className="text-success">
                 {t("{{percent}} OFF", {
                   percent: discount.toLocaleString(language, {
                     style: "percent",
@@ -444,30 +388,24 @@ function FirstMaturityCard({
               </Text>
             </>
           ) : null}
-        </YStack>
-        <IconButton
-          icon={Info}
-          size={16}
-          color="interactiveBaseBrandDefault"
-          aria-label={t("Payment info")}
-          onPress={onInfoPress}
-        />
-      </XStack>
-      <View padding="s4">
-        <XStack gap="s3">
-          <Button primary flex={1} disabled={processing} onPress={onPay}>
-            <Button.Text>{t("Pay")}</Button.Text>
-            <Button.Icon>
-              <Coins />
-            </Button.Icon>
+        </View>
+        <IconButton icon={Info} size={16} className="text-link" aria-label={t("Payment info")} onPress={onInfoPress} />
+      </View>
+      <View className="p-4">
+        <View className="flex-row gap-2">
+          <Button className="flex-1" disabled={processing} onPress={onPay}>
+            <Button.Label>{t("Pay")}</Button.Label>
           </Button>
-          <Button secondary flex={1} disabled={processing} loading={checkingRollover} onPress={onRollover}>
-            <Button.Text>{t("Rollover")}</Button.Text>
-            <Button.Icon>
-              <RefreshCw />
-            </Button.Icon>
+          <Button
+            variant="secondary"
+            className="flex-1"
+            disabled={processing}
+            loading={checkingRollover}
+            onPress={onRollover}
+          >
+            <Button.Label>{t("Rollover")}</Button.Label>
           </Button>
-        </XStack>
+        </View>
       </View>
     </View>
   );

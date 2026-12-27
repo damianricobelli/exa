@@ -1,8 +1,6 @@
 import React from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Pressable, StyleSheet } from "react-native";
-
-import { YStack } from "tamagui";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import exaCardBlob from "../../assets/images/exa-card-blob.svg";
 import exaCard from "../../assets/images/exa-card.svg";
@@ -17,7 +15,6 @@ import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import ThemedSvg from "../shared/ThemedSvg";
-import View from "../shared/View";
 
 export default function CardDisclaimer({
   open,
@@ -30,61 +27,56 @@ export default function CardDisclaimer({
 }) {
   const { t } = useTranslation();
   return (
-    <ModalSheet open={open} onClose={onClose} heightPercent={100} backgroundColor="backgroundMild" scrollsUnderInset>
-      <SafeView paddingTop="s0" fullScreen>
-        <View position="absolute" top="s5" right="s5" zIndex={100_000}>
-          <IconButton icon={X} size={25} color="uiNeutralSecondary" aria-label={t("Close")} onPress={onClose} />
+    <ModalSheet open={open} onClose={onClose} heightPercent={100} scrollsUnderInset>
+      <SafeView className="pt-0 size-full">
+        <View className="absolute top-6 right-6 z-[100000]">
+          <IconButton icon={X} size={25} className="text-muted" aria-label={t("Close")} onPress={onClose} />
         </View>
-        <ScrollView maxHeight="web:100vh">
-          <View fullScreen flex={1}>
-            <YStack flex={1} paddingHorizontal="s4" paddingTop="s4" gap="s6">
-              <YStack flex={1} justifyContent="center" gap="s4">
-                <View width="100%" aspectRatio={1} justifyContent="center" alignItems="center" position="relative">
-                  <View width="100%" height="100%">
+        <ScrollView className="web:max-h-screen">
+          <View className="size-full flex-1">
+            <View className="flex-1 px-4 pt-4 gap-8">
+              <View className="flex-1 justify-center gap-4">
+                <View className="w-full aspect-square justify-center items-center relative">
+                  <View className="size-full">
                     <ThemedSvg xml={exaCardBlob} width="100%" height="100%" />
                   </View>
-                  <View width="100%" height="100%" style={StyleSheet.absoluteFill}>
+                  <View className="size-full" style={StyleSheet.absoluteFill}>
                     <ThemedSvg xml={exaCard} width="100%" height="100%" />
                   </View>
                 </View>
-                <Text emphasized textAlign="center" color="interactiveTextBrandDefault" title>
+                <Text emphasized className="text-center text-link" title>
                   {t("Activate your new Exa Card")}
                 </Text>
-              </YStack>
-              <YStack gap="s4_5">
-                <YStack gap="s4">
+              </View>
+              <View className="gap-5">
+                <View className="gap-4">
                   <Pressable
                     onPress={() => {
                       presentArticle("10707672").catch(reportError);
                     }}
                   >
-                    <Text color="uiNeutralPlaceholder" footnote textAlign="center">
+                    <Text className="text-subtle text-center" footnote>
                       <Trans
                         i18nKey="By continuing, you accept both the notice below and the <terms>Terms and Conditions</terms> of the Exa Card."
                         components={{
-                          terms: <Text color="interactiveTextBrandDefault" footnote />,
+                          terms: <Text className="text-link" footnote />,
                         }}
                       />
                     </Text>
                   </Pressable>
-                  <Button primary width="100%" onPress={onActionPress}>
-                    <Button.Text>{t("Accept and enable card")}</Button.Text>
-                    <Button.Icon>
-                      <ArrowRight />
-                    </Button.Icon>
+                  <Button onPress={onActionPress}>
+                    <Button.Label>{t("Accept and enable card")}</Button.Label>
                   </Button>
-                </YStack>
-                <Text color="interactiveOnDisabled" caption>
+                </View>
+                <Text className="text-subtle" caption>
                   <Trans
                     i18nKey="The Exa Card is issued by Third National pursuant to a license from Visa. Any credit issued by <protocol>Exactly Protocol</protocol> subject to its separate terms and conditions. Third National is not a party to any agreement with <protocol>Exactly Protocol</protocol> and is not responsible for any funding or credit arrangement between user and <protocol>Exactly Protocol</protocol>."
                     components={{
                       protocol: (
                         <Text
                           role="link"
-                          cursor="pointer"
+                          className="text-subtle underline"
                           caption
-                          color="interactiveOnDisabled"
-                          textDecorationLine="underline"
                           onPress={() => {
                             openBrowser("https://exact.ly/").catch(reportError);
                           }}
@@ -93,8 +85,8 @@ export default function CardDisclaimer({
                     }}
                   />
                 </Text>
-              </YStack>
-            </YStack>
+              </View>
+            </View>
           </View>
           <Inset />
         </ScrollView>

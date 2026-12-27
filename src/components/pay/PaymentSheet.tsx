@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { View, type ViewProps } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
-
-import { XStack, YStack, type YStackProps } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceStrict, isAfter } from "date-fns";
@@ -31,6 +30,7 @@ import InfoSheet from "../shared/InfoSheet";
 import ModalSheet from "../shared/ModalSheet";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
+import cn from "../../utils/cn";
 
 export default function PaymentSheet({
   onRolloverIntro,
@@ -164,42 +164,31 @@ export default function PaymentSheet({
           title={borrow.isUpcoming ? t("Early repayment discount") : t("Late payment fees")}
         >
           {borrow.isUpcoming ? (
-            <Text body color="uiNeutralSecondary">
+            <Text body className="text-muted">
               {t(
                 "You can repay early and save on interest. The final amount updates automatically before you confirm.",
               )}
             </Text>
           ) : (
             <>
-              <Text body color="uiNeutralSecondary">
+              <Text body className="text-muted">
                 {t(
                   "Late fees are charged daily after the due date. The rate applies to your full balance (principal + interest) and keeps adding up until you pay.",
                 )}
               </Text>
-              <Text emphasized body color="uiNeutralSecondary">
+              <Text emphasized body className="text-muted">
                 {t("Example: On a $100 balance, a 0.45% daily fee adds $0.45 per day.")}
               </Text>
             </>
           )}
           <Button
-            primary
             onPress={() => {
               presentArticle("10245778").catch(reportError);
             }}
           >
-            <Button.Text>{t("Learn more")}</Button.Text>
-            <Button.Icon>
-              <ExternalLink />
-            </Button.Icon>
+            <Button.Label>{t("Learn more")}</Button.Label>
           </Button>
-          <Text
-            footnote
-            emphasized
-            color="interactiveTextBrandDefault"
-            cursor="pointer"
-            textAlign="center"
-            onPress={() => setInfoOpen(false)}
-          >
+          <Text footnote emphasized className="text-link text-center" onPress={() => setInfoOpen(false)}>
             {t("Close")}
           </Text>
         </InfoSheet>
@@ -208,11 +197,11 @@ export default function PaymentSheet({
   );
 }
 
-function Frame({ children, ...properties }: YStackProps & { children: React.ReactNode }) {
+function Frame({ children, ...properties }: ViewProps) {
   return (
-    <YStack backgroundColor="backgroundSoft" paddingTop="s5" paddingHorizontal="s5" {...properties}>
+    <View className="bg-background pt-6 px-6" {...properties}>
       {children}
-    </YStack>
+    </View>
   );
 }
 
@@ -220,14 +209,14 @@ function NotAvailableView({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   return (
     <Frame>
-      <YStack flex={1} justifyContent="center" alignItems="center" gap="s4">
-        <Text secondary body textAlign="center">
+      <View className="flex-1 justify-center items-center gap-4">
+        <Text className="text-muted text-center" body>
           {t("This payment is no longer available")}
         </Text>
-        <Button secondary onPress={onClose}>
-          <Button.Text>{t("Close")}</Button.Text>
+        <Button variant="secondary" onPress={onClose}>
+          <Button.Label>{t("Close")}</Button.Label>
         </Button>
-      </YStack>
+      </View>
     </Frame>
   );
 }
@@ -270,28 +259,28 @@ function DetailsView({
 
   return (
     <Frame>
-      <YStack backgroundColor="backgroundSoft" gap="s5">
-        <YStack gap="s1">
-          <XStack gap="s2" alignItems="center">
-            <Text emphasized headline flexShrink={1} color={isUpcoming ? "uiNeutralPrimary" : "uiErrorSecondary"}>
+      <View className="bg-background gap-6">
+        <View className="gap-0.5">
+          <View className="flex-row gap-1 items-center">
+            <Text emphasized headline className={cn("shrink", isUpcoming ? "text-foreground" : "text-danger")}>
               {dueStatus}
             </Text>
-          </XStack>
-          <Text caption color="uiNeutralSecondary">
+          </View>
+          <Text caption className="text-muted">
             {dueDate.toLocaleDateString(language, { year: "numeric", month: "short", day: "numeric" })}
             {` - ${dueDate.toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit", timeZoneName: "short" })}`}
           </Text>
-        </YStack>
-        <XStack gap="s3_5" alignItems="center">
-          <Amount amount={Number(previewValue) / 1e18} status={isUpcoming ? "success" : "danger"} flex={1} />
-          <YStack alignItems="flex-end" gap="s3">
+        </View>
+        <View className="flex-row gap-3 items-center">
+          <Amount amount={Number(previewValue) / 1e18} status={isUpcoming ? "success" : "danger"} className="flex-1" />
+          <View className="items-end gap-2">
             {isUpcoming ? (
               discount >= 0.001 ? (
                 <>
-                  <Text sensitive body strikeThrough color="uiNeutralSecondary">
+                  <Text sensitive body className="line-through text-muted">
                     {`$${originalAmount.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                   </Text>
-                  <Text emphasized subHeadline color="uiSuccessSecondary">
+                  <Text emphasized subHeadline className="text-success">
                     {t("{{percent}} OFF", {
                       percent: discount.toLocaleString(language, {
                         style: "percent",
@@ -304,45 +293,39 @@ function DetailsView({
               ) : null
             ) : (
               <>
-                <Text sensitive body color="uiErrorSecondary">
+                <Text sensitive body className="text-danger">
                   {penaltyPercent.toLocaleString(language, {
                     style: "percent",
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}
                 </Text>
-                <Text emphasized subHeadline color="uiErrorSecondary">
+                <Text emphasized subHeadline className="text-danger">
                   {t("Late payment fee")}
                 </Text>
               </>
             )}
-          </YStack>
+          </View>
           <IconButton
             icon={Info}
             size={16}
-            color="interactiveBaseBrandDefault"
+            className="text-link"
             aria-label={t("Payment info")}
             onPress={onInfoPress}
           />
-        </XStack>
-        <YStack>
-          <XStack gap="s3">
-            <Button primary flex={1} onPress={onRepayPress}>
-              <Button.Text>{t("Pay")}</Button.Text>
-              <Button.Icon>
-                <Coins />
-              </Button.Icon>
+        </View>
+        <View>
+          <View className="flex-row gap-2">
+            <Button className="flex-1" onPress={onRepayPress}>
+              <Button.Label>{t("Pay")}</Button.Label>
             </Button>
-            <Button secondary flex={1} loading={checkingRollover} onPress={onRolloverPress}>
-              <Button.Text>{t("Rollover")}</Button.Text>
-              <Button.Icon>
-                <RefreshCw />
-              </Button.Icon>
+            <Button variant="secondary" className="flex-1" loading={checkingRollover} onPress={onRolloverPress}>
+              <Button.Label>{t("Rollover")}</Button.Label>
             </Button>
-          </XStack>
-        </YStack>
+          </View>
+        </View>
         {statement && <StatementActions maturity={maturity} onBreakdown={onBreakdown} onClose={onClose} />}
-      </YStack>
+      </View>
     </Frame>
   );
 }

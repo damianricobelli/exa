@@ -1,14 +1,14 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { Separator, YStack } from "tamagui";
 
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { FileText } from "../../generated/icons/FileText";
 import { List } from "../../generated/icons/List";
 import Button from "../shared/StyledButton";
+import Separator from "../shared/Separator";
 
 export default function StatementActions({
   maturity,
@@ -22,9 +22,9 @@ export default function StatementActions({
   const { t } = useTranslation();
   const router = useRouter();
   return (
-    <YStack>
+    <View>
       <Action icon={List} label={t("Breakdown")} onPress={onBreakdown} />
-      <Separator borderColor="borderNeutralSoft" marginHorizontal="s4" />
+      <Separator className="border-border mx-4" />
       <Action
         icon={FileText}
         label={t("View statement")}
@@ -33,20 +33,15 @@ export default function StatementActions({
           router.navigate({ pathname: "/statement", params: { maturity: String(maturity) } });
         }}
       />
-    </YStack>
+    </View>
   );
 }
 
 function Action({ icon: Icon, label, onPress }: { icon: typeof FileText; label: string; onPress: () => void }) {
   return (
-    <Button transparent aria-label={label} onPress={onPress}>
-      <Icon size={20} color="uiNeutralPrimary" />
-      <Button.Text emphasized={false} color="uiNeutralPrimary">
-        {label}
-      </Button.Text>
-      <Button.Icon>
-        <ChevronRight size={20} color="interactiveBaseBrandDefault" />
-      </Button.Icon>
+    <Button variant="ghost" aria-label={label} onPress={onPress}>
+      <Icon size={20} />
+      <Button.Label className="font-normal text-foreground">{label}</Button.Label>
     </Button>
   );
 }

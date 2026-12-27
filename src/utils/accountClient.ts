@@ -149,6 +149,7 @@ import publicClient from "./publicClient";
 import queryClient, { type AuthMethod } from "./queryClient";
 import reportError, { classifyError } from "./reportError";
 import { identify } from "./segment";
+import settled from "./settled";
 import ownerConfig from "./wagmi/owner";
 import waitForCalls, { TX_MAGIC_ID, UO_MAGIC_ID } from "./waitForCalls";
 
@@ -185,12 +186,17 @@ export default async function createAccountClient({ credentialId, factory, x, y,
         }
       }
     }
-    const credential = await get({
-      rpId,
-      challenge: bufferToBase64URLString(hexToBytes(hashMessage({ raw: uoHash }), { size: 32 }).buffer as ArrayBuffer),
-      allowCredentials: [{ id: credentialId, type: "public-key" }],
-      userVerification: "preferred",
-    });
+    const credential = await settled(
+      get({
+        rpId,
+        challenge: bufferToBase64URLString(
+          hexToBytes(hashMessage({ raw: uoHash }), { size: 32 }).buffer as ArrayBuffer,
+        ),
+        allowCredentials: [{ id: credentialId, type: "public-key" }],
+        userVerification: "preferred",
+      }),
+      "Passkey Sign",
+    );
     if (!credential) throw new Error("no credential");
     const response: AuthenticatorAssertionResponseJSON = credential.response;
     const clientDataJSON = new TextDecoder().decode(base64URLStringToBuffer(response.clientDataJSON));

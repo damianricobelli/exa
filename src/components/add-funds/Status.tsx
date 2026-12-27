@@ -1,12 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, Spinner, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { spanToJSON, startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, type Span } from "@sentry/react-native";
 import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
@@ -35,7 +33,8 @@ import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import ThemedSvg from "../shared/ThemedSvg";
-import View from "../shared/View";
+import cn from "../../utils/cn";
+import Spinner from "../shared/Spinner";
 
 export default function Status() {
   const { t } = useTranslation();
@@ -333,8 +332,8 @@ export default function Status() {
 
   if (verificationURI) {
     return (
-      <SafeView fullScreen>
-        <View padded alignSelf="flex-start">
+      <SafeView className="size-full">
+        <View className="p-4 self-start">
           <IconButton icon={ArrowLeft} aria-label={t("Back")} onClose={() => setVerificationURI(undefined)} />
         </View>
         <RampWebView
@@ -358,10 +357,10 @@ export default function Status() {
   }
 
   return (
-    <SafeView fullScreen>
-      <View gap="s4_5" fullScreen padded>
+    <SafeView className="size-full">
+      <View className="gap-5 size-full p-4">
         {needsMoreInfo || needsLiveness ? (
-          <View alignItems="flex-start">
+          <View className="items-start">
             <IconButton
               icon={ArrowLeft}
               aria-label={t("Back")}
@@ -373,21 +372,21 @@ export default function Status() {
             />
           </View>
         ) : null}
-        <ScrollView flex={1}>
-          <View flex={1} gap="s4_5">
-            <YStack flex={1} padding="s4" gap="s6">
-              <YStack flex={1} justifyContent="center">
-                <View width="100%" aspectRatio={1} justifyContent="center" alignItems="center">
+        <ScrollView className="flex-1">
+          <View className="flex-1 gap-5">
+            <View className="flex-1 p-4 gap-8">
+              <View className="flex-1 justify-center">
+                <View className="w-full aspect-square justify-center items-center">
                   {needsMoreInfo ? (
-                    <Image source={documents} contentFit="contain" width="100%" height="100%" paddingHorizontal="s7" />
+                    <Image source={documents} contentFit="contain" className="size-full px-10" />
                   ) : isOnboarding || needsSupport ? (
                     <ThemedSvg xml={faceId} width="100%" height="100%" />
                   ) : (
                     <ThemedSvg xml={denied} width="100%" height="100%" />
                   )}
                 </View>
-                <YStack gap="s4" alignSelf="center">
-                  <Text title emphasized textAlign="center" color="interactiveTextBrandDefault">
+                <View className="gap-4 self-center">
+                  <Text title emphasized className="text-center text-link">
                     {needsMoreInfo
                       ? t("Bridge needs more information")
                       : needsLiveness
@@ -401,9 +400,8 @@ export default function Status() {
                               : t("Verification failed")}
                   </Text>
                   <Text
-                    color={needsSupport || needsMoreInfo ? "uiNeutralSecondary" : "uiNeutralPlaceholder"}
+                    className={cn("text-center", needsSupport || needsMoreInfo ? "text-muted" : "text-subtle")}
                     footnote
-                    textAlign="center"
                   >
                     {needsMoreInfo
                       ? providerStatus === "ACTIVE" && currency
@@ -435,9 +433,9 @@ export default function Status() {
                                   : t("We’re verifying your information. You’ll be able to add funds soon.")
                               : t("There was an error verifying your information.")}
                   </Text>
-                </YStack>
-              </YStack>
-            </YStack>
+                </View>
+              </View>
+            </View>
           </View>
         </ScrollView>
         {!needsSupport && (typedProvider === "bridge" ? <BridgeDisclaimer /> : <MantecaDisclaimer offramp={offramp} />)}
@@ -455,12 +453,8 @@ export default function Status() {
               }}
               loading={verifying || launching || (fetchingLink && !livenessLink)}
               disabled={verifying || launching || liveness === "pending" || (fetchingLink && !livenessLink)}
-              primary
             >
-              <Button.Text>{t("Continue verification")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight size={24} />
-              </Button.Icon>
+              <Button.Label>{t("Continue verification")}</Button.Label>
             </Button>
           ) : needsMoreInfo ? (
             <Button
@@ -468,45 +462,33 @@ export default function Status() {
                 openKYC();
               }}
               loading={openingKYC}
-              primary
             >
-              <Button.Text>{t("Continue")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight size={24} />
-              </Button.Icon>
+              <Button.Label>{t("Continue")}</Button.Label>
             </Button>
           ) : needsSupport ? (
-            <YStack gap="s4" alignItems="center">
+            <View className="gap-4 items-center">
               <Button
-                width="100%"
                 onPress={() => {
                   newMessage(t("I need help completing my verification")).catch(reportError);
                 }}
-                primary
               >
-                <Button.Text>{t("Contact support")}</Button.Text>
-                <Button.Icon>
-                  <Headset size={24} />
-                </Button.Icon>
+                <Button.Label>{t("Contact support")}</Button.Label>
               </Button>
               <Pressable onPress={handleClose}>
-                <Text emphasized footnote color="interactiveTextBrandDefault">
+                <Text emphasized footnote className="text-link">
                   {t("Close")}
                 </Text>
               </Pressable>
-            </YStack>
+            </View>
           ) : (
-            <Button onPress={handleClose} primary>
-              <Button.Text>{t("Close")}</Button.Text>
-              <Button.Icon>
-                <X size={24} />
-              </Button.Icon>
+            <Button onPress={handleClose}>
+              <Button.Label>{t("Close")}</Button.Label>
             </Button>
           )
         ) : (
-          <Button disabled primary>
-            <Button.Text>{t("Verifying...")}</Button.Text>
-            <Spinner color="interactiveOnDisabled" />
+          <Button disabled>
+            <Button.Label>{t("Verifying...")}</Button.Label>
+            <Spinner className="text-subtle" />
           </Button>
         )}
       </View>

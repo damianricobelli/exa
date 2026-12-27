@@ -1,9 +1,8 @@
+import useColor from "../../utils/useColor";
 import React, { memo } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import { Extrapolation, interpolate, useAnimatedStyle } from "react-native-reanimated";
-
-import { useTheme, XStack } from "tamagui";
 
 import AnimatedView from "../shared/AnimatedView";
 
@@ -59,7 +58,7 @@ function PaginationComponent({
   );
 
   return (
-    <AnimatedView style={[styles.dot, rContainerStyle]} backgroundColor="uiNeutralTertiary">
+    <AnimatedView style={[styles.dot, rContainerStyle]} className="bg-surface-secondary">
       <AnimatedView style={[StyleSheet.absoluteFill, rFillStyle]} />
     </AnimatedView>
   );
@@ -84,9 +83,9 @@ function Pagination({
   progress?: SharedValue<number>;
   scrollOffset: SharedValue<number>;
 }) {
-  const theme = useTheme();
+  const accent = useColor("accent");
   return (
-    <XStack alignItems="center" justifyContent="center" gap="s2">
+    <View className="flex-row items-center justify-center gap-1">
       {Array.from({ length }).map((_, index) => (
         <PaginationComponent
           key={index} // eslint-disable-line @eslint-react/no-array-index-key
@@ -95,10 +94,10 @@ function Pagination({
           scrollOffset={scrollOffset}
           progress={progress}
           isScrolling={isScrolling}
-          activeColor={theme.interactiveBaseBrandDefault.val}
+          activeColor={accent}
         />
       ))}
-    </XStack>
+    </View>
   );
 }
 

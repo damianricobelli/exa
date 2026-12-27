@@ -1,9 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { getTokens, ScrollView, XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -25,7 +24,6 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 import TokenSelectModal from "../swaps/SelectorModal";
 
 export default function Assets() {
@@ -74,9 +72,9 @@ export default function Assets() {
   }, [tokens, allowlists, markets, supportedAssets]);
   const visibleOthers = others.slice(0, 4);
   return (
-    <SafeView fullScreen backgroundColor="backgroundMild" paddingBottom="s0">
-      <View gap="s6" fullScreen padded paddingBottom="s0">
-        <XStack gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full bg-background pb-0">
+      <View className="gap-8 size-full p-4 pb-0">
+        <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -88,7 +86,7 @@ export default function Assets() {
               }
             }}
           />
-          <Text emphasized subHeadline primary>
+          <Text emphasized subHeadline>
             {t("Digital assets")}
           </Text>
           <IconButton
@@ -98,26 +96,26 @@ export default function Assets() {
               presentArticle(business ? "18925786" : "8950801").catch(reportError);
             }}
           />
-        </XStack>
+        </View>
         <ScrollView
-          flex={1}
+          className="flex-1"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: insets.bottom + getTokens().space.s4.val }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
         >
-          <YStack gap="s7">
-            <YStack gap="s4">
-              <YStack gap="s2">
-                <Text emphasized primary headline>
+          <View className="gap-10">
+            <View className="gap-4">
+              <View className="gap-1">
+                <Text emphasized headline>
                   {t("Collateral assets")}
                 </Text>
-                <Text footnote secondary>
+                <Text footnote className="text-muted">
                   {t(
                     "Assets on {{chain}} that can be used with your Exa Card. They serve as collateral, earn yield and increase your credit limit.",
                     { chain: chain.name },
                   )}
                 </Text>
-              </YStack>
-              <YStack gap="s3_5">
+              </View>
+              <View className="gap-3">
                 {isPending
                   ? Array.from({ length: 5 }, (_, index) => <Skeleton key={index} width="100%" height={82} />)
                   : assets.map(({ symbol, name }) => (
@@ -131,21 +129,21 @@ export default function Assets() {
                         }}
                       />
                     ))}
-              </YStack>
-            </YStack>
+              </View>
+            </View>
             {others.length > 0 && (
-              <YStack gap="s4">
-                <YStack gap="s2">
-                  <Text emphasized primary headline>
+              <View className="gap-4">
+                <View className="gap-1">
+                  <Text emphasized headline>
                     {t("Other assets")}
                   </Text>
-                  <Text footnote secondary>
+                  <Text footnote className="text-muted">
                     {t(
                       "Assets that can’t be used with your Exa Card. Once they arrive, swap or bridge them in-app to a collateral asset above.",
                     )}
                   </Text>
-                </YStack>
-                <YStack gap="s3_5">
+                </View>
+                <View className="gap-3">
                   {visibleOthers.map((token) => (
                     <AddFundsOption
                       key={token.address}
@@ -159,15 +157,15 @@ export default function Assets() {
                   ))}
                   {others.length > 4 && (
                     <AddFundsOption
-                      icon={<Search size={24} color="iconBrandDefault" />}
+                      icon={<Search size={24} className="text-link" />}
                       title={t("More assets")}
                       onPress={() => setMoreShown(true)}
                     />
                   )}
-                </YStack>
-              </YStack>
+                </View>
+              </View>
             )}
-          </YStack>
+          </View>
         </ScrollView>
         <TokenSelectModal
           open={moreShown}

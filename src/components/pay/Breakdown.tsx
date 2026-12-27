@@ -1,9 +1,8 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { Separator, XStack, YStack } from "tamagui";
 
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
@@ -17,6 +16,7 @@ import useStatement from "../../utils/useStatement";
 import InfoAlert from "../shared/InfoAlert";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
+import Separator from "../shared/Separator";
 
 export default function Breakdown({
   maturity,
@@ -40,38 +40,36 @@ export default function Breakdown({
     new Date(value * 1000).toLocaleDateString(language, { year: "numeric", month: "long", day: "numeric" });
 
   return (
-    <YStack gap="s5">
-      <YStack gap="s2">
-        <XStack justifyContent="space-between" alignItems="center">
+    <View className="gap-6">
+      <View className="gap-1">
+        <View className="flex-row justify-between items-center">
           <Text emphasized title3>
             {t("Summary")}
           </Text>
-          <XStack
-            gap="s2"
-            alignItems="center"
-            cursor="pointer"
+          <Pressable
+            className="flex-row gap-1 items-center"
             onPress={() => {
               onClose();
               router.navigate({ pathname: "/statement", params: { maturity: String(maturity) } });
             }}
           >
-            <Text emphasized subHeadline color="interactiveBaseBrandDefault">
+            <Text emphasized subHeadline className="text-link">
               {t("View statement")}
             </Text>
-            <FileText size={20} color="interactiveBaseBrandDefault" />
-          </XStack>
-        </XStack>
-        <Text footnote color="uiNeutralSecondary">
+            <FileText size={20} className="text-link" />
+          </Pressable>
+        </View>
+        <Text footnote className="text-muted">
           {t("{{start}} to {{end}}", { start: day(maturity - MATURITY_INTERVAL), end: day(maturity) })}
         </Text>
-      </YStack>
+      </View>
 
       {isLoading ? (
-        <YStack gap="s3">
+        <View className="gap-2">
           <Skeleton height={44} width="100%" radius={12} />
           <Skeleton height={44} width="100%" radius={12} />
           <Skeleton height={44} width="100%" radius={12} />
-        </YStack>
+        </View>
       ) : isError && !data ? (
         <InfoAlert
           variant="error"
@@ -84,68 +82,58 @@ export default function Breakdown({
           }}
         />
       ) : (
-        <YStack gap="s4">
+        <View className="gap-4">
           {cards.map((card) => (
-            <XStack key={card.id} gap="s3" alignItems="center">
-              <CreditCard size={16} color="uiNeutralSecondary" />
-              <Text flex={1} subHeadline color="uiNeutralPrimary">
+            <View key={card.id} className="flex-row gap-2 items-center">
+              <CreditCard size={16} className="text-muted" />
+              <Text className="flex-1" subHeadline>
                 {t("**** {{lastFour}} installments", { lastFour: card.lastFour })}
               </Text>
-              <Text sensitive emphasized subHeadline color="uiNeutralPrimary">
+              <Text sensitive emphasized subHeadline>
                 {money(card.total)}
               </Text>
-            </XStack>
+            </View>
           ))}
-          <Separator borderColor="borderNeutralSoft" />
+          <Separator className="border-border" />
           {paid > 0 && (
             <>
-              <XStack gap="s3" alignItems="center">
-                <Coins size={16} color="uiNeutralSecondary" />
-                <YStack flex={1} gap="s1">
-                  <Text subHeadline color="uiNeutralPrimary">
-                    {t("Payments")}
-                  </Text>
+              <View className="flex-row gap-2 items-center">
+                <Coins size={16} className="text-muted" />
+                <View className="flex-1 gap-0.5">
+                  <Text subHeadline>{t("Payments")}</Text>
                   {discount >= 0.01 && (
-                    <Text footnote color="uiSuccessSecondary">
+                    <Text footnote className="text-success">
                       {t("{{amount}} discount", { amount: money(discount) })}
                     </Text>
                   )}
-                </YStack>
-                <Text sensitive emphasized subHeadline color="uiNeutralPrimary">
+                </View>
+                <Text sensitive emphasized subHeadline>
                   {money(-paid)}
                 </Text>
-              </XStack>
-              <Separator borderColor="borderNeutralSoft" />
+              </View>
+              <Separator className="border-border" />
             </>
           )}
-          <XStack gap="s3" alignItems="center">
-            <ReceiptText size={16} color="uiNeutralSecondary" />
-            <YStack flex={1} gap="s1">
-              <Text emphasized subHeadline color="uiNeutralPrimary">
+          <View className="flex-row gap-2 items-center">
+            <ReceiptText size={16} className="text-muted" />
+            <View className="flex-1 gap-0.5">
+              <Text emphasized subHeadline>
                 {t("Total due")}
               </Text>
-              <Text footnote color="uiNeutralSecondary">
+              <Text footnote className="text-muted">
                 {day(maturity)}
               </Text>
-            </YStack>
-            <Text sensitive emphasized title3 color="uiNeutralPrimary">
+            </View>
+            <Text sensitive emphasized title3>
               {money(due)}
             </Text>
-          </XStack>
-        </YStack>
+          </View>
+        </View>
       )}
 
-      <Text
-        emphasized
-        subHeadline
-        color="interactiveBaseBrandDefault"
-        cursor="pointer"
-        alignSelf="center"
-        paddingVertical="s3"
-        onPress={onBack}
-      >
+      <Text emphasized subHeadline className="text-link self-center py-2" onPress={onBack}>
         {t("Back")}
       </Text>
-    </YStack>
+    </View>
   );
 }

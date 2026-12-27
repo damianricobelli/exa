@@ -1,4 +1,4 @@
-import { toast } from "@tamagui/toast";
+import { toast } from "./toast";
 
 import { onlineManager } from "@tanstack/react-query";
 

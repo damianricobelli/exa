@@ -1,9 +1,8 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import { useLocalSearchParams } from "expo-router";
-
-import { XStack, YStack } from "tamagui";
 
 import { parse } from "valibot";
 
@@ -39,37 +38,37 @@ export default function PaymentScheduleSheet({
   }, [market]);
   return (
     <ModalSheet open={open} onClose={onClose} scrollsUnderInset>
-      <ScrollView maxHeight="web:100vh">
-        <SafeView backgroundColor="backgroundSoft" paddingHorizontal="s5" paddingTop="web:s7">
-          <YStack gap="s7">
-            <YStack gap="s5">
-              <Text emphasized primary headline>
+      <ScrollView className="web:max-h-screen">
+        <SafeView className="bg-background px-6 web:pt-10">
+          <View className="gap-10">
+            <View className="gap-6">
+              <Text emphasized headline>
                 {t("Payment schedule")}
               </Text>
-              <Text subHeadline color="uiNeutralSecondary">
+              <Text subHeadline className="text-muted">
                 {t(
                   "Unlike monthly payments, our installments are due every 4 weeks, which means payments are aligned with a 28-day cycle rather than the calendar month.",
                 )}
               </Text>
 
               {installments && maturity && market && symbol ? (
-                <YStack gap="s5">
+                <View className="gap-6">
                   {Array.from({ length: installments }).map((_, index) => {
                     const due = Number(maturity) + index * MATURITY_INTERVAL;
                     return (
-                      <XStack key={due} gap="s2" alignItems="center" justifyContent="space-between">
-                        <XStack gap="s3" alignItems="center">
+                      <View key={due} className="flex-row gap-1 items-center justify-between">
+                        <View className="flex-row gap-2 items-center">
                           <Text emphasized title3>
                             {index + 1}
                           </Text>
                           <AssetLogo symbol={symbol} width={16} height={16} />
-                          <Text title3 color="uiNeutralPrimary">
+                          <Text title3>
                             {(Number(installmentsAmount) / 10 ** market.decimals).toLocaleString(language, {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,
                             })}
                           </Text>
-                        </XStack>
+                        </View>
                         <Text title3>
                           {new Date(due * 1000).toLocaleDateString(language, {
                             year: "numeric",
@@ -77,21 +76,18 @@ export default function PaymentScheduleSheet({
                             day: "numeric",
                           })}
                         </Text>
-                      </XStack>
+                      </View>
                     );
                   })}
-                </YStack>
+                </View>
               ) : null}
-            </YStack>
-            <YStack gap="s5">
-              <Button onPress={onClose} primary>
-                <Button.Text>{t("Close")}</Button.Text>
-                <Button.Icon>
-                  <X />
-                </Button.Icon>
+            </View>
+            <View className="gap-6">
+              <Button onPress={onClose}>
+                <Button.Label>{t("Close")}</Button.Label>
               </Button>
-            </YStack>
-          </YStack>
+            </View>
+          </View>
         </SafeView>
         <Inset />
       </ScrollView>

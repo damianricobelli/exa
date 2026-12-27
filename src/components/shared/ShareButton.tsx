@@ -33,18 +33,15 @@ export default function ShareButton({
   if (link) {
     return (
       <Pressable role="button" hitSlop={12} disabled={disabled} style={{ flex: 1 }} onPress={share}>
-        <Text emphasized footnote brand centered>
+        <Text emphasized footnote className="text-link text-center">
           {t("Share")}
         </Text>
       </Pressable>
     );
   }
   return (
-    <Button secondary flex={1} disabled={disabled} onPress={share}>
-      <Button.Text>{t("Share")}</Button.Text>
-      <Button.Icon>
-        <Share size={18 * PixelRatio.getFontScale()} />
-      </Button.Icon>
+    <Button variant="secondary" className="flex-1" disabled={disabled} onPress={share}>
+      <Button.Label>{t("Share")}</Button.Label>
     </Button>
   );
 }

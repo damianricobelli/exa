@@ -1,6 +1,5 @@
 import React from "react";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import Text from "../shared/Text";
 
@@ -14,16 +13,16 @@ export default function EmptyMessage({
   title: string;
 }) {
   return (
-    <YStack alignItems="center" gap="s4_5" padding="s5">
+    <View className="items-center gap-5 p-6">
       <Text title aria-hidden>
         {emoji}
       </Text>
-      <Text emphasized headline color="uiBrandSecondary" textAlign="center">
+      <Text emphasized headline className="text-link text-center">
         {title}
       </Text>
-      <Text subHeadline color="uiNeutralSecondary" textAlign="center">
+      <Text subHeadline className="text-muted text-center">
         {description}
       </Text>
-    </YStack>
+    </View>
   );
 }

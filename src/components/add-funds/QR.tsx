@@ -1,8 +1,7 @@
 import React, { useMemo } from "react";
+import { View } from "react-native";
 import QRCode, { useQRCodeData } from "react-native-qrcode-styled";
 import { Path } from "react-native-svg";
-
-import { View } from "tamagui";
 
 export default function QR({
   children,
@@ -37,7 +36,7 @@ export default function QR({
     return d;
   }, [bitMatrix, logo, modules, piece]);
   return (
-    <View alignSelf="center" borderRadius="r4" backgroundColor="baseGray0">
+    <View className="self-center rounded-xl bg-white">
       <QRCode
         {...options}
         data={data}
@@ -48,9 +47,7 @@ export default function QR({
         }
       />
       {children ? (
-        <View position="absolute" top="s0" right="s0" bottom="s0" left="s0" alignItems="center" justifyContent="center">
-          {children((clear - 2) * piece)}
-        </View>
+        <View className="absolute items-center justify-center inset-0">{children((clear - 2) * piece)}</View>
       ) : null}
     </View>
   );

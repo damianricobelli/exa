@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import ChainLogo from "../shared/ChainLogo";
 import ModalSheet from "../shared/ModalSheet";
@@ -25,25 +24,25 @@ export default function NetworkSheet({
   const { t } = useTranslation();
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <SafeView backgroundColor="backgroundSoft" paddingHorizontal="s5" paddingTop="s7">
-        <YStack gap="s5">
-          <XStack gap="s3_5" alignItems="center">
+      <SafeView className="bg-background px-6 pt-10">
+        <View className="gap-6">
+          <View className="flex-row gap-3 items-center">
             <ChainLogo chainId={id} size={40} />
-            <Text emphasized headline primary flexShrink={1}>
+            <Text emphasized headline className="shrink">
               {t("Network unavailable")}
             </Text>
-          </XStack>
-          <Text subHeadline secondary>
+          </View>
+          <Text subHeadline className="text-muted">
             {compatible
               ? t("Sending from {{network}} isn’t supported yet.", { network: name })
               : t("The address you entered doesn’t support the {{network}} network.", { network: name })}
           </Text>
-          <YStack paddingTop="s3_5">
-            <Button primary onPress={onClose}>
-              <Button.Text>{t("Close")}</Button.Text>
+          <View className="pt-3">
+            <Button onPress={onClose}>
+              <Button.Label>{t("Close")}</Button.Label>
             </Button>
-          </YStack>
-        </YStack>
+          </View>
+        </View>
       </SafeView>
     </ModalSheet>
   );

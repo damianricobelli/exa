@@ -23,15 +23,8 @@ function ListItem({ item, animationValue }: ListItemProperties) {
   );
 
   return (
-    <AnimatedView
-      style={rImageStyle}
-      width="100%"
-      height="100%"
-      justifyContent="center"
-      alignItems="center"
-      paddingHorizontal="s7"
-    >
-      <Image source={item.image} contentFit="contain" width="100%" height="100%" />
+    <AnimatedView style={rImageStyle} className="size-full justify-center items-center px-10">
+      <Image source={item.image} contentFit="contain" className="size-full" />
     </AnimatedView>
   );
 }

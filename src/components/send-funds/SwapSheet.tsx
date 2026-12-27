@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Shuffle } from "../../generated/icons/Shuffle";
@@ -36,25 +35,17 @@ export default function SwapSheet({
   const { t } = useTranslation();
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <SafeView backgroundColor="backgroundSoft" paddingHorizontal="s5" paddingTop="s7">
-        <YStack gap="s5">
-          <Text emphasized headline primary>
+      <SafeView className="bg-background px-6 pt-10">
+        <View className="gap-6">
+          <Text emphasized headline>
             {payChain === toChain ? t("Swap assets") : t("Swap across networks")}
           </Text>
-          <XStack
-            backgroundColor="backgroundStrong"
-            borderRadius="r3"
-            paddingVertical="s5"
-            paddingHorizontal="s3_5"
-            gap="s3_5"
-            alignItems="center"
-            justifyContent="center"
-          >
+          <View className="flex-row bg-surface-secondary rounded-xl py-6 px-3 gap-3 items-center justify-center">
             <AssetLogo uri={payUri} symbol={paySymbol} width={40} height={40} chainId={payChain} network />
-            <Shuffle size={24} color="uiNeutralPrimary" />
+            <Shuffle size={24} className="text-foreground" />
             <AssetLogo uri={toUri} symbol={toSymbol} width={40} height={40} chainId={toChain} network />
-          </XStack>
-          <Text subHeadline secondary>
+          </View>
+          <Text subHeadline className="text-muted">
             {payChain === toChain
               ? t(
                   "You're paying with a different asset. We'll find the best route and show the cost before you confirm.",
@@ -63,21 +54,17 @@ export default function SwapSheet({
                   "You're paying with a different asset, on a different network. We'll find the best route across both and show the cost before you confirm.",
                 )}
           </Text>
-          <YStack paddingTop="s3_5">
+          <View className="pt-3">
             <Button
-              primary
               onPress={() => {
                 queryClient.setQueryData(["settings", "swap-sheet"], true);
                 onContinue();
               }}
             >
-              <Button.Text>{t("Continue")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight size={20} />
-              </Button.Icon>
+              <Button.Label>{t("Continue")}</Button.Label>
             </Button>
-          </YStack>
-        </YStack>
+          </View>
+        </View>
       </SafeView>
     </ModalSheet>
   );

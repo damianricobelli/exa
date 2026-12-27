@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, Separator, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, startSpan, withActiveSpan, type Span } from "@sentry/react-native";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -24,7 +23,6 @@ import RepayAmountSelector from "./RepayAmountSelector";
 import SafeView from "../../components/shared/SafeView";
 import Button from "../../components/shared/StyledButton";
 import Text from "../../components/shared/Text";
-import View from "../../components/shared/View";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { Coins } from "../../generated/icons/Coins";
@@ -56,6 +54,8 @@ import IconButton from "../shared/IconButton";
 import Pending from "../shared/Pending";
 import Skeleton from "../shared/Skeleton";
 import Success from "../shared/Success";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
 
 export default function Repay() {
   const insets = useInsets();
@@ -762,10 +762,10 @@ export default function Repay() {
   if (!maturity) return <Redirect href="/(main)/(home)" />;
   if (!isPending && !isSuccess && !writeError)
     return (
-      <SafeView fullScreen backgroundColor="backgroundMild" paddingBottom="s0">
-        <View fullScreen gap="s5" paddingTop="s4_5">
-          <View flexDirection="row" gap="s3_5" justifyContent="space-around" alignItems="center">
-            <View padded position="absolute" left="s0">
+      <SafeView className="size-full bg-background pb-0">
+        <View className="size-full gap-6 pt-5">
+          <View className="flex-row gap-3 justify-around items-center">
+            <View className="p-4 absolute left-0">
               <IconButton
                 icon={ArrowLeft}
                 aria-label={t("Back")}
@@ -778,43 +778,39 @@ export default function Repay() {
                 }}
               />
             </View>
-            <Text color="uiNeutralPrimary" emphasized subHeadline textAlign="center">
+            <Text className="text-center" emphasized subHeadline>
               {t("Pay due {{date}}", { date: dueDateFormatted })}
             </Text>
           </View>
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ flexGrow: 1, justifyContent: "space-between" }}
-          >
-            <View padded>
-              <YStack gap="s4" paddingTop="s5">
-                <XStack justifyContent="space-between" gap="s3" alignItems="center">
-                  <Text secondary footnote textAlign="left">
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="grow justify-between">
+            <View className="p-4">
+              <View className="gap-4 pt-6">
+                <View className="flex-row justify-between gap-2 items-center">
+                  <Text className="text-muted text-left" footnote>
                     {t("Debt")}
                   </Text>
-                  <XStack alignItems="center" gap="s2">
+                  <View className="flex-row items-center gap-1">
                     <AssetLogo symbol="USDC" width={24} height={24} />
-                    <Text primary title3 textAlign="right">
+                    <Text className="text-right" title3>
                       {(Number(positionValue) / 1e6).toLocaleString(language, {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 6,
                       })}
                     </Text>
-                  </XStack>
-                </XStack>
-                <XStack justifyContent="space-between" gap="s3" alignItems="center">
-                  <Text secondary footnote textAlign="left">
+                  </View>
+                </View>
+                <View className="flex-row justify-between gap-2 items-center">
+                  <Text className="text-muted text-left" footnote>
                     {t("Enter amount")}
                   </Text>
-                </XStack>
+                </View>
 
                 {proposalPreviewFailed ? (
-                  <YStack alignItems="center" gap="s4" padding="s4">
-                    <Text secondary footnote textAlign="center">
+                  <View className="items-center gap-4 p-4">
+                    <Text className="text-muted text-center" footnote>
                       {t("An error occurred. Please try again later.")}
                     </Text>
                     <Button
-                      primary
                       loading={retryingProposalPreview}
                       disabled={retryingProposalPreview}
                       onPress={() => {
@@ -826,12 +822,9 @@ export default function Repay() {
                           .finally(() => setRetryingProposalPreview(false));
                       }}
                     >
-                      <Button.Text>{t("Retry")}</Button.Text>
-                      <Button.Icon>
-                        <RefreshCw />
-                      </Button.Icon>
+                      <Button.Label>{t("Retry")}</Button.Label>
                     </Button>
-                  </YStack>
+                  </View>
                 ) : proposalPreview.delay === undefined ? (
                   <Skeleton height={180} width="100%" />
                 ) : (
@@ -845,16 +838,16 @@ export default function Repay() {
                   />
                 )}
                 {positionAssets ? (
-                  <XStack justifyContent="space-between" gap="s3" alignItems="center">
-                    <Text secondary footnote textAlign="left">
+                  <View className="flex-row justify-between gap-2 items-center">
+                    <Text className="text-muted text-left" footnote>
                       {t("Subtotal")}
                     </Text>
-                    <XStack alignItems="center" gap="s3">
+                    <View className="flex-row items-center gap-2">
                       <AssetLogo symbol="USDC" width={20} height={20} />
                       {isRouteFetching ? (
                         <Skeleton height={25} width={40} />
                       ) : (
-                        <Text title3 maxFontSizeMultiplier={1} numberOfLines={1} textAlign="right">
+                        <Text title3 maxFontSizeMultiplier={1} numberOfLines={1} className="text-right">
                           {(Number(positionAssets) / 1e6).toLocaleString(language, {
                             minimumFractionDigits: 0,
                             maximumFractionDigits: 2,
@@ -862,15 +855,15 @@ export default function Repay() {
                           })}
                         </Text>
                       )}
-                    </XStack>
-                  </XStack>
+                    </View>
+                  </View>
                 ) : null}
                 {repayAssets ? (
-                  <XStack justifyContent="space-between" gap="s3" alignItems="center">
+                  <View className="flex-row justify-between gap-2 items-center">
                     {discountOrPenaltyPercentage >= 0 ? (
-                      <Text secondary footnote textAlign="left">
+                      <Text className="text-muted text-left" footnote>
                         {t("Early repay discount")}{" "}
-                        <Text color="uiSuccessSecondary" footnote textAlign="left">
+                        <Text className="text-success text-left" footnote>
                           {t("{{discount}} off", {
                             discount: Math.abs(discountOrPenaltyPercentage)
                               .toLocaleString(language, {
@@ -883,9 +876,9 @@ export default function Repay() {
                         </Text>
                       </Text>
                     ) : (
-                      <Text secondary footnote textAlign="left">
+                      <Text className="text-muted text-left" footnote>
                         {t("Late repay")}{" "}
-                        <Text color="uiErrorSecondary" footnote textAlign="left">
+                        <Text className="text-danger text-left" footnote>
                           {t("Penalties {{percent}}", {
                             percent: Math.abs(discountOrPenaltyPercentage)
                               .toLocaleString(language, {
@@ -898,35 +891,34 @@ export default function Repay() {
                         </Text>
                       </Text>
                     )}
-                    <XStack alignItems="center" gap="s2">
+                    <View className="flex-row items-center gap-1">
                       <AssetLogo symbol="USDC" width={20} height={20} />
                       <Text
-                        primary
-                        title3
-                        textAlign="right"
-                        color={
+                        className={cn(
+                          "text-right",
                           discountOrPenaltyPercentage >= 0
-                            ? "interactiveOnBaseSuccessSoft"
-                            : "interactiveOnBaseErrorSoft"
-                        }
+                            ? "text-success-soft-foreground"
+                            : "text-danger-soft-foreground",
+                        )}
+                        title3
                       >
                         {Math.abs(Number(positionAssets - repayAssets) / 1e6).toLocaleString(language, {
                           minimumFractionDigits: 0,
                           maximumFractionDigits: 2,
                         })}
                       </Text>
-                    </XStack>
-                  </XStack>
+                    </View>
+                  </View>
                 ) : null}
                 {repayAssets ? (
                   <>
-                    <Separator height={1} borderColor="borderNeutralSoft" />
-                    <XStack justifyContent="space-between" gap="s3" alignItems="center">
-                      <Text secondary footnote textAlign="left">
+                    <Separator className="h-px border-border" />
+                    <View className="flex-row justify-between gap-2 items-center">
+                      <Text className="text-muted text-left" footnote>
                         {t("You will pay")}
                       </Text>
-                      <YStack alignItems="flex-end">
-                        <XStack alignItems="center" gap="s3">
+                      <View className="items-end">
+                        <View className="flex-row items-center gap-2">
                           <AssetLogo symbol="USDC" width={20} height={20} />
                           {isRouteFetching ? (
                             <Skeleton height={25} width={40} />
@@ -935,8 +927,10 @@ export default function Repay() {
                               title3
                               maxFontSizeMultiplier={1}
                               numberOfLines={1}
-                              textAlign="right"
-                              color={discountOrPenaltyPercentage >= 0 ? "uiSuccessSecondary" : "uiErrorSecondary"}
+                              className={cn(
+                                "text-right",
+                                discountOrPenaltyPercentage >= 0 ? "text-success" : "text-danger",
+                              )}
                             >
                               {(Number(repayAssets) / 1e6).toLocaleString(language, {
                                 minimumFractionDigits: 2,
@@ -945,10 +939,15 @@ export default function Repay() {
                               })}
                             </Text>
                           )}
-                        </XStack>
+                        </View>
                         {route && (
-                          <XStack gap="s3" alignItems="center" justifyContent="flex-end">
-                            <Text secondary footnote maxFontSizeMultiplier={1} numberOfLines={1} textAlign="right">
+                          <View className="flex-row gap-2 items-center justify-end">
+                            <Text
+                              className="text-muted text-right"
+                              footnote
+                              maxFontSizeMultiplier={1}
+                              numberOfLines={1}
+                            >
                               {`${(
                                 Number(route.fromAmount) /
                                 10 ** (externalAsset ? externalAsset.decimals : (repayMarket?.decimals ?? 18))
@@ -958,54 +957,45 @@ export default function Repay() {
                                 useGrouping: false,
                               })} ${symbol}`}
                             </Text>
-                          </XStack>
+                          </View>
                         )}
-                      </YStack>
-                    </XStack>
+                      </View>
+                    </View>
                   </>
                 ) : null}
-              </YStack>
+              </View>
             </View>
           </ScrollView>
-          <View
-            padded
-            backgroundColor="backgroundSoft"
-            borderRadius="r4"
-            borderBottomLeftRadius="r0"
-            borderBottomRightRadius="r0"
-          >
-            <YStack gap="s4" paddingBottom={insets.bottom}>
-              <XStack
-                justifyContent="space-between"
-                gap="s3"
-                alignItems="center"
-                cursor="pointer"
+          <View className="p-4 bg-surface rounded-xl rounded-bl-none rounded-br-none">
+            <View className="gap-4" style={{ paddingBottom: insets.bottom }}>
+              <Pressable
+                className="flex-row justify-between gap-2 items-center"
                 onPress={() => {
                   setAssetSelectionOpen(true);
                 }}
               >
-                <Text secondary callout textAlign="left">
+                <Text className="text-muted text-left" callout>
                   {t("Pay with")}
                 </Text>
-                <XStack gap="s3" alignItems="center">
+                <View className="flex-row gap-2 items-center">
                   <AssetLogo height={16} symbol={symbol} width={16} />
-                  <Text primary emphasized headline textAlign="right">
+                  <Text className="text-right" emphasized headline>
                     {symbol}
                   </Text>
-                  <ChevronRight size={24} color="interactiveBaseBrandDefault" />
-                </XStack>
-              </XStack>
-              <XStack justifyContent="space-between" gap="s3">
-                <Text secondary callout textAlign="left">
+                  <ChevronRight size={24} className="text-link" />
+                </View>
+              </Pressable>
+              <View className="flex-row justify-between gap-2">
+                <Text className="text-muted text-left" callout>
                   {t("Portfolio balance")}
                 </Text>
-                <YStack gap="s2">
-                  <XStack alignItems="center" gap="s2">
+                <View className="gap-1">
+                  <View className="flex-row items-center gap-1">
                     <AssetLogo height={16} symbol={symbol} width={16} />
                     {isFetchingAsset ? (
                       <Skeleton height={23} width={100} />
                     ) : (
-                      <Text primary emphasized headline textAlign="right">
+                      <Text className="text-right" emphasized headline>
                         {(repayMarket
                           ? Number(repayMarketAvailable) / 10 ** repayMarket.decimals
                           : Number(externalAssetAvailable) / 10 ** (externalAsset?.decimals ?? 18)
@@ -1016,52 +1006,49 @@ export default function Repay() {
                         })}
                       </Text>
                     )}
-                  </XStack>
-                </YStack>
-              </XStack>
-              <XStack
-                justifyContent="space-between"
-                gap="s3"
-                opacity={selectedAsset.address === exaUSDC?.market ? 0 : 1}
+                  </View>
+                </View>
+              </View>
+              <View
+                className={cn(
+                  "flex-row justify-between gap-2",
+                  selectedAsset.address === exaUSDC?.market && "opacity-0",
+                )}
                 pointerEvents={selectedAsset.address === exaUSDC?.market ? "none" : "auto"}
               >
-                <Text secondary callout textAlign="left">
+                <Text className="text-muted text-left" callout>
                   {t("Available for repayment")}
                 </Text>
-                <YStack gap="s2">
-                  <XStack alignItems="center" gap="s2">
+                <View className="gap-1">
+                  <View className="flex-row items-center gap-1">
                     <AssetLogo symbol="USDC" width={16} height={16} />
                     {isRouteFromFetching ? (
                       <Skeleton height={23} width={50} />
                     ) : (
-                      <Text emphasized headline primary textAlign="right">
+                      <Text emphasized headline className="text-right">
                         {(Number(availableForRepayment) / 1e6).toLocaleString(language, {
                           minimumFractionDigits: 0,
                           maximumFractionDigits: 2,
                         })}
                       </Text>
                     )}
-                  </XStack>
-                </YStack>
-              </XStack>
+                  </View>
+                </View>
+              </View>
 
               {shortfall && (
-                <Text caption2 color="uiErrorSecondary" textAlign="center">
+                <Text caption2 className="text-danger text-center">
                   {shortfall}
                 </Text>
               )}
               <Button
-                primary
                 loading={loading && positionAssets > 0n}
                 disabled={disabled}
                 onPress={selectedAsset.external ? () => repayWithExternalAsset() : () => repay(pressed)}
               >
-                <Button.Text>{handleButtonText()}</Button.Text>
-                <Button.Icon>
-                  <Coins />
-                </Button.Icon>
+                <Button.Label>{handleButtonText()}</Button.Label>
               </Button>
-            </YStack>
+            </View>
           </View>
           <AssetSelectionSheet
             chainId={chainId}

@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-
-import { XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { useBytecode } from "wagmi";
 
@@ -79,15 +78,15 @@ export default function LoanSummary({
     );
   }, [amount, borrow, isBorrow, language, split, timestamp]);
   return (
-    <YStack gap="s1">
-      <XStack justifyContent="space-between" alignItems="center">
-        <Text footnote color="uiNeutralPlaceholder">
+    <View className="gap-0.5">
+      <View className="flex-row justify-between items-center">
+        <Text footnote className="text-subtle">
           {t("You repay in total")}
         </Text>
         {pending ? (
           <Skeleton width={100} height={24} />
         ) : (
-          <XStack alignItems="center" gap="s2">
+          <View className="flex-row items-center gap-1">
             <AssetLogo height={16} symbol={symbol} width={16} />
             <Text title3>
               {!isBorrow && split
@@ -102,18 +101,18 @@ export default function LoanSummary({
                       maximumFractionDigits: 2,
                     })}
             </Text>
-          </XStack>
+          </View>
         )}
-      </XStack>
+      </View>
       {pending ? (
-        <XStack alignSelf="flex-end">
+        <View className="flex-row self-end">
           <Skeleton width={80} height={16} />
-        </XStack>
+        </View>
       ) : (
-        <Text secondary caption alignSelf="flex-end">
+        <Text className="text-muted self-end" caption>
           {t("{{rate}} FIXED APR", { rate: apr })}
         </Text>
       )}
-    </YStack>
+    </View>
   );
 }

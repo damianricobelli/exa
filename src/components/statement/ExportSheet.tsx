@@ -1,12 +1,10 @@
 import React from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Platform } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 
-import { toast } from "@tamagui/toast";
-import { Separator, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { format } from "date-fns";
 
 import { ChevronRight } from "../../generated/icons/ChevronRight";
@@ -20,6 +18,7 @@ import { downloadStatement } from "../../utils/statement";
 import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Text from "../shared/Text";
+import Separator from "../shared/Separator";
 
 import type statement from "../../utils/statement";
 
@@ -133,32 +132,22 @@ export default function ExportSheet({
 
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <SafeView paddingTop="s0" backgroundColor="backgroundSoft">
-        <XStack gap="s4" alignItems="center" paddingTop="s6" paddingBottom="s4_5" paddingHorizontal="s5">
-          <XStack
-            width="s8"
-            height="s8"
-            alignItems="center"
-            justifyContent="center"
-            borderRadius="r4"
-            backgroundColor="backgroundStrong"
-          >
-            <Upload size={32} color="uiSuccessSecondary" />
-          </XStack>
-          <YStack flex={1} gap="s2">
-            <Text body color="uiNeutralSecondary">
-              <Trans
-                i18nKey="Export <strong>statement</strong>"
-                components={{ strong: <Text body emphasized color="uiNeutralPrimary" /> }}
-              />
+      <SafeView className="pt-0 bg-background">
+        <View className="flex-row gap-4 items-center pt-8 pb-5 px-6">
+          <View className="flex-row w-12 h-12 items-center justify-center rounded-xl bg-surface-secondary">
+            <Upload size={32} className="text-success" />
+          </View>
+          <View className="flex-1 gap-1">
+            <Text body className="text-muted">
+              <Trans i18nKey="Export <strong>statement</strong>" components={{ strong: <Text body emphasized /> }} />
             </Text>
-            <Text caption color="uiNeutralSecondary">
+            <Text caption className="text-muted">
               {period}
             </Text>
-          </YStack>
-        </XStack>
-        <Separator borderColor="borderNeutralSoft" />
-        <YStack gap="s4_5" paddingTop="s4_5" paddingHorizontal="s5">
+          </View>
+        </View>
+        <Separator className="border-border" />
+        <View className="gap-5 pt-5 px-6">
           <Option
             icon={LetterText}
             label={t("Copy as plain text")}
@@ -167,7 +156,7 @@ export default function ExportSheet({
               copy(text());
             }}
           />
-          <Separator borderColor="borderNeutralSoft" />
+          <Separator className="border-border" />
           <Option
             icon={Table}
             label={t("Copy as a table")}
@@ -178,11 +167,11 @@ export default function ExportSheet({
           />
           {Platform.OS === "web" && (
             <>
-              <Separator borderColor="borderNeutralSoft" />
+              <Separator className="border-border" />
               <Option icon={Download} label={t("Download PDF")} onPress={download} />
             </>
           )}
-        </YStack>
+        </View>
       </SafeView>
     </ModalSheet>
   );
@@ -200,20 +189,18 @@ function Option({
   onPress: () => void;
 }) {
   return (
-    <XStack gap="s3" alignItems="center" cursor="pointer" role="button" aria-label={label} onPress={onPress}>
-      <Icon size={20} color="uiNeutralPrimary" />
-      <YStack flex={1}>
-        <Text subHeadline color="uiNeutralPrimary">
-          {label}
-        </Text>
+    <Pressable className="flex-row gap-2 items-center" role="button" aria-label={label} onPress={onPress}>
+      <Icon size={20} />
+      <View className="flex-1">
+        <Text subHeadline>{label}</Text>
         {description && (
-          <Text footnote color="uiNeutralSecondary">
+          <Text footnote className="text-muted">
             {description}
           </Text>
         )}
-      </YStack>
-      <ChevronRight size={20} color="interactiveBaseBrandDefault" />
-    </XStack>
+      </View>
+      <ChevronRight size={20} className="text-link" />
+    </Pressable>
   );
 }
 

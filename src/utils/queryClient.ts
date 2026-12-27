@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState, Platform } from "react-native";
 
-import type { toast } from "@tamagui/toast";
+import type { toast } from "./toast";
 
 import { sdk } from "@farcaster/miniapp-sdk";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
@@ -167,7 +167,6 @@ const dehydrateOptions = {
       "deposits",
       "ens",
       "funding",
-      "offramp",
       "prices",
       "send",
       "sheets",
@@ -177,6 +176,7 @@ const dehydrateOptions = {
     ].includes(queryKey[0] as string) &&
     !(queryKey[0] === "card" && queryKey[1] !== "details") &&
     !(queryKey[0] === "kyc" && queryKey[1] !== "status") &&
+    !(queryKey[0] === "offramp" && queryKey[1] !== "open") &&
     !(queryKey[0] === "onesignal" && queryKey[1] === "prompt") &&
     !(queryKey[0] === "lifi" && queryKey[1] !== "balances") &&
     !(
@@ -258,6 +258,7 @@ queryClient.setQueryDefaults(["credential"], {
 queryClient.setQueryDefaults(["deeplink"], { staleTime: Infinity, gcTime: isServer ? Infinity : 30 * 60_000 });
 queryClient.setQueryDefaults(["draft"], { gcTime: isServer ? Infinity : 30 * 60_000 });
 queryClient.setQueryDefaults(["offramp"], { gcTime: isServer ? Infinity : 30 * 60_000, queryFn: skipToken });
+queryClient.setQueryDefaults(["offramp", "open"], { gcTime: Infinity });
 queryClient.setQueryDefaults(["getBytecode"], { staleTime: (query) => (query.state.data ? Infinity : 0) });
 queryClient.setQueryDefaults(["funding"], { staleTime: Infinity, gcTime: Infinity, queryFn: skipToken });
 queryClient.setQueryDefaults(["intercom"], { gcTime: Infinity, queryFn: skipToken });
@@ -368,6 +369,15 @@ queryClient.setQueryDefaults(["contacts", "recent"], {
     throw new Error("don't refetch");
   },
 });
+queryClient.setQueryDefaults(["contacts", "payees"], {
+  initialData: undefined,
+  retry: false,
+  staleTime: Infinity,
+  gcTime: Infinity,
+  queryFn: () => {
+    throw new Error("don't refetch");
+  },
+});
 queryClient.setQueryDefaults(["sends"], {
   initialData: undefined,
   retry: false,
@@ -423,14 +433,7 @@ queryClient.setQueryDefaults<boolean>(["settings", "stocks-tab-seen"], {
   gcTime: Infinity,
   queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? false,
 });
-queryClient.setQueryDefaults<boolean>(["settings", "pay-intro-seen"], {
-  initialData: false,
-  retry: false,
-  staleTime: Infinity,
-  gcTime: Infinity,
-  queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? false,
-});
-queryClient.setQueryDefaults<boolean>(["settings", "pay-opened"], {
+queryClient.setQueryDefaults<boolean>(["settings", "local-balance"], {
   initialData: false,
   retry: false,
   staleTime: Infinity,
@@ -608,7 +611,7 @@ function setCache(name: string, value: string) {
     return AsyncStorage.setItem(name, value);
   }
   const chunks: [string, string][] = [];
-  for (let start = 0; start < value.length; ) {
+  for (let start = 0; start < value.length;) {
     const end = start + limit - ((value.codePointAt(start + limit - 1) ?? 0) > 0xff_ff ? 1 : 0);
     chunks.push([`${name}.${chunks.length}`, value.slice(start, end)]);
     start = end;

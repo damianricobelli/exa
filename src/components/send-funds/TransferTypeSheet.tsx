@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import { ThumbsUp } from "../../generated/icons/ThumbsUp";
 import { presentArticle } from "../../utils/intercom";
@@ -14,42 +13,36 @@ export default function TransferTypeSheet({ onClose, open }: { onClose: () => vo
   const { t } = useTranslation();
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <YStack gap="s7" backgroundColor="backgroundSoft">
-        <YStack gap="s5" paddingTop="s7" paddingHorizontal="s5">
+      <View className="gap-10 bg-background">
+        <View className="gap-6 pt-10 px-6">
           <Text emphasized headline>
             {t("Transfer type")}
           </Text>
-          <Text subHeadline color="uiNeutralSecondary">
+          <Text subHeadline className="text-muted">
             {t("How your money is sent. ACH costs less, wire arrives sooner.")}
           </Text>
-          <Text subHeadline color="uiNeutralSecondary">
+          <Text subHeadline className="text-muted">
             {t(
               "The bank may use a different transfer type than the one you choose, which can change when your money arrives.",
             )}
           </Text>
-        </YStack>
-        <YStack gap="s4" paddingHorizontal="s5">
-          <Button primary width="100%" onPress={onClose}>
-            <Button.Text>{t("Got it!")}</Button.Text>
-            <Button.Icon>
-              <ThumbsUp />
-            </Button.Icon>
+        </View>
+        <View className="gap-4 px-6">
+          <Button onPress={onClose}>
+            <Button.Label>{t("Got it!")}</Button.Label>
           </Button>
           <Text
             emphasized
             footnote
-            textAlign="center"
-            color="interactiveTextBrandDefault"
-            cursor="pointer"
-            opacity="press:0.7"
+            className="text-center text-link active:opacity-70"
             onPress={() => {
               presentArticle("14093183").catch(reportError);
             }}
           >
             {t("Learn more")}
           </Text>
-        </YStack>
-      </YStack>
+        </View>
+      </View>
     </ModalSheet>
   );
 }

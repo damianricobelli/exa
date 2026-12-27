@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { Check } from "../../generated/icons/Check";
 import Blocky from "../shared/Blocky";
@@ -9,7 +8,6 @@ import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function ContactSheet({
   contact,
@@ -23,50 +21,40 @@ export default function ContactSheet({
   const { t } = useTranslation();
   return (
     <ModalSheet open={!!contact} onClose={onClose}>
-      <SafeView backgroundColor="backgroundSoft" paddingHorizontal="s5" paddingTop="s7">
-        <YStack gap="s5">
-          <Text emphasized headline primary>
+      <SafeView className="bg-background px-6 pt-10">
+        <View className="gap-6">
+          <Text emphasized headline>
             {t("Edit contact")}
           </Text>
           {contact && (
-            <XStack gap="s3" alignItems="center">
-              <View borderRadius="r_0" overflow="hidden">
+            <View className="flex-row gap-2 items-center">
+              <View className="rounded-full overflow-hidden">
                 <Blocky seed={contact.address} />
               </View>
-              <YStack gap="s2" flex={1}>
-                {!!contact.ens && (
-                  <Text title3 primary>
-                    {contact.ens}
-                  </Text>
-                )}
-                <Text footnote secondary mono>
+              <View className="gap-1 flex-1">
+                {!!contact.ens && <Text title3>{contact.ens}</Text>}
+                <Text footnote className="text-muted font-mono">
                   {contact.address}
                 </Text>
-              </YStack>
-            </XStack>
+              </View>
+            </View>
           )}
-          <YStack gap="s4_5" paddingTop="s3_5">
-            <Button primary onPress={onClose}>
-              <Button.Text>{t("Done")}</Button.Text>
-              <Button.Icon>
-                <Check size={20} />
-              </Button.Icon>
+          <View className="gap-5 pt-3">
+            <Button onPress={onClose}>
+              <Button.Label>{t("Done")}</Button.Label>
             </Button>
             <Text
               emphasized
               footnote
-              textAlign="center"
-              color="uiErrorSecondary"
-              cursor="pointer"
-              opacity="press:0.7"
+              className="text-center text-danger active:opacity-70"
               role="button"
               aria-label={t("Delete contact")}
               onPress={onDelete}
             >
               {t("Delete contact")}
             </Text>
-          </YStack>
-        </YStack>
+          </View>
+        </View>
       </SafeView>
     </ModalSheet>
   );

@@ -1,44 +1,48 @@
-import type { ComponentPropsWithoutRef, ComponentType } from "react";
-import React, { useCallback, useRef } from "react";
-import { BackHandler, Platform } from "react-native";
+import React, { useEffect, useEffectEvent, type ComponentType } from "react";
+import { BackHandler, Platform, Pressable, type PressableProps } from "react-native";
 
-import { useFocusEffect, useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 
-import { styled, View } from "tamagui";
+import cn from "../../utils/cn";
 
-import type { ArrowRight } from "../../generated/icons/ArrowRight";
+import type { IconProps } from "./icon";
 
 export default function IconButton({
+  className,
+  disabled,
   icon: Icon,
-  color = "uiNeutralPrimary",
-  size = 24,
   onBack,
   onClose,
+  onPress,
+  size = 22,
   ...properties
-}: ComponentPropsWithoutRef<typeof Frame> & {
-  color?: string;
-  disabled?: boolean;
-  icon: ComponentType<ComponentPropsWithoutRef<typeof ArrowRight>>;
+}: Omit<PressableProps, "children" | "style"> & {
+  "aria-label": string;
+  className?: string;
+  icon: ComponentType<IconProps>;
   onBack?: () => void;
   onClose?: () => void;
-  size?: ComponentPropsWithoutRef<typeof ArrowRight>["size"];
+  size?: number;
 }) {
   return (
-    <Frame
+    <Pressable
       role="button"
-      aria-disabled={properties.disabled}
-      hitSlop={Platform.OS === "web" ? undefined : 12}
-      {...(Platform.OS === "web" ? { type: "button" as const } : {})}
+      aria-disabled={!!disabled}
+      disabled={disabled}
+      hitSlop={size === 22 ? 4 : 12}
+      className={cn(
+        "items-center justify-center rounded-full transition-transform active:scale-95 active:opacity-70 web:cursor-pointer web:focus-visible:outline-2 web:focus-visible:outline-offset-2 web:focus-visible:outline-focus",
+        size === 22 ? "size-11 bg-surface" : "min-h-6 min-w-6 web:hit-area",
+        disabled && "opacity-50",
+        className,
+      )}
+      onPress={onBack ?? onClose ?? onPress}
       {...properties}
-      {...((onBack ?? onClose) && { onPress: onBack ?? onClose })}
-      className={
-        Platform.OS === "web" ? [properties.className, "icon-slop"].filter(Boolean).join(" ") : properties.className
-      }
     >
-      <Icon size={size} color={color} />
+      <Icon size={size} className={className?.match(/text-\S+/)?.[0]} />
       {Platform.OS === "android" && onBack && <HardwareBack onBack={onBack} />}
       {Platform.OS === "android" && onClose && <HardwareBack onBack={onClose} local />}
-    </Frame>
+    </Pressable>
   );
 }
 
@@ -50,42 +54,20 @@ export function handlesBack() {
 
 function HardwareBack({ onBack, local = false }: { local?: boolean; onBack: () => void }) {
   const router = useRouter();
-  const backRef = useRef(onBack);
-  backRef.current = onBack;
-  useFocusEffect(
-    useCallback(() => {
-      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-        if (!local && router.canGoBack()) return false;
-        backRef.current();
-        return true;
-      });
-      handlers += 1;
-      return () => {
-        handlers -= 1;
-        subscription.remove();
-      };
-    }, [local, router]),
-  );
+  const focused = useIsFocused();
+  const back = useEffectEvent(onBack);
+  useEffect(() => {
+    if (!focused) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!local && router.canGoBack()) return false;
+      back();
+      return true;
+    });
+    handlers += 1;
+    return () => {
+      handlers -= 1;
+      subscription.remove();
+    };
+  }, [focused, local, router]);
   return null;
 }
-
-const Frame = styled(View, {
-  render: "button",
-  alignItems: "center",
-  justifyContent: "center",
-  minWidth: "s5",
-  minHeight: "s5",
-  padding: "s0",
-  backgroundColor: "transparent",
-  borderWidth: 0,
-  borderColor: "transparent",
-  cursor: "pointer",
-  userSelect: "none",
-  borderRadius: "r2",
-  outlineStyle: "focus-visible:solid",
-  outlineWidth: "focus-visible:2px",
-  outlineColor: "focus-visible:borderBrandStrong",
-  outlineOffset: "focus-visible:2px",
-  opacity: "press:0.7",
-  variants: { disabled: { true: { opacity: 0.5, cursor: "default" } } } as const,
-});

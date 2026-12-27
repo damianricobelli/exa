@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState } from "react-native";
+import { AppState, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { ScrollView, YStack } from "tamagui";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 
@@ -29,7 +27,6 @@ import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import ThemedSvg from "../shared/ThemedSvg";
-import View from "../shared/View";
 
 export default function Setup() {
   const router = useRouter();
@@ -105,7 +102,7 @@ export default function Setup() {
   if (pay && !pay.step) return <Redirect href="/(main)/(home)" />;
   if (!pay) {
     return (
-      <SafeView fullScreen>
+      <SafeView className="size-full">
         {isError ? (
           <Status
             variant="error"
@@ -114,18 +111,13 @@ export default function Setup() {
             onClose={close}
           >
             <Button
-              primary
-              width="100%"
               disabled={isFetching}
               loading={isFetching}
               onPress={() => {
                 refetch().catch(reportError);
               }}
             >
-              <Button.Text>{t("Try again")}</Button.Text>
-              <Button.Icon>
-                <RefreshCw />
-              </Button.Icon>
+              <Button.Label>{t("Try again")}</Button.Label>
             </Button>
           </Status>
         ) : (
@@ -137,7 +129,7 @@ export default function Setup() {
 
   if (verifying) {
     return (
-      <SafeView fullScreen>
+      <SafeView className="size-full">
         <Status
           variant="pending"
           title={t("We’re verifying your document")}
@@ -150,26 +142,26 @@ export default function Setup() {
 
   const tax = pay.step === "cuit";
   return (
-    <SafeView fullScreen keyboard>
-      <View gap="s4_5" fullScreen padded>
-        <IconButton alignSelf="flex-start" icon={ArrowLeft} aria-label={t("Back")} onPress={close} />
-        <ScrollView flex={1}>
-          <YStack flex={1} padding="s4" gap="s6" justifyContent="center">
-            <View width="100%" aspectRatio={1} justifyContent="center" alignItems="center">
+    <SafeView className="size-full" keyboard>
+      <View className="gap-5 size-full p-4">
+        <IconButton className="self-start" icon={ArrowLeft} aria-label={t("Back")} onPress={close} />
+        <ScrollView className="flex-1">
+          <View className="flex-1 p-4 gap-8 justify-center">
+            <View className="w-full aspect-square justify-center items-center">
               <ThemedSvg xml={faceId} width="100%" height="100%" />
             </View>
-            <YStack gap="s4">
-              <Text title emphasized textAlign="center" color="interactiveTextBrandDefault">
+            <View className="gap-4">
+              <Text title emphasized className="text-center text-link">
                 {tax ? t("Add your CUIT or CUIL to pay with QR") : t("Add your ID or passport to pay with QR")}
               </Text>
-              <Text color="uiNeutralPlaceholder" footnote textAlign="center">
+              <Text className="text-subtle text-center" footnote>
                 {tax
                   ? t("Merchants need your tax ID to accept the payment.")
                   : t("Merchants need a national ID or passport to accept the payment.")}
               </Text>
-            </YStack>
+            </View>
             {tax && (
-              <YStack gap="s2">
+              <View className="gap-1">
                 <NumberInput
                   aria-label={t("CUIT or CUIL")}
                   placeholder="00-00000000-0"
@@ -180,36 +172,32 @@ export default function Setup() {
                   }}
                 />
                 {invalid && (
-                  <Text caption color="uiErrorSecondary">
+                  <Text caption className="text-danger">
                     {t("This CUIT or CUIL isn’t valid. Check the number and try again.")}
                   </Text>
                 )}
-              </YStack>
+              </View>
             )}
-          </YStack>
+          </View>
         </ScrollView>
         {support && (
-          <YStack gap="s3">
-            <Text caption color="uiErrorSecondary" textAlign="center">
+          <View className="gap-2">
+            <Text caption className="text-danger text-center">
               {tax
                 ? t("We couldn’t add this CUIT or CUIL. Contact support so we can check what happened.")
                 : t("We couldn’t verify your document. Contact support so we can check what happened.")}
             </Text>
             <Button
-              transparent
+              variant="ghost"
               onPress={() => {
                 present().catch(reportError);
               }}
             >
-              <Button.Text>{t("Contact support")}</Button.Text>
-              <Button.Icon>
-                <Headset />
-              </Button.Icon>
+              <Button.Label>{t("Contact support")}</Button.Label>
             </Button>
-          </YStack>
+          </View>
         )}
         <Button
-          primary
           disabled={tax ? tin.replaceAll(/\D/g, "").length !== 11 || adding : starting}
           loading={adding || starting}
           onPress={() => {
@@ -217,10 +205,7 @@ export default function Setup() {
             else addDocument();
           }}
         >
-          <Button.Text>{tax ? t("Continue") : t("Add document")}</Button.Text>
-          <Button.Icon>
-            <ArrowRight />
-          </Button.Icon>
+          <Button.Label>{tax ? t("Continue") : t("Add document")}</Button.Label>
         </Button>
       </View>
     </SafeView>

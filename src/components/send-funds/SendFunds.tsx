@@ -1,11 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { getTokens, ScrollView, XStack, YStack } from "tamagui";
-
-import { useQuery } from "@tanstack/react-query";
 import { base } from "viem/chains";
 
 import chain from "@exactly/common/generated/chain";
@@ -15,13 +13,11 @@ import { Banknote } from "../../generated/icons/Banknote";
 import { Blocks } from "../../generated/icons/Blocks";
 import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { presentArticle } from "../../utils/intercom";
-import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
-import { getKYCStatus, getRampProviders, origin } from "../../utils/server";
 import useBusiness from "../../utils/useBusiness";
 import useInsets from "../../utils/useInsets";
 import useIsBusiness from "../../utils/useIsBusiness";
-import useKYC from "../../utils/useKYC";
+import useRampProviders from "../../utils/useRampProviders";
 import AddFundsOption from "../add-funds/AddFundsOption";
 import Transfers from "../business/Transfers";
 import RampButton from "../ramp/RampButton";
@@ -29,7 +25,6 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function SendFunds() {
   const business = useIsBusiness();
@@ -38,50 +33,21 @@ export default function SendFunds() {
   const insets = useInsets();
   const { t } = useTranslation();
 
-  const { approved: isKYCApproved } = useKYC();
-
-  const { data: countryCode } = useQuery({
-    queryKey: ["user", "country"],
-    queryFn: async () => {
-      await getKYCStatus("basic", true);
-      return queryClient.getQueryData<string>(["user", "country"]) ?? "";
-    },
-    staleTime: (query) => (query.state.data ? Infinity : 0),
-    retry: false,
-    enabled: !business && isKYCApproved,
-  });
+  const { isKYCApproved, countryCode, hasFiat, isPending, providers } = useRampProviders("offramp");
   const { transfers: step, locked, profile } = useBusiness();
   const transfers = locked ? profile : step;
-
-  const redirectURL = `${origin}/send-funds`;
-  const { data: providers, isPending } = useQuery({
-    queryKey: ["ramp", "providers", countryCode, redirectURL],
-    queryFn: () => getRampProviders(countryCode, redirectURL),
-    enabled: business || !!countryCode,
-    staleTime: 0,
-  });
-
-  const hasFiat =
-    providers &&
-    Object.values(providers).some(
-      (provider) =>
-        "off" in provider &&
-        (provider.off.currencies.some((item) => typeof item === "string") ||
-          ("kycCurrencies" in provider && !!provider.kycCurrencies?.off?.length) ||
-          ("reviewCurrencies" in provider && !!provider.reviewCurrencies?.off?.length)),
-    );
 
   function renderProviders(filter: "crypto" | "fiat") {
     if ((business || countryCode) && isPending) {
       return (
-        <View justifyContent="center" alignItems="center">
+        <View className="justify-center items-center">
           <Skeleton width="100%" height={82} />
         </View>
       );
     }
     if (!providers) return null;
     return (
-      <YStack gap="s3_5">
+      <View className="gap-3">
         {Object.entries(providers).flatMap(([providerKey, provider]) => {
           if (!("off" in provider)) return [];
           return [
@@ -128,15 +94,15 @@ export default function SendFunds() {
             ),
           ];
         })}
-      </YStack>
+      </View>
     );
   }
 
   return (
-    <SafeView fullScreen backgroundColor="backgroundMild" paddingBottom="s0">
-      <View gap="s6" fullScreen padded paddingBottom="s0">
-        <YStack gap="s4_5">
-          <XStack flexDirection="row" gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full bg-background pb-0">
+      <View className="gap-8 size-full p-4 pb-0">
+        <View className="gap-5">
+          <View className="flex-row gap-3 justify-between items-center">
             <IconButton
               icon={ArrowLeft}
               aria-label={t("Back")}
@@ -149,7 +115,7 @@ export default function SendFunds() {
                 }
               }}
             />
-            <Text emphasized subHeadline primary>
+            <Text emphasized subHeadline>
               {t(type === "fiat" ? "Bank transfers" : "Send")}
             </Text>
             <IconButton
@@ -161,14 +127,14 @@ export default function SendFunds() {
                 ).catch(reportError);
               }}
             />
-          </XStack>
-        </YStack>
-        <ScrollView flex={1} contentContainerStyle={{ paddingBottom: insets.bottom + getTokens().space.s4.val }}>
-          <YStack flex={1} gap="s3_5">
+          </View>
+        </View>
+        <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
+          <View className="flex-1 gap-3">
             {type !== "fiat" && (
               <>
                 <AddFundsOption
-                  icon={<Blocks size={24} color="iconBrandDefault" />}
+                  icon={<Blocks size={24} className="text-link" />}
                   title={t("Digital assets")}
                   subtitle={t("USDC, ETH, stocks, and more")}
                   onPress={() => {
@@ -186,7 +152,7 @@ export default function SendFunds() {
                 {(!business || transfers === "completed") &&
                   (business ? hasFiat : hasFiat !== false && chain.id !== base.id) && (
                     <AddFundsOption
-                      icon={<Banknote size={24} color="iconBrandDefault" />}
+                      icon={<Banknote size={24} className="text-link" />}
                       title={t("Bank transfers")}
                       subtitle={t("Pesos, dollars, or euros")}
                       disabled={isKYCApproved && !hasFiat}
@@ -200,7 +166,7 @@ export default function SendFunds() {
               </>
             )}
             {type === "fiat" && renderProviders("fiat")}
-          </YStack>
+          </View>
         </ScrollView>
       </View>
     </SafeView>

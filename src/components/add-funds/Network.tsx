@@ -1,9 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { getTokens, ScrollView, XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 import { optimism } from "viem/chains";
@@ -30,7 +29,6 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 import type { CardDetails } from "../../utils/server";
 
@@ -130,9 +128,9 @@ export default function Network() {
     navigate(chainId, symbol, variant);
   }
   return (
-    <SafeView fullScreen backgroundColor="backgroundMild" paddingBottom="s0">
-      <View gap="s6" fullScreen padded paddingBottom="s0">
-        <XStack gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full bg-background pb-0">
+      <View className="gap-8 size-full p-4 pb-0">
+        <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -144,7 +142,7 @@ export default function Network() {
               }
             }}
           />
-          <Text emphasized subHeadline primary>
+          <Text emphasized subHeadline>
             {t("Select network")}
           </Text>
           <IconButton
@@ -154,26 +152,26 @@ export default function Network() {
               presentArticle(business ? "18925786" : "8950801").catch(reportError);
             }}
           />
-        </XStack>
+        </View>
         <ScrollView
-          flex={1}
+          className="flex-1"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: insets.bottom + getTokens().space.s4.val }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
         >
-          <YStack gap="s7">
+          <View className="gap-10">
             {!settled && (
-              <YStack gap="s4">
+              <View className="gap-4">
                 <Skeleton height={20} width={160} />
                 <Skeleton height={56} width="100%" />
-              </YStack>
+              </View>
             )}
             {settled && native.length > 0 && (
-              <YStack gap="s4">
-                <YStack gap="s2">
-                  <Text emphasized primary headline>
+              <View className="gap-4">
+                <View className="gap-1">
+                  <Text emphasized headline>
                     {usable.length > 0 ? t("Exa Card networks") : t("Native network")}
                   </Text>
-                  <Text footnote secondary>
+                  <Text footnote className="text-muted">
                     {t(
                       usable.length > 0
                         ? card === null
@@ -183,8 +181,8 @@ export default function Network() {
                       { asset, chain: names },
                     )}
                   </Text>
-                </YStack>
-                <YStack gap="s3_5">
+                </View>
+                <View className="gap-3">
                   {native.map(({ id, name }) => (
                     <AddFundsOption
                       key={id}
@@ -195,16 +193,16 @@ export default function Network() {
                       onPress={() => selectNetwork(id)}
                     />
                   ))}
-                </YStack>
-              </YStack>
+                </View>
+              </View>
             )}
             {settled && listed.length > 0 && (
-              <YStack gap="s4">
-                <YStack gap="s2">
-                  <Text emphasized primary headline>
+              <View className="gap-4">
+                <View className="gap-1">
+                  <Text emphasized headline>
                     {t("Other networks")}
                   </Text>
-                  <Text footnote secondary>
+                  <Text footnote className="text-muted">
                     {t(
                       usable.length > 0
                         ? "{{asset}} on these networks can’t be used with your Exa Card. Once it arrives, bridge it in-app to {{chain}}."
@@ -212,8 +210,8 @@ export default function Network() {
                       { asset, chain: usable.length > 0 ? names : chain.name },
                     )}
                   </Text>
-                </YStack>
-                <YStack gap="s3_5">
+                </View>
+                <View className="gap-3">
                   {listed.map((c) => (
                     <AddFundsOption
                       key={c.id}
@@ -223,10 +221,10 @@ export default function Network() {
                       onPress={() => selectNetwork(c.id)}
                     />
                   ))}
-                </YStack>
-              </YStack>
+                </View>
+              </View>
             )}
-          </YStack>
+          </View>
         </ScrollView>
         <ReceiveGuideSheet
           open={pending !== undefined}

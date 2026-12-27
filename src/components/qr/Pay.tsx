@@ -1,11 +1,11 @@
+import TextButton from "../shared/TextButton";
+import { TextInput } from "react-native";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { InputAccessoryView, Keyboard, Platform } from "react-native";
+import { InputAccessoryView, Keyboard, Platform, Pressable, View } from "react-native";
 
 import { notificationAsync, NotificationFeedbackType } from "expo-haptics";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { getTokens, XStack, YStack, type TamaguiElement } from "tamagui";
 
 import { getEntryPoint } from "@aa-sdk/core";
 import { continueTrace, getTraceData } from "@sentry/browser";
@@ -69,7 +69,7 @@ import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 import type { EventData } from "@exactly/server/api"; // eslint-disable-line @nx/enforce-module-boundaries
 
@@ -103,7 +103,7 @@ export default function Pay() {
   const { data: quotes } = useQuery(quotesOptions(pay?.currencies));
   const beginKYC = useBeginKYC();
   const [focused, setFocused] = useState(false);
-  const inputRef = useRef<null | TamaguiElement>(null);
+  const inputRef = useRef<null | React.ComponentRef<typeof TextInput>>(null);
   const focusedRef = useRef(false);
   const depositingRef = useRef(false);
   const settingUpRef = useRef(false);
@@ -625,11 +625,8 @@ export default function Pay() {
         description={t("Ask the cashier to enter the amount. This screen updates once they do.")}
         onClose={close}
       >
-        <Button secondary width="100%" onPress={scanAgain}>
-          <Button.Text>{t("Scan again")}</Button.Text>
-          <Button.Icon>
-            <RefreshCw />
-          </Button.Icon>
+        <Button variant="secondary" onPress={scanAgain}>
+          <Button.Label>{t("Scan again")}</Button.Label>
         </Button>
       </Status>
     );
@@ -698,23 +695,16 @@ export default function Pay() {
       >
         {transient ? (
           <Button
-            primary
-            width="100%"
             disabled={locking}
             loading={locking}
             onPress={() => {
               refresh().catch(reportError);
             }}
           >
-            <Button.Text>{t("Try again")}</Button.Text>
-            <Button.Icon>
-              <RefreshCw />
-            </Button.Icon>
+            <Button.Label>{t("Try again")}</Button.Label>
           </Button>
         ) : lockError instanceof APIError && lockError.text === "no persona account" ? (
           <Button
-            primary
-            width="100%"
             disabled={beginKYC.isPending || locking}
             loading={beginKYC.isPending || locking}
             onPress={() => {
@@ -733,70 +723,46 @@ export default function Pay() {
               });
             }}
           >
-            <Button.Text>{t("Verify your identity")}</Button.Text>
-            <Button.Icon>
-              <ArrowRight />
-            </Button.Icon>
+            <Button.Label>{t("Verify your identity")}</Button.Label>
           </Button>
         ) : lockError instanceof APIError && lockError.text === "no document" ? (
           checkingAvailability && !pay?.step ? (
-            <Button primary width="100%" disabled loading>
-              <Button.Text>{t("Please wait...")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight />
-              </Button.Icon>
+            <Button disabled loading>
+              <Button.Label>{t("Please wait...")}</Button.Label>
             </Button>
           ) : pay?.step ? (
             <Button
-              primary
-              width="100%"
               onPress={() => {
                 queryClient.invalidateQueries({ queryKey: ["ramp", "pay", "available"] }).catch(reportError);
                 settingUpRef.current = true;
                 router.push({ pathname: "/qr/setup", params: { resume: "1" } });
               }}
             >
-              <Button.Text>{pay.step === "cuit" ? t("Add CUIT or CUIL") : t("Add document")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight />
-              </Button.Icon>
+              <Button.Label>{pay.step === "cuit" ? t("Add CUIT or CUIL") : t("Add document")}</Button.Label>
             </Button>
           ) : (
             <Button
-              primary
-              width="100%"
               onPress={() => {
                 present().catch(reportError);
               }}
             >
-              <Button.Text>{t("Contact support")}</Button.Text>
-              <Button.Icon>
-                <Headset />
-              </Button.Icon>
+              <Button.Label>{t("Contact support")}</Button.Label>
             </Button>
           )
         ) : brazilian ? (
           <Button
-            primary
-            width="100%"
             onPress={() => {
               present().catch(reportError);
             }}
           >
-            <Button.Text>{t("Contact support")}</Button.Text>
-            <Button.Icon>
-              <Headset />
-            </Button.Icon>
+            <Button.Label>{t("Contact support")}</Button.Label>
           </Button>
         ) : nowhere || (lockError instanceof APIError && lockError.text === "invalid order size") ? null : (
-          <Button primary width="100%" onPress={scanAgain}>
-            <Button.Text>{t("Scan again")}</Button.Text>
-            <Button.Icon>
-              <RefreshCw />
-            </Button.Icon>
+          <Button onPress={scanAgain}>
+            <Button.Label>{t("Scan again")}</Button.Label>
           </Button>
         )}
-        <Text emphasized footnote color="uiBrandSecondary" cursor="pointer" onPress={close}>
+        <Text emphasized footnote className="text-link" onPress={close}>
           {t("Close")}
         </Text>
       </Status>
@@ -816,7 +782,7 @@ export default function Pay() {
                   : "Refunding the payment to <em>{{recipient}}</em>"
               }
               values={{ recipient: shown.recipient }}
-              components={{ em: <Text headline primary emphasized /> }}
+              components={{ em: <Text headline emphasized /> }}
             />
           ) : refunded ? (
             t("Payment refunded")
@@ -837,14 +803,11 @@ export default function Pay() {
         onClose={close}
       >
         {refunded && (
-          <Button primary width="100%" onPress={scanAgain}>
-            <Button.Text>{t("Scan again")}</Button.Text>
-            <Button.Icon>
-              <RefreshCw />
-            </Button.Icon>
+          <Button onPress={scanAgain}>
+            <Button.Label>{t("Scan again")}</Button.Label>
           </Button>
         )}
-        <Text emphasized footnote color="uiBrandSecondary" cursor="pointer" onPress={close}>
+        <Text emphasized footnote className="text-link" onPress={close}>
           {t("Close")}
         </Text>
       </Status>
@@ -864,7 +827,7 @@ export default function Pay() {
                   : "We couldn't confirm the payment to <em>{{recipient}}</em>"
               }
               values={{ recipient: shown.recipient }}
-              components={{ em: <Text headline primary emphasized /> }}
+              components={{ em: <Text headline emphasized /> }}
             />
           ) : failed || stuck ? (
             t("The payment failed")
@@ -886,27 +849,19 @@ export default function Pay() {
         onClose={close}
       >
         {failed ? (
-          <Button primary width="100%" onPress={scanAgain}>
-            <Button.Text>{t("Scan again")}</Button.Text>
-            <Button.Icon>
-              <RefreshCw />
-            </Button.Icon>
+          <Button onPress={scanAgain}>
+            <Button.Label>{t("Scan again")}</Button.Label>
           </Button>
         ) : (
           <Button
-            primary
-            width="100%"
             onPress={() => {
               present().catch(reportError);
             }}
           >
-            <Button.Text>{t("Contact support")}</Button.Text>
-            <Button.Icon>
-              <ArrowRight />
-            </Button.Icon>
+            <Button.Label>{t("Contact support")}</Button.Label>
           </Button>
         )}
-        <Text emphasized footnote color="uiBrandSecondary" cursor="pointer" onPress={close}>
+        <Text emphasized footnote className="text-link" onPress={close}>
           {t("Close")}
         </Text>
       </Status>
@@ -923,7 +878,7 @@ export default function Pay() {
             <Trans
               i18nKey={paid ? "Paid to <em>{{recipient}}</em>" : "Paying <em>{{recipient}}</em>"}
               values={{ recipient: shown.recipient }}
-              components={{ em: <Text headline primary emphasized /> }}
+              components={{ em: <Text headline emphasized /> }}
             />
           ) : paid ? (
             t("Payment completed")
@@ -944,23 +899,20 @@ export default function Pay() {
         {paid && (
           <>
             {shown.rate && shown.currency && (
-              <XStack alignSelf="stretch" justifyContent="space-between" alignItems="center" gap="s3">
-                <XStack gap="s2" alignItems="center">
+              <View className="flex-row self-stretch justify-between items-center gap-2">
+                <View className="flex-row gap-1 items-center">
                   <Text caption>{flag(shown.currency)}</Text>
-                  <Text caption secondary>
+                  <Text caption className="text-muted">
                     {t("Exchange rate")}
                   </Text>
-                </XStack>
-                <Text caption secondary>
+                </View>
+                <Text caption className="text-muted">
                   {format(shown.rate, shown.currency, language)}
                 </Text>
-              </XStack>
+              </View>
             )}
-            <Button primary width="100%" onPress={close}>
-              <Button.Text>{t("Close")}</Button.Text>
-              <Button.Icon>
-                <X />
-              </Button.Icon>
+            <Button onPress={close}>
+              <Button.Label>{t("Close")}</Button.Label>
             </Button>
           </>
         )}
@@ -969,12 +921,12 @@ export default function Pay() {
   }
 
   const entered = parseAmount(amount) > 0n;
-  const color = insufficient ? "uiErrorSecondary" : entered ? "uiNeutralPrimary" : "uiNeutralPlaceholder";
+  const color = insufficient ? "text-danger" : entered ? "text-foreground" : "text-subtle";
 
   return (
-    <SafeView fullScreen backgroundColor="backgroundMild">
-      <View gap="s5" fullScreen padded>
-        <XStack justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full bg-background">
+      <View className="gap-6 size-full p-4">
+        <View className="flex-row justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -984,17 +936,17 @@ export default function Pay() {
             }}
           />
           <IconButton icon={CircleHelp} aria-label={t("QR payments exchange rate")} onPress={showRates} />
-        </XStack>
+        </View>
 
-        <YStack flex={1} gap="s7" paddingTop="s7" alignItems="center">
+        <View className="flex-1 gap-10 pt-10 items-center">
           {recipient ? (
-            <Text emphasized subHeadline primary textAlign="center">
+            <Text emphasized subHeadline className="text-center">
               {t("Pay {{recipient}}", { recipient })}
             </Text>
           ) : lock || lockError ? null : (
-            <Skeleton width={getTokens().space.s12.val} height={getTokens().space.s4.val} />
+            <Skeleton width={120} height={16} />
           )}
-          <YStack gap="s5" alignItems="center" alignSelf="stretch">
+          <View className="gap-6 items-center self-stretch">
             {open ? (
               <>
                 <AmountField
@@ -1007,111 +959,85 @@ export default function Pay() {
                   readOnly={sending}
                   enterKeyHint="done"
                   inputAccessoryViewID={accessoryId}
-                  color={color}
-                  {...(Platform.OS === "android" && !!amount && { paddingHorizontal: "s2", width: "auto" })}
+                  className={cn(color, Platform.OS === "android" && !!amount && "px-2")}
+                  style={Platform.OS === "android" && !!amount && { width: "auto" }}
                 />
                 {Platform.OS === "ios" && !sending && (
                   <InputAccessoryView nativeID={accessoryId}>
-                    <XStack
-                      justifyContent="flex-end"
-                      paddingHorizontal="s4"
-                      paddingVertical="s3"
-                      backgroundColor="backgroundSoft"
-                      borderTopWidth={1}
-                      borderColor="borderNeutralSoft"
-                    >
-                      <Text
-                        emphasized
-                        callout
-                        color="interactiveOnBaseBrandSoft"
-                        role="button"
-                        hitSlop={8}
-                        onPress={() => Keyboard.dismiss()}
-                      >
+                    <View className="flex-row justify-end px-4 py-2 bg-background border-t border-border">
+                      <TextButton callout hitSlop={8} onPress={() => Keyboard.dismiss()}>
                         {t("Done")}
-                      </Text>
-                    </XStack>
+                      </TextButton>
+                    </View>
                   </InputAccessoryView>
                 )}
               </>
             ) : display.amount ? (
-              <Text largeTitle color="uiNeutralPrimary">
-                {display.amount}
-              </Text>
+              <Text largeTitle>{display.amount}</Text>
             ) : (
-              <Skeleton width={getTokens().space.s14.val} height={getTokens().space.s8.val} />
+              <Skeleton width={208} height={48} />
             )}
-            <XStack gap="s2" alignItems="center">
-              <AssetLogo symbol="USDC" width={getTokens().iconSize.lg.val} height={getTokens().iconSize.lg.val} />
+            <View className="flex-row gap-1 items-center">
+              <AssetLogo symbol="USDC" width={24} height={24} />
               {open || valid || lockError ? (
-                <Text subHeadline color={insufficient ? "uiErrorSecondary" : "uiNeutralSecondary"}>
+                <Text subHeadline className={insufficient ? "text-danger" : "text-muted"}>
                   {`${valid ? "" : "≈ "}${display.usdc ?? `${(0).toFixed(2)} USDC`}`}
                 </Text>
               ) : (
-                <Skeleton width={getTokens().space.s10.val} height={getTokens().space.s4.val} />
+                <Skeleton width={80} height={16} />
               )}
-            </XStack>
-          </YStack>
-          <YStack
-            alignSelf="stretch"
-            gap="s3_5"
-            padding="s4"
-            borderRadius="r3"
-            backgroundColor="backgroundStrong"
-            shadowColor="backgroundStrong"
-            shadowOpacity={0.6}
-            shadowRadius="s4"
-            shadowOffset={{ width: 0, height: 6 }}
-          >
-            <XStack gap="s2" alignItems="center">
-              <Text emphasized subHeadline primary flex={1}>
+            </View>
+          </View>
+          <View className="self-stretch gap-3 p-4 rounded-xl bg-surface-secondary">
+            <View className="flex-row gap-1 items-center">
+              <Text emphasized subHeadline className="flex-1">
                 {t("Paying with")}
               </Text>
-              <AssetLogo symbol="USDC" width={getTokens().space.s4.val} height={getTokens().space.s4.val} />
-              <Text emphasized subHeadline primary>
+              <AssetLogo symbol="USDC" width={16} height={16} />
+              <Text emphasized subHeadline>
                 USDC
               </Text>
-            </XStack>
-            <XStack gap="s3_5" alignItems="center">
-              <Text caption primary flex={1}>
+            </View>
+            <View className="flex-row gap-3 items-center">
+              <Text caption className="flex-1">
                 {t("Available")}
               </Text>
               {spendable === undefined ? (
-                <Skeleton width={getTokens().space.s10.val} height={getTokens().space.s3.val} />
+                <Skeleton width={80} height={8} />
               ) : (
-                <Text caption primary>
+                <Text caption>
                   {`${Number(formatUnits(spendable, 6)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`}
                 </Text>
               )}
-            </XStack>
-          </YStack>
-        </YStack>
+            </View>
+          </View>
+        </View>
 
-        <YStack gap="s3">
+        <View className="gap-2">
           {insufficient && (
-            <XStack gap="s2" alignItems="center">
-              <TriangleAlert size={16} color="uiErrorSecondary" />
-              <Text caption secondary flex={1}>
+            <View className="flex-row gap-1 items-center">
+              <TriangleAlert size={16} className="text-danger" />
+              <Text caption className="text-muted flex-1">
                 {t("You don't have enough USDC for this payment.")}
               </Text>
-            </XStack>
+            </View>
           )}
           {unread.length > 0 && (
-            <XStack gap="s2" alignItems="center">
-              <TriangleAlert size={16} color="uiErrorSecondary" />
-              <Text caption secondary flex={1}>
+            <View className="flex-row gap-1 items-center">
+              <TriangleAlert size={16} className="text-danger" />
+              <Text caption className="text-muted flex-1">
                 {t("Couldn't load your deposits on {{networks}}. Your balance may be incomplete.", {
                   networks: unread.map((id) => network(id).name).join(", "),
                 })}
               </Text>
-            </XStack>
+            </View>
           )}
           {(small ||
             (submitted !== undefined && submitted === amount && !locking && (invalid || (!!lock && !lock.code)))) &&
             !insufficient && (
-              <XStack gap="s2" alignItems="center">
-                <TriangleAlert size={16} color="uiErrorSecondary" />
-                <Text caption secondary flex={1}>
+              <View className="flex-row gap-1 items-center">
+                <TriangleAlert size={16} className="text-danger" />
+                <Text caption className="text-muted flex-1">
                   {minimum
                     ? t("The minimum payment is {{amount}}. Try a higher amount.", { amount: minimum })
                     : rejection === "invalid order size"
@@ -1120,64 +1046,55 @@ export default function Pay() {
                         ? t("This amount is above the maximum. Try a lower amount.")
                         : t("This amount can't be paid. Try a different one.")}
                 </Text>
-              </XStack>
+              </View>
             )}
           {remaining !== undefined && !insufficient && (
-            <XStack gap="s2" alignItems="center">
-              <Clock size={16} color={expired ? "uiErrorSecondary" : "uiNeutralSecondary"} />
-              <Text caption secondary flex={1}>
+            <View className="flex-row gap-1 items-center">
+              <Clock size={16} className={expired ? "text-danger" : "text-muted"} />
+              <Text caption className="text-muted flex-1">
                 {expired
                   ? t("The price expired. Update it to continue.")
                   : t("Price valid for {{time}}", {
                       time: `${Math.floor(remaining / 60_000)}:${String(Math.floor(remaining / 1000) % 60).padStart(2, "0")}`,
                     })}
               </Text>
-            </XStack>
+            </View>
           )}
-          <XStack justifyContent="space-between" alignItems="center" gap="s3" cursor="pointer" onPress={showRates}>
-            <XStack gap="s2" alignItems="center">
+          <Pressable className="flex-row justify-between items-center gap-2" onPress={showRates}>
+            <View className="flex-row gap-1 items-center">
               {currency && <Text caption>{flag(currency)}</Text>}
-              <Text caption secondary>
+              <Text caption className="text-muted">
                 {t("Exchange rate")}
               </Text>
-            </XStack>
-            <Text caption secondary>
+            </View>
+            <Text caption className="text-muted">
               {price && currency ? format(price, currency, language) : "—"}
             </Text>
-          </XStack>
-        </YStack>
+          </Pressable>
+        </View>
 
         {valid && (insufficient || (unread.length > 0 && relocked.has(code))) ? (
           <Button
-            primary
             onPress={() => {
               depositingRef.current = true;
               returnAfterFunding({ pathname: "/qr/pay", params: { qr: code } });
               router.push("/add-funds");
             }}
           >
-            <Button.Text>{t("Add funds")}</Button.Text>
-            <Button.Icon>
-              <ArrowDownToLine />
-            </Button.Icon>
+            <Button.Label>{t("Add funds")}</Button.Label>
           </Button>
         ) : valid && expired ? (
           <Button
-            primary
             loading={locking}
             disabled={locking}
             onPress={() => {
               refresh().catch(reportError);
             }}
           >
-            <Button.Text>{t("Update price")}</Button.Text>
-            <Button.Icon>
-              <RefreshCw />
-            </Button.Icon>
+            <Button.Label>{t("Update price")}</Button.Label>
           </Button>
         ) : valid ? (
           <Button
-            primary
             loading={searching}
             disabled={expired || insufficient || searching || !account}
             onPress={() => {
@@ -1188,14 +1105,10 @@ export default function Pay() {
               payment.mutate(locked);
             }}
           >
-            <Button.Text>{t("Pay")}</Button.Text>
-            <Button.Icon>
-              <ArrowRight />
-            </Button.Icon>
+            <Button.Label>{t("Pay")}</Button.Label>
           </Button>
         ) : (
           <Button
-            primary
             loading={sending || (locking && (!open || submitted !== undefined))}
             disabled={sending || locking || !open || !entered || small || !account}
             onPress={() => {
@@ -1223,10 +1136,7 @@ export default function Pay() {
               setSubmitted(value);
             }}
           >
-            <Button.Text>{open && !entered ? t("Enter amount") : t("Pay")}</Button.Text>
-            <Button.Icon>
-              <ArrowRight />
-            </Button.Icon>
+            <Button.Label>{open && !entered ? t("Enter amount") : t("Pay")}</Button.Label>
           </Button>
         )}
       </View>

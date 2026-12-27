@@ -1,5 +1,7 @@
-import { styled } from "tamagui";
+import React, { type ComponentProps } from "react";
 
 import Input from "./Input";
 
-export default styled(Input, { autoComplete: "off", autoCorrect: false, spellCheck: false });
+export default function TextInput(properties: ComponentProps<typeof Input>) {
+  return <Input autoComplete="off" autoCorrect={false} spellCheck={false} {...properties} />;
+}

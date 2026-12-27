@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -18,7 +17,7 @@ import { Headset } from "../../../generated/icons/Headset";
 import { present } from "../../../utils/intercom";
 import queryClient from "../../../utils/queryClient";
 import reportError from "../../../utils/reportError";
-import GradientScrollView from "../../shared/GradientScrollView";
+import ResultView from "../../shared/ResultView";
 import IconButton from "../../shared/IconButton";
 import SafeView from "../../shared/SafeView";
 import ExaSpinner from "../../shared/Spinner";
@@ -45,37 +44,37 @@ export default function ActivityDetails() {
   const item = activity?.find((entry) => entry.id === id);
   if (!item && (isPending || isFetching || isPlaceholderData)) {
     return (
-      <SafeView fullScreen padded>
+      <SafeView className="size-full p-4">
         <Back />
-        <YStack flex={1} justifyContent="center" alignItems="center">
-          <ExaSpinner backgroundColor="transparent" />
-        </YStack>
+        <View className="flex-1 justify-center items-center">
+          <ExaSpinner />
+        </View>
       </SafeView>
     );
   }
   if (!item && isError) {
     return (
-      <SafeView fullScreen padded>
+      <SafeView className="size-full p-4">
         <Back />
-        <YStack flex={1} justifyContent="center" alignItems="center" gap="s4">
-          <Text textAlign="center" subHeadline color="uiNeutralSecondary">
+        <View className="flex-1 justify-center items-center gap-4">
+          <Text className="text-center text-muted" subHeadline>
             {t("Couldn't load this activity. Please try again.")}
           </Text>
           <Button
-            outlined
+            variant="outline"
             onPress={() => {
               refetch().catch(reportError);
             }}
           >
-            <Button.Text>{t("Retry")}</Button.Text>
+            <Button.Label>{t("Retry")}</Button.Label>
           </Button>
-        </YStack>
+        </View>
       </SafeView>
     );
   }
   if (!item) return <Redirect href="/(main)/(home)" />;
   return (
-    <GradientScrollView variant="neutral" stickyHeader>
+    <ResultView stickyHeader>
       <Back />
       {item.type === "card" && <CardActivity item={item} />}
       {item.type === "pay" && <PayActivity item={item} />}
@@ -85,21 +84,15 @@ export default function ActivityDetails() {
       {item.type === "panda" &&
         (item.status === "declined" ? <DeclinedActivity item={item} /> : <CardActivity item={item} />)}
       <Button
-        outlined
-        width="100%"
-        alignSelf="flex-end"
-        marginTop="s4"
-        marginBottom="s5"
+        variant="outline"
+        className="self-end mt-4 mb-6"
         onPress={() => {
           present().catch(reportError);
         }}
       >
-        <Button.Text>{t("Contact support")}</Button.Text>
-        <Button.Icon>
-          <Headset />
-        </Button.Icon>
+        <Button.Label>{t("Contact support")}</Button.Label>
       </Button>
-    </GradientScrollView>
+    </ResultView>
   );
 }
 
@@ -108,7 +101,7 @@ function Back() {
   const { t } = useTranslation();
   return (
     <IconButton
-      alignSelf="flex-start"
+      className="self-start"
       icon={ArrowLeft}
       aria-label={t("Back")}
       onBack={() => {

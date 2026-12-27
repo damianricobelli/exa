@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import chain, { previewerAddress } from "@exactly/common/generated/chain";
 import { useReadPreviewerPreviewBorrowAtMaturity } from "@exactly/common/generated/hooks";
@@ -12,6 +11,7 @@ import Text from "./Text";
 import { Check } from "../../generated/icons/Check";
 import useAsset from "../../utils/useAsset";
 import useInstallments from "../../utils/useInstallments";
+import cn from "../../utils/cn";
 
 import type { Hex } from "@exactly/common/validation";
 
@@ -28,7 +28,7 @@ export default function InstallmentSelector({
 }) {
   const { market: assetMarket, account, maxInstallments } = useAsset(market);
   return (
-    <YStack gap="s3">
+    <View className="gap-2">
       {Array.from({ length: maxInstallments }, (_, index) => index + 1).map((installment) => (
         <Installment
           key={installment}
@@ -40,7 +40,7 @@ export default function InstallmentSelector({
           selected={value === installment}
         />
       ))}
-    </YStack>
+    </View>
   );
 }
 
@@ -85,16 +85,13 @@ function Installment({
   const unavailable = !isBorrow && !isInstallmentsPending && !installments;
   const selectable = isBorrow || !!installments;
   return (
-    <XStack
+    <Pressable
       key={installment}
-      minHeight={72}
-      backgroundColor={selected ? "interactiveBaseBrandSoftDefault" : "backgroundSoft"}
-      borderRadius="r4"
-      gap="s3"
-      alignItems="center"
-      padding="s4"
-      cursor={selectable ? "pointer" : "default"}
-      opacity={unavailable ? 0.5 : 1}
+      className={cn(
+        "flex-row min-h-18 rounded-xl gap-2 items-center p-4 flex-1",
+        selected ? "bg-accent-soft" : "bg-surface",
+        unavailable && "opacity-50",
+      )}
       aria-disabled={!selectable}
       onPress={
         selectable
@@ -103,32 +100,28 @@ function Installment({
             }
           : undefined
       }
-      flex={1}
     >
-      <XStack gap="s3_5" alignItems="center" flex={1}>
-        <XStack
-          backgroundColor={selected ? "interactiveBaseBrandDefault" : "backgroundStrong"}
-          width="s4"
-          height="s4"
-          padding="s2"
-          borderRadius="r_0"
-          alignItems="center"
-          justifyContent="center"
+      <View className="flex-row gap-3 items-center flex-1">
+        <View
+          className={cn(
+            "flex-row w-4 h-4 p-1 rounded-full items-center justify-center",
+            selected ? "bg-accent" : "bg-surface-secondary",
+          )}
         >
-          {selected && <Check size={12} color="interactiveOnBaseBrandDefault" />}
-        </XStack>
-        <Text headline color={hasInstallments ? "uiNeutralSecondary" : "uiNeutralPrimary"}>
+          {selected && <Check size={12} className="text-accent-foreground" />}
+        </View>
+        <Text headline className={hasInstallments ? "text-muted" : "text-foreground"}>
           {hasInstallments ? t("{{count}} installments of", { count: installment }) : t("Pay Now")}
         </Text>
-      </XStack>
+      </View>
       {unavailable ? (
-        <Text footnote secondary textAlign="right" flex={1}>
+        <Text footnote className="text-muted text-right flex-1">
           {tooSmall ? t("Amount too small") : t("Not available")}
         </Text>
       ) : (
-        <XStack gap="s2" alignItems="center" justifyContent="flex-end" flex={1}>
+        <View className="flex-row gap-1 items-center justify-end flex-1">
           <AssetLogo height={16} symbol={symbol} width={16} />
-          <XStack>
+          <View>
             {hasInstallments &&
               (isInstallmentsPending || (isBorrow && isBorrowPending) ? (
                 <Skeleton height={18} />
@@ -140,9 +133,9 @@ function Installment({
                   })}
                 </Text>
               ))}
-          </XStack>
-        </XStack>
+          </View>
+        </View>
       )}
-    </XStack>
+    </Pressable>
   );
 }

@@ -1,11 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 import { useRouter } from "expo-router";
-
-import { ScrollView, Separator, XStack } from "tamagui";
 
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
 import { Check } from "../../generated/icons/Check";
@@ -22,17 +20,17 @@ import { reload, settle } from "../../utils/update";
 import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import Separator from "../shared/Separator";
 
 export default function Settings() {
   const router = useRouter();
   const { t } = useTranslation();
   const { mutate: submitCoverage, isSuccess: coverageSuccess, isError: coverageError } = useSubmitCoverage();
   return (
-    <SafeView fullScreen tab>
-      <View fullScreen padded gap="s5">
-        <View flexDirection="row" gap="s3" justifyContent="space-around" alignItems="center">
-          <View position="absolute" left="s0">
+    <SafeView className="size-full pb-0">
+      <View className="size-full p-4 gap-6">
+        <View className="flex-row gap-2 justify-around items-center">
+          <View className="absolute left-0">
             <IconButton
               icon={ArrowLeft}
               aria-label={t("Back")}
@@ -45,29 +43,27 @@ export default function Settings() {
               }}
             />
           </View>
-          <Text emphasized subHeadline color="uiNeutralPrimary">
+          <Text emphasized subHeadline>
             {t("Settings")}
           </Text>
         </View>
-        <ScrollView flex={1}>
-          <View gap="s4_5">
-            <View borderRadius="r3" borderWidth={1} borderColor="borderNeutralSoft">
-              <Separator borderColor="borderNeutralSoft" />
+        <ScrollView className="flex-1">
+          <View className="gap-5">
+            <View className="rounded-xl border border-border">
+              <Separator className="border-border" />
               <Pressable
                 onPress={() => {
                   present().catch(reportError);
                 }}
               >
-                <XStack justifyContent="space-between" alignItems="center" padding="s4">
-                  <XStack gap="s3" justifyContent="flex-start" alignItems="center">
-                    <Headset color="backgroundBrand" />
-                    <Text subHeadline color="uiNeutralPrimary">
-                      {t("Support")}
-                    </Text>
-                  </XStack>
-                </XStack>
+                <View className="flex-row justify-between items-center p-4">
+                  <View className="flex-row gap-2 justify-start items-center">
+                    <Headset className="text-link" />
+                    <Text subHeadline>{t("Support")}</Text>
+                  </View>
+                </View>
               </Pressable>
-              <Separator borderColor="borderNeutralSoft" />
+              <Separator className="border-border" />
               <Pressable
                 onPress={() => {
                   const idle = queryClient.isMutating() === 0;
@@ -80,35 +76,31 @@ export default function Settings() {
                     .catch(reportError);
                 }}
               >
-                <XStack justifyContent="space-between" alignItems="center" padding="s4">
-                  <XStack gap="s3" justifyContent="flex-start" alignItems="center">
-                    <LogOut color="interactiveBaseErrorDefault" />
-                    <Text subHeadline color="uiNeutralPrimary">
-                      {t("Logout")}
-                    </Text>
-                  </XStack>
-                </XStack>
+                <View className="flex-row justify-between items-center p-4">
+                  <View className="flex-row gap-2 justify-start items-center">
+                    <LogOut className="text-danger" />
+                    <Text subHeadline>{t("Logout")}</Text>
+                  </View>
+                </View>
               </Pressable>
             </View>
             {process.env.EXPO_PUBLIC_ENV === "e2e" ? (
-              <View borderRadius="r3" borderWidth={1} borderColor="borderNeutralSoft">
-                <Separator borderColor="borderNeutralSoft" />
+              <View className="rounded-xl border border-border">
+                <Separator className="border-border" />
                 <Pressable onPress={() => submitCoverage()}>
-                  <XStack justifyContent="space-between" alignItems="center" padding="s4">
-                    <XStack justifyContent="space-between" flex={1}>
-                      <XStack justifyContent="flex-start" alignItems="center" gap="s3">
-                        <SendHorizontal color="backgroundBrand" />
-                        <Text subHeadline color="uiNeutralPrimary">
-                          Submit coverage
-                        </Text>
-                      </XStack>
+                  <View className="flex-row justify-between items-center p-4">
+                    <View className="flex-row justify-between flex-1">
+                      <View className="flex-row justify-start items-center gap-2">
+                        <SendHorizontal className="text-link" />
+                        <Text subHeadline>Submit coverage</Text>
+                      </View>
                       {(coverageSuccess || coverageError) && (
                         <Pressable aria-label={t("Finished")}>
                           <Check color={coverageSuccess ? "backgroundBrand" : "interactiveBaseErrorDefault"} />
                         </Pressable>
                       )}
-                    </XStack>
-                  </XStack>
+                    </View>
+                  </View>
                 </Pressable>
               </View>
             ) : null}
@@ -122,7 +114,7 @@ export default function Settings() {
                   .catch(reportError);
               }}
             >
-              <Text footnote color="uiNeutralSecondary" textAlign="center">
+              <Text footnote className="text-muted text-center">
                 {release}
               </Text>
             </Pressable>

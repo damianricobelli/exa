@@ -1,8 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import SpendingLimit from "./SpendingLimit";
 import { Plus } from "../../generated/icons/Plus";
@@ -11,7 +9,6 @@ import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function SpendingLimits({
   open,
@@ -34,23 +31,23 @@ export default function SpendingLimits({
 }) {
   const { t } = useTranslation();
   return (
-    <ModalSheet open={open} onClose={onClose} backgroundColor="backgroundMild" scrollsUnderInset>
-      <SafeView paddingTop="s0" fullScreen>
-        <ScrollView maxHeight="web:100vh">
-          <View fullScreen flex={1}>
-            <View flex={1} padded paddingBottom="s0">
-              <YStack gap="s4_5">
-                <YStack gap="s4">
-                  <Text emphasized headline primary>
+    <ModalSheet open={open} onClose={onClose} scrollsUnderInset>
+      <SafeView className="pt-0 size-full">
+        <ScrollView className="web:max-h-screen">
+          <View className="size-full flex-1">
+            <View className="flex-1 p-4 pb-0">
+              <View className="gap-5">
+                <View className="gap-4">
+                  <Text emphasized headline>
                     {t("Spending limits")}
                   </Text>
-                  <Text color="uiNeutralSecondary" subHeadline>
+                  <Text className="text-muted" subHeadline>
                     {t("Track your spending and see how much you’ve spent with your Exa Card so far.")}
                   </Text>
-                </YStack>
-                <YStack paddingBottom="s4">
+                </View>
+                <View className="pb-4">
                   <SpendingLimit title={title} limit={limit} spent={spent} />
-                </YStack>
+                </View>
                 {processing ? (
                   <InfoAlert
                     title={t(
@@ -63,24 +60,20 @@ export default function SpendingLimits({
                       onClose();
                       increase();
                     }}
-                    primary
                     disabled={pending}
                     loading={pending}
                   >
-                    <Button.Text>{t("Increase spending limit")}</Button.Text>
-                    <Button.Icon>
-                      <Plus />
-                    </Button.Icon>
+                    <Button.Label>{t("Increase spending limit")}</Button.Label>
                   </Button>
                 )}
-                <XStack alignSelf="center">
+                <View className="flex-row self-center">
                   <Pressable onPress={onClose} hitSlop={20}>
-                    <Text emphasized footnote color="interactiveTextBrandDefault">
+                    <Text emphasized footnote className="text-link">
                       {t("Close")}
                     </Text>
                   </Pressable>
-                </XStack>
-              </YStack>
+                </View>
+              </View>
             </View>
           </View>
           <Inset />

@@ -1,7 +1,7 @@
+import TextButton from "../shared/TextButton";
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { getTokens, XStack } from "tamagui";
+import { View } from "react-native";
 
 import { TriangleAlert } from "../../generated/icons/TriangleAlert";
 import Text from "../shared/Text";
@@ -9,28 +9,14 @@ import Text from "../shared/Text";
 export default function Retry({ message, action, onRetry }: { action?: string; message: string; onRetry: () => void }) {
   const { t } = useTranslation();
   return (
-    <XStack gap="s3" alignItems="center">
-      <TriangleAlert size={getTokens().size.s4.val} color="uiErrorSecondary" />
-      <Text secondary caption flex={1}>
+    <View className="flex-row gap-2 items-center">
+      <TriangleAlert size={16} className="text-danger" />
+      <Text className="text-muted flex-1" caption>
         {message}
       </Text>
-      <Text
-        emphasized
-        caption
-        color="interactiveTextBrandDefault"
-        role="button"
-        tabIndex={0}
-        cursor="pointer"
-        hitSlop={8}
-        onPress={onRetry}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" && event.key !== " ") return;
-          event.preventDefault();
-          onRetry();
-        }}
-      >
+      <TextButton caption className="text-link" hitSlop={8} onPress={onRetry}>
         {action ?? t("Try again")}
-      </Text>
-    </XStack>
+      </TextButton>
+    </View>
   );
 }

@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { Pressable } from "react-native";
-
-import { AnimatePresence, XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
+import { FadeInUp } from "react-native-reanimated";
 
 import { Minus } from "../../generated/icons/Minus";
 import { Plus } from "../../generated/icons/Plus";
+import AnimatedView from "../shared/AnimatedView";
 import Text from "../shared/Text";
 
 export default function Question({
@@ -21,37 +21,25 @@ export default function Question({
     setOpen(!open);
   }
   return (
-    <YStack gap="s4">
+    <View className="gap-4">
       <Pressable role="button" aria-expanded={open} onPress={toggle}>
-        <XStack alignItems="center" gap="s4">
-          <Text subHeadline primary flex={1}>
+        <View className="flex-row items-center gap-4">
+          <Text subHeadline className="flex-1">
             {question}
           </Text>
-          {open ? (
-            <Minus size={20} color="interactiveBaseBrandDefault" />
-          ) : (
-            <Plus size={20} color="interactiveBaseBrandDefault" />
-          )}
-        </XStack>
+          {open ? <Minus size={20} className="text-link" /> : <Plus size={20} className="text-link" />}
+        </View>
       </Pressable>
-      <AnimatePresence>
-        {open && (
-          <YStack
-            key="answer"
-            gap="s3_5"
-            transition={{ preset: "quick", properties: "opacity, transform" }}
-            opacity="1 enter:0"
-            transform="translateY(0px) enter:translateY(-4px)"
-          >
-            <Pressable tabIndex={-1} onPress={toggle}>
-              <Text footnote secondary>
-                {answer}
-              </Text>
-            </Pressable>
-            {children}
-          </YStack>
-        )}
-      </AnimatePresence>
-    </YStack>
+      {open && (
+        <AnimatedView entering={FadeInUp.duration(180)} className="gap-3">
+          <Pressable tabIndex={-1} onPress={toggle}>
+            <Text footnote className="text-muted">
+              {answer}
+            </Text>
+          </Pressable>
+          {children}
+        </AnimatedView>
+      )}
+    </View>
   );
 }

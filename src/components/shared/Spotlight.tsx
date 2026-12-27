@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Platform, Pressable, StatusBar, StyleSheet, useWindowDimensions } from "react-native";
+import { Modal, Platform, Pressable, StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
 import SVG, { Defs, Mask, Rect } from "react-native-svg";
-
-import { Theme, useThemeName, View, YStack, type TamaguiElement } from "tamagui";
 
 export default function Spotlight({
   children,
@@ -16,10 +14,9 @@ export default function Spotlight({
   label: string;
   onDismiss: () => void;
   onPress?: () => void;
-  targetRef: React.RefObject<null | TamaguiElement>;
+  targetRef: React.RefObject<null | React.ComponentRef<typeof View>>;
 }) {
   const { t } = useTranslation();
-  const theme = useThemeName();
   const { width: screenWidth, height: windowHeight } = useWindowDimensions();
   const statusBarHeight = Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0;
   const screenHeight = windowHeight + statusBarHeight;
@@ -97,37 +94,17 @@ export default function Spotlight({
           onDismiss();
         }}
       />
-      <Theme name={theme === "dark" ? "light" : null}>
-        <YStack
-          position="absolute"
-          top={tooltipTop}
-          left={tooltipLeft}
-          width={200}
-          backgroundColor="backgroundSoft"
-          borderRadius="r3"
-          padding="s4"
-          shadowColor="uiNeutralSecondary"
-          shadowOffset={{ width: 0, height: 2 }}
-          shadowOpacity={0.15}
-          shadowRadius="s3"
-          onPress={() => {
-            onPress?.();
-            onDismiss();
-          }}
-        >
-          <View
-            position="absolute"
-            top={-6}
-            left={arrowLeft}
-            width="s3_5"
-            height="s3_5"
-            backgroundColor="backgroundSoft"
-            borderRadius="r1"
-            transform={[{ rotate: "45deg" }]}
-          />
-          {children}
-        </YStack>
-      </Theme>
+      <Pressable
+        className="absolute w-50 bg-overlay rounded-xl p-4"
+        style={{ top: tooltipTop, left: tooltipLeft }}
+        onPress={() => {
+          onPress?.();
+          onDismiss();
+        }}
+      >
+        <View className="absolute -top-1.5 w-3 h-3 bg-overlay rounded-xs rotate-45" style={{ left: arrowLeft }} />
+        {children}
+      </Pressable>
     </Modal>
   );
 }

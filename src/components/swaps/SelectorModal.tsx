@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { FlashList } from "@shopify/flash-list";
 
@@ -22,13 +20,13 @@ import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
 import Chip from "../shared/Chip";
 import IconButton from "../shared/IconButton";
-import ModalSheet, { Inset, ScrollArea, ScrollView } from "../shared/ModalSheet";
+import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
 import NetworkFilter, { NetworkFilterSheet } from "../shared/NetworkFilter";
 import SafeView from "../shared/SafeView";
 import SearchInput from "../shared/SearchInput";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 import type { Token } from "@lifi/sdk";
 
@@ -47,13 +45,11 @@ function TokenListItem({
 }) {
   return (
     <Pressable onPress={onPress}>
-      <XStack
-        alignItems="center"
-        gap="s3"
-        paddingVertical="s3_5"
-        paddingHorizontal="s3"
-        backgroundColor={isSelected ? "interactiveBaseBrandSoftDefault" : "transparent"}
-        borderRadius="r3"
+      <View
+        className={cn(
+          "flex-row items-center gap-2 py-3 px-2 rounded-xl",
+          isSelected ? "bg-accent-soft" : "bg-transparent",
+        )}
       >
         <AssetLogo
           symbol={token.symbol}
@@ -64,17 +60,17 @@ function TokenListItem({
           height={40}
           network
         />
-        <XStack gap="s2" flex={1} justifyContent="space-between">
-          <YStack flex={1}>
-            <Text emphasized subHeadline textAlign="left">
+        <View className="flex-row gap-1 flex-1 justify-between">
+          <View className="flex-1">
+            <Text emphasized subHeadline className="text-left">
               {token.symbol}
             </Text>
-            <Text footnote color="uiNeutralSecondary" numberOfLines={1} textAlign="left">
+            <Text footnote className="text-muted text-left" numberOfLines={1}>
               {token.name}
             </Text>
-          </YStack>
-          <YStack alignItems="flex-end" justifyContent="flex-end" gap="s2">
-            <Text emphasized callout color="uiNeutralPrimary" textAlign="right">
+          </View>
+          <View className="items-end justify-end gap-1">
+            <Text emphasized callout className="text-right">
               {formatUSDValue(
                 matchingAsset?.type === "protocol"
                   ? Number(
@@ -85,29 +81,29 @@ function TokenListItem({
                 language,
               )}
             </Text>
-            <Text footnote color="uiNeutralSecondary" textAlign="right">
+            <Text footnote className="text-muted text-right">
               {matchingAsset
                 ? matchingAsset.type === "protocol"
                   ? formatTokenAmount(matchingAsset.floatingDepositAssets, matchingAsset.decimals, language)
                   : formatTokenAmount(matchingAsset.amount ?? 0n, matchingAsset.decimals, language)
                 : formatTokenAmount(0n, 0, language)}
             </Text>
-          </YStack>
-        </XStack>
-      </XStack>
+          </View>
+        </View>
+      </View>
     </Pressable>
   );
 }
 
 function TokenSkeletonItem() {
   return (
-    <XStack alignItems="center" gap="s3" paddingVertical="s3_5" paddingHorizontal="s3">
+    <View className="flex-row items-center gap-2 py-3 px-2">
       <Skeleton radius="round" height={40} width={40} />
-      <YStack flex={1} gap="s2">
+      <View className="flex-1 gap-1">
         <Skeleton height={16} width={60} />
         <Skeleton height={12} width={120} />
-      </YStack>
-    </XStack>
+      </View>
+    </View>
   );
 }
 
@@ -209,32 +205,19 @@ export default function TokenSelectModal({
 
   return (
     <>
-      <ModalSheet open={open} onClose={close} heightPercent={100} backgroundColor="backgroundMild" scrollsUnderInset>
-        <SafeView paddingTop="s0" fullScreen>
-          <View paddingTop="s6" fullScreen flex={1} gap="s4_5">
-            <XStack alignItems="center" justifyContent="center" marginHorizontal="s4">
-              <Text fontSize={20} fontWeight="bold" textAlign="center" paddingHorizontal="s6">
-                {title ?? t("Select token")}
-              </Text>
-              <IconButton position="absolute" right="s0" icon={X} aria-label={t("Close")} onPress={close} />
-            </XStack>
-            <XStack
-              alignItems="center"
-              gap="s2"
-              marginHorizontal="s4"
-              paddingLeft="s3_5"
-              borderWidth={1}
-              borderColor="borderNeutralSoft"
-              borderRadius="r3"
-              overflow="hidden"
-            >
-              <Search size={20} color="uiNeutralPlaceholder" />
+      <ModalSheet open={open} onClose={close} heightPercent={100} scrollsUnderInset>
+        <SafeView className="pt-0 size-full">
+          <View className="pt-8 size-full flex-1 gap-5">
+            <View className="flex-row items-center justify-center mx-4">
+              <Text className="text-[20px] font-semibold text-center px-8">{title ?? t("Select token")}</Text>
+              <IconButton className="absolute right-0" icon={X} aria-label={t("Close")} onPress={close} />
+            </View>
+            <View className="flex-row items-center gap-1 mx-4 pl-3 border border-border rounded-xl overflow-hidden">
+              <Search size={20} className="text-subtle" />
               <SearchInput
-                flex={1}
-                borderWidth={0}
-                backgroundColor="transparent"
+                className="flex-1 border-0"
                 placeholder={t("Search by token name or address")}
-                placeholderTextColor="uiNeutralPlaceholder"
+
                 value={searchQuery}
                 onChangeText={setSearchQuery}
               />
@@ -244,28 +227,27 @@ export default function TokenSelectModal({
                   value={typeof filter === "number" ? filter : undefined}
                   icon={
                     filter === "stocks" ? (
-                      <ChartNoAxesCombined size={18} color="interactiveOnBaseBrandSoft" />
+                      <ChartNoAxesCombined size={18} className="text-accent-soft-foreground" />
                     ) : undefined
                   }
                   onOpenChange={setPicking}
                 />
               )}
-            </XStack>
+            </View>
             {chips.length > 0 && (
-              <View flexShrink={0}>
+              <View className="shrink-0">
                 <ScrollView
                   horizontal
-                  flexGrow={0}
-                  flexShrink={0}
+                  className="grow-0 shrink-0"
                   showsHorizontalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
                 >
-                  <XStack gap="s3" alignItems="center" paddingHorizontal="s4">
+                  <View className="flex-row gap-2 items-center px-4">
                     {chips.map((item) =>
                       item === "stocks" ? (
                         <Chip
                           key={item}
-                          icon={<ChartNoAxesCombined size={16} color="uiNeutralPrimary" />}
+                          icon={<ChartNoAxesCombined size={16} className="text-foreground" />}
                           label={t("Stocks")}
                           selected={filter === "stocks"}
                           onPress={() => {
@@ -289,7 +271,7 @@ export default function TokenSelectModal({
                     )}
                     {networks.length > 1 && (
                       <Chip
-                        icon={<Ellipsis size={16} color="uiNeutralPrimary" />}
+                        icon={<Ellipsis size={16} className="text-foreground" />}
                         label={t("More")}
                         selected={false}
                         onPress={() => {
@@ -297,11 +279,11 @@ export default function TokenSelectModal({
                         }}
                       />
                     )}
-                  </XStack>
+                  </View>
                 </ScrollView>
               </View>
             )}
-            <ScrollArea flex={1} paddingHorizontal="s3">
+            <View className="flex-1 px-2">
               {isLoading ? (
                 <SkeletonItems />
               ) : (
@@ -328,17 +310,17 @@ export default function TokenSelectModal({
                   showsVerticalScrollIndicator={false}
                   keyboardDismissMode="on-drag"
                   keyboardShouldPersistTaps="handled"
-                  ListFooterComponent={<Inset keyboard offset="s3_5" />}
+                  ListFooterComponent={<Inset offset={12} />}
                   ListEmptyComponent={() => (
-                    <View padding="s6" alignItems="center">
-                      <Text subHeadline color="uiNeutralSecondary">
+                    <View className="p-8 items-center">
+                      <Text subHeadline className="text-muted">
                         {searchQuery ? t("No tokens found") : t("No tokens available")}
                       </Text>
                     </View>
                   )}
                 />
               )}
-            </ScrollArea>
+            </View>
           </View>
         </SafeView>
       </ModalSheet>
@@ -355,11 +337,11 @@ export default function TokenSelectModal({
 
 function SkeletonItems() {
   return (
-    <YStack>
+    <View>
       {Array.from({ length: 8 }).map((_, index) => (
         <TokenSkeletonItem key={index} /> // eslint-disable-line @eslint-react/no-array-index-key
       ))}
-    </YStack>
+    </View>
   );
 }
 

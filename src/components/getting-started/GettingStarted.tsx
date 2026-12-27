@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { ScrollView, XStack, YStack } from "tamagui";
 
 import { useBytecode } from "wagmi";
 
@@ -25,7 +24,7 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 export default function GettingStarted() {
   const { t } = useTranslation();
@@ -40,14 +39,13 @@ export default function GettingStarted() {
   const header = isFetched && !error ? currentStep : undefined;
   return (
     <SafeView
-      fullScreen
-      backgroundColor={header ? "backgroundBrandSoft" : "backgroundSoft"}
+      className={cn("size-full", header ? "bg-accent-soft" : "bg-background")}
       {...(!done && { paddingBottom: "s0" })}
     >
-      <View gap="s4_5" fullScreen>
-        <View gap="s4_5" padded paddingBottom="s0">
-          <View flexDirection="row" gap="s3_5" justifyContent="space-around" alignItems="center">
-            <View position="absolute" left="s0">
+      <View className="gap-5 size-full">
+        <View className="gap-5 p-4 pb-0">
+          <View className="flex-row gap-3 justify-around items-center">
+            <View className="absolute left-0">
               <IconButton
                 icon={ArrowLeft}
                 aria-label={t("Back")}
@@ -60,56 +58,45 @@ export default function GettingStarted() {
                 }}
               />
             </View>
-            <Text color="uiNeutralPrimary" emphasized subHeadline>
+            <Text emphasized subHeadline>
               {t("Getting started")}
             </Text>
           </View>
         </View>
-        <ScrollView flex={1} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
+        <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerClassName="grow">
           {header && (
             <CurrentStep id={header.id} approved={kyc === "approved"} beginKYC={beginKYC} beginning={beginning} />
           )}
-          <YStack
-            backgroundColor="backgroundSoft"
-            paddingHorizontal="s5"
-            paddingTop="s7"
-            paddingBottom={done ? "s5" : "s7"}
-            gap="s6"
-            flex={1}
-          >
+          <View className={cn("bg-background px-6 pt-10 gap-8 flex-1", done ? "pb-6" : "pb-10")}>
             {done ? (
               <>
-                <YStack flex={1} justifyContent="center" gap="s4">
-                  <Text emphasized title3 color="uiBrandSecondary" textAlign="center">
+                <View className="flex-1 justify-center gap-4">
+                  <Text emphasized title3 className="text-link text-center">
                     {t("Activate your new Exa Card")}
                   </Text>
-                  <Text subHeadline color="uiNeutralSecondary" textAlign="center">
+                  <Text subHeadline className="text-muted text-center">
                     {t("Almost there! Activate your Exa Card to start spending your onchain assets instantly.")}
                   </Text>
-                </YStack>
+                </View>
                 <Button
-                  primary
                   onPress={() => {
                     router.dismissTo({ pathname: "/card", params: { activate: "true" } });
                   }}
                 >
-                  <Button.Text>{t("Activate Exa Card")}</Button.Text>
-                  <Button.Icon>
-                    <CreditCard />
-                  </Button.Icon>
+                  <Button.Label>{t("Activate Exa Card")}</Button.Label>
                 </Button>
               </>
             ) : (
               <>
-                <YStack gap="s4">
-                  <Text emphasized headline primary>
+                <View className="gap-4">
+                  <Text emphasized headline>
                     {t("Remaining steps")}
                   </Text>
-                  <Text footnote secondary>
+                  <Text footnote className="text-muted">
                     {t("You’re almost set to start using the Exa Card")}
                   </Text>
-                </YStack>
-                <YStack gap="s4">
+                </View>
+                <View className="gap-4">
                   {steps.map(({ id, status, title }) => (
                     <Step
                       key={id}
@@ -123,7 +110,7 @@ export default function GettingStarted() {
                             : undefined
                       }
                       {...(id === "verify-identity" && {
-                        icon: <IdCard size={20} strokeWidth={2} color="uiBrandSecondary" />,
+                        icon: <IdCard size={20} strokeWidth={2} className="text-link" />,
                         description:
                           status === "review"
                             ? t("We’re reviewing the documents you submitted. This usually takes 2 to 3 business days.")
@@ -143,7 +130,7 @@ export default function GettingStarted() {
                         },
                       })}
                       {...(id === "add-funds" && {
-                        icon: <ArrowDownToLine size={20} strokeWidth={2} color="uiBrandSecondary" />,
+                        icon: <ArrowDownToLine size={20} strokeWidth={2} className="text-link" />,
                         description:
                           kyc === "approved"
                             ? t("Transfer from your bank, or deposit digital assets on {{chain}}.", {
@@ -159,10 +146,10 @@ export default function GettingStarted() {
                       })}
                     />
                   ))}
-                </YStack>
+                </View>
               </>
             )}
-          </YStack>
+          </View>
         </ScrollView>
       </View>
     </SafeView>
@@ -184,25 +171,21 @@ function CurrentStep({
   const router = useRouter();
   const addFunds = id === "add-funds";
   return (
-    <YStack gap="s6" borderBottomWidth={1} borderBottomColor="borderBrandSoft" padding="s4">
-      <YStack gap="s4">
-        <XStack>
-          {addFunds ? (
-            <ArrowDownToLine size={32} color="uiBrandSecondary" />
-          ) : (
-            <IdCard size={32} color="uiBrandSecondary" />
-          )}
-        </XStack>
-        <Text emphasized title3 color="uiBrandSecondary">
+    <View className="gap-8 border-b border-b-accent p-4">
+      <View className="gap-4">
+        <View>
+          {addFunds ? <ArrowDownToLine size={32} className="text-link" /> : <IdCard size={32} className="text-link" />}
+        </View>
+        <Text emphasized title3 className="text-link">
           {addFunds
             ? approved
               ? t("Add funds to activate your Exa Card")
               : t("Add funds on {{chain}}", { chain: chain.name })
             : t("Verify your identity")}
         </Text>
-      </YStack>
-      <YStack>
-        <Text subHeadline color="uiNeutralSecondary">
+      </View>
+      <View>
+        <Text subHeadline className="text-muted">
           {addFunds
             ? approved
               ? t(
@@ -216,12 +199,10 @@ function CurrentStep({
                 "Verifying your identity grants you access to our onchain Exa Card, enabling you to easily spend your digital assets. You must be 18 or older to get the card.",
               )}
         </Text>
-      </YStack>
-      <YStack>
+      </View>
+      <View>
         <Button
-          primary
-          marginTop="s4"
-          marginBottom="s5"
+          className="mt-4 mb-6"
           loading={beginning}
           disabled={beginning}
           onPress={() => {
@@ -240,10 +221,9 @@ function CurrentStep({
             });
           }}
         >
-          <Button.Text>{addFunds ? t("Add funds") : t("Begin verifying")}</Button.Text>
-          <Button.Icon>{addFunds ? <ArrowDownToLine /> : <IdCard />}</Button.Icon>
+          <Button.Label>{addFunds ? t("Add funds") : t("Begin verifying")}</Button.Label>
         </Button>
-      </YStack>
-    </YStack>
+      </View>
+    </View>
   );
 }

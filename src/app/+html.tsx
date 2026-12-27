@@ -1,6 +1,6 @@
 import React, { type ReactNode } from "react";
 
-import { ScrollViewStyleReset } from "expo-router/html";
+import { ScrollViewStyleReset, useServerDocumentContext } from "expo-router/html";
 
 import domain from "@exactly/common/domain";
 import { isBase } from "@exactly/common/generated/chain";
@@ -9,8 +9,9 @@ import { tenantScript } from "@exactly/common/tenants";
 import appMetadata from "../../package.json";
 
 export default function HTML({ children }: { children: ReactNode }) {
+  const { bodyAttributes, bodyNodes, headNodes, htmlAttributes } = useServerDocumentContext();
   return (
-    <html lang="en">
+    <html lang="en" {...htmlAttributes}>
       <head>
         <meta charSet="utf-8" />
         <title>Exa App</title>
@@ -45,22 +46,24 @@ export default function HTML({ children }: { children: ReactNode }) {
 
             @media (prefers-color-scheme: dark) {
               :root {
-                --loader-background: #171918;
-                --loader-track: rgba(87, 246, 225, 0.2);
-                --loader-active: #57f6e1;
+                --loader-background: #101211;
+                --loader-track: rgba(11, 216, 182, 0.2);
+                --loader-active: #0bd8b6;
               }
             }
 
-            ${isBase
-              ? css`
-                  :root:not([data-tenant]) {
-                    color-scheme: light;
-                    --loader-background: #ffffff;
-                    --loader-track: rgba(0, 0, 255, 0.25);
-                    --loader-active: #0000ff;
-                  }
-                `
-              : ""}
+            ${
+              isBase
+                ? css`
+                    :root:not([data-tenant]) {
+                      color-scheme: light;
+                      --loader-background: #ffffff;
+                      --loader-track: rgba(0, 0, 255, 0.25);
+                      --loader-active: #0000ff;
+                    }
+                  `
+                : ""
+            }
             /* #endregion */
 
             /* #region layout */
@@ -80,21 +83,6 @@ export default function HTML({ children }: { children: ReactNode }) {
               background: black !important;
               visibility: hidden;
             }
-
-            .sheet-frame {
-              max-width: 100vw;
-              margin: 0 auto;
-            }
-
-            .icon-slop {
-              position: relative;
-            }
-
-            .icon-slop::after {
-              content: "";
-              position: absolute;
-              inset: -12px;
-            }
             /* #endregion */
 
             /* #region aspect ratio */
@@ -108,10 +96,6 @@ export default function HTML({ children }: { children: ReactNode }) {
                 aspect-ratio: 9 / 16;
                 width: min(100vw, calc(100dvh * 9 / 16));
                 height: min(100dvh, calc(100vw * 16 / 9));
-              }
-
-              .sheet-frame {
-                max-width: min(100vw, calc(100dvh * 9 / 16));
               }
             }
             /* #endregion */
@@ -154,12 +138,14 @@ export default function HTML({ children }: { children: ReactNode }) {
           // eslint-disable-next-line @eslint-react/dom/no-dangerously-set-innerhtml -- cspell:ignore innerhtml
           <script dangerouslySetInnerHTML={{ __html: tenantScript }} />
         )}
+        {headNodes}
       </head>
-      <body>
+      <body {...bodyAttributes}>
         <div id="app-loader">
           <div className="spinner" />
         </div>
         {children}
+        {bodyNodes}
       </body>
     </html>
   );

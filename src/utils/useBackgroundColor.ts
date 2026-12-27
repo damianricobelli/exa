@@ -3,14 +3,12 @@ import { useEffect } from "react";
 import { useNavigation } from "expo-router";
 import { setBackgroundColorAsync } from "expo-system-ui";
 
-import { useTheme } from "tamagui";
-
 import reportError from "./reportError";
+import useColor from "./useColor";
 
 export default function useBackgroundColor() {
   const navigation = useNavigation();
-  const { backgroundSoft } = useTheme();
-  const backgroundColor = backgroundSoft.val;
+  const backgroundColor = useColor("background");
   useEffect(() => {
     navigation.setOptions({ contentStyle: { backgroundColor } });
     setBackgroundColorAsync(backgroundColor).catch(reportError);

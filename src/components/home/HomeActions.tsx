@@ -1,11 +1,10 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { XStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { useReadContract } from "wagmi";
 import { readContractQueryOptions } from "wagmi/query";
 
@@ -22,27 +21,13 @@ import useAccount from "../../utils/useAccount";
 import useExaPlugin from "../../utils/useExaPlugin";
 import { useProposalManagerQuery } from "../../utils/useProposalManager";
 import exa from "../../utils/wagmi/exa";
-import Button from "../shared/StyledButton";
+import Action from "../shared/Action";
 
 export default function HomeActions({ deployed, funded }: { deployed: boolean; funded: boolean }) {
   const unlocked = deployed || funded;
   const router = useRouter();
   const { address: account } = useAccount();
   const { t } = useTranslation();
-  const actions = useMemo(
-    () => [
-      { key: "deposit", title: t("Deposit"), Icon: ArrowDownToLine },
-      { key: "send", title: t("Send", { context: "home" }), Icon: ArrowUpRight },
-      ...(unlocked ? [{ key: "swap" as const, title: t("Swap", { context: "home" }), Icon: Repeat }] : []),
-      ...(deployed ? [{ key: "borrow" as const, title: t("Borrow", { context: "home" }), Icon: HandCoins }] : []),
-    ],
-    [deployed, unlocked, t],
-  );
-  const [column, setColumn] = useState(0);
-  const [labels, setLabels] = useState<Record<string, number>>({});
-  const widest = Math.max(0, ...actions.map(({ title }) => labels[title] ?? 0));
-  const scale = column && widest ? Math.min(1, (column * 0.94) / widest) : 1;
-
   const { plugin, refetch: refetchPlugin } = useExaPlugin(chain.id);
   const { proposalManager, failed: managerFailed, refetch: refetchManager } = useProposalManagerQuery(chain.id);
   const retryingRef = useRef(false);
@@ -95,80 +80,53 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
       router.push(proposals[0] > 0n ? "/pending-proposals" : "/send-funds");
     }
   };
+  const settling = proposalManager === undefined ? !managerFailed || retrying : proposalManager === null && isPending;
+  const send = (
+    <Action
+      key="send"
+      icon={ArrowUpRight}
+      label={t("Send", { context: "home" })}
+      primary={unlocked}
+      disabled={!unlocked}
+      busy={unlocked && settling}
+      onPress={() => {
+        handleSend().catch(reportError);
+      }}
+    />
+  );
+  const deposit = (
+    <Action
+      key="deposit"
+      icon={ArrowDownToLine}
+      label={t("Deposit")}
+      primary={!unlocked}
+      onPress={() => {
+        router.push("/add-funds");
+      }}
+    />
+  );
   return (
-    <XStack gap="s3" justifyContent="space-between" width="100%">
-      {actions
-        .filter(({ title }) => !labels[title])
-        .map(({ title }) => (
-          <Button.Label
-            key={title}
-            aria-hidden
-            position="absolute"
-            opacity={0}
-            pointerEvents="none"
-            fontSize={probe}
-            onLayout={({ nativeEvent }) => {
-              if (!nativeEvent.layout.width) return;
-              setLabels((current) => ({ ...current, [title]: nativeEvent.layout.width }));
-            }}
-          >
-            {title}
-          </Button.Label>
-        ))}
-      {actions.map(({ key, title, Icon }) => {
-        const disabled = key !== "deposit" && !unlocked;
-        const loading =
-          key === "send" &&
-          unlocked &&
-          (proposalManager === undefined ? !managerFailed || retrying : proposalManager === null && isPending);
-        const handlePress = disabled
-          ? undefined
-          : () => {
-              switch (key) {
-                case "deposit":
-                  router.push("/add-funds");
-                  break;
-                case "send":
-                  handleSend().catch(reportError);
-                  break;
-                case "swap":
-                  router.push("/swaps");
-                  break;
-                case "borrow":
-                  router.push("/loan");
-                  break;
-              }
-            };
-        return (
-          <Button.Column
-            key={key}
-            primary={key === "deposit"}
-            secondary={key !== "deposit"}
-            disabled={disabled}
-            loading={loading}
-            flex={1}
-            flexBasis={0}
-            aria-label={title}
-            aria-disabled={disabled || loading}
-            onPress={handlePress}
-            onLayout={({ nativeEvent }) => {
-              setColumn(nativeEvent.layout.width);
-            }}
-          >
-            <Button width="100%" padding="s3_5" justifyContent="center" minHeight="auto" aria-hidden>
-              <Button.Icon>
-                <Icon />
-              </Button.Icon>
-            </Button>
-            <Button.Label fontSize={probe * scale}>{title}</Button.Label>
-          </Button.Column>
-        );
-      })}
-    </XStack>
+    <View className="flex-row gap-2.5 px-4">
+      {unlocked ? [send, deposit] : [deposit, send]}
+      <Action
+        icon={Repeat}
+        label={t("Swap", { context: "home" })}
+        disabled={!unlocked}
+        onPress={() => {
+          router.push("/swaps");
+        }}
+      />
+      <Action
+        icon={HandCoins}
+        label={t("Borrow", { context: "home" })}
+        disabled={!deployed}
+        onPress={() => {
+          router.push("/loan");
+        }}
+      />
+    </View>
   );
 }
-
-const probe = 14;
 
 const legacyAbi = [
   ...upgradeableModularAccountAbi,

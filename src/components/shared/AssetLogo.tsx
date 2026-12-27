@@ -1,9 +1,7 @@
 import React, { useState } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 
 import { Image } from "expo-image";
-
-import { View } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -36,7 +34,7 @@ export default function AssetLogo({
   const source = defaultUri ?? (symbol ? getTokenLogoURI(tokens, symbol, chainId) : undefined);
   const uri = source === failed ? undefined : source;
   const logo = uri ? (
-    <View width={width} height={height} borderRadius="r_0" overflow="hidden">
+    <View className="rounded-full overflow-hidden" style={{ width, height }}>
       <Image
         source={{ uri }}
         recyclingKey={recycling ? uri : undefined}
@@ -51,32 +49,17 @@ export default function AssetLogo({
       />
     </View>
   ) : (
-    <View
-      width={width}
-      height={height}
-      borderRadius="r_0"
-      backgroundColor="backgroundStrong"
-      alignItems="center"
-      justifyContent="center"
-    >
-      <Text fontSize={width * 0.4} fontWeight="bold" color="uiNeutralSecondary">
+    <View className="rounded-full bg-surface-secondary items-center justify-center" style={{ width, height }}>
+      <Text className="font-semibold text-muted" style={{ fontSize: width * 0.4 }}>
         {symbol ? symbol.slice(0, 2).toUpperCase() : "—"}
       </Text>
     </View>
   );
   if (!network) return logo;
   return (
-    <View width={width} height={height}>
+    <View style={{ width, height }}>
       {logo}
-      <View
-        position="absolute"
-        bottom={-2}
-        right={-2}
-        borderWidth={1}
-        borderColor="backgroundSoft"
-        borderRadius="r_0"
-        overflow="hidden"
-      >
+      <View className="absolute -bottom-0.5 -right-0.5 border border-background rounded-full overflow-hidden">
         <ChainLogo chainId={chainId} size={Math.min(16, Math.round(width / 2))} recycling={recycling} />
       </View>
     </View>

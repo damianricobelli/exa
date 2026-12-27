@@ -1,13 +1,12 @@
 import React, { use, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 import { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 
 import { selectionAsync } from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, Separator, Spinner, Square, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, startSpan, withActiveSpan, type Span } from "@sentry/react-native";
 import { CancelledError, useMutation, useQuery } from "@tanstack/react-query";
@@ -69,7 +68,8 @@ import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Switch from "../shared/Switch";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import Separator from "../shared/Separator";
+import Spinner from "../shared/Spinner";
 
 import type { Credential } from "@exactly/common/validation";
 
@@ -125,7 +125,7 @@ export default function Card() {
   const { card: step, approved: companyApproved, locked, profile, requirement } = useBusiness();
   const application = locked ? profile : step;
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const traceRef = useRef<Span>(undefined);
   useEffect(
     () => () => {
@@ -372,27 +372,24 @@ export default function Card() {
 
   const displayStatus = isSettingCardStatus ? optimisticCardStatus : cardDetails?.status;
   return (
-    <SafeView fullScreen tab backgroundColor="backgroundSoft">
-      <View fullScreen backgroundColor="backgroundMild">
-        <View position="absolute" top="s0" left="s0" right="s0" height="50%" backgroundColor="backgroundSoft" />
+    <SafeView className="size-full pb-0 bg-background">
+      <View className="size-full bg-background">
+        <View className="absolute top-0 h-1/2 bg-background inset-x-0" />
         <ScrollView
           ref={scrollRef}
-          backgroundColor="transparent"
           contentContainerStyle={{ backgroundColor: "backgroundMild", paddingBottom: use(TabBarContext) }}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl onRefresh={refresh} reloads />}
         >
-          <View fullScreen>
-            <View flex={1} gap="s5" paddingBottom="s5">
-              <View alignItems="center" gap="s4" width="100%" backgroundColor="backgroundSoft" padded>
-                <XStack gap="s3_5" justifyContent="space-between" alignItems="center" width="100%">
-                  <Text fontSize={20} fontWeight="bold">
-                    {t("My Exa Card")}
-                  </Text>
-                  <View display="flex" flexDirection="row" alignItems="center" gap="s4">
+          <View className="size-full">
+            <View className="flex-1 gap-6 pb-6">
+              <View className="items-center gap-4 w-full bg-background p-4">
+                <View className="flex-row gap-3 justify-between items-center w-full">
+                  <Text className="text-[20px] font-semibold">{t("My Exa Card")}</Text>
+                  <View className="flex flex-row items-center gap-4">
                     <IconButton
                       icon={hidden ? EyeOff : Eye}
-                      color="uiNeutralSecondary"
+                      className="text-muted"
                       aria-label={hidden ? t("Show sensitive") : t("Hide sensitive")}
                       onPress={() => {
                         queryClient.setQueryData(["settings", "sensitive"], !hidden);
@@ -400,7 +397,7 @@ export default function Card() {
                     />
                     <IconButton
                       icon={CircleHelp}
-                      color="uiNeutralSecondary"
+                      className="text-muted"
                       aria-label={t("Help")}
                       onPress={() => {
                         presentArticle(business ? (cardDetails ? "18925769" : "18925766") : "10022626").catch(
@@ -409,10 +406,10 @@ export default function Card() {
                       }}
                     />
                   </View>
-                </XStack>
+                </View>
                 {!cardDetails &&
                   (application === "pending" || application === "review" || application === "action") && (
-                    <AnimatedView entering={FadeIn} exiting={FadeOut} alignSelf="stretch">
+                    <AnimatedView entering={FadeIn} exiting={FadeOut} className="self-stretch">
                       <Banner
                         step={application}
                         title={t("Get a business Exa Card")}
@@ -466,7 +463,7 @@ export default function Card() {
                     }}
                   />
                 )}
-                <AnimatedView layout={LinearTransition} alignItems="center" gap="s4" width="100%">
+                <AnimatedView layout={LinearTransition} className="items-center gap-4 w-full">
                   <ExaCard
                     revealing={isRevealing || isGeneratingCard || beginKYC.isPending}
                     frozen={displayStatus === "FROZEN"}
@@ -485,46 +482,32 @@ export default function Card() {
                       revealCard().catch(reportError);
                     }}
                   />
-                  <YStack
-                    borderRadius="r3"
-                    borderWidth={1}
-                    borderColor="borderNeutralSoft"
-                    width="100%"
-                    paddingHorizontal="s4"
-                  >
-                    <XStack
-                      alignItems="center"
-                      paddingVertical="s4"
-                      justifyContent="space-between"
-                      cursor="pointer"
+                  <View className="rounded-xl border border-border w-full px-4">
+                    <Pressable
+                      className="flex-row items-center py-4 justify-between"
                       onPress={() => {
                         if (isRevealBusy()) return;
                         selectionAsync().catch(reportError);
                         revealCard().catch(reportError);
                       }}
                     >
-                      <XStack gap="s3" justifyContent="flex-start" alignItems="center">
-                        <CreditCard size={24} color="interactiveBaseBrandDefault" fontWeight="bold" />
-                        <Text subHeadline color="uiNeutralPrimary">
-                          {t("Card details")}
-                        </Text>
-                      </XStack>
-                      <ChevronRight color="uiBrandSecondary" size={24} />
-                    </XStack>
+                      <View className="flex-row gap-2 justify-start items-center">
+                        <CreditCard size={24} className="text-link" fontWeight="bold" />
+                        <Text subHeadline>{t("Card details")}</Text>
+                      </View>
+                      <ChevronRight className="text-link" size={24} />
+                    </Pressable>
 
-                    <Separator borderColor="borderNeutralSoft" />
+                    <Separator className="border-border" />
 
                     {cardDetails && (
                       <>
-                        <XStack
+                        <Pressable
                           role="switch"
                           aria-checked={displayStatus === "FROZEN"}
                           aria-label={t("Freeze card")}
                           aria-disabled={isFetchingCard || isSettingCardStatus}
-                          justifyContent="space-between"
-                          paddingVertical="s4"
-                          alignItems="center"
-                          cursor="pointer"
+                          className="flex-row justify-between py-4 items-center"
                           onPress={() => {
                             if (isFetchingCard || queryClient.isMutating({ mutationKey: ["card", "status"] })) return;
                             selectionAsync().catch(reportError);
@@ -535,33 +518,26 @@ export default function Card() {
                             setFreezeConfirmOpen(true);
                           }}
                         >
-                          <XStack alignItems="center" gap="s3">
-                            <Square size="s5">
+                          <View className="flex-row items-center gap-2">
+                            <View className="items-center justify-center size-6">
                               {isSettingCardStatus ? (
-                                <Spinner width="s5" color="interactiveBaseBrandDefault" alignSelf="flex-start" />
+                                <Spinner className="text-link" />
                               ) : (
-                                <Snowflake size={24} color="interactiveBaseBrandDefault" fontWeight="bold" />
+                                <Snowflake size={24} className="text-link" fontWeight="bold" />
                               )}
-                            </Square>
-                            <Text subHeadline color="uiNeutralPrimary">
-                              {t("Freeze card")}
-                            </Text>
-                          </XStack>
-                          <Switch checked={displayStatus === "FROZEN"}>
-                            <Switch.Thumb />
-                          </Switch>
-                        </XStack>
-                        <Separator borderColor="borderNeutralSoft" />
+                            </View>
+                            <Text subHeadline>{t("Freeze card")}</Text>
+                          </View>
+                          <Switch checked={displayStatus === "FROZEN"} />
+                        </Pressable>
+                        <Separator className="border-border" />
                       </>
                     )}
 
                     {cardDetails && (
                       <>
-                        <XStack
-                          alignItems="center"
-                          paddingVertical="s4"
-                          justifyContent="space-between"
-                          cursor="pointer"
+                        <Pressable
+                          className="flex-row items-center py-4 justify-between"
                           onPress={() => {
                             selectionAsync().catch(reportError);
                             if (isOffboarded(cardError)) {
@@ -571,91 +547,77 @@ export default function Card() {
                             setDisplayPIN(true);
                           }}
                         >
-                          <XStack gap="s3" justifyContent="flex-start" alignItems="center">
-                            <Hash size={24} color="backgroundBrand" />
-                            <Text subHeadline color="uiNeutralPrimary">
-                              {t("View PIN number")}
-                            </Text>
-                          </XStack>
-                          <ChevronRight color="uiBrandSecondary" size={24} />
-                        </XStack>
-                        <Separator borderColor="borderNeutralSoft" />
+                          <View className="flex-row gap-2 justify-start items-center">
+                            <Hash size={24} className="text-link" />
+                            <Text subHeadline>{t("View PIN number")}</Text>
+                          </View>
+                          <ChevronRight className="text-link" size={24} />
+                        </Pressable>
+                        <Separator className="border-border" />
                       </>
                     )}
 
-                    <XStack
-                      alignItems="center"
-                      paddingVertical="s4"
-                      justifyContent="space-between"
-                      cursor="pointer"
-                      gap="s3"
+                    <Pressable
+                      className="flex-row items-center py-4 justify-between gap-2"
                       onPress={() => {
                         if (!limit) return;
                         selectionAsync().catch(reportError);
                         setSpendingLimitsOpen(true);
                       }}
                     >
-                      <XStack gap="s3" justifyContent="flex-start" alignItems="center">
-                        <DollarSign size={24} color="backgroundBrand" />
-                        <Text subHeadline color="uiNeutralPrimary">
-                          {period.limit}
-                        </Text>
-                      </XStack>
-                      <XStack alignItems="center">
+                      <View className="flex-row gap-2 justify-start items-center">
+                        <DollarSign size={24} className="text-link" />
+                        <Text subHeadline>{period.limit}</Text>
+                      </View>
+                      <View className="flex-row items-center">
                         {limit ? (
                           <>
-                            <Text caption emphasized color="uiBrandSecondary">
+                            <Text caption emphasized className="text-link">
                               {`$${(limit - spent).toLocaleString(language, {
                                 style: "decimal",
                                 maximumFractionDigits: 0,
                               })}`}
                             </Text>
-                            <ChevronRight color="uiBrandSecondary" size={24} />
+                            <ChevronRight className="text-link" size={24} />
                           </>
                         ) : isFetchingCard ? (
                           <Skeleton width={100} height={16} />
                         ) : null}
-                      </XStack>
-                    </XStack>
-                  </YStack>
-                  {revealError && (
-                    <Text color="uiErrorPrimary" fontWeight="bold">
-                      {revealError.message}
-                    </Text>
-                  )}
+                      </View>
+                    </Pressable>
+                  </View>
+                  {revealError && <Text className="text-danger font-semibold">{revealError.message}</Text>}
                 </AnimatedView>
               </View>
-              <AnimatedView layout={LinearTransition} paddingHorizontal="s4" gap="s5">
+              <AnimatedView layout={LinearTransition} className="px-4 gap-6">
                 <LatestActivity
                   activity={purchases}
                   loading={purchasesPending}
                   title={t("Latest purchases")}
                   emptyComponent={
-                    <YStack alignItems="center" justifyContent="center" gap="s4_5" padding="s4" paddingTop="s0">
-                      <Text textAlign="center" color="uiNeutralSecondary" emphasized title>
+                    <View className="items-center justify-center gap-5 p-4 pt-0">
+                      <Text className="text-center text-muted" emphasized title>
                         💳
                       </Text>
-                      <Text textAlign="center" color="uiBrandSecondary" emphasized headline>
+                      <Text className="text-center text-link" emphasized headline>
                         {t("Make your first purchase today!")}
                       </Text>
-                      <Text textAlign="center" color="uiNeutralSecondary" subHeadline>
+                      <Text className="text-center text-muted" subHeadline>
                         {t("Your transactions will show up here once you start using your card.")}
                       </Text>
-                    </YStack>
+                    </View>
                   }
                 />
-                <XStack gap="s4" alignItems="flex-start" paddingTop="s3" flexWrap="wrap">
-                  <Text caption2 color="interactiveOnDisabled">
+                <View className="flex-row gap-4 items-start pt-2 flex-wrap">
+                  <Text caption2 className="text-subtle">
                     <Trans
                       i18nKey="The Exa Card is issued by Third National pursuant to a license from Visa. Any credit issued by <protocol>Exactly Protocol</protocol> subject to its separate terms and conditions. Third National is not a party to any agreement with <protocol>Exactly Protocol</protocol> and is not responsible for any funding or credit arrangement between user and <protocol>Exactly Protocol</protocol>."
                       components={{
                         protocol: (
                           <Text
                             role="link"
-                            cursor="pointer"
+                            className="text-subtle underline"
                             caption2
-                            color="interactiveOnDisabled"
-                            textDecorationLine="underline"
                             onPress={() => {
                               openBrowser("https://exact.ly/").catch(reportError);
                             }}
@@ -664,7 +626,7 @@ export default function Card() {
                       }}
                     />
                   </Text>
-                </XStack>
+                </View>
               </AnimatedView>
             </View>
           </View>

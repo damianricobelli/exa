@@ -1,12 +1,10 @@
 import React, { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
-import { LinearGradient } from "expo-linear-gradient";
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, Square, styled, useTheme, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { useQuery } from "@tanstack/react-query";
 import { safeParse } from "valibot";
 import { encodeFunctionData, formatUnits } from "viem";
@@ -43,7 +41,7 @@ import SafeView from "../shared/SafeView";
 import ExaSpinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 function isFiatCurrency(value: string): value is (typeof bridgeFiatCurrencies)[number] {
   return (bridgeFiatCurrencies as readonly string[]).includes(value);
@@ -54,7 +52,6 @@ const MINIMUM_USDC = 10;
 export default function Review() {
   const business = useIsBusiness();
   const { t } = useTranslation();
-  const theme = useTheme();
   const router = useRouter();
   const { currency, provider, contactId, amount: amountParameter } = useLocalSearchParams();
   const [openReference, setOpenReference] = useState(false);
@@ -144,36 +141,25 @@ export default function Review() {
   if (sending || sent || submitted) {
     const unconfirmed = !sending && !sent;
     return (
-      <View fullScreen backgroundColor="backgroundSoft">
-        {sent && (
-          <StyledGradient
-            locations={[0.5, 1]}
-            position="absolute"
-            top="s0"
-            left="s0"
-            right="s0"
-            height={220}
-            opacity={0.2}
-            colors={[theme.uiSuccessSecondary.val, theme.backgroundSoft.val]}
-          />
-        )}
-        <SafeView fullScreen backgroundColor="transparent">
-          <View gap="s5" fullScreen padded justifyContent="space-between">
-            <YStack flex={1} justifyContent="center" alignItems="center" gap="s5">
-              <Square
-                borderRadius="r4"
-                size="s10"
-                backgroundColor={sent ? "interactiveBaseSuccessSoftDefault" : "backgroundStrong"}
+      <View className="size-full bg-background">
+        <SafeView className="size-full">
+          <View className="gap-6 size-full p-4 justify-between">
+            <View className="flex-1 justify-center items-center gap-6">
+              <View
+                className={cn(
+                  "items-center justify-center rounded-xl size-20",
+                  sent ? "bg-success-soft" : "bg-surface-secondary",
+                )}
               >
                 {sent ? (
-                  <Check size={32} color="uiSuccessSecondary" strokeWidth={2.5} />
+                  <Check size={32} className="text-success" strokeWidth={2.5} />
                 ) : (
-                  <ExaSpinner backgroundColor="transparent" color="uiNeutralPrimary" />
+                  <ExaSpinner size="lg" className="text-foreground" />
                 )}
-              </Square>
+              </View>
 
-              <YStack gap="s3" alignItems="center">
-                <Text headline primary>
+              <View className="gap-2 items-center">
+                <Text headline>
                   <Trans
                     i18nKey={
                       sent
@@ -183,86 +169,68 @@ export default function Review() {
                           : "Sending to <em>{{recipient}}</em>"
                     }
                     values={{ recipient: recipientName }}
-                    components={{ em: <Text headline primary emphasized /> }}
+                    components={{ em: <Text headline emphasized /> }}
                   />
                 </Text>
-                <Text title emphasized primary>
+                <Text title emphasized>
                   {`${symbol}${Number(formatUnits(amount, 6)).toFixed(2)}`}
                 </Text>
-                <XStack gap="s2" alignItems="center">
+                <View className="flex-row gap-1 items-center">
                   <AssetLogo symbol="USDC" width={16} height={16} />
-                  <Text footnote color="uiNeutralSecondary">
+                  <Text footnote className="text-muted">
                     {usdcAmount === undefined ? "—" : Number(formatUnits(usdcAmount, 6)).toFixed(2)}
                   </Text>
-                </XStack>
-              </YStack>
-            </YStack>
+                </View>
+              </View>
+            </View>
 
             {unconfirmed ? (
-              <YStack gap="s3" alignItems="center">
+              <View className="gap-2 items-center">
                 <Button
                   onPress={() => {
                     transfer.mutate();
                   }}
-                  primary
                 >
-                  <Button.Text>{t("Check status")}</Button.Text>
-                  <Button.Icon>
-                    <ArrowRight />
-                  </Button.Icon>
+                  <Button.Label>{t("Check status")}</Button.Label>
                 </Button>
                 <Text
-                  cursor="pointer"
+                  className="text-link"
                   emphasized
                   footnote
-                  color="uiBrandSecondary"
                   onPress={() => {
                     router.dismissTo("/(main)/(home)");
                   }}
                 >
                   {t("Close")}
                 </Text>
-              </YStack>
+              </View>
             ) : sent ? (
-              <YStack gap="s3" alignItems="center">
+              <View className="gap-2 items-center">
                 <Button
                   onPress={() => {
                     router.dismissTo("/activity");
                   }}
-                  primary
                 >
-                  <Button.Text>{t("View pending requests")}</Button.Text>
-                  <Button.Icon>
-                    <ArrowRight />
-                  </Button.Icon>
+                  <Button.Label>{t("View pending requests")}</Button.Label>
                 </Button>
                 <Text
-                  cursor="pointer"
+                  className="text-link"
                   emphasized
                   footnote
-                  color="uiBrandSecondary"
                   onPress={() => {
                     router.dismissTo("/(main)/(home)");
                   }}
                 >
                   {t("Close")}
                 </Text>
-              </YStack>
+              </View>
             ) : (
-              <XStack
-                width="100%"
-                backgroundColor="backgroundStrong"
-                paddingHorizontal="s4"
-                paddingVertical="s4"
-                borderRadius="r3"
-                justifyContent="space-between"
-                alignItems="center"
-              >
-                <Text footnote color="uiNeutralSecondary">
+              <View className="flex-row w-full bg-surface-secondary px-4 py-4 rounded-xl justify-between items-center">
+                <Text footnote className="text-muted">
                   {t("Processing transfer...")}
                 </Text>
-                <ExaSpinner backgroundColor="transparent" color="uiNeutralSecondary" containerSize={24} size={16} />
-              </XStack>
+                <ExaSpinner className="text-muted" />
+              </View>
             )}
           </View>
         </SafeView>
@@ -271,9 +239,9 @@ export default function Review() {
   }
 
   return (
-    <SafeView fullScreen backgroundColor="backgroundMild">
-      <View gap="s5" fullScreen padded>
-        <XStack gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full bg-background">
+      <View className="gap-6 size-full p-4">
+        <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -292,7 +260,7 @@ export default function Review() {
               }
             }}
           />
-          <Text emphasized subHeadline primary>
+          <Text emphasized subHeadline>
             {t("Review and confirm")}
           </Text>
           <IconButton
@@ -302,130 +270,109 @@ export default function Review() {
               presentArticle(business ? "18925774" : "8950801").catch(reportError);
             }}
           />
-        </XStack>
+        </View>
 
-        <ScrollView flex={1}>
-          <YStack flex={1}>
+        <ScrollView className="flex-1">
+          <View className="flex-1">
             <ReviewRow
               label={t("Send")}
-              value={
-                <Text emphasized primary>
-                  {`${symbol}${Number(formatUnits(amount, 6)).toFixed(2)}`}
-                </Text>
-              }
+              value={<Text emphasized>{`${symbol}${Number(formatUnits(amount, 6)).toFixed(2)}`}</Text>}
             />
             <ReviewRow
               label={t("To")}
               value={
-                <YStack alignItems="flex-end" gap="s1">
-                  <Text emphasized primary>
-                    {recipient?.verifiedName ?? recipient?.ownerName ?? "—"}
-                  </Text>
-                  <Text emphasized primary>
-                    {recipient?.verifiedBank ?? recipient?.bankName ?? t("Bank account")}
-                  </Text>
+                <View className="items-end gap-0.5">
+                  <Text emphasized>{recipient?.verifiedName ?? recipient?.ownerName ?? "—"}</Text>
+                  <Text emphasized>{recipient?.verifiedBank ?? recipient?.bankName ?? t("Bank account")}</Text>
                   {recipient?.verifiedName && !sameName(recipient.verifiedName, recipient.ownerName) && (
-                    <Text caption color="uiNeutralSecondary">
+                    <Text caption className="text-muted">
                       {t("Saved as {{name}}", { name: recipient.ownerName })}
                     </Text>
                   )}
                   {(recipient?.currency === "BRL" || recipient?.currency === "MXN") && !recipient.verifiedName && (
-                    <Text caption color="uiWarningSecondary">
+                    <Text caption className="text-warning">
                       {t("Name not confirmed by the bank")}
                     </Text>
                   )}
-                </YStack>
+                </View>
               }
             />
-            {rail && (
-              <ReviewRow
-                label={t("Transfer type")}
-                value={
-                  <Text emphasized primary>
-                    {bridgeRails[rail].label}
-                  </Text>
-                }
-              />
-            )}
+            {rail && <ReviewRow label={t("Transfer type")} value={<Text emphasized>{bridgeRails[rail].label}</Text>} />}
             {reference && (
               <ReviewRow
                 label={t("Reference")}
                 value={
-                  <XStack gap="s2" alignItems="center" flex={1} justifyContent="flex-end">
-                    <Text emphasized primary flexShrink={1} textAlign="right">
+                  <View className="flex-row gap-1 items-center flex-1 justify-end">
+                    <Text emphasized className="shrink text-right">
                       {reference}
                     </Text>
                     <IconButton
                       icon={Info}
                       size={16}
-                      color="interactiveBaseBrandDefault"
+                      className="text-link"
                       aria-label={t("More info")}
                       onPress={() => {
                         setOpenReference(true);
                       }}
                     />
-                  </XStack>
+                  </View>
                 }
               />
             )}
             <ReviewRow
               label={t("Transfer fee")}
               value={
-                <XStack gap="s2" alignItems="center">
-                  <Text emphasized strikeThrough color="uiNeutralSecondary">
+                <View className="flex-row gap-1 items-center">
+                  <Text emphasized className="line-through text-muted">
                     {rail ? bridgeRails[rail].fee : bridgeFee(currencyString)}
                   </Text>
-                  <Text emphasized color="uiSuccessSecondary">
+                  <Text emphasized className="text-success">
                     {t("Free")}
                   </Text>
-                </XStack>
+                </View>
               }
             />
             <ReviewRow
               label={t("Total")}
               value={
-                <XStack gap="s2" alignItems="center">
+                <View className="flex-row gap-1 items-center">
                   <AssetLogo symbol="USDC" width={20} height={20} />
-                  <Text emphasized primary>
+                  <Text emphasized>
                     {usdcAmount === undefined ? "—" : Number(formatUnits(usdcAmount, 6)).toFixed(2)}
                   </Text>
-                </XStack>
+                </View>
               }
             />
-          </YStack>
+          </View>
         </ScrollView>
 
         {failed && (
-          <XStack gap="s3" alignItems="flex-start">
-            <TriangleAlert size={16} color="uiErrorSecondary" />
-            <Text secondary caption flex={1}>
+          <View className="flex-row gap-2 items-start">
+            <TriangleAlert size={16} className="text-danger" />
+            <Text className="text-muted flex-1" caption>
               {t("Transfer failed")}
             </Text>
-          </XStack>
+          </View>
         )}
 
         {missingTransfer && (
-          <XStack gap="s3" alignItems="flex-start">
-            <TriangleAlert size={16} color="uiErrorSecondary" />
-            <Text secondary caption flex={1}>
+          <View className="flex-row gap-2 items-start">
+            <TriangleAlert size={16} className="text-danger" />
+            <Text className="text-muted flex-1" caption>
               {t(
                 "The transfer details saved for this contact aren't available. To send to them, delete the contact and add their account details again.",
               )}
             </Text>
-          </XStack>
+          </View>
         )}
 
         <Button
           onPress={() => {
             transfer.mutate();
           }}
-          primary
           disabled={!proposeSimulation || !recipientValid || !meetsMinimum || missingTransfer}
         >
-          <Button.Text>{t("Confirm and send")}</Button.Text>
-          <Button.Icon>
-            <ArrowRight />
-          </Button.Icon>
+          <Button.Label>{t("Confirm and send")}</Button.Label>
         </Button>
       </View>
 
@@ -443,17 +390,9 @@ export default function Review() {
 
 function ReviewRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <XStack
-      paddingVertical="s4"
-      borderBottomWidth={1}
-      borderBottomColor="borderNeutralSoft"
-      justifyContent="space-between"
-      alignItems="flex-start"
-    >
-      <Text color="uiNeutralPlaceholder">{label}</Text>
+    <View className="flex-row py-4 border-b border-b-border justify-between items-start">
+      <Text className="text-subtle">{label}</Text>
       {value}
-    </XStack>
+    </View>
   );
 }
-
-const StyledGradient = styled(LinearGradient, {});

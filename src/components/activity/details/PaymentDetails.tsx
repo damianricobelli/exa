@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { Separator, XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { CalendarClock } from "../../../generated/icons/CalendarClock";
 import { CircleHelp } from "../../../generated/icons/CircleHelp";
@@ -10,6 +9,7 @@ import { presentArticle } from "../../../utils/intercom";
 import reportError from "../../../utils/reportError";
 import IconButton from "../../shared/IconButton";
 import Text from "../../shared/Text";
+import Separator from "../../shared/Separator";
 
 import type { CreditActivity, DebitActivity, InstallmentsActivity } from "@exactly/server/api/activity";
 
@@ -19,9 +19,9 @@ export default function PaymentDetails({ item }: { item: CreditActivity | DebitA
     i18n: { language },
   } = useTranslation();
   return (
-    <YStack gap="s4">
-      <YStack gap="s4">
-        <XStack gap="s3" alignItems="center">
+    <View className="gap-4">
+      <View className="gap-4">
+        <View className="flex-row gap-2 items-center">
           <Text emphasized headline>
             {t("Payment details")}
           </Text>
@@ -33,51 +33,49 @@ export default function PaymentDetails({ item }: { item: CreditActivity | DebitA
               presentArticle("11498255").catch(reportError);
             }}
           />
-        </XStack>
-        <Separator height={1} borderColor="borderNeutralSoft" />
-      </YStack>
-      <YStack gap="s3_5">
-        <XStack justifyContent="space-between">
-          <Text emphasized footnote color="uiNeutralSecondary">
+        </View>
+        <Separator className="h-px border-border" />
+      </View>
+      <View className="gap-3">
+        <View className="flex-row justify-between">
+          <Text emphasized footnote className="text-muted">
             {t("Mode")}
           </Text>
-          <XStack alignItems="center" gap="s2">
-            <Text primary callout>
-              {item.mode > 0 ? t("Pay Later") : t("Card")}
-            </Text>
+          <View className="flex-row items-center gap-1">
+            <Text callout>{item.mode > 0 ? t("Pay Later") : t("Card")}</Text>
             {item.mode > 0 ? (
-              <CalendarClock size={20} color="uiBrandPrimary" />
+              <CalendarClock size={20} className="text-link" />
             ) : (
-              <CreditCard size={20} color="uiBrandPrimary" />
+              <CreditCard size={20} className="text-link" />
             )}
-          </XStack>
-        </XStack>
+          </View>
+        </View>
         {item.mode > 0 && (
-          <XStack justifyContent="space-between">
-            <Text emphasized footnote color="uiNeutralSecondary">
+          <View className="flex-row justify-between">
+            <Text emphasized footnote className="text-muted">
               {t("Fixed rate APR")}
             </Text>
-            <Text callout color="uiNeutralPrimary">
+            <Text callout>
               {(item as CreditActivity).borrow.rate.toLocaleString(language, {
                 style: "percent",
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}
             </Text>
-          </XStack>
+          </View>
         )}
         {item.mode !== 0 && (
-          <XStack justifyContent="space-between">
-            <Text emphasized footnote color="uiNeutralSecondary">
+          <View className="flex-row justify-between">
+            <Text emphasized footnote className="text-muted">
               {t("Installments")}
             </Text>
-            <XStack alignItems="center">
-              <Text emphasized callout color="uiNeutralPrimary">
+            <View className="flex-row items-center">
+              <Text emphasized callout>
                 {item.mode === 1 && `1x`}
                 {item.mode > 1 && `${(item as InstallmentsActivity).borrow.installments.length}x`}
                 &nbsp;
               </Text>
-              <Text callout color="uiNeutralPrimary">
+              <Text callout>
                 {item.mode === 1 &&
                   (item.usdAmount + item.borrow.fee).toLocaleString(language, {
                     minimumFractionDigits: 2,
@@ -93,14 +91,14 @@ export default function PaymentDetails({ item }: { item: CreditActivity | DebitA
                   })}
                 &nbsp;USDC
               </Text>
-            </XStack>
-          </XStack>
+            </View>
+          </View>
         )}
-        <XStack justifyContent="space-between">
-          <Text emphasized footnote color="uiNeutralSecondary">
+        <View className="flex-row justify-between">
+          <Text emphasized footnote className="text-muted">
             {t("Total")}
           </Text>
-          <Text callout color="uiNeutralPrimary">
+          <Text callout>
             {item.mode === 0 &&
               `${Math.abs(item.usdAmount).toLocaleString(language, { maximumFractionDigits: 2 })} USDC`}
             {item.mode === 1 &&
@@ -113,8 +111,8 @@ export default function PaymentDetails({ item }: { item: CreditActivity | DebitA
                 ),
               ).toLocaleString(language, { maximumFractionDigits: 2 })} USDC`}
           </Text>
-        </XStack>
-      </YStack>
-    </YStack>
+        </View>
+      </View>
+    </View>
   );
 }

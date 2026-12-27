@@ -1,7 +1,6 @@
 import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import OnHidden from "./OnHidden";
 import { Headset } from "../../generated/icons/Headset";
@@ -22,31 +21,26 @@ export default function Unavailable({
   const messageRef = useRef<null | string>(null);
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <YStack gap="s7" backgroundColor="backgroundSoft">
-        <YStack gap="s5" paddingTop="s7" paddingHorizontal="s5">
+      <View className="gap-10 bg-background">
+        <View className="gap-6 pt-10 px-6">
           <Text emphasized headline>
             {t("Your Exa Card is unavailable")}
           </Text>
-          <Text subHeadline color="uiNeutralSecondary">
+          <Text subHeadline className="text-muted">
             {t("Contact our support team for more details.")}
           </Text>
-        </YStack>
-        <YStack gap="s5" paddingHorizontal="s5" paddingBottom="s7">
+        </View>
+        <View className="gap-6 px-6 pb-10">
           <Button
-            primary
-            width="100%"
             onPress={() => {
               messageRef.current = message ?? t("Hi! My Exa Card is unavailable. Could you tell me more?");
               onClose();
             }}
           >
-            <Button.Text>{t("Contact support")}</Button.Text>
-            <Button.Icon>
-              <Headset />
-            </Button.Icon>
+            <Button.Label>{t("Contact support")}</Button.Label>
           </Button>
-        </YStack>
-      </YStack>
+        </View>
+      </View>
       <OnHidden message={messageRef} />
     </ModalSheet>
   );

@@ -1,13 +1,12 @@
+import useColor from "../../utils/useColor";
 import React, { useState } from "react";
 import type { ComponentProps } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Easing, LinearTransition, useReducedMotion } from "react-native-reanimated";
-import Carousel from "react-native-reanimated-carousel";
+import { Carousel } from "react-native-reanimated-carousel";
 
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-
-import { useTheme, View } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -43,19 +42,19 @@ import type { CardDetails } from "../../utils/server";
 
 function ExaBackground() {
   return (
-    <View position="absolute" top="s3_5" right="s3" width="40%" maxWidth={136} aspectRatio={1}>
+    <View className="absolute top-3 right-2 w-[40%] max-w-34 aspect-square">
       <ThemedSvg xml={exaPromo} width="100%" height="100%" />
     </View>
   );
 }
 
 function RasterBackground({ source }: { source: ComponentProps<typeof Image>["source"] }) {
-  const { backgroundStrong } = useTheme();
+  const surface = useColor("surface");
   return (
     <>
       <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" />
       <LinearGradient
-        colors={[backgroundStrong.val, `${backgroundStrong.val}00`]}
+        colors={[surface, `${surface}00`]}
         locations={[0.3897, 0.7542]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
@@ -66,7 +65,7 @@ function RasterBackground({ source }: { source: ComponentProps<typeof Image>["so
 }
 
 function IllustrationBackground({ source }: { source: ComponentProps<typeof Image>["source"] }) {
-  return <Image source={source} position="absolute" top="s3_5" right="s3" width="40%" maxWidth={136} aspectRatio={1} />;
+  return <Image source={source} className="absolute top-3 right-2 w-[40%] max-w-34 aspect-square" />;
 }
 
 const BENEFITS = [
@@ -216,37 +215,29 @@ export default function BenefitsSection({
   if (!isLoading && benefits.length === 0) return null;
   return (
     <>
-      <AnimatedView
-        layout={LinearTransition}
-        backgroundColor="backgroundSoft"
-        paddingVertical="s4_5"
-        borderTopWidth={1}
-        borderBottomWidth={1}
-        borderColor="borderNeutralSoft"
-      >
+      <AnimatedView layout={LinearTransition} className="bg-background py-5 border-t border-b border-border">
         <View
-          height={HEIGHT}
-          overflow="hidden"
-          alignItems="center"
+          className="overflow-hidden items-center"
+          style={{ height: HEIGHT }}
           onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         >
           {width === 0 ? undefined : isLoading ? (
             <Skeleton width={itemWidth - 8} height={HEIGHT} radius={12} />
           ) : (
             <Carousel
-              style={styles.overflow}
-              containerStyle={styles.overflow}
-              width={itemWidth}
-              height={HEIGHT}
+              style={[styles.overflow, { width: itemWidth, height: HEIGHT }]}
+              contentContainerStyle={styles.overflow}
               data={benefits}
-              enabled={scrollable}
+              scrollEnabled={scrollable}
               loop={scrollable}
-              autoPlay={scrollable && !reducedMotion}
-              autoPlayInterval={5000}
-              withAnimation={{ type: "timing", config: { duration: 512, easing: Easing.bezier(0.7, 0, 0.3, 1) } }}
-              onConfigurePanGesture={(gesture) => gesture.activeOffsetX([-10, 10]).failOffsetY([-5, 5])}
+              autoplay={scrollable && !reducedMotion}
+              autoplayInterval={5000}
+              animation={{ type: "timing", duration: 512, easing: Easing.bezier(0.7, 0, 0.3, 1) }}
+              onConfigurePanGesture={(gesture) => {
+                gesture.activeOffsetX([-10, 10]).failOffsetY([-5, 5]);
+              }}
               renderItem={({ item }) => (
-                <View paddingHorizontal="s2">
+                <View className="px-1">
                   <BenefitCard benefit={item} onPress={() => open(item)} />
                 </View>
               )}

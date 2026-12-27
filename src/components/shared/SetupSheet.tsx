@@ -1,7 +1,6 @@
 import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import { alchemyChains } from "@exactly/common/generated/chain";
 
@@ -30,47 +29,40 @@ export default function SetupSheet({
   const pendingMessageRef = useRef<null | string>(null);
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <YStack gap="s7" backgroundColor="backgroundSoft">
-        <YStack gap="s5" paddingTop="s7" paddingHorizontal="s5">
+      <View className="gap-10 bg-background">
+        <View className="gap-6 pt-10 px-6">
           <Text emphasized headline>
             {t("Your funds are safe")}
           </Text>
-          <YStack gap="s4">
-            <Text subHeadline color="uiNeutralSecondary">
+          <View className="gap-4">
+            <Text subHeadline className="text-muted">
               {t(
                 "Your account on {{network}} is being set up automatically, at no cost to you. We wait for low network fees, so this can take a while.",
                 { network: alchemyChains.get(chainId)?.name ?? String(chainId) },
               )}
             </Text>
-            <Text subHeadline color="uiNeutralSecondary">
+            <Text subHeadline className="text-muted">
               {t("Your funds stay in your account, and you can use them as soon as setup ends.")}
             </Text>
-          </YStack>
-        </YStack>
-        <YStack gap="s3" paddingHorizontal="s5">
-          <Button onPress={onClose} primary width="100%">
-            <Button.Text>{t("Got it!")}</Button.Text>
-            <Button.Icon>
-              <ThumbsUp />
-            </Button.Icon>
+          </View>
+        </View>
+        <View className="gap-2 px-6">
+          <Button onPress={onClose}>
+            <Button.Label>{t("Got it!")}</Button.Label>
           </Button>
           {account && (
             <Button
-              transparent
-              width="100%"
+              variant="ghost"
               onPress={() => {
                 pendingMessageRef.current = deploymentMessage(t, account, chainId);
                 onClose();
               }}
             >
-              <Button.Text>{t("Contact support")}</Button.Text>
-              <Button.Icon>
-                <Headset />
-              </Button.Icon>
+              <Button.Label>{t("Contact support")}</Button.Label>
             </Button>
           )}
-        </YStack>
-      </YStack>
+        </View>
+      </View>
       <PresentSupportOnHide pendingMessage={pendingMessageRef} />
     </ModalSheet>
   );

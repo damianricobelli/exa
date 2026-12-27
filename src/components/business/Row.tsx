@@ -1,9 +1,8 @@
 import React from "react";
-import { Pressable } from "react-native";
-
-import { XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import Text from "../shared/Text";
+import cn from "../../utils/cn";
 
 export default function Row({
   icon,
@@ -24,30 +23,30 @@ export default function Row({
 }) {
   const row = (
     <Pressable role={onPress ? "button" : undefined} disabled={!onPress} onPress={onPress}>
-      <XStack alignItems="center" gap="s3" paddingHorizontal="s3_5" opacity={disabled ? 0.5 : 1}>
+      <View className={cn("flex-row items-center gap-2 px-3", disabled && "opacity-50")}>
         {icon}
-        <YStack flex={1} gap="s2">
-          <Text emphasized subHeadline primary>
+        <View className="flex-1 gap-1">
+          <Text emphasized subHeadline>
             {title}
           </Text>
           {description && (
-            <Text caption secondary>
+            <Text caption className="text-muted">
               {description}
             </Text>
           )}
-        </YStack>
-        <YStack>{tag}</YStack>
-      </XStack>
+        </View>
+        <View>{tag}</View>
+      </View>
     </Pressable>
   );
   if (!link) return row;
   return (
-    <YStack gap="s3">
+    <View className="gap-2">
       {row}
-      <XStack gap="s3" paddingHorizontal="s3_5">
-        <YStack width="s4_5" />
+      <View className="flex-row gap-2 px-3">
+        <View className="w-5" />
         {link}
-      </XStack>
-    </YStack>
+      </View>
+    </View>
   );
 }

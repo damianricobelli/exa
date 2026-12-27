@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, View } from "react-native";
 
 import { selectionAsync } from "expo-haptics";
-
-import { Separator, XStack, YStack } from "tamagui";
 
 import { addDays, isSameDay } from "date-fns";
 
@@ -15,7 +14,8 @@ import reportError from "../../utils/reportError";
 import useDebts from "../../utils/useDebts";
 import usePendingOperations from "../../utils/usePendingOperations";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
 
 export default function UpcomingPayments({
   exclude,
@@ -38,32 +38,32 @@ export default function UpcomingPayments({
   if (payments.length === 0) {
     if (!showEmpty || !complete) return null;
     return (
-      <View backgroundColor="backgroundSoft" borderRadius="r3" padding="s4" gap="s5">
+      <View className="bg-surface rounded-xl p-4 gap-6">
         <Text emphasized headline>
           {t("Upcoming payments")}
         </Text>
-        <YStack alignItems="center" justifyContent="center" gap="s4_5">
-          <Text textAlign="center" color="uiNeutralSecondary" emphasized title>
+        <View className="items-center justify-center gap-5">
+          <Text className="text-center text-muted" emphasized title>
             💳
           </Text>
-          <Text textAlign="center" color="uiBrandSecondary" emphasized headline>
+          <Text className="text-center text-link" emphasized headline>
             {t("No payments due")}
           </Text>
-          <Text textAlign="center" color="uiNeutralSecondary" subHeadline>
+          <Text className="text-center text-muted" subHeadline>
             {t("When you pay later with your card or borrow, your payments will show up here.")}
           </Text>
-        </YStack>
+        </View>
       </View>
     );
   }
   return (
-    <View backgroundColor="backgroundSoft" borderRadius="r3" overflow="hidden">
-      <XStack padding="s4">
+    <View className="bg-surface rounded-xl overflow-hidden">
+      <View className="flex-row p-4">
         <Text emphasized headline>
           {t("Upcoming payments")}
         </Text>
-      </XStack>
-      <YStack role="list" paddingHorizontal="s4" paddingBottom="s4" paddingTop="s3_5" gap="s4">
+      </View>
+      <View role="list" className="px-4 pb-4 pt-3 gap-4">
         {payments.map(({ chainId, decimals, maturity, now, previewValue, position }, index) => {
           const processing = isProcessing(maturity, chainId);
           const discount = Number(WAD - (previewValue * WAD) / position) / 1e18;
@@ -81,35 +81,33 @@ export default function UpcomingPayments({
           })}`;
           return (
             <React.Fragment key={`${chainId}:${maturity}`}>
-              {index > 0 && <Separator borderColor="borderNeutralSoft" />}
-              <XStack
+              {index > 0 && <Separator className="border-border" />}
+              <Pressable
                 aria-label={formattedDate}
                 role="button"
                 aria-disabled={processing}
-                cursor="pointer"
-                alignItems="center"
-                gap="s3"
+                className="flex-row items-center gap-2"
                 onPress={() => {
                   if (processing) return;
                   selectionAsync().catch(reportError);
                   onSelect(maturity, chainId);
                 }}
               >
-                <YStack flex={1} gap="s2">
-                  <Text emphasized subHeadline color={processing ? "interactiveTextDisabled" : "uiNeutralPrimary"}>
+                <View className="flex-1 gap-1">
+                  <Text emphasized subHeadline className={processing ? "text-subtle" : "text-foreground"}>
                     {formattedDate}
                   </Text>
                   {chainId !== chain.id && (
-                    <Text footnote color="uiNeutralSecondary">
+                    <Text footnote className="text-muted">
                       {alchemyChains.get(chainId)?.name}
                     </Text>
                   )}
                   {processing ? (
-                    <Text footnote color="interactiveTextDisabled">
+                    <Text footnote className="text-subtle">
                       {t("Processing")}
                     </Text>
                   ) : discount >= 0.001 ? (
-                    <Text emphasized footnote color="uiSuccessSecondary">
+                    <Text emphasized footnote className="text-success">
                       {t("{{percent}} OFF", {
                         percent: discount.toLocaleString(language, {
                           style: "percent",
@@ -119,16 +117,16 @@ export default function UpcomingPayments({
                       })}
                     </Text>
                   ) : null}
-                </YStack>
-                <Text sensitive emphasized title3 color={processing ? "interactiveTextDisabled" : "uiNeutralPrimary"}>
+                </View>
+                <Text sensitive emphasized title3 className={processing ? "text-subtle" : "text-foreground"}>
                   {formattedAmount}
                 </Text>
-                <ChevronRight size={20} color={processing ? "iconDisabled" : "interactiveBaseBrandDefault"} />
-              </XStack>
+                <ChevronRight size={20} className={processing ? "text-subtle" : "text-link"} />
+              </Pressable>
             </React.Fragment>
           );
         })}
-        <Text caption color="uiNeutralSecondary">
+        <Text caption className="text-muted">
           <Text emphasized>{t("You must repay each installment manually before its due date.")} </Text>
           {t("If not, a {{rate}} penalty is added every day the payment is late.", {
             rate: penalty.toLocaleString(language, {
@@ -138,7 +136,7 @@ export default function UpcomingPayments({
             }),
           })}
         </Text>
-      </YStack>
+      </View>
     </View>
   );
 }

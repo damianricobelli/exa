@@ -4,7 +4,7 @@ import { AccessibilityInfo } from "react-native";
 
 import { useIsFocused } from "expo-router";
 
-import { toast } from "@tamagui/toast";
+import { toast } from "./toast";
 
 import { continueTrace } from "@sentry/browser";
 import { startInactiveSpan } from "@sentry/react-native";
@@ -23,6 +23,7 @@ import networkOptions from "./networkOptions";
 import queryClient from "./queryClient";
 import reportError from "./reportError";
 import useAccount from "./useAccount";
+import useNow from "./useNow";
 import exa from "./wagmi/exa";
 import ownerConfig from "./wagmi/owner";
 import { publicClient } from "./waitForCalls";
@@ -38,7 +39,7 @@ export default function useBridges() {
   const { data: bridges = [] } = useQuery(bridgesOptions(account));
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   const open = bridges.filter(({ result }) => !result);
-  const now = useNow(open.length > 0);
+  const now = useNow(open.length > 0, 30_000);
   const executions = useQueries({
     queries: open.map(({ fromChain, proposal }) =>
       executionOptions(fromChain, account, proposal?.proposalManager, proposal?.nonce, proposal?.since, 60_000),
@@ -282,17 +283,6 @@ export function formatAmount({ amount, toToken }: Pick<Bridge, "amount" | "toTok
 function receivedOf(status: StatusResponse | undefined) {
   const result = safeParse(Received, status && "receiving" in status ? status.receiving : undefined);
   return result.success ? result.output : undefined;
-}
-
-function useNow(active: boolean) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (!active) return;
-    setNow(Date.now()); // eslint-disable-line @eslint-react/set-state-in-effect
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, [active]);
-  return now;
 }
 
 export type Bridge = {

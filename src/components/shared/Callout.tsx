@@ -1,29 +1,21 @@
 import React from "react";
+import { View } from "react-native";
 
-import { XStack, type ColorTokens } from "tamagui";
-
-import View from "./View";
+import cn from "../../utils/cn";
 
 export default function Callout({
-  background,
+  className,
   children,
   icon,
 }: {
-  background: ColorTokens;
   children: React.ReactNode;
+  className?: string;
   icon: React.ReactElement;
 }) {
   return (
-    <XStack
-      backgroundColor={background}
-      borderRadius="r5"
-      paddingHorizontal="s4"
-      paddingVertical="s3_5"
-      gap="s4"
-      alignItems="flex-start"
-    >
+    <View className={cn("flex-row items-start gap-4 rounded-2xl px-4 py-3", className)}>
       <View>{icon}</View>
-      <XStack flex={1}>{children}</XStack>
-    </XStack>
+      <View className="flex-row flex-1">{children}</View>
+    </View>
   );
 }

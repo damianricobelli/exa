@@ -1,8 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { Snowflake } from "../../generated/icons/Snowflake";
 import ModalSheet from "../shared/ModalSheet";
@@ -21,29 +19,26 @@ export default function CardFreezeSheet({
   const { t } = useTranslation();
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <YStack gap="s7" backgroundColor="backgroundSoft">
-        <YStack gap="s4" paddingTop="s5" paddingHorizontal="s5">
+      <View className="gap-10 bg-background">
+        <View className="gap-4 pt-6 px-6">
           <Text emphasized headline>
             {t("Freeze your card?")}
           </Text>
-          <Text subHeadline secondary>
+          <Text subHeadline className="text-muted">
             {t("Your card will be temporarily paused. You can unfreeze it anytime.")}
           </Text>
-        </YStack>
-        <YStack gap="s4" paddingHorizontal="s4">
-          <Button primary onPress={onConfirm}>
-            <Button.Text>{t("Freeze card")}</Button.Text>
-            <Button.Icon>
-              <Snowflake />
-            </Button.Icon>
+        </View>
+        <View className="gap-4 px-4">
+          <Button onPress={onConfirm}>
+            <Button.Label>{t("Freeze card")}</Button.Label>
           </Button>
           <Pressable onPress={onClose}>
-            <Text emphasized footnote color="interactiveBaseBrandDefault" alignSelf="center">
+            <Text emphasized footnote className="text-link self-center">
               {t("Cancel")}
             </Text>
           </Pressable>
-        </YStack>
-      </YStack>
+        </View>
+      </View>
     </ModalSheet>
   );
 }

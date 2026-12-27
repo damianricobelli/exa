@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import Article from "./Article";
 import Help from "./Help";
@@ -14,7 +13,6 @@ import Image from "../shared/Image";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 import type useBeginKYC from "../../utils/useBeginKYC";
 
@@ -27,25 +25,24 @@ export default function Intro({
 }) {
   const { t } = useTranslation();
   return (
-    <SafeView fullScreen backgroundColor="backgroundSoft">
-      <View fullScreen padded gap="s7">
-        <YStack flex={1} justifyContent="center" gap="s6">
-          <View width="100%" aspectRatio={1} justifyContent="center" alignItems="center">
-            <Image source={documents} contentFit="contain" width="100%" height="100%" />
+    <SafeView className="size-full bg-background">
+      <View className="size-full p-4 gap-10">
+        <View className="flex-1 justify-center gap-8">
+          <View className="w-full aspect-square justify-center items-center">
+            <Image source={documents} contentFit="contain" className="size-full" />
           </View>
-          <YStack gap="s4" paddingHorizontal="s4">
-            <Text title emphasized textAlign="center" color="interactiveTextBrandDefault">
+          <View className="gap-4 px-4">
+            <Text title emphasized className="text-center text-link">
               {t("Add your business details")}
             </Text>
-            <Text footnote textAlign="center" color="uiNeutralPlaceholder">
+            <Text footnote className="text-center text-subtle">
               {t("Your account is ready. We need a few details before you can start using it.")}
             </Text>
             <Article center id="18925751" label={t("What you need")} />
-          </YStack>
-        </YStack>
-        <YStack gap="s5">
+          </View>
+        </View>
+        <View className="gap-6">
           <Button
-            primary
             disabled={beginning}
             loading={beginning}
             onPress={() => {
@@ -58,13 +55,10 @@ export default function Intro({
               });
             }}
           >
-            <Button.Text>{t("Continue")}</Button.Text>
-            <Button.Icon>
-              <ArrowRight />
-            </Button.Icon>
+            <Button.Label>{t("Continue")}</Button.Label>
           </Button>
           <Help />
-        </YStack>
+        </View>
       </View>
     </SafeView>
   );

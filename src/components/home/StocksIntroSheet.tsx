@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import stocks from "../../assets/images/stocks.webp";
 import { ArrowRight } from "../../generated/icons/ArrowRight";
@@ -14,7 +13,6 @@ import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function StocksIntroSheet({
   open,
@@ -28,63 +26,48 @@ export default function StocksIntroSheet({
   const { t } = useTranslation();
   return (
     <ModalSheet open={open} onClose={onClose} heightPercent={100}>
-      <SafeView paddingTop="s0" flex={1} backgroundColor="backgroundSoft">
-        <View fullScreen padded paddingBottom="s0" gap="s4">
-          <IconButton
-            alignSelf="flex-end"
-            icon={X}
-            color="uiNeutralSecondary"
-            aria-label={t("Close")}
-            onPress={onClose}
-          />
-          <YStack flex={1} alignItems="center" gap="s9">
-            <Image source={stocks} contentFit="contain" width="100%" maxWidth={296} aspectRatio={1} flexShrink={1} />
-            <YStack alignItems="center" gap="s5" maxWidth={300}>
+      <SafeView className="pt-0 flex-1 bg-background">
+        <View className="size-full p-4 pb-0 gap-4">
+          <IconButton className="self-end text-muted" icon={X} aria-label={t("Close")} onPress={onClose} />
+          <View className="flex-1 items-center gap-16">
+            <Image source={stocks} contentFit="contain" className="w-full max-w-74 aspect-square shrink" />
+            <View className="items-center gap-6 max-w-75">
               <Text
-                pill
+                className="rounded-sm px-1 py-0.5 font-semibold uppercase text-success-foreground bg-success"
                 caption2
-                textTransform="uppercase"
-                color="interactiveOnBaseSuccessDefault"
-                backgroundColor="interactiveBaseSuccessDefault"
               >
                 {t("NEW")} - {t("Tokenized stocks")}
               </Text>
-              <YStack gap="s4">
-                <Text emphasized title centered>
+              <View className="gap-4">
+                <Text emphasized title className="text-center">
                   {t("Invest in companies you know")}
                 </Text>
-                <Text callout secondary centered>
+                <Text callout className="text-muted text-center">
                   {t("Tesla, Apple, Meta and more, now available as tokenized stocks.")}
                 </Text>
-              </YStack>
-            </YStack>
-          </YStack>
-          <YStack gap="s5">
+              </View>
+            </View>
+          </View>
+          <View className="gap-6">
             <Button
-              primary
               onPress={() => {
                 onClose();
                 onActionPress();
               }}
             >
-              <Button.Text>{t("Start now")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight />
-              </Button.Icon>
+              <Button.Label>{t("Start now")}</Button.Label>
             </Button>
             <Text
               emphasized
               footnote
-              brand
-              centered
-              cursor="pointer"
+              className="text-link text-center"
               onPress={() => {
                 presentArticle("17155255").catch(reportError);
               }}
             >
               {t("Learn more")}
             </Text>
-          </YStack>
+          </View>
         </View>
       </SafeView>
     </ModalSheet>

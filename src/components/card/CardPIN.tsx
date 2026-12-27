@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -14,7 +12,6 @@ import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 import type { CardWithPIN } from "../../utils/server";
 
@@ -35,39 +32,39 @@ export default function CardPIN({
   }, [offboarded, onOffboarded]);
   useConceal(open, onClose);
   return (
-    <ModalSheet open={open} onClose={onClose} backgroundColor="backgroundMild" scrollsUnderInset>
-      <SafeView paddingTop="s0" fullScreen>
-        <ScrollView maxHeight="web:100vh">
-          <View fullScreen flex={1}>
-            <View flex={1} padded paddingBottom="s0">
-              <YStack gap="s4_5">
-                <YStack gap="s4">
-                  <Text emphasized headline primary>
+    <ModalSheet open={open} onClose={onClose} scrollsUnderInset>
+      <SafeView className="pt-0 size-full">
+        <ScrollView className="web:max-h-screen">
+          <View className="size-full flex-1">
+            <View className="flex-1 p-4 pb-0">
+              <View className="gap-5">
+                <View className="gap-4">
+                  <Text emphasized headline>
                     {t("View Exa Card PIN number")}
                   </Text>
-                  <Text color="uiNeutralSecondary" subHeadline>
+                  <Text className="text-muted" subHeadline>
                     {t("Your card’s PIN may be required to confirm transactions and ensure security.")}
                   </Text>
-                </YStack>
-                <Skeleton show={isPending} disableExitAnimation>
-                  <View aria-hidden={isPending}>
-                    <Countdown
-                      pin={card?.details.pin}
-                      error={error}
-                      onRetry={() => {
-                        refetch().catch(reportError);
-                      }}
-                    />
-                  </View>
-                </Skeleton>
-                <XStack alignSelf="center">
+                </View>
+                {isPending ? (
+                  <Skeleton width="100%" height={64} radius={16} />
+                ) : (
+                  <Countdown
+                    pin={card?.details.pin}
+                    error={error}
+                    onRetry={() => {
+                      refetch().catch(reportError);
+                    }}
+                  />
+                )}
+                <View className="flex-row self-center">
                   <Pressable onPress={onClose} hitSlop={20}>
-                    <Text emphasized footnote color="interactiveTextBrandDefault">
+                    <Text emphasized footnote className="text-link">
                       {t("Close")}
                     </Text>
                   </Pressable>
-                </XStack>
-              </YStack>
+                </View>
+              </View>
             </View>
           </View>
           <Inset />
@@ -118,23 +115,22 @@ function Countdown({ pin, error, onRetry }: { error: unknown; onRetry: () => voi
 
   const label = error ? t("Retry") : pin && displayPIN ? t("Hide PIN") : t("Show PIN");
   return (
-    <YStack gap="s4">
+    <View className="gap-4">
       {!error && pin ? (
-        <XStack flexWrap="wrap" justifyContent="center" gap="s5">
+        <View className="flex-row flex-wrap justify-center gap-6">
           {Array.from({ length: pin.length }).map((_, index) => (
             // eslint-disable-next-line @eslint-react/no-array-index-key
-            <Text fontSize={48} mono maxFontSizeMultiplier={1} key={index}>
+            <Text className="text-[48px] font-mono" maxFontSizeMultiplier={1} key={index}>
               {displayPIN ? pin[index] : "*"}
             </Text>
           ))}
-        </XStack>
+        </View>
       ) : (
-        <Text fontSize={48} mono maxFontSizeMultiplier={1}>
+        <Text className="text-[48px] font-mono" maxFontSizeMultiplier={1}>
           {t("N/A")}
         </Text>
       )}
       <Button
-        primary
         disabled={!error && !pin}
         aria-label={label}
         onPress={() => {
@@ -145,9 +141,11 @@ function Countdown({ pin, error, onRetry }: { error: unknown; onRetry: () => voi
           handleToggle();
         }}
       >
-        <Button.Text>{label}</Button.Text>
-        {!error && !!pin && displayPIN && countdown > 0 && <Button.Text flex={0}>{countdown}</Button.Text>}
+        <Button.Label>{label}</Button.Label>
+        {!error && !!pin && displayPIN && countdown > 0 && (
+          <Button.Label className="flex-none">{countdown}</Button.Label>
+        )}
       </Button>
-    </YStack>
+    </View>
   );
 }

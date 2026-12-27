@@ -1,24 +1,15 @@
-import { styled } from "tamagui";
+import React from "react";
+import { View } from "react-native";
 
-import View from "./View";
-const StatusIndicator = styled(View, {
-  width: "s3_5",
-  height: "s3_5",
-  borderRadius: "r_0",
-  backgroundColor: "uiBrandPrimary",
-  position: "absolute",
-  right: -2,
-  top: -2,
-  borderWidth: 2,
-  borderColor: "borderBrandSoft",
-  variants: {
-    type: {
-      online: { backgroundColor: "uiBrandPrimary", borderColor: "borderBrandSoft" },
-      notification: { backgroundColor: "uiInfoSecondary", borderColor: "interactiveBaseInformationSoftDefault" },
-    },
-  },
-  defaultVariants: { type: "online" },
-  zIndex: 1,
-});
+import cn from "../../utils/cn";
 
-export default StatusIndicator;
+export default function StatusIndicator({ type = "online" }: { type?: "notification" | "online" }) {
+  return (
+    <View
+      className={cn(
+        "absolute -top-0.5 -right-0.5 z-1 size-3 rounded-full border-2",
+        type === "online" ? "border-accent-soft bg-accent" : "border-info-soft bg-info",
+      )}
+    />
+  );
+}

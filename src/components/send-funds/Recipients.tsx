@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { getTokens, ScrollView, Spinner, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
@@ -31,7 +30,8 @@ import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
+import Spinner from "../shared/Spinner";
 
 export default function Recipients() {
   const business = useIsBusiness();
@@ -77,9 +77,9 @@ export default function Recipients() {
   const recipients = allRecipients?.filter((recipient) => recipient.currency === currency) ?? [];
 
   return (
-    <SafeView fullScreen backgroundColor="backgroundMild" paddingBottom="s0">
-      <View gap="s5" fullScreen padded paddingBottom="s0">
-        <XStack gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full bg-background pb-0">
+      <View className="gap-6 size-full p-4 pb-0">
+        <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -88,7 +88,7 @@ export default function Recipients() {
               else router.replace("/send-funds");
             }}
           />
-          <Text emphasized subHeadline primary>
+          <Text emphasized subHeadline>
             {t("Send / {{currency}}", { currency })}
           </Text>
           <IconButton
@@ -98,12 +98,12 @@ export default function Recipients() {
               presentArticle(business ? "18925774" : "8950801").catch(reportError);
             }}
           />
-        </XStack>
-        <ScrollView flex={1} contentContainerStyle={{ paddingBottom: insets.bottom + getTokens().space.s4.val }}>
-          <YStack flex={1} gap="s5">
-            <YStack gap="s3_5">
+        </View>
+        <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
+          <View className="flex-1 gap-6">
+            <View className="gap-3">
               <AddFundsOption
-                icon={<Settings size={24} color="iconBrandDefault" />}
+                icon={<Settings size={24} className="text-link" />}
                 title={t("Transfer to a new beneficiary")}
                 subtitle={method ? t("Via {{method}}", { method: t(method) }) : t("Add new beneficiary")}
                 onPress={() => {
@@ -112,11 +112,11 @@ export default function Recipients() {
               />
               {currency === "BRL" && (
                 <>
-                  <Text footnote color="uiNeutralPlaceholder">
+                  <Text footnote className="text-subtle">
                     {t("or")}
                   </Text>
                   <AddFundsOption
-                    icon={<QrCode size={24} color="iconBrandDefault" />}
+                    icon={<QrCode size={24} className="text-link" />}
                     title={t("Scan QR code")}
                     onPress={() => {
                       router.push({ pathname: "/send-funds/new-recipient", params: { currency, provider, scan: "1" } });
@@ -124,36 +124,30 @@ export default function Recipients() {
                   />
                 </>
               )}
-            </YStack>
-            <YStack gap="s3_5" paddingHorizontal="s3_5">
-              <XStack gap="s2" alignItems="center">
-                <Contact size={16} color="interactiveBaseBrandDefault" />
-                <Text emphasized footnote color="uiNeutralSecondary">
+            </View>
+            <View className="gap-3 px-3">
+              <View className="flex-row gap-1 items-center">
+                <Contact size={16} className="text-link" />
+                <Text emphasized footnote className="text-muted">
                   {t("Contacts")}
                 </Text>
-              </XStack>
+              </View>
               {isPending ? (
                 <Skeleton width="100%" height={64} />
               ) : isError ? (
-                <View
-                  margin="s2"
-                  borderRadius="r3"
-                  backgroundColor="uiNeutralTertiary"
-                  padding="s3_5"
-                  alignSelf="center"
-                >
-                  <Text textAlign="center" subHeadline color="uiNeutralSecondary">
+                <View className="m-1 rounded-xl bg-surface-secondary p-3 self-center">
+                  <Text className="text-center text-muted" subHeadline>
                     {t("Couldn't load your contacts. Please try again.")}
                   </Text>
                 </View>
               ) : recipients.length === 0 ? (
-                <View margin="s2" alignSelf="center">
-                  <Text textAlign="center" subHeadline color="uiNeutralSecondary">
+                <View className="m-1 self-center">
+                  <Text className="text-center text-muted" subHeadline>
                     {t("You don't have any contacts yet.")}
                   </Text>
                 </View>
               ) : (
-                <YStack gap="s3_5">
+                <View className="gap-3">
                   {recipients.map((recipient) => (
                     <RecipientRow
                       key={recipient.id}
@@ -181,10 +175,10 @@ export default function Recipients() {
                       }}
                     />
                   ))}
-                </YStack>
+                </View>
               )}
-            </YStack>
-          </YStack>
+            </View>
+          </View>
         </ScrollView>
       </View>
     </SafeView>
@@ -216,48 +210,35 @@ function RecipientRow({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
-    <XStack
-      alignItems="center"
-      gap="s3"
-      paddingBottom="s3_5"
-      borderBottomWidth={1}
-      borderBottomColor="borderNeutralSoft"
-      opacity={deleting ? 0.5 : 1}
-    >
-      <XStack
-        flex={1}
-        alignItems="center"
-        gap="s3"
-        cursor="pointer"
-        opacity="press:0.7"
+    <View className={cn("flex-row items-center gap-2 pb-3 border-b border-b-border", deleting && "opacity-50")}>
+      <Pressable
+        className="flex-row flex-1 items-center gap-2 active:opacity-70"
         onPress={deleting ? undefined : onSelect}
       >
-        <View borderRadius="r_0" overflow="hidden">
+        <View className="rounded-full overflow-hidden">
           <Blocky seed={recipient.id} />
         </View>
-        <YStack flex={1} gap="s1">
-          <Text subHeadline primary>
-            {recipient.verifiedName ?? recipient.ownerName}
-          </Text>
+        <View className="flex-1 gap-0.5">
+          <Text subHeadline>{recipient.verifiedName ?? recipient.ownerName}</Text>
           {recipient.verifiedName && !sameName(recipient.verifiedName, recipient.ownerName) && (
-            <Text caption color="uiNeutralSecondary">
+            <Text caption className="text-muted">
               {t("Saved as {{name}}", { name: recipient.ownerName })}
             </Text>
           )}
-          <Text caption color="uiNeutralSecondary">
+          <Text caption className="text-muted">
             {recipient.verifiedBank ?? recipient.bankName ?? fallbackBank}
           </Text>
-        </YStack>
-      </XStack>
+        </View>
+      </Pressable>
       {deleting ? (
-        <Spinner color="uiNeutralSecondary" />
+        <Spinner className="text-muted" />
       ) : (
         <>
-          {recipient.addressValid === false && <TriangleAlert size={16} color="uiWarningSecondary" />}
+          {recipient.addressValid === false && <TriangleAlert size={16} className="text-warning" />}
           <IconButton
             icon={PencilLine}
             size={16}
-            color="interactiveBaseBrandDefault"
+            className="text-link"
             aria-label={t("Edit contact")}
             onPress={() => {
               setOpen(true);
@@ -266,26 +247,19 @@ function RecipientRow({
         </>
       )}
       <ModalSheet open={open} onClose={() => setOpen(false)}>
-        <YStack gap="s4" backgroundColor="backgroundSoft" paddingTop="s6" paddingHorizontal="s5">
+        <View className="gap-4 bg-background pt-8 px-6">
           <Button
-            primary
             onPress={() => {
               setOpen(false);
               onEdit();
             }}
           >
-            <Button.Text>{t("Edit contact")}</Button.Text>
-            <Button.Icon>
-              <PencilLine size={20} />
-            </Button.Icon>
+            <Button.Label>{t("Edit contact")}</Button.Label>
           </Button>
           <Text
             emphasized
             footnote
-            textAlign="center"
-            color="uiErrorSecondary"
-            cursor="pointer"
-            opacity="press:0.7"
+            className="text-center text-danger active:opacity-70"
             onPress={() => {
               setOpen(false);
               onDelete();
@@ -293,8 +267,8 @@ function RecipientRow({
           >
             {t("Delete contact")}
           </Text>
-        </YStack>
+        </View>
       </ModalSheet>
-    </XStack>
+    </View>
   );
 }

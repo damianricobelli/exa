@@ -1,7 +1,5 @@
 import React from "react";
 
-import type { IconProps } from "@tamagui/helpers-icon";
-
 import { Accessibility } from "../../generated/icons/Accessibility";
 import { AirVent } from "../../generated/icons/AirVent";
 import { Ambulance } from "../../generated/icons/Ambulance";
@@ -169,6 +167,8 @@ import { Watch } from "../../generated/icons/Watch";
 import { Waves } from "../../generated/icons/Waves";
 import { Wine } from "../../generated/icons/Wine";
 import { Wrench } from "../../generated/icons/Wrench";
+
+import type { IconProps } from "../shared/icon";
 
 export default function CategoryIcon({ mcc, ...properties }: IconProps & { mcc: string | undefined }) {
   const Icon = categoryIcon(mcc);

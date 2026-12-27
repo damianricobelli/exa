@@ -1,16 +1,15 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { getTokens, Square, XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { Check } from "../../generated/icons/Check";
 import { X } from "../../generated/icons/X";
 import AssetLogo from "../shared/AssetLogo";
-import GradientScrollView from "../shared/GradientScrollView";
+import ResultView from "../shared/ResultView";
 import IconButton from "../shared/IconButton";
 import ExaSpinner from "../shared/Spinner";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 export default function Status({
   amount,
@@ -31,71 +30,60 @@ export default function Status({
 }) {
   const { t } = useTranslation();
   return (
-    <GradientScrollView variant={variant === "pending" ? "neutral" : variant}>
-      <View flex={1}>
-        <YStack gap="s7" paddingBottom="s9">
+    <ResultView>
+      <View className="flex-1">
+        <View className="gap-10 pb-16">
           {onClose ? (
-            <IconButton alignSelf="flex-start" icon={X} aria-label={t("Close")} onPress={onClose} />
+            <IconButton className="self-start" icon={X} aria-label={t("Close")} onPress={onClose} />
           ) : (
-            <View height="s5" />
+            <View className="h-6" />
           )}
-          <XStack justifyContent="center" alignItems="center">
-            <Square
-              borderRadius="r4"
-              size="s10"
-              backgroundColor={
+          <View className="flex-row justify-center items-center">
+            <View
+              className={cn(
+                "items-center justify-center rounded-xl size-20",
                 variant === "success"
-                  ? "interactiveBaseSuccessSoftDefault"
+                  ? "bg-success-soft"
                   : variant === "error"
-                    ? "interactiveBaseErrorSoftDefault"
-                    : "backgroundStrong"
-              }
+                    ? "bg-danger-soft"
+                    : "bg-surface-secondary",
+              )}
             >
               {variant === "success" ? (
-                <Check
-                  size={getTokens().iconSize.xxl.val}
-                  color="uiSuccessSecondary"
-                  strokeWidth={getTokens().iconStroke.xl.val}
-                />
+                <Check size={48} className="text-success" strokeWidth={2} />
               ) : variant === "error" ? (
-                <X
-                  size={getTokens().iconSize.xxl.val}
-                  color="uiErrorSecondary"
-                  strokeWidth={getTokens().iconStroke.xl.val}
-                />
+                <X size={48} className="text-danger" strokeWidth={2} />
               ) : (
-                <ExaSpinner backgroundColor="transparent" color="uiNeutralPrimary" />
+                <ExaSpinner size="lg" className="text-foreground" />
               )}
-            </Square>
-          </XStack>
-          <YStack gap="s4" alignItems="center">
-            <Text headline primary textAlign="center">
+            </View>
+          </View>
+          <View className="gap-4 items-center">
+            <Text headline className="text-center">
               {title}
             </Text>
             {amount && (
-              <Text title emphasized primary>
+              <Text title emphasized>
                 {amount}
               </Text>
             )}
             {usdc && (
-              <XStack gap="s2" alignItems="center">
-                <AssetLogo symbol="USDC" width={getTokens().space.s4.val} height={getTokens().space.s4.val} />
-                <Text footnote color="uiNeutralSecondary">
+              <View className="flex-row gap-1 items-center">
+                <AssetLogo symbol="USDC" width={16} height={16} />
+                <Text footnote className="text-muted">
                   {usdc}
                 </Text>
-              </XStack>
+              </View>
             )}
             {description && (
-              <Text subHeadline secondary textAlign="center">
+              <Text subHeadline className="text-muted text-center">
                 {description}
               </Text>
             )}
-          </YStack>
-        </YStack>
-        <YStack flex={1} justifyContent="flex-end" alignItems="center" gap="s4">
-          {children}
-        </YStack>
+          </View>
+        </View>
+        <View className="flex-1 justify-end items-center gap-4">{children}</View>
       </View>
-    </GradientScrollView>
+    </ResultView>
   );
 }

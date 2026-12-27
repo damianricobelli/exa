@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { ScrollView, Separator, XStack, YStack } from "tamagui";
 
 import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
@@ -37,7 +36,8 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
 
 const MINIMUM_USDC = 10;
 const DELIVERY_TIME = "2 business days";
@@ -108,9 +108,9 @@ export default function SendAmount() {
   if (!fiatCurrency || !contactString || providerString !== "bridge") return <Redirect href="/send-funds" />;
 
   return (
-    <SafeView fullScreen backgroundColor="backgroundMild" keyboard>
-      <View gap="s5" fullScreen padded>
-        <XStack gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full bg-background" keyboard>
+      <View className="gap-6 size-full p-4">
+        <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -126,16 +126,16 @@ export default function SendAmount() {
               presentArticle(business ? "18925774" : "8950801").catch(reportError);
             }}
           />
-        </XStack>
+        </View>
 
-        <ScrollView flex={1}>
-          <YStack flex={1} gap="s5">
-            <YStack gap="s2">
-              <Text title3 emphasized primary>
+        <ScrollView className="flex-1">
+          <View className="flex-1 gap-6">
+            <View className="gap-1">
+              <Text title3 emphasized>
                 {t("How much do you want to send?")}
               </Text>
-              <XStack gap="s2" alignItems="center">
-                <Text footnote color="uiNeutralPlaceholder">
+              <View className="flex-row gap-1 items-center">
+                <Text footnote className="text-subtle">
                   {t("Available: {{amount}} USDC", {
                     amount: Number(formatUnits(available, 6)).toLocaleString(language, {
                       minimumFractionDigits: 2,
@@ -143,24 +143,16 @@ export default function SendAmount() {
                     }),
                   })}
                 </Text>
-                <Info size={14} color="uiNeutralPlaceholder" />
-              </XStack>
-            </YStack>
+                <Info size={14} className="text-subtle" />
+              </View>
+            </View>
 
-            <YStack
-              backgroundColor="backgroundSoft"
-              borderRadius="r3"
-              paddingTop="s6"
-              paddingBottom="s5"
-              paddingHorizontal="s4"
-              gap="s4"
-              alignItems="center"
-            >
+            <View className="bg-surface rounded-xl pt-8 pb-6 px-4 gap-4 items-center">
               <form.Field name="amount" validators={{ onChange: pipe(string(), nonEmpty("empty amount")) }}>
                 {({ state: { value }, handleChange }) => (
-                  <YStack gap="s2" minWidth="60%" maxWidth="80%" alignSelf="center">
-                    <XStack alignItems="baseline" gap="s2" justifyContent="center">
-                      <Text title color={hasError ? "interactiveBaseErrorDefault" : "uiNeutralPlaceholder"}>
+                  <View className="gap-1 min-w-[60%] max-w-[80%] self-center">
+                    <View className="flex-row items-baseline gap-1 justify-center">
+                      <Text title className={hasError ? "text-danger" : "text-subtle"}>
                         {symbol}
                       </Text>
                       <AmountInput
@@ -174,33 +166,27 @@ export default function SendAmount() {
                         onBlur={() => {
                           setFocused(false);
                         }}
-                        fontSize={34}
-                        fontWeight="400"
-                        letterSpacing={-0.2}
-                        borderWidth={0}
-                        backgroundColor="transparent"
-                        textAlign="center"
-                        color={hasError ? "interactiveBaseErrorDefault" : "uiNeutralPrimary"}
-                        minWidth="s12"
-                        paddingVertical="s1"
+                        className={cn(
+                          "text-[34px] font-normal tracking-[-0.2px] border-0 text-center min-w-30 py-0.5",
+                          hasError ? "text-danger" : "text-foreground",
+                        )}
                       />
-                    </XStack>
+                    </View>
                     <Separator
-                      height={1}
-                      borderColor={hasError ? "borderErrorStrong" : focused ? "borderBrandStrong" : "borderNeutralSoft"}
+                      className={cn("h-px", hasError ? "border-danger" : focused ? "border-accent" : "border-border")}
                     />
-                  </YStack>
+                  </View>
                 )}
               </form.Field>
 
-              <XStack gap="s2" alignItems="center">
+              <View className="flex-row gap-1 items-center">
                 <AssetLogo symbol="USDC" width={14} height={14} />
-                <Text footnote color={hasError ? "uiErrorSecondary" : "uiNeutralPlaceholder"}>
+                <Text footnote className={hasError ? "text-danger" : "text-subtle"}>
                   ≈ {Number(formatUnits(usdcRequired, 6)).toFixed(2)} USDC
                 </Text>
-              </XStack>
+              </View>
 
-              <XStack gap="s4" justifyContent="center" flexWrap="wrap" alignItems="center">
+              <View className="flex-row gap-4 justify-center flex-wrap items-center">
                 {PERCENT_CHIPS.map((percent) => {
                   const chipAmount = (availableInTargetCurrency * BigInt(percent)) / 100n;
                   const chipValue = Number(formatUnits(chipAmount, 6)).toFixed(2);
@@ -218,72 +204,68 @@ export default function SendAmount() {
                     />
                   );
                 })}
-              </XStack>
-            </YStack>
+              </View>
+            </View>
 
             {quoteError && !missingTransfer ? (
-              <XStack gap="s3" alignItems="center">
-                <TriangleAlert size={16} color="uiErrorSecondary" />
-                <Text secondary caption flex={1}>
+              <View className="flex-row gap-2 items-center">
+                <TriangleAlert size={16} className="text-danger" />
+                <Text className="text-muted flex-1" caption>
                   {t("Couldn't load the exchange rate. Please try again.")}
                 </Text>
-              </XStack>
+              </View>
             ) : hasError ? (
-              <XStack gap="s3" alignItems="center">
-                <TriangleAlert size={16} color="uiErrorSecondary" />
-                <Text secondary caption flex={1}>
+              <View className="flex-row gap-2 items-center">
+                <TriangleAlert size={16} className="text-danger" />
+                <Text className="text-muted flex-1" caption>
                   {insufficient
                     ? t("You don't have enough USDC for this amount.")
                     : t("Minimum amount is {{minimum}} USDC.", { minimum: MINIMUM_USDC })}
                 </Text>
-              </XStack>
+              </View>
             ) : null}
-          </YStack>
+          </View>
         </ScrollView>
 
-        <YStack paddingTop="s4" borderTopWidth={1} borderTopColor="borderNeutralSoft" gap="s3">
+        <View className="pt-4 border-t border-t-border gap-2">
           <SummaryRow
-            icon={<CircleDollarSign size={16} color="uiNeutralPlaceholder" />}
+            icon={<CircleDollarSign size={16} className="text-subtle" />}
             label={t("Minimum amount")}
             value={`${MINIMUM_USDC} USDC`}
           />
           <SummaryRow
-            icon={<Calendar size={16} color="uiNeutralPlaceholder" />}
+            icon={<Calendar size={16} className="text-subtle" />}
             label={t("Delivery time")}
             value={t(rail ? bridgeRails[rail].time : currencyString === "BRL" ? "Instant" : DELIVERY_TIME)}
           />
           <SummaryRow
-            icon={<ArrowLeftRight size={16} color="uiNeutralPlaceholder" />}
+            icon={<ArrowLeftRight size={16} className="text-subtle" />}
             label={t("Exchange rate")}
             value={rate ? `1 ${currencyString} = ${Number(formatUnits((WAD * WAD) / rate, 18)).toFixed(2)} USDC` : "—"}
           />
           <SummaryRow
-            icon={<Percent size={16} color="uiNeutralPlaceholder" />}
+            icon={<Percent size={16} className="text-subtle" />}
             label={t("Bridge transfer fee")}
             value={
               <>
-                <Text emphasized strikeThrough color="uiNeutralSecondary">
+                <Text emphasized className="line-through text-muted">
                   {rail ? bridgeRails[rail].fee : bridgeFee(currencyString)}
                 </Text>{" "}
-                <Text emphasized color="uiSuccessSecondary">
+                <Text emphasized className="text-success">
                   {t("Free")}
                 </Text>
               </>
             }
           />
-        </YStack>
+        </View>
 
         <Button
-          primary
           disabled={!canContinue}
           onPress={() => {
             form.handleSubmit().catch(reportError);
           }}
         >
-          <Button.Text>{t("Continue")}</Button.Text>
-          <Button.Icon>
-            <ArrowRight />
-          </Button.Icon>
+          <Button.Label>{t("Continue")}</Button.Label>
         </Button>
       </View>
 
@@ -309,35 +291,31 @@ function PercentChip({
   selected: boolean;
 }) {
   return (
-    <View
-      borderWidth={1}
-      borderColor={selected ? (danger ? "borderErrorStrong" : "borderBrandStrong") : "borderNeutralSoft"}
-      backgroundColor={
-        selected ? (danger ? "interactiveBaseErrorSoftDefault" : "interactiveBaseBrandSoftDefault") : "backgroundMild"
-      }
-      borderRadius="r_0"
-      paddingHorizontal="s4"
-      paddingVertical="s2"
-      cursor="pointer"
+    <Pressable
+      className={cn(
+        "border rounded-full px-4 py-1",
+        selected ? (danger ? "border-danger" : "border-accent") : "border-border",
+        selected ? (danger ? "bg-danger-soft" : "bg-accent-soft") : "bg-surface",
+      )}
       onPress={onPress}
     >
       <Text
         footnote
-        color={selected ? (danger ? "interactiveOnBaseErrorSoft" : "interactiveOnBaseBrandSoft") : "uiNeutralSecondary"}
+        className={selected ? (danger ? "text-danger-soft-foreground" : "text-accent-soft-foreground") : "text-muted"}
       >
         {percent}%
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
 function SummaryRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
   return (
-    <XStack alignItems="center" gap="s2">
+    <View className="flex-row items-center gap-1">
       {icon}
-      <Text footnote color="uiNeutralPlaceholder">
+      <Text footnote className="text-subtle">
         {label} <Text emphasized>{value}</Text>
       </Text>
-    </XStack>
+    </View>
   );
 }

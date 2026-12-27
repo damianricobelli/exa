@@ -1,10 +1,10 @@
-import React, { type ComponentPropsWithoutRef } from "react";
+import React from "react";
 import { Trans, useTranslation } from "react-i18next";
-
-import { XStack } from "tamagui";
+import { Pressable, type PressableProps } from "react-native";
 
 import Text from "./Text";
 import { TrendingUp } from "../../generated/icons/TrendingUp";
+import cn from "../../utils/cn";
 
 export default function Rate({
   compact = false,
@@ -12,25 +12,19 @@ export default function Rate({
   rate,
 }: {
   compact?: boolean;
-  onPress?: ComponentPropsWithoutRef<typeof XStack>["onPress"];
+  onPress?: PressableProps["onPress"];
   rate: bigint;
 }) {
   const {
     i18n: { language },
   } = useTranslation();
   return (
-    <XStack
-      gap={compact ? "s3" : "s2"}
-      alignItems="center"
-      paddingHorizontal={compact ? "s3" : "s3_5"}
-      paddingVertical="s2"
-      borderRadius="r_0"
-      backgroundColor="interactiveBaseSuccessSoftDefault"
-      cursor={onPress ? "pointer" : undefined}
+    <Pressable
+      className={cn("flex-row items-center py-1 rounded-full bg-success-soft", compact ? "gap-2 px-2" : "gap-1 px-3")}
       onPress={onPress}
     >
-      <TrendingUp size={compact ? 16 : 20} color="interactiveOnBaseSuccessSoft" />
-      <Text caption={compact} subHeadline={!compact} color="interactiveOnBaseSuccessSoft">
+      <TrendingUp size={compact ? 16 : 20} className="text-success-soft-foreground" />
+      <Text caption={compact} subHeadline={!compact} className="text-success-soft-foreground">
         <Trans
           i18nKey="<rate>{{rate}}</rate> APR"
           values={{
@@ -41,10 +35,10 @@ export default function Rate({
             }),
           }}
           components={{
-            rate: <Text caption={compact} subHeadline={!compact} emphasized color="interactiveOnBaseSuccessSoft" />,
+            rate: <Text caption={compact} subHeadline={!compact} emphasized className="text-success-soft-foreground" />,
           }}
         />
       </Text>
-    </XStack>
+    </Pressable>
   );
 }

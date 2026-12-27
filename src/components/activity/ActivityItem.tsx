@@ -1,9 +1,9 @@
+import { type ViewProps } from "react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, View } from "react-native";
 
 import { router } from "expo-router";
-
-import { XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -18,6 +18,7 @@ import payState from "./payState";
 import isProcessing from "../../utils/isProcessing";
 import overcharge from "../../utils/overcharge";
 import Text from "../shared/Text";
+import cn from "../../utils/cn";
 
 import type { ActivityItem as Item } from "../../utils/queryClient";
 import type { TFunction } from "i18next";
@@ -35,7 +36,7 @@ export default function ActivityItem({
   height?: number;
   isLast: boolean;
   item: Item;
-  stackProps?: React.ComponentProps<typeof XStack>;
+  stackProps?: ViewProps;
 }) {
   const { data: country } = useQuery({ queryKey: ["user", "country"] });
   const pay = item.type === "pay" ? payState(item) : undefined;
@@ -55,41 +56,35 @@ export default function ActivityItem({
       ? overcharge(item.usdAmount, item.markup, language)
       : undefined;
   return (
-    <XStack
-      height={height}
-      gap="s4"
-      alignItems="center"
-      paddingHorizontal="s4"
-      paddingTop="s3"
-      paddingBottom={isLast ? "s4" : "s3"}
-      cursor="pointer"
+    <Pressable
+      className={cn("flex-row gap-4 items-center px-4 pt-2 bg-background", isLast ? "pb-4" : "pb-2")}
+      style={{ height }}
       onPress={() => {
         if (["card", "pay", "received", "sent", "repay", "panda"].includes(item.type)) {
           router.push({ pathname: "/activity-details", params: { id: item.id } });
         }
       }}
-      backgroundColor="backgroundMild"
       {...stackProps}
     >
       <ActivityIcon item={item} pay={pay} processing={processing} refund={refund} variant="row" />
-      <YStack flex={1} gap="s2">
-        <XStack justifyContent="space-between" alignItems="center" gap="s4">
-          <YStack gap="s2" flexShrink={1}>
-            <Text primary subHeadline numberOfLines={1}>
+      <View className="flex-1 gap-1">
+        <View className="flex-row justify-between items-center gap-4">
+          <View className="gap-1 shrink">
+            <Text subHeadline numberOfLines={1}>
               {getActivityTitle(item, t)}
             </Text>
             <Text
-              secondary
+              className={cn(
+                "text-muted",
+                processing || extra
+                  ? "text-warning-soft-foreground"
+                  : declined || refundFailed
+                    ? "text-danger"
+                    : "text-muted",
+              )}
               caption
               numberOfLines={1}
               sensitive={!!extra && !processing}
-              color={
-                processing || extra
-                  ? "interactiveOnBaseWarningSoft"
-                  : declined || refundFailed
-                    ? "uiErrorSecondary"
-                    : "uiNeutralSecondary"
-              }
             >
               {declined
                 ? t("Payment failed")
@@ -124,17 +119,15 @@ export default function ActivityItem({
                 "timestamp" in item &&
                 format(item.timestamp, "yyyy-MM-dd")}
             </Text>
-          </YStack>
+          </View>
           {"usdAmount" in item ? (
-            <YStack gap="s2">
-              <XStack alignItems="center" justifyContent="flex-end">
+            <View className="gap-1">
+              <View className="flex-row items-center justify-end">
                 <Text
                   sensitive
                   emphasized
                   subHeadline
-                  textAlign="right"
-                  strikeThrough={item.type === "pay" ? refund : declined}
-                  color="uiNeutralPrimary"
+                  className={cn("text-right", (item.type === "pay" ? refund : declined) && "line-through")}
                 >
                   {`$${Math.abs(item.usdAmount).toLocaleString(language, {
                     style: "decimal",
@@ -142,17 +135,17 @@ export default function ActivityItem({
                     maximumFractionDigits: 2,
                   })}`}
                 </Text>
-              </XStack>
+              </View>
               {"amount" in item && item.amount ? (
-                <Text sensitive secondary caption textAlign="right">
+                <Text sensitive className="text-muted text-right" caption>
                   {`${"currency" in item && item.currency ? item.currency : ""} ${Math.abs(item.amount).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: item.type === "pay" || ("currency" in item && item.currency === "USDC") ? 2 : 8 })}`}
                 </Text>
               ) : null}
-            </YStack>
+            </View>
           ) : null}
-        </XStack>
-      </YStack>
-    </XStack>
+        </View>
+      </View>
+    </Pressable>
   );
 }
 

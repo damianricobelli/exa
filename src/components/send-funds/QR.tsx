@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import { useRouter } from "expo-router";
 
 import Scanner, { ScanError } from "./Scanner";
 import scannedReceiver from "../../utils/scannedReceiver";
-import View from "../shared/View";
 
 export default function QR() {
   const router = useRouter();
@@ -19,7 +19,7 @@ export default function QR() {
   }, [invalid]);
 
   return (
-    <View fullScreen position="relative" backgroundColor="backgroundSoft">
+    <View className="size-full relative bg-background">
       <Scanner
         onClose={() => {
           if (router.canGoBack()) router.back();

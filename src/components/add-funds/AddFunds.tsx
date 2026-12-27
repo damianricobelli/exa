@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-
-import { ScrollView, XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 import { BaseError, CallExecutionError, ContractFunctionRevertedError, isAddress } from "viem";
@@ -22,12 +21,10 @@ import { Info } from "../../generated/icons/Info";
 import { Wallet } from "../../generated/icons/Wallet";
 import fundingExit from "../../utils/fundingExit";
 import { newMessage, presentArticle } from "../../utils/intercom";
-import queryClient, { type AuthMethod } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
-import { getKYCStatus, getRampProviders, origin } from "../../utils/server";
 import useBusiness from "../../utils/useBusiness";
 import useIsBusiness from "../../utils/useIsBusiness";
-import useKYC from "../../utils/useKYC";
+import useRampProviders from "../../utils/useRampProviders";
 import ownerConfig from "../../utils/wagmi/owner";
 import Transfers from "../business/Transfers";
 import RampButton from "../ramp/RampButton";
@@ -36,8 +33,8 @@ import InfoAlert from "../shared/InfoAlert";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
+import type { AuthMethod } from "../../utils/queryClient";
 import type { Credential } from "@exactly/common/validation";
 
 export default function AddFunds() {
@@ -75,44 +72,15 @@ export default function AddFunds() {
   });
 
   const { data: method } = useQuery<AuthMethod>({ queryKey: ["method"] });
-  const { approved: isKYCApproved } = useKYC();
-
-  const { data: countryCode } = useQuery({
-    queryKey: ["user", "country"],
-    queryFn: async () => {
-      await getKYCStatus("basic", true);
-      return queryClient.getQueryData<string>(["user", "country"]) ?? "";
-    },
-    staleTime: (query) => (query.state.data ? Infinity : 0),
-    retry: false,
-    enabled: !business && isKYCApproved,
-  });
+  const { isKYCApproved, countryCode, hasFiat, isPending, providers } = useRampProviders("onramp");
   const { transfers: step, locked, profile } = useBusiness();
   const transfers = locked ? profile : step;
-
-  const redirectURL = `${origin}/add-funds`;
-  const { data: providers, isPending } = useQuery({
-    queryKey: ["ramp", "providers", countryCode, redirectURL],
-    queryFn: () => getRampProviders(countryCode, redirectURL),
-    enabled: business || !!countryCode,
-    staleTime: 0,
-  });
-
-  const hasFiat =
-    providers &&
-    (providers.bridge.status === "CONTACT_SUPPORT" ||
-      Object.values(providers).some(
-        (p) =>
-          p.on.currencies.some((item) => typeof item === "string") ||
-          ("kycCurrencies" in p && !!p.kycCurrencies?.on?.length) ||
-          ("reviewCurrencies" in p && !!p.reviewCurrencies?.on?.length),
-      ));
   if (type === "crypto") return <Redirect href="/add-funds/assets" />;
   return (
-    <SafeView fullScreen backgroundColor="backgroundMild">
-      <View gap="s6" fullScreen padded>
-        <YStack gap="s4_5">
-          <XStack flexDirection="row" gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full bg-background">
+      <View className="gap-8 size-full p-4">
+        <View className="gap-5">
+          <View className="flex-row gap-3 justify-between items-center">
             <IconButton
               icon={ArrowLeft}
               aria-label={t("Back")}
@@ -128,7 +96,7 @@ export default function AddFunds() {
                 }
               }}
             />
-            <Text emphasized subHeadline primary>
+            <Text emphasized subHeadline>
               {t(type === "fiat" ? "Bank transfers" : "Deposit")}
             </Text>
             <IconButton
@@ -138,15 +106,15 @@ export default function AddFunds() {
                 presentArticle(business ? (type === "fiat" ? "18925772" : "18925906") : "8950801").catch(reportError);
               }}
             />
-          </XStack>
-        </YStack>
-        <ScrollView flex={1}>
-          <YStack flex={1} gap="s3_5">
+          </View>
+        </View>
+        <ScrollView className="flex-1">
+          <View className="flex-1 gap-3">
             {type !== "crypto" && type !== "fiat" && (
               <>
                 {method === "siwe" && (
                   <AddFundsOption
-                    icon={<Wallet width={40} height={40} color="iconBrandDefault" />}
+                    icon={<Wallet size={40} className="text-link" />}
                     title={t("With connected wallet")}
                     subtitle={
                       ownerAccount &&
@@ -158,7 +126,7 @@ export default function AddFunds() {
                   />
                 )}
                 <AddFundsOption
-                  icon={<Blocks size={24} color="iconBrandDefault" />}
+                  icon={<Blocks size={24} className="text-link" />}
                   title={t("Digital assets")}
                   subtitle={t("USDC, ETH, stocks, and more")}
                   onPress={() => {
@@ -176,7 +144,7 @@ export default function AddFunds() {
                 {(!business || transfers === "completed") &&
                   (business ? hasFiat : hasFiat !== false && chain.id !== base.id) && (
                     <AddFundsOption
-                      icon={<Banknote size={24} color="iconBrandDefault" />}
+                      icon={<Banknote size={24} className="text-link" />}
                       title={t("Bank transfers")}
                       subtitle={t("Pesos, dollars, or euros")}
                       disabled={isKYCApproved && !hasFiat}
@@ -190,19 +158,19 @@ export default function AddFunds() {
               </>
             )}
             {type === "fiat" && (business || countryCode) && isPending && (
-              <View justifyContent="center" alignItems="center">
+              <View className="justify-center items-center">
                 <Skeleton width="100%" height={82} />
               </View>
             )}
             {type === "fiat" && providers && (
-              <YStack gap="s5">
+              <View className="gap-6">
                 {(["manteca", "bridge"] as const).map((key) => {
                   const provider = providers[key];
                   if (provider.status === "NOT_AVAILABLE") return null;
                   if (key === "bridge" && provider.status === "CONTACT_SUPPORT") {
                     return (
-                      <YStack key={key} gap="s3_5">
-                        <Text footnote color="uiNeutralSecondary">
+                      <View key={key} className="gap-3">
+                        <Text footnote className="text-muted">
                           {t("From any account")}
                         </Text>
                         <InfoAlert
@@ -212,7 +180,7 @@ export default function AddFunds() {
                             newMessage(t("Bank deposits aren’t available for my account.")).catch(reportError);
                           }}
                         />
-                      </YStack>
+                      </View>
                     );
                   }
                   const fiatCurrencies = provider.on.currencies.filter((item) => typeof item === "string");
@@ -222,15 +190,15 @@ export default function AddFunds() {
                     return null;
                   }
                   return (
-                    <YStack key={key} gap="s3_5">
-                      <Text footnote color="uiNeutralSecondary">
+                    <View key={key} className="gap-3">
+                      <Text footnote className="text-muted">
                         {key === "manteca"
                           ? countryCode === "AR"
                             ? t("From any Argentine bank account in your name")
                             : t("From any account in your name")
                           : t("From any account")}
                       </Text>
-                      <YStack gap="s3_5">
+                      <View className="gap-3">
                         {fiatCurrencies.map((item) => {
                           if (typeof item !== "string") return null;
                           return (
@@ -263,29 +231,28 @@ export default function AddFunds() {
                             verification="review"
                           />
                         ))}
-                      </YStack>
-                    </YStack>
+                      </View>
+                    </View>
                   );
                 })}
-              </YStack>
+              </View>
             )}
-          </YStack>
-        </ScrollView>
-        <XStack gap="s4" alignItems="flex-start" borderTopWidth={1} borderTopColor="borderNeutralSoft" paddingTop="s3">
-          <View>
-            <Info size={16} width={16} height={16} color="uiInfoSecondary" />
           </View>
-          <XStack flex={1}>
-            <Text emphasized caption2 color="uiNeutralPlaceholder">
+        </ScrollView>
+        <View className="flex-row gap-4 items-start border-t border-t-border pt-2">
+          <View>
+            <Info size={16} className="text-info" />
+          </View>
+          <View className="flex-row flex-1">
+            <Text emphasized caption2 className="text-subtle">
               {t("Only collateral assets on {{chain}} earn yield and increase your credit limit.", {
                 chain: chain.name,
               })}
               <Text
                 role="link"
-                cursor="pointer"
+                className="text-link"
                 emphasized
                 caption2
-                color="uiBrandSecondary"
                 onPress={() => {
                   presentArticle(business ? "18925786" : "8950805").catch(reportError);
                 }}
@@ -293,8 +260,8 @@ export default function AddFunds() {
                 &nbsp;{t("Learn more about collateral.")}
               </Text>
             </Text>
-          </XStack>
-        </XStack>
+          </View>
+        </View>
       </View>
     </SafeView>
   );

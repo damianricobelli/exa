@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { YStack } from "tamagui";
 
 import { useMutation } from "@tanstack/react-query";
 
@@ -55,45 +54,33 @@ export default function MissingTransferSheet({
 
   return (
     <ModalSheet open={open} onClose={cancel} dismissible={false}>
-      <YStack gap="s7" backgroundColor="backgroundSoft">
-        <YStack gap="s5" paddingTop="s7" paddingHorizontal="s5">
+      <View className="gap-10 bg-background">
+        <View className="gap-6 pt-10 px-6">
           <Text emphasized headline>
             {t("We can't load this contact")}
           </Text>
-          <Text subHeadline color="uiNeutralSecondary">
+          <Text subHeadline className="text-muted">
             {t(
               "The transfer details saved for this contact aren't available. To send to them, delete the contact and add their account details again.",
             )}
           </Text>
-        </YStack>
-        <YStack gap="s4" paddingHorizontal="s5">
+        </View>
+        <View className="gap-4 px-6">
           <Button
-            danger
-            width="100%"
+            variant="danger"
             disabled={remove.isPending}
             loading={remove.isPending}
             onPress={() => {
               remove.mutate(contactId);
             }}
           >
-            <Button.Text>{t("Delete contact")}</Button.Text>
-            <Button.Icon>
-              <Trash2 />
-            </Button.Icon>
+            <Button.Label>{t("Delete contact")}</Button.Label>
           </Button>
-          <Text
-            emphasized
-            footnote
-            textAlign="center"
-            color="interactiveTextBrandDefault"
-            cursor="pointer"
-            opacity="press:0.7"
-            onPress={cancel}
-          >
+          <Text emphasized footnote className="text-center text-link active:opacity-70" onPress={cancel}>
             {t("Cancel")}
           </Text>
-        </YStack>
-      </YStack>
+        </View>
+      </View>
     </ModalSheet>
   );
 }

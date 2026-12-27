@@ -1,8 +1,7 @@
+import TextButton from "../shared/TextButton";
 import React, { useCallback, useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { InputAccessoryView, Keyboard, Platform } from "react-native";
-
-import { XStack, YStack } from "tamagui";
+import { InputAccessoryView, Keyboard, Platform, Pressable, View } from "react-native";
 
 import { useForm } from "@tanstack/react-form";
 import { nonEmpty, pipe, string } from "valibot";
@@ -16,7 +15,7 @@ import AmountInput from "../shared/AmountInput";
 import AssetLogo from "../shared/AssetLogo";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 import type { Token } from "@lifi/sdk";
 
@@ -118,53 +117,36 @@ export default function TokenInput({
   }, [amount, isActive, setFieldValue, token, tokenKey]);
 
   return (
-    <YStack
-      borderWidth={1}
-      borderColor={isDanger ? "borderErrorStrong" : isActive ? "borderBrandStrong" : "borderNeutralSoft"}
-      borderRadius="r3"
-      padding="s3_5"
-      gap="s2"
-      backgroundColor="backgroundSoft"
+    <View
+      className={cn(
+        "border rounded-xl p-3 gap-1 bg-surface",
+        isDanger ? "border-danger" : isActive ? "border-accent" : "border-border",
+      )}
     >
-      <XStack alignItems="center" justifyContent="space-between">
-        <YStack gap="s1">
-          <Text emphasized subHeadline color="uiNeutralPrimary">
+      <View className="flex-row items-center justify-between">
+        <View className="gap-0.5">
+          <Text emphasized subHeadline>
             {label}
           </Text>
           {subLabel ? (
-            <Text footnote color="uiNeutralSecondary">
+            <Text footnote className="text-muted">
               {subLabel}
             </Text>
           ) : null}
-        </YStack>
+        </View>
         {canUseMax ? (
-          <View
-            paddingVertical="s2"
-            paddingHorizontal="s3"
-            borderRadius="r2"
-            backgroundColor="interactiveBaseBrandSoftDefault"
-            onPress={useMax}
-            cursor="pointer"
-            opacity="press:0.85"
-          >
-            <Text emphasized footnote color="interactiveOnBaseBrandSoft">
+          <Pressable className="py-1 px-2 rounded-sm bg-accent-soft active:opacity-85" onPress={useMax}>
+            <Text emphasized footnote className="text-accent-soft-foreground">
               {t("MAX")}
             </Text>
-          </View>
+          </Pressable>
         ) : onUseMax ? (
           <Skeleton height={26} width={45} />
         ) : null}
-      </XStack>
-      <YStack gap="s3_5">
-        <XStack gap="s3_5" alignItems="center">
-          <View
-            aria-label={t("Select token")}
-            onPress={onTokenSelect}
-            cursor="pointer"
-            hitSlop={20}
-            width="s7"
-            height="s7"
-          >
+      </View>
+      <View className="gap-3">
+        <View className="flex-row gap-3 items-center">
+          <Pressable aria-label={t("Select token")} onPress={onTokenSelect} className="w-10 h-10" hitSlop={20}>
             {token ? (
               <AssetLogo
                 symbol={token.symbol}
@@ -177,72 +159,53 @@ export default function TokenInput({
             ) : (
               <Skeleton radius="round" height={40} width={40} />
             )}
-          </View>
-          <YStack flex={1}>
+          </Pressable>
+          <View className="flex-1">
             <Field name="amountInput" validators={{ onChange: pipe(string(), nonEmpty("empty")) }}>
               {({ state: { value } }) => (
-                <View width="100%">
+                <View className="w-full">
                   <AmountInput
                     value={max && token ? formatUnits(trim(amount, token.decimals), token.decimals) : value}
                     decimals={token?.decimals ?? 18}
                     onChangeText={handleAmountChange}
                     onFocus={onFocus}
-                    disabled={disabled}
-                    cursor={disabled ? undefined : "pointer"}
+                    isDisabled={disabled}
+                    className={cn(
+                      "text-[28px] font-semibold tracking-[-0.2px] text-left border-0 h-11 flex-1 w-full",
+                      !disabled && "cursor-pointer",
+                      isDanger ? "text-danger" : isActive ? "text-foreground" : "text-subtle",
+                      loading && "opacity-0",
+                    )}
                     placeholder={token ? formatUnits(amount, token.decimals) : String(amount)}
-                    color={isDanger ? "uiErrorSecondary" : isActive ? "uiNeutralPrimary" : "uiNeutralPlaceholder"}
-                    fontSize={28}
-                    fontWeight="bold"
-                    letterSpacing={-0.2}
-                    textAlign="left"
                     enterKeyHint="done"
                     inputAccessoryViewID={id}
-                    borderWidth="s0"
-                    height="4"
                     numberOfLines={1}
-                    flex={1}
-                    width="100%"
-                    opacity={loading ? 0 : 1}
                     aria-hidden={loading}
                   />
                   {loading && (
-                    <YStack position="absolute" top="s0" bottom="s0" left="s0" right="s0" justifyContent="center">
+                    <View className="absolute justify-center inset-0">
                       <Skeleton height={28} width="100%" />
-                    </YStack>
+                    </View>
                   )}
                   {Platform.OS === "ios" && !disabled && (
                     <InputAccessoryView nativeID={id}>
-                      <XStack
-                        justifyContent="flex-end"
-                        paddingHorizontal="s4"
-                        paddingVertical="s3"
-                        backgroundColor="backgroundSoft"
-                        borderTopWidth={1}
-                        borderColor="borderNeutralSoft"
-                      >
-                        <Text
-                          emphasized
-                          callout
-                          color="interactiveOnBaseBrandSoft"
-                          role="button"
-                          hitSlop={8}
-                          onPress={() => Keyboard.dismiss()}
-                        >
+                      <View className="flex-row justify-end px-4 py-2 bg-background border-t border-border">
+                        <TextButton callout hitSlop={8} onPress={() => Keyboard.dismiss()}>
                           {t("Done")}
-                        </Text>
-                      </XStack>
+                        </TextButton>
+                      </View>
                     </InputAccessoryView>
                   )}
                 </View>
               )}
             </Field>
-            <XStack justifyContent="space-between" alignItems="flex-start">
+            <View className="flex-row justify-between items-start">
               {loading ? (
-                <View flex={1}>
+                <View className="flex-1">
                   <Skeleton height={16} width={120} />
                 </View>
               ) : (
-                <Text callout color="uiNeutralPlaceholder">
+                <Text callout className="text-subtle">
                   {`${valueUSD > 0 ? "≈" : ""}$${valueUSD.toLocaleString(language, {
                     style: "decimal",
                     minimumFractionDigits: 2,
@@ -251,27 +214,27 @@ export default function TokenInput({
                 </Text>
               )}
               {token ? (
-                <YStack alignItems="flex-end" gap="s1">
-                  <Text footnote color="uiNeutralSecondary" numberOfLines={1}>
+                <View className="items-end gap-0.5">
+                  <Text footnote className="text-muted" numberOfLines={1}>
                     {t("Balance: {{value}}", {
                       value: `$${balanceUSD.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
                     })}
                   </Text>
-                  <Text caption color="uiNeutralPlaceholder" numberOfLines={1}>
+                  <Text caption className="text-subtle" numberOfLines={1}>
                     {`${balanceAmount} ${token.symbol}`}
                   </Text>
-                </YStack>
+                </View>
               ) : (
-                <YStack alignItems="flex-end" gap="s1">
+                <View className="items-end gap-0.5">
                   <Skeleton height={18} width={100} />
                   <Skeleton height={17} width={60} />
-                </YStack>
+                </View>
               )}
-            </XStack>
-          </YStack>
-        </XStack>
-      </YStack>
-    </YStack>
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
   );
 }
 

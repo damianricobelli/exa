@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-
-import { Separator, Square, XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import Breakdown from "./Breakdown";
 import StatementActions from "./StatementActions";
@@ -16,6 +15,7 @@ import IconButton from "../shared/IconButton";
 import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Text from "../shared/Text";
+import Separator from "../shared/Separator";
 
 export default function HistorySheet({ maturity, onClose }: { maturity: number | undefined; onClose: () => void }) {
   const {
@@ -48,9 +48,9 @@ export default function HistorySheet({ maturity, onClose }: { maturity: number |
 
   return (
     <ModalSheet open={maturity !== undefined} onClose={close}>
-      <SafeView paddingTop="s0" backgroundColor="backgroundSoft">
+      <SafeView className="pt-0 bg-background">
         {displayMaturity !== undefined && breakdownOpen ? (
-          <YStack paddingHorizontal="s5" paddingTop="s5">
+          <View className="px-6 pt-6">
             <Breakdown
               maturity={displayMaturity}
               onBack={() => {
@@ -58,20 +58,16 @@ export default function HistorySheet({ maturity, onClose }: { maturity: number |
               }}
               onClose={close}
             />
-          </YStack>
+          </View>
         ) : (
-          <YStack>
-            <XStack gap="s4" alignItems="center" paddingHorizontal="s5" paddingTop="s6" paddingBottom="s4_5">
-              <Square size="s8" borderRadius="r4" backgroundColor="backgroundStrong">
-                {paidAt ? (
-                  <Check size={32} color="uiSuccessSecondary" />
-                ) : (
-                  <FileText size={32} color="uiNeutralSecondary" />
-                )}
-              </Square>
-              <YStack flex={1} gap="s3_5">
+          <View>
+            <View className="flex-row gap-4 items-center px-6 pt-8 pb-5">
+              <View className="items-center justify-center size-12 rounded-xl bg-surface-secondary">
+                {paidAt ? <Check size={32} className="text-success" /> : <FileText size={32} className="text-muted" />}
+              </View>
+              <View className="flex-1 gap-3">
                 {displayMaturity !== undefined && (
-                  <Text body secondary>
+                  <Text body className="text-muted">
                     <Trans
                       i18nKey="Due <date>{{date}}</date>"
                       values={{ date: day(displayMaturity) }}
@@ -80,23 +76,23 @@ export default function HistorySheet({ maturity, onClose }: { maturity: number |
                   </Text>
                 )}
                 {paid && (
-                  <Text caption secondary>
+                  <Text caption className="text-muted">
                     {t("Paid on {{date}}", { date: paid })}
                   </Text>
                 )}
-              </YStack>
+              </View>
               <IconButton
                 icon={Headset}
                 aria-label={t("Support")}
-                color="interactiveBaseBrandDefault"
+                className="text-link"
                 onPress={() => {
                   present().catch(reportError);
                 }}
               />
-            </XStack>
-            <Separator borderColor="borderNeutralSoft" />
+            </View>
+            <Separator className="border-border" />
             {displayMaturity !== undefined && (
-              <YStack paddingHorizontal="s3">
+              <View className="px-2">
                 <StatementActions
                   maturity={displayMaturity}
                   onBreakdown={() => {
@@ -104,9 +100,9 @@ export default function HistorySheet({ maturity, onClose }: { maturity: number |
                   }}
                   onClose={close}
                 />
-              </YStack>
+              </View>
             )}
-          </YStack>
+          </View>
         )}
       </SafeView>
     </ModalSheet>

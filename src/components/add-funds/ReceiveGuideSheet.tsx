@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-
-import { XStack, YStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import chain from "@exactly/common/generated/chain";
 
@@ -14,7 +12,6 @@ import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function ReceiveGuideSheet({
   asset,
@@ -74,47 +71,38 @@ export default function ReceiveGuideSheet({
       }}
       scrollsUnderInset
     >
-      <ScrollView showsVerticalScrollIndicator={false} maxHeight="web:100vh">
-        <SafeView backgroundColor="backgroundSoft" paddingHorizontal="s5" paddingTop="web:s7">
-          <YStack gap="s5">
-            <Text emphasized primary headline>
+      <ScrollView showsVerticalScrollIndicator={false} className="web:max-h-screen">
+        <SafeView className="bg-background px-6 web:pt-10">
+          <View className="gap-6">
+            <Text emphasized headline>
               {copy.title}
             </Text>
-            <Text subHeadline secondary>
+            <Text subHeadline className="text-muted">
               {copy.description}
             </Text>
             <Conversion symbol={symbol} chainId={chainId} target={variant === "bridge" ? asset : undefined} />
-            <YStack gap="s4_5">
+            <View className="gap-5">
               <Step index={1} text={t("Once it arrives, go to your Portfolio.")} />
               <Step index={2} text={t("Find {{asset}} on {{network}} and select it.", { asset: symbol, network })} />
               <Step index={3} text={copy.step} />
-            </YStack>
+            </View>
             <Button
-              primary
-              width="100%"
               onPress={() => {
                 setHide(false);
                 onContinue(hide);
               }}
             >
-              <Button.Text>{t("Continue")}</Button.Text>
-              <Button.Icon>
-                <ArrowRight />
-              </Button.Icon>
+              <Button.Label>{t("Continue")}</Button.Label>
             </Button>
             <Pressable role="checkbox" aria-checked={hide} onPress={() => setHide(!hide)}>
-              <XStack gap="s3" alignItems="center" justifyContent="center">
-                <Checkbox borderColor="uiNeutralSecondary" checked={hide}>
-                  <Checkbox.Indicator>
-                    <Check size={16} color="interactiveOnBaseBrandDefault" />
-                  </Checkbox.Indicator>
-                </Checkbox>
-                <Text footnote secondary>
+              <View className="flex-row gap-2 items-center justify-center">
+                <Checkbox checked={hide} />
+                <Text footnote className="text-muted">
                   {t("Don't show again")}
                 </Text>
-              </XStack>
+              </View>
             </Pressable>
-          </YStack>
+          </View>
         </SafeView>
         <Inset />
       </ScrollView>
@@ -124,22 +112,15 @@ export default function ReceiveGuideSheet({
 
 function Step({ index, text }: { index: number; text: string }) {
   return (
-    <XStack gap="s3_5" alignItems="center">
-      <View
-        width="s5"
-        height="s5"
-        borderRadius="r_0"
-        backgroundColor="interactiveBaseBrandSoftDefault"
-        alignItems="center"
-        justifyContent="center"
-      >
-        <Text emphasized subHeadline color="interactiveOnBaseBrandSoft">
+    <View className="flex-row gap-3 items-center">
+      <View className="w-6 h-6 rounded-full bg-accent-soft items-center justify-center">
+        <Text emphasized subHeadline className="text-accent-soft-foreground">
           {index}
         </Text>
       </View>
-      <Text subHeadline secondary flex={1}>
+      <Text subHeadline className="text-muted flex-1">
         {text}
       </Text>
-    </XStack>
+    </View>
   );
 }

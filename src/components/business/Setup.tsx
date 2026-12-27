@@ -1,12 +1,10 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 
 import Article from "./Article";
@@ -125,10 +123,10 @@ export default function Setup() {
   });
   if (terms) {
     return (
-      <SafeView fullScreen backgroundColor="backgroundSoft">
-        <XStack padding="s4">
+      <SafeView className="size-full bg-background">
+        <View className="flex-row p-4">
           <IconButton icon={X} aria-label={t("Close")} onPress={close} />
-        </XStack>
+        </View>
         <RampWebView
           key={terms}
           uri={terms}
@@ -149,10 +147,10 @@ export default function Setup() {
     );
   }
   return (
-    <SafeView fullScreen backgroundColor="backgroundSoft" paddingBottom="s0">
-      <ScrollView flex={1} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
-        <YStack flexGrow={1} padding="s4" paddingBottom="s6" gap="s6">
-          <XStack>
+    <SafeView className="size-full bg-background pb-0">
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerClassName="grow">
+        <View className="grow p-4 pb-8 gap-8">
+          <View>
             <IconButton
               icon={ArrowLeft}
               aria-label={t("Back")}
@@ -161,20 +159,20 @@ export default function Setup() {
                 else router.replace("/(main)/(home)");
               }}
             />
-          </XStack>
-          <YStack gap="s4_5">
-            <Text emphasized title3 primary>
+          </View>
+          <View className="gap-5">
+            <Text emphasized title3>
               {t("Set up your business account")}
             </Text>
-            <Text subHeadline secondary>
+            <Text subHeadline className="text-muted">
               {t("A few more details about your business and you're ready to spend and transfer.")}
             </Text>
-          </YStack>
-          <YStack gap="s3_5">
+          </View>
+          <View className="gap-3">
             {(card === undefined || card === "pending" || card === "action") && (
               <Task
                 disabled={card === undefined}
-                icon={<CreditCard size={20} color="uiBrandSecondary" />}
+                icon={<CreditCard size={20} className="text-link" />}
                 tag={card === "action" ? <Tag label={t("Action needed")} variant="error" /> : undefined}
                 title={t("Get an Exa Card for your business")}
                 link={
@@ -241,7 +239,7 @@ export default function Setup() {
             {(transfers === undefined || transfers === "pending" || transfers === "action") && (
               <Task
                 disabled={transfers === undefined}
-                icon={<Landmark size={20} color="uiBrandSecondary" />}
+                icon={<Landmark size={20} className="text-link" />}
                 tag={transfers === "action" ? <Tag label={t("Action needed")} variant="error" /> : undefined}
                 title={t("Enable USD and EUR transfers")}
                 description={
@@ -267,8 +265,8 @@ export default function Setup() {
                 }
               />
             )}
-          </YStack>
-          <YStack gap="s4">
+          </View>
+          <View className="gap-4">
             {[
               {
                 step: card,
@@ -283,24 +281,17 @@ export default function Setup() {
               .filter(({ step, loading }) => (step !== undefined || loading) && step !== "pending" && step !== "action")
               .map(({ step, title, review }, index) => (
                 <React.Fragment key={title}>
-                  {index > 0 && <YStack height={1} backgroundColor="borderNeutralSoft" />}
+                  {index > 0 && <View className="h-px bg-surface-secondary" />}
                   <Progress step={step} title={title} review={review} />
                 </React.Fragment>
               ))}
-          </YStack>
-        </YStack>
-        <YStack
-          backgroundColor="backgroundMild"
-          borderTopWidth={1}
-          borderTopColor="borderNeutralSoft"
-          paddingHorizontal="s4"
-          paddingVertical="s5"
-          gap="s5"
-        >
-          <Text emphasized headline primary>
+          </View>
+        </View>
+        <View className="bg-background border-t border-t-border px-4 py-6 gap-6">
+          <Text emphasized headline>
             {t("Frequently asked questions")}
           </Text>
-          <YStack gap="s4">
+          <View className="gap-4">
             {[
               {
                 article: "18925751",
@@ -332,15 +323,15 @@ export default function Setup() {
               },
             ].map(({ article, question, answer }, index) => (
               <React.Fragment key={question}>
-                {index > 0 && <YStack height={1} backgroundColor="borderNeutralSoft" />}
+                {index > 0 && <View className="h-px bg-surface-secondary" />}
                 <Question question={question} answer={answer}>
                   <Article id={article} label={t("Read more")} />
                 </Question>
               </React.Fragment>
             ))}
-          </YStack>
+          </View>
           <Help />
-        </YStack>
+        </View>
       </ScrollView>
       <Handoff
         kyb={!approved}
@@ -370,11 +361,11 @@ function Progress({ step, title, review }: { review?: string; step?: Step; title
   const { t } = useTranslation();
   switch (step) {
     case undefined:
-      return <Row disabled icon={<Clock size={20} color="uiNeutralSecondary" />} title={title} />;
+      return <Row disabled icon={<Clock size={20} className="text-muted" />} title={title} />;
     case "review":
       return (
         <Row
-          icon={<Clock size={20} color="uiWarningSecondary" />}
+          icon={<Clock size={20} className="text-warning" />}
           title={title}
           description={review ?? t("Review takes 3 to 5 business days.")}
           tag={<Tag label={t("In review")} variant="warning" />}
@@ -383,7 +374,7 @@ function Progress({ step, title, review }: { review?: string; step?: Step; title
     case "completed":
       return (
         <Row
-          icon={<CircleCheck size={20} color="uiSuccessSecondary" />}
+          icon={<CircleCheck size={20} className="text-success" />}
           title={title}
           tag={<Tag label={t("Complete")} variant="success" />}
         />
@@ -392,7 +383,7 @@ function Progress({ step, title, review }: { review?: string; step?: Step; title
     case "unavailable":
       return (
         <Row
-          icon={<CircleX size={20} color="uiErrorSecondary" />}
+          icon={<CircleX size={20} className="text-danger" />}
           title={title}
           description={t("Contact support to continue.")}
           tag={<Tag label={step === "failed" ? t("Failed") : t("Not available")} variant="error" />}

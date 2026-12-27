@@ -1,6 +1,8 @@
+import TextButton from "../shared/TextButton";
+import { FadeIn, FadeOut } from "react-native-reanimated";
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Platform, StyleSheet } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
   cancelAnimation,
   Easing,
@@ -15,8 +17,7 @@ import { setStringAsync } from "expo-clipboard";
 import { impactAsync, ImpactFeedbackStyle, notificationAsync, NotificationFeedbackType } from "expo-haptics";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { AnimatePresence, ScrollView, Separator, Square, XStack, YStack } from "tamagui";
+import { toast } from "../../utils/toast";
 
 import { ChainType } from "@lifi/sdk";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
@@ -86,12 +87,13 @@ import useIsBusiness from "../../utils/useIsBusiness";
 import useSend from "../../utils/useSend";
 import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
+import useNow from "../../utils/useNow";
 import exa from "../../utils/wagmi/exa";
 import useEstimateContractGas from "../../utils/wagmi/useEstimateContractGas";
 import AnimatedView from "../shared/AnimatedView";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
-import GradientScrollView from "../shared/GradientScrollView";
+import ResultView from "../shared/ResultView";
 import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
@@ -99,7 +101,9 @@ import ExaSpinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import TransactionDetails from "../shared/TransactionDetails";
-import View from "../shared/View";
+import TransferSteps from "../shared/TransferSteps";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
 
 import type { ExtendedTransactionInfo } from "@lifi/sdk";
 import type { Hex, Log } from "viem";
@@ -348,12 +352,7 @@ export default function Confirm() {
     meta: { dropError: () => true },
   });
   const route = confirmed ?? quote;
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (!routeUpdatedAt && !confirmed) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [routeUpdatedAt, confirmed]);
+  const now = useNow(!!routeUpdatedAt || !!confirmed);
   const quoteSeconds = route
     ? Math.max(0, Math.ceil((routeUpdatedAt + quoteValidity / 3 - Math.max(now, routeUpdatedAt)) / 1000))
     : undefined;
@@ -1047,23 +1046,18 @@ export default function Confirm() {
   const invalidReceiver = !receiver || receiverHex === zeroAddress || (!routed && !receiverHex);
   if (invalidReceiver || !pay) {
     return (
-      <SafeView fullScreen>
-        <View gap="s5" fullScreen padded justifyContent="center" alignItems="center">
-          <Text body primary color="uiNeutralPrimary">
-            {invalidReceiver ? t("Invalid receiver address") : t("Invalid asset address")}
-          </Text>
+      <SafeView className="size-full">
+        <View className="gap-6 size-full p-4 justify-center items-center">
+          <Text body>{invalidReceiver ? t("Invalid receiver address") : t("Invalid asset address")}</Text>
           <Button
-            dangerSecondary
-            alignSelf="center"
+            variant="danger-soft"
+            className="self-center"
             onPress={() => {
               if (router.canGoBack()) router.back();
               else router.replace("/send-funds/asset");
             }}
           >
-            <Button.Text>{t("Go back")}</Button.Text>
-            <Button.Icon>
-              <ArrowLeft size={24} color="uiNeutralPrimary" />
-            </Button.Icon>
+            <Button.Label>{t("Go back")}</Button.Label>
           </Button>
         </View>
       </SafeView>
@@ -1072,9 +1066,9 @@ export default function Confirm() {
 
   if (!pending && !sendError && !success) {
     return (
-      <SafeView fullScreen>
-        <View gap="s4_5" fullScreen padded>
-          <XStack gap="s3_5" justifyContent="space-between" alignItems="center">
+      <SafeView className="size-full">
+        <View className="gap-5 size-full p-4">
+          <View className="flex-row gap-3 justify-between items-center">
             <IconButton
               icon={ArrowLeft}
               aria-label={t("Back")}
@@ -1109,7 +1103,7 @@ export default function Confirm() {
               }}
             />
             {!failure && (
-              <Text emphasized subHeadline primary>
+              <Text emphasized subHeadline>
                 {t("Send")}
               </Text>
             )}
@@ -1120,95 +1114,82 @@ export default function Confirm() {
                 presentArticle(business ? "18925786" : advanced ? "17069822" : "9056481").catch(reportError);
               }}
             />
-          </XStack>
-          <YStack flex={1} position="relative" gap="s4">
+          </View>
+          <View className="flex-1 relative gap-4">
             <ScrollView
-              flex={1}
+              className="flex-1"
               showsVerticalScrollIndicator={false}
               onLayout={({ nativeEvent }) => {
                 setRoom(nativeEvent.layout.width);
               }}
-              contentContainerStyle={{ flexGrow: 1, justifyContent: "space-between", gap: "s5" }}
+              contentContainerClassName="grow justify-between gap-6"
             >
-              <YStack gap="s4" alignItems="center" paddingTop="s3_5">
-                <YStack gap="s2" alignItems="center" width="100%">
+              <View className="gap-4 items-center pt-3">
+                <View className="gap-1 items-center w-full">
                   {received ? (
                     <>
-                      <YStack
+                      <View
                         aria-hidden
-                        position="absolute"
-                        opacity={0}
+                        className="absolute opacity-0"
                         onLayout={({ nativeEvent }) => {
                           setLongest(nativeEvent.layout.width);
                         }}
                       >
-                        <Text fontSize={probe} numberOfLines={1}>
+                        <Text style={{ fontSize: probe }} numberOfLines={1}>
                           {receivedAmount}
                         </Text>
-                        <Text fontSize={probe} numberOfLines={1}>
+                        <Text style={{ fontSize: probe }} numberOfLines={1}>
                           {receivedSymbol}
                         </Text>
-                      </YStack>
+                      </View>
                       <AssetLogo uri={received.logoURI} symbol={received.symbol} width={40} height={40} />
                       <Text
-                        primary
-                        width="100%"
-                        textAlign="center"
+                        className="w-full text-center"
+                        style={{ fontSize: receivedSize, lineHeight: Math.round(receivedSize * 1.3) }}
                         numberOfLines={2}
-                        fontSize={receivedSize}
-                        lineHeight={`${Math.round(receivedSize * 1.3)}px`}
                       >
                         {`${receivedAmount} ${receivedSymbol}`}
                       </Text>
-                      <Text title3 secondary>
+                      <Text title3 className="text-muted">
                         {`$${receivedUSD.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                       </Text>
                     </>
                   ) : (
                     <Skeleton width={220} height={39} />
                   )}
-                </YStack>
-                <ArrowDown size={24} color="uiBrandSecondary" />
+                </View>
+                <ArrowDown size={24} className="text-link" />
                 <Recipient address={receiverHex ?? receiver} name={ens} />
-              </YStack>
-              <YStack gap="s4">
+              </View>
+              <View className="gap-4">
                 {!shortfall && !highFee && !retrying && (
-                  <XStack
-                    gap="s4"
-                    alignItems="center"
-                    backgroundColor="interactiveBaseInformationSoftDefault"
-                    borderRadius="r3"
-                    paddingHorizontal="s4"
-                    paddingVertical="s3"
-                  >
-                    <Info size={16} color="uiInfoSecondary" />
-                    <Text caption2 color="uiInfoSecondary" flex={1}>
+                  <View className="flex-row gap-4 items-center bg-info-soft rounded-xl px-4 py-2">
+                    <Info size={16} className="text-info" />
+                    <Text caption2 className="text-info flex-1">
                       {t("Make sure the recipient's address supports {{network}} network.", { network: networkName })}
                     </Text>
-                  </XStack>
+                  </View>
                 )}
-                <YStack gap="s3" paddingHorizontal="s3">
+                <View className="gap-2 px-2">
                   <Detail label={t("Network")}>
-                    <XStack gap="s2" alignItems="center" flexShrink={1}>
+                    <View className="flex-row gap-1 items-center shrink">
                       <ChainLogo chainId={destinationChain} size={16} />
-                      <Text subHeadline primary flexShrink={1}>
+                      <Text subHeadline className="shrink">
                         {networkName}
                       </Text>
-                    </XStack>
+                    </View>
                   </Detail>
                   <Detail label={t("Fees")}>
                     {ownerPays ? (
-                      <Text subHeadline primary>
-                        {t("Paid by your wallet")}
-                      </Text>
+                      <Text subHeadline>{t("Paid by your wallet")}</Text>
                     ) : sponsored ? (
-                      <Text subHeadline color="uiSuccessSecondary">
+                      <Text subHeadline className="text-success">
                         {t("Free")}
                       </Text>
                     ) : networkFeeUSD === undefined ? (
                       <Skeleton width={60} height={21} />
                     ) : (
-                      <Text subHeadline primary>
+                      <Text subHeadline>
                         {`$${networkFeeUSD.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                       </Text>
                     )}
@@ -1219,7 +1200,7 @@ export default function Confirm() {
                         {feePercent === undefined ? (
                           <Skeleton width={60} height={21} />
                         ) : (
-                          <Text subHeadline color={highFee ? "uiWarningSecondary" : "uiNeutralPrimary"}>
+                          <Text subHeadline className={highFee ? "text-warning" : "text-foreground"}>
                             {`${feePercent.toLocaleString(language, { maximumFractionDigits: 2 })}%`}
                           </Text>
                         )}
@@ -1228,14 +1209,14 @@ export default function Confirm() {
                         {quoteSeconds === undefined ? (
                           <Skeleton width={60} height={21} />
                         ) : (
-                          <Text subHeadline color={quoteExpired ? "uiErrorSecondary" : "uiNeutralPrimary"}>
+                          <Text subHeadline className={quoteExpired ? "text-danger" : "text-foreground"}>
                             {`${Math.floor(quoteSeconds / 60)}:${String(quoteSeconds % 60).padStart(2, "0")}`}
                           </Text>
                         )}
                       </Detail>
                       <Detail label={t("Minimum received")}>
                         {route?.estimate.toAmountMin && received ? (
-                          <Text subHeadline primary textAlign="right">
+                          <Text subHeadline className="text-right">
                             {`${Number(formatUnits(BigInt(route.estimate.toAmountMin), received.decimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${received.symbol}`}
                           </Text>
                         ) : (
@@ -1248,18 +1229,18 @@ export default function Confirm() {
                     {arrivalEstimate === undefined ? (
                       <Skeleton width={60} height={21} />
                     ) : (
-                      <Text subHeadline color={arrivalEstimate.slow ? "uiWarningSecondary" : "uiNeutralPrimary"}>
+                      <Text subHeadline className={arrivalEstimate.slow ? "text-warning" : "text-foreground"}>
                         {t("~{{minutes}} min", { minutes: arrivalEstimate.minutes })}
                       </Text>
                     )}
                   </Detail>
                   {routed && (
                     <>
-                      <Separator borderColor="borderNeutralSoft" marginVertical="s2" />
+                      <Separator className="border-border my-1" />
                       <Detail label={t("Total")}>
                         {route ? (
-                          <YStack gap="s2" alignItems="flex-end" flexShrink={1}>
-                            <XStack gap="s3" alignItems="center">
+                          <View className="gap-1 items-end shrink">
+                            <View className="flex-row gap-2 items-center">
                               <AssetLogo
                                 uri={external?.logoURI}
                                 symbol={paySymbol}
@@ -1268,57 +1249,42 @@ export default function Confirm() {
                                 chainId={payChain}
                                 network
                               />
-                              <Text title2 primary flexShrink={1} textAlign="right">
+                              <Text title2 className="shrink text-right">
                                 {`${Number(formatUnits(totalAmount, payDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${paySymbol}`}
                               </Text>
-                            </XStack>
-                            <Text subHeadline secondary>
+                            </View>
+                            <Text subHeadline className="text-muted">
                               {`$${Number(formatUnits(floorCents((totalAmount * payPrice) / 10n ** BigInt(payDecimals)), 18)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                             </Text>
-                          </YStack>
+                          </View>
                         ) : (
                           <Skeleton width={140} height={30} />
                         )}
                       </Detail>
                     </>
                   )}
-                </YStack>
-              </YStack>
+                </View>
+              </View>
             </ScrollView>
             {repeated && (
-              <XStack
-                gap="s4"
-                alignItems="center"
-                backgroundColor="interactiveBaseWarningSoftDefault"
-                borderRadius="r3"
-                paddingHorizontal="s4"
-                paddingVertical="s3"
-              >
-                <TriangleAlert size={16} color="uiWarningSecondary" />
-                <Text caption2 color="uiWarningSecondary" flex={1}>
+              <View className="flex-row gap-4 items-center bg-warning-soft rounded-xl px-4 py-2">
+                <TriangleAlert size={16} className="text-warning" />
+                <Text caption2 className="text-warning flex-1">
                   {t("You recently sent this amount to this address. Check your activity before sending it again.")}
                 </Text>
-              </XStack>
+              </View>
             )}
             {shortfall ? (
-              <XStack
-                gap="s4"
-                alignItems="center"
-                backgroundColor="interactiveBaseErrorSoftDefault"
-                borderRadius="r3"
-                paddingHorizontal="s4"
-                paddingVertical="s3"
-              >
-                <TriangleAlert size={16} color="uiErrorSecondary" />
-                <Text caption2 color="uiErrorSecondary" flex={1}>
+              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-2">
+                <TriangleAlert size={16} className="text-danger" />
+                <Text caption2 className="text-danger flex-1">
                   {shortfall}
                 </Text>
                 {reducible && !whole && (
                   <Text
                     caption2
                     emphasized
-                    color="uiErrorSecondary"
-                    cursor="pointer"
+                    className="text-danger"
                     role="button"
                     onPress={() => {
                       setFit(true);
@@ -1327,40 +1293,25 @@ export default function Confirm() {
                     {t("Use max")}
                   </Text>
                 )}
-              </XStack>
+              </View>
             ) : highFee && !transient ? (
-              <XStack
-                gap="s4"
-                alignItems="center"
-                backgroundColor="interactiveBaseWarningSoftDefault"
-                borderRadius="r3"
-                paddingHorizontal="s4"
-                paddingVertical="s3"
-              >
-                <TriangleAlert size={16} color="uiWarningSecondary" />
-                <Text caption2 color="uiWarningSecondary" flex={1}>
+              <View className="flex-row gap-4 items-center bg-warning-soft rounded-xl px-4 py-2">
+                <TriangleAlert size={16} className="text-warning" />
+                <Text caption2 className="text-warning flex-1">
                   {t("High swap fee of {{percent}}%. Proceed with caution.", {
                     percent: feePercent.toLocaleString(language, { maximumFractionDigits: 2 }),
                   })}
                 </Text>
-              </XStack>
+              </View>
             ) : retrying ? (
-              <XStack
-                gap="s4"
-                alignItems="center"
-                backgroundColor="interactiveBaseInformationSoftDefault"
-                borderRadius="r3"
-                paddingHorizontal="s4"
-                paddingVertical="s3"
-              >
-                <Info size={16} color="uiInfoSecondary" />
-                <Text caption2 color="uiInfoSecondary" flex={1}>
+              <View className="flex-row gap-4 items-center bg-info-soft rounded-xl px-4 py-2">
+                <Info size={16} className="text-info" />
+                <Text caption2 className="text-info flex-1">
                   {retrying}
                 </Text>
-              </XStack>
+              </View>
             ) : null}
             <Button
-              primary
               disabled={!sendable}
               loading={
                 isGateLoading ||
@@ -1373,7 +1324,7 @@ export default function Confirm() {
                     ? !proposeSimulation && !proposeError && isProposePending
                     : isErc20TransferSimulating || isWrapFetching || isTransferEstimating)
               }
-              overflow="hidden"
+              className="overflow-hidden"
               {...(web
                 ? {
                     onPress: () => {
@@ -1402,191 +1353,171 @@ export default function Confirm() {
               {!web && (
                 <AnimatedView
                   style={[StyleSheet.absoluteFill, fillStyle]}
-                  backgroundColor="interactiveOnBaseBrandDefault"
-                  opacity={0.2}
-                  borderTopRightRadius="r3"
-                  borderBottomRightRadius="r3"
+                  className="bg-background opacity-20 rounded-tr-xl rounded-br-xl"
                   pointerEvents="none"
                 />
               )}
-              <Button.Text>
+              <Button.Label>
                 {web
                   ? t("Send {{symbol}}", { symbol: destination?.symbol ?? "" })
                   : t("Hold to send {{symbol}}", { symbol: destination?.symbol ?? "" })}
-              </Button.Text>
-              <Button.Icon>
-                <ArrowRight size={20} />
-              </Button.Icon>
+              </Button.Label>
             </Button>
-            <AnimatePresence>
-              {failure && (
-                <YStack
-                  key={failure}
-                  position="absolute"
-                  top="s0"
-                  left="s0"
-                  right="s0"
-                  bottom="s0"
-                  backgroundColor="backgroundMild"
-                  transition={{ preset: "default", properties: "opacity" }}
-                  opacity="1 enter:0 exit:0"
-                >
-                  <YStack flex={1} gap="s6" alignItems="center" padding="s7">
-                    <OctagonX size={48} color="uiErrorSecondary" />
-                    <Text title primary textAlign="center">
-                      {failure === "asset"
-                        ? t("This asset can’t be sent")
-                        : failure === "balance"
-                          ? t("Insufficient balance")
-                          : failure === "route"
-                            ? t("No route available for this transfer.")
-                            : failure === "liquidity"
-                              ? t("Not enough liquidity for this amount currently")
-                              : failure === "queued"
-                                ? t("You have a pending request")
-                                : failure === "prepare"
-                                  ? t("We couldn’t prepare this transfer")
-                                  : failure === "ens"
-                                    ? t("We couldn’t confirm {{name}} on {{network}}", { name, network: networkName })
-                                    : t("We can’t get a quote right now")}
-                    </Text>
-                    <Text body secondary textAlign="center">
-                      {failure === "asset"
-                        ? t("Try sending a different asset")
-                        : failure === "balance"
-                          ? t("Your balance is now lower than this amount")
-                          : failure === "route"
-                            ? t("Try sending a different asset or network")
-                            : failure === "liquidity"
-                              ? t("Try sending a smaller amount")
-                              : failure === "queued"
-                                ? t("Wait for it to be processed before sending again")
-                                : failure === "ens" && !isResolveError
-                                  ? t("Check the recipient and try again")
-                                  : t("Try again in a moment")}
-                    </Text>
-                  </YStack>
-                  <Button
-                    primary
-                    loading={
-                      failure === "ens"
-                        ? isResolveFetching
-                        : failure !== "asset" &&
-                          failure !== "balance" &&
-                          failure !== "route" &&
-                          failure !== "liquidity" &&
-                          (isRouteFetching ||
-                            isTokensFetching ||
-                            isErc20TransferSimulating ||
-                            isWrapFetching ||
-                            isTransferEstimating)
+            {failure && (
+              <AnimatedView
+                entering={FadeIn}
+                exiting={FadeOut}
+                key={failure}
+                className="absolute bg-background inset-0"
+              >
+                <View className="flex-1 gap-8 items-center p-10">
+                  <OctagonX size={48} className="text-danger" />
+                  <Text title className="text-center">
+                    {failure === "asset"
+                      ? t("This asset can’t be sent")
+                      : failure === "balance"
+                        ? t("Insufficient balance")
+                        : failure === "route"
+                          ? t("No route available for this transfer.")
+                          : failure === "liquidity"
+                            ? t("Not enough liquidity for this amount currently")
+                            : failure === "queued"
+                              ? t("You have a pending request")
+                              : failure === "prepare"
+                                ? t("We couldn’t prepare this transfer")
+                                : failure === "ens"
+                                  ? t("We couldn’t confirm {{name}} on {{network}}", { name, network: networkName })
+                                  : t("We can’t get a quote right now")}
+                  </Text>
+                  <Text body className="text-muted text-center">
+                    {failure === "asset"
+                      ? t("Try sending a different asset")
+                      : failure === "balance"
+                        ? t("Your balance is now lower than this amount")
+                        : failure === "route"
+                          ? t("Try sending a different asset or network")
+                          : failure === "liquidity"
+                            ? t("Try sending a smaller amount")
+                            : failure === "queued"
+                              ? t("Wait for it to be processed before sending again")
+                              : failure === "ens" && !isResolveError
+                                ? t("Check the recipient and try again")
+                                : t("Try again in a moment")}
+                  </Text>
+                </View>
+                <Button
+                  loading={
+                    failure === "ens"
+                      ? isResolveFetching
+                      : failure !== "asset" &&
+                        failure !== "balance" &&
+                        failure !== "route" &&
+                        failure !== "liquidity" &&
+                        (isRouteFetching ||
+                          isTokensFetching ||
+                          isErc20TransferSimulating ||
+                          isWrapFetching ||
+                          isTransferEstimating)
+                  }
+                  onPress={() => {
+                    switch (failure) {
+                      case "balance":
+                        queryClient.invalidateQueries({ queryKey: ["lifi", "balances"] }).catch(reportError);
+                        queryClient.invalidateQueries({ queryKey: payNetworkOptions.queryKey }).catch(reportError);
+                      // falls through
+                      case "asset":
+                      case "route":
+                        router.dismissTo({
+                          pathname: "/send-funds/asset",
+                          params: { receiver: receiverParameter, ens: ensParameter, chainType, network },
+                        });
+                        break;
+                      case "liquidity":
+                        router.dismissTo({
+                          pathname: "/send-funds/amount",
+                          params: { asset: assetParameter, fromChain, toChain, toToken },
+                        });
+                        break;
+                      case "prepare":
+                      case "queued":
+                        if (market) {
+                          ((routed ? bridgeProposeError : proposeError)
+                            ? routed
+                              ? refetchBridgePropose()
+                              : refetchPropose()
+                            : refetchTransferEstimate()
+                          ).catch(reportError);
+                        } else {
+                          (wrapError
+                            ? refetchWrap()
+                            : routed
+                              ? refetchTransferEstimate()
+                              : isNativeTransfer
+                                ? refetchTransferEstimate().then(({ error }) => error && refetchWrap())
+                                : Promise.all([refetchErc20Transfer(), refetchTransferEstimate()])
+                          ).catch(reportError);
+                        }
+                        break;
+                      case "ens":
+                        if (isResolveError) refetchResolved().catch(reportError);
+                        else router.dismissTo("/send-funds/receiver");
+                        break;
+                      default:
+                        (destinationFailure ? refetchTokens() : refetchRoute()).catch(reportError);
                     }
-                    onPress={() => {
-                      switch (failure) {
-                        case "balance":
-                          queryClient.invalidateQueries({ queryKey: ["lifi", "balances"] }).catch(reportError);
-                          queryClient.invalidateQueries({ queryKey: payNetworkOptions.queryKey }).catch(reportError);
-                        // falls through
-                        case "asset":
-                        case "route":
-                          router.dismissTo({
-                            pathname: "/send-funds/asset",
-                            params: { receiver: receiverParameter, ens: ensParameter, chainType, network },
-                          });
-                          break;
-                        case "liquidity":
-                          router.dismissTo({
-                            pathname: "/send-funds/amount",
-                            params: { asset: assetParameter, fromChain, toChain, toToken },
-                          });
-                          break;
-                        case "prepare":
-                        case "queued":
-                          if (market) {
-                            ((routed ? bridgeProposeError : proposeError)
-                              ? routed
-                                ? refetchBridgePropose()
-                                : refetchPropose()
-                              : refetchTransferEstimate()
-                            ).catch(reportError);
-                          } else {
-                            (wrapError
-                              ? refetchWrap()
-                              : routed
-                                ? refetchTransferEstimate()
-                                : isNativeTransfer
-                                  ? refetchTransferEstimate().then(({ error }) => error && refetchWrap())
-                                  : Promise.all([refetchErc20Transfer(), refetchTransferEstimate()])
-                            ).catch(reportError);
-                          }
-                          break;
-                        case "ens":
-                          if (isResolveError) refetchResolved().catch(reportError);
-                          else router.dismissTo("/send-funds/receiver");
-                          break;
-                        default:
-                          (destinationFailure ? refetchTokens() : refetchRoute()).catch(reportError);
-                      }
-                    }}
-                  >
-                    <Button.Text>
-                      {failure === "asset" || failure === "balance" || failure === "route"
-                        ? t("Change send asset")
-                        : failure === "liquidity"
-                          ? t("Change send amount")
-                          : failure === "ens" && !isResolveError
-                            ? t("Change recipient")
-                            : t("Try again")}
-                    </Button.Text>
-                    <Button.Icon>
-                      <ArrowRight size={20} />
-                    </Button.Icon>
-                  </Button>
-                </YStack>
-              )}
-            </AnimatePresence>
-          </YStack>
+                  }}
+                >
+                  <Button.Label>
+                    {failure === "asset" || failure === "balance" || failure === "route"
+                      ? t("Change send asset")
+                      : failure === "liquidity"
+                        ? t("Change send amount")
+                        : failure === "ens" && !isResolveError
+                          ? t("Change recipient")
+                          : t("Try again")}
+                  </Button.Label>
+                </Button>
+              </AnimatedView>
+            )}
+          </View>
         </View>
       </SafeView>
     );
   }
 
   return (
-    <GradientScrollView variant={failed ? "error" : success ? (processing ? "info" : "success") : "neutral"}>
-      <View flex={1}>
-        <YStack gap="s7" paddingBottom="s9">
+    <ResultView>
+      <View className="flex-1">
+        <View className="gap-10 pb-16">
           <IconButton
-            alignSelf="flex-start"
+            className="self-start"
             icon={X}
             aria-label={t("Close")}
             onPress={() => {
               router.dismissTo(exit);
             }}
           />
-          <XStack justifyContent="center" alignItems="center">
-            <Square
-              size="s10"
-              borderRadius="r4"
-              backgroundColor={
+          <View className="flex-row justify-center items-center">
+            <View
+              className={cn(
+                "items-center justify-center size-20 rounded-xl",
                 failed
-                  ? "interactiveBaseErrorSoftDefault"
+                  ? "bg-danger-soft"
                   : success
                     ? processing
-                      ? "interactiveBaseInformationSoftDefault"
-                      : "interactiveBaseSuccessSoftDefault"
-                    : "backgroundStrong"
-              }
-            >
-              {(pending || (sendError && !!submitted)) && (
-                <ExaSpinner backgroundColor="transparent" color="uiNeutralPrimary" />
+                      ? "bg-info-soft"
+                      : "bg-success-soft"
+                    : "bg-surface-secondary",
               )}
-              {success && processing && <ExaSpinner backgroundColor="transparent" color="uiInfoSecondary" />}
-              {success && !processing && !failed && <Check size={48} color="uiSuccessSecondary" strokeWidth={2} />}
-              {failed && <X size={48} color="uiErrorSecondary" strokeWidth={2} />}
-            </Square>
-          </XStack>
-          <YStack gap="s4_5" justifyContent="center" alignItems="center">
-            <Text secondary body textAlign={sendError && !failed ? "center" : undefined}>
+            >
+              {(pending || (sendError && !!submitted)) && <ExaSpinner size="lg" className="text-foreground" />}
+              {success && processing && <ExaSpinner size="lg" className="text-info" />}
+              {success && !processing && !failed && <Check size={48} className="text-success" strokeWidth={2} />}
+              {failed && <X size={48} className="text-danger" strokeWidth={2} />}
+            </View>
+          </View>
+          <View className="gap-5 justify-center items-center">
+            <Text className={cn("text-muted", sendError && !failed && "text-center")} body>
               <Trans
                 i18nKey={
                   pending
@@ -1600,23 +1531,23 @@ export default function Confirm() {
                           : "Sent to <em>{{recipient}}</em>"
                 }
                 values={{ recipient: ens || shortenHex(receiver, 5, 7) }}
-                components={{ em: <Text emphasized primary body color="uiNeutralPrimary" /> }}
+                components={{ em: <Text emphasized body /> }}
               />
             </Text>
-            <Text title primary color="uiNeutralPrimary">
+            <Text title>
               {`$${receivedUSD.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </Text>
-            <XStack gap="s2" alignItems="center">
-              <Text emphasized secondary subHeadline>
+            <View className="flex-row gap-1 items-center">
+              <Text emphasized className="text-muted" subHeadline>
                 {receivedAmount}
               </Text>
-              <Text emphasized secondary subHeadline>
+              <Text emphasized className="text-muted" subHeadline>
                 &nbsp;{receivedSymbol}&nbsp;
               </Text>
               <AssetLogo height={16} uri={received?.logoURI} symbol={received?.symbol} width={16} />
-            </XStack>
+            </View>
             {routed && success && (
-              <Text caption secondary textAlign="center">
+              <Text caption className="text-muted text-center">
                 {routeStatus?.substatus === "REFUNDED"
                   ? t("Funds refunded to your account")
                   : routeStatus?.substatus === "PARTIAL"
@@ -1632,15 +1563,27 @@ export default function Confirm() {
                             : t("Delivering on {{network}}", { network: networkName })}
               </Text>
             )}
+            {success && proposal && (
+              <View className="self-stretch">
+                <TransferSteps
+                  hold={executionHash ? "done" : execution?.executed === false ? "failed" : "active"}
+                  unlock={proposal.unlock}
+                  delivery={{
+                    title: routed ? t("Delivered on {{network}}", { network: networkName }) : t("Sent"),
+                    state: executionHash ? (failed ? "failed" : processing ? "active" : "done") : "todo",
+                  }}
+                />
+              </View>
+            )}
             {routed && processing && arrivalEstimate !== undefined && (
-              <Text caption secondary textAlign="center">
+              <Text caption className="text-muted text-center">
                 {now - submittedAt > arrivalEstimate.minutes * 120_000
                   ? t("Taking longer than expected. You can close this screen safely.")
                   : t("Estimated arrival ~{{minutes}} min", { minutes: arrivalEstimate.minutes })}
               </Text>
             )}
-          </YStack>
-        </YStack>
+          </View>
+        </View>
         {(success || sendError) && (
           <TransactionDetails
             hash={execution?.hash ?? hash}
@@ -1658,50 +1601,39 @@ export default function Confirm() {
         )}
       </View>
       {!pending && (
-        <YStack flex={2} justifyContent="flex-end" gap="s5">
+        <View className="flex-2 justify-end gap-6">
           {success && (
-            <View padded alignItems="center">
-              <Text
-                emphasized
+            <View className="p-4 items-center">
+              <TextButton
                 footnote
-                color="interactiveBaseBrandDefault"
-                alignSelf="center"
                 hitSlop={20}
-                cursor="pointer"
                 onPress={() => {
                   router.dismissTo(exit);
                 }}
               >
                 {processing && proposal ? t("View pending requests") : t("Close")}
-              </Text>
+              </TextButton>
             </View>
           )}
           {sendError && (
-            <View padded gap="s4">
-              <Button primary onPress={retry}>
-                <Button.Text>{submitted ? t("Check status") : t("Try again")}</Button.Text>
-                <Button.Icon>
-                  <ArrowRight size={20} />
-                </Button.Icon>
+            <View className="p-4 gap-4">
+              <Button onPress={retry}>
+                <Button.Label>{submitted ? t("Check status") : t("Try again")}</Button.Label>
               </Button>
-              <Text
-                emphasized
+              <TextButton
                 footnote
-                color="interactiveBaseBrandDefault"
-                alignSelf="center"
                 hitSlop={20}
-                cursor="pointer"
                 onPress={() => {
                   router.dismissTo(exit);
                 }}
               >
                 {t("Close")}
-              </Text>
+              </TextButton>
             </View>
           )}
-        </YStack>
+        </View>
       )}
-    </GradientScrollView>
+    </ResultView>
   );
 }
 
@@ -1710,16 +1642,14 @@ function Recipient({ address, name }: { address: string; name?: string }) {
   const evm = isAddress(address);
   const groups = (evm ? address.slice(2) : address).match(/.{1,4}/g) ?? [];
   return (
-    <YStack gap="s2" alignItems="center" width="100%">
+    <View className="gap-1 items-center w-full">
       {!!name && (
-        <Text title2 primary width="100%" textAlign="center">
+        <Text title2 className="w-full text-center">
           {name}
         </Text>
       )}
-      <XStack
-        gap="s2"
-        cursor="pointer"
-        opacity="press:0.7"
+      <Pressable
+        className="flex-row gap-1 active:opacity-70"
         hitSlop={10}
         role="button"
         aria-label={`${t("Copy address")} ${address}`}
@@ -1732,41 +1662,39 @@ function Recipient({ address, name }: { address: string; name?: string }) {
         }}
       >
         {evm && (
-          <Text callout primary mono maxFontSizeMultiplier={1}>
+          <Text callout className="font-mono" maxFontSizeMultiplier={1}>
             0x
           </Text>
         )}
-        <Text callout secondary mono maxFontSizeMultiplier={1} flexShrink={1} textAlign="center">
-          <Text callout primary mono>
+        <Text callout className="text-muted font-mono shrink text-center" maxFontSizeMultiplier={1}>
+          <Text callout className="font-mono">
             {groups[0]}
           </Text>
           {evm
             ? ` ${groups.slice(1, 5).join(" ")}\n${groups.slice(5, -1).join(" ")} `
             : ` ${groups.slice(1, -1).join(" ")} `}
-          <Text callout primary mono>
+          <Text callout className="font-mono">
             {groups.at(-1)}
           </Text>
         </Text>
-      </XStack>
-    </YStack>
+      </Pressable>
+    </View>
   );
 }
 
 function Detail({ label, hint, children }: { children: React.ReactNode; hint?: string; label: string }) {
   return (
-    <XStack gap="s2" alignItems="center" flexWrap="wrap">
-      <Text footnote secondary flexShrink={1}>
+    <View className="flex-row gap-1 items-center flex-wrap">
+      <Text footnote className="text-muted shrink">
         {label}
       </Text>
       {!!hint && (
-        <Text footnote color="interactiveOnDisabled" numberOfLines={1} flexGrow={1} flexBasis={0} minWidth="s7">
+        <Text footnote className="text-subtle grow basis-0 min-w-10" numberOfLines={1}>
           {hint}
         </Text>
       )}
-      <XStack flexShrink={1} marginLeft="auto">
-        {children}
-      </XStack>
-    </XStack>
+      <View className="flex-row shrink ml-auto">{children}</View>
+    </View>
   );
 }
 

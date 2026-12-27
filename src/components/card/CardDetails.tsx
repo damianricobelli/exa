@@ -1,9 +1,10 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 
-import { toast } from "@tamagui/toast";
-import { useThemeName, XStack, YStack } from "tamagui";
+import { useUniwind } from "uniwind";
+
+import { toast } from "../../utils/toast";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -28,7 +29,7 @@ import ModalSheet, { ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 import type { CardDetails as CardDetailsData, CardSecrets } from "../../utils/server";
 
@@ -41,7 +42,7 @@ export default function CardDetails({
   onOffboarded: () => void;
   open: boolean;
 }) {
-  const theme = useThemeName();
+  const { theme } = useUniwind();
   const { t } = useTranslation();
   const { data: alertShown } = useQuery({ queryKey: ["settings", "alertShown"] });
   const { data: details } = useQuery<CardDetailsData>({ queryKey: ["card", "details"] });
@@ -59,138 +60,126 @@ export default function CardDetails({
   const corporate = card?.productId === CLASSIC_PRODUCT_ID;
   const banner = corporate || card?.productId === SIGNATURE_PRODUCT_ID || card?.productId === BASE_PRODUCT_ID;
   return (
-    <ModalSheet open={open} onClose={onClose} backgroundColor="backgroundMild">
-      <SafeView paddingTop="s0" fullScreen>
+    <ModalSheet open={open} onClose={onClose}>
+      <SafeView className="pt-0 size-full">
         <ScrollView>
-          <View fullScreen flex={1} alignItems="center" width="100%">
-            <View gap="s5" flex={1} padded paddingBottom="s0" width="100%">
-              {card ? (
-                <Skeleton show={isPending} width="100%" disableExitAnimation>
-                  <YStack
-                    aria-hidden={isPending}
-                    borderRadius="r3"
-                    borderWidth={1}
-                    borderColor="borderNeutralSoft"
-                    backgroundColor={
-                      card.productId === BASE_PRODUCT_ID
-                        ? "baseBlue"
-                        : corporate
-                          ? "cardBusinessBackground"
-                          : card.productId === SIGNATURE_PRODUCT_ID
-                            ? "cardBackground"
-                            : "uiNeutralPrimary"
-                    }
-                    paddingHorizontal="s5"
-                    paddingTop="s9"
-                    paddingBottom="s9"
-                    justifyContent="space-between"
-                    width="100%"
-                    gap="s4"
-                  >
-                    {banner ? (
-                      <>
-                        <View position="absolute" top="s4" left="s5">
-                          <ExaLogoSignature height={20} width={63} />
-                        </View>
-                        <View position="absolute" top="s4" right="s5">
-                          {corporate ? (
-                            <VisaLogoCorporate height={38} width={72} />
-                          ) : (
-                            <VisaLogoSignature height={40} width={72} />
-                          )}
-                        </View>
-                      </>
-                    ) : (
-                      <>
-                        <View position="absolute" top="s4" left="s5">
-                          {theme === "dark" ? (
-                            <ExaLogoDark height={20} width={63} />
-                          ) : (
-                            <ExaLogoLight height={20} width={63} />
-                          )}
-                        </View>
-                        <View position="absolute" bottom="s4" right="s5">
-                          {theme === "dark" ? (
-                            <VisaLogoDark height={40} width={72} />
-                          ) : (
-                            <VisaLogoLight height={40} width={72} />
-                          )}
-                        </View>
-                      </>
-                    )}
-                    <XStack gap="s4" alignItems="center" flexWrap="wrap">
+          <View className="size-full flex-1 items-center w-full">
+            <View className="gap-6 flex-1 p-4 pb-0 w-full">
+              {isPending ? (
+                <Skeleton width="100%" height={220} radius={20} />
+              ) : card ? (
+                <View
+                  aria-hidden={isPending}
+                  className={cn(
+                    "rounded-xl border border-border px-6 pt-16 pb-16 justify-between w-full gap-4",
+                    card.productId === BASE_PRODUCT_ID
+                      ? "bg-base"
+                      : corporate
+                        ? "bg-card-business"
+                        : card.productId === SIGNATURE_PRODUCT_ID
+                          ? "bg-card"
+                          : "bg-foreground",
+                  )}
+                >
+                  {banner ? (
+                    <>
+                      <View className="absolute top-4 left-6">
+                        <ExaLogoSignature height={20} width={63} />
+                      </View>
+                      <View className="absolute top-4 right-6">
+                        {corporate ? (
+                          <VisaLogoCorporate height={38} width={72} />
+                        ) : (
+                          <VisaLogoSignature height={40} width={72} />
+                        )}
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      <View className="absolute top-4 left-6">
+                        {theme === "dark" ? (
+                          <ExaLogoDark height={20} width={63} />
+                        ) : (
+                          <ExaLogoLight height={20} width={63} />
+                        )}
+                      </View>
+                      <View className="absolute bottom-4 right-6">
+                        {theme === "dark" ? (
+                          <VisaLogoDark height={40} width={72} />
+                        ) : (
+                          <VisaLogoLight height={40} width={72} />
+                        )}
+                      </View>
+                    </>
+                  )}
+                  <View className="flex-row gap-4 items-center flex-wrap">
+                    <Text
+                      headline
+                      className={cn(
+                        "tracking-[2px] font-mono",
+                        card.productId === PLATINUM_PRODUCT_ID ? "text-background" : "text-white",
+                      )}
+                    >
+                      {card.pan?.match(/.{1,4}/g)?.join(" ") ?? ""}
+                    </Text>
+                    <IconButton
+                      icon={Copy}
+                      aria-label={t("Copy card number")}
+                      disabled={isPending}
+                      size={16}
+                      className={card.productId === PLATINUM_PRODUCT_ID ? "text-background" : "text-white"}
+                      onPress={() => {
+                        copy(card.pan ?? "")
+                          .then(() => {
+                            toast.success(t("Card number copied!"), { duration: 1000 });
+                          })
+                          .catch(reportError);
+                      }}
+                    />
+                  </View>
+                  <View className="flex-row gap-6 items-center flex-wrap">
+                    <View className="flex-row items-center gap-2">
+                      <Text caption className="text-white">
+                        {t("Expires")}
+                      </Text>
                       <Text
                         headline
-                        letterSpacing={2}
-                        mono
-                        color={card.productId === PLATINUM_PRODUCT_ID ? "uiNeutralInversePrimary" : "white"}
+                        className={cn(
+                          "tracking-[2px] font-mono",
+                          card.productId === PLATINUM_PRODUCT_ID ? "text-background" : "text-white",
+                        )}
                       >
-                        {card.pan?.match(/.{1,4}/g)?.join(" ") ?? ""}
+                        {`${card.expirationMonth}/${card.expirationYear.length === 4 ? card.expirationYear.slice(-2) : card.expirationYear}`}
                       </Text>
-                      <IconButton
-                        icon={Copy}
-                        disabled={isPending}
-                        size={16}
-                        color={card.productId === PLATINUM_PRODUCT_ID ? "uiNeutralInversePrimary" : "white"}
-                        onPress={() => {
-                          copy(card.pan ?? "")
-                            .then(() => {
-                              toast.success(t("Card number copied!"), { duration: 1000 });
-                            })
-                            .catch(reportError);
-                        }}
-                      />
-                    </XStack>
-                    <XStack gap="s5" alignItems="center" flexWrap="wrap">
-                      <XStack alignItems="center" gap="s3">
-                        <Text
-                          caption
-                          color={
-                            card.productId === PLATINUM_PRODUCT_ID ? "uiNeutralInverseSecondary" : "grayscaleLight3"
-                          }
-                        >
-                          {t("Expires")}
-                        </Text>
-                        <Text
-                          headline
-                          letterSpacing={2}
-                          mono
-                          color={card.productId === PLATINUM_PRODUCT_ID ? "uiNeutralInversePrimary" : "white"}
-                        >
-                          {`${card.expirationMonth}/${card.expirationYear.length === 4 ? card.expirationYear.slice(-2) : card.expirationYear}`}
-                        </Text>
-                      </XStack>
-                      <XStack alignItems="center" gap="s3">
-                        <Text
-                          caption
-                          color={
-                            card.productId === PLATINUM_PRODUCT_ID ? "uiNeutralInverseSecondary" : "grayscaleLight3"
-                          }
-                        >
-                          {t("CVV")}
-                        </Text>
-                        <Text
-                          headline
-                          letterSpacing={2}
-                          mono
-                          color={card.productId === PLATINUM_PRODUCT_ID ? "uiNeutralInversePrimary" : "white"}
-                        >
-                          {card.cvc}
-                        </Text>
-                      </XStack>
-                    </XStack>
-                    <YStack>
+                    </View>
+                    <View className="flex-row items-center gap-2">
+                      <Text caption className="text-white">
+                        {t("CVV")}
+                      </Text>
                       <Text
-                        emphasized
                         headline
-                        letterSpacing={2}
-                        color={card.productId === PLATINUM_PRODUCT_ID ? "uiNeutralInversePrimary" : "white"}
+                        className={cn(
+                          "tracking-[2px] font-mono",
+                          card.productId === PLATINUM_PRODUCT_ID ? "text-background" : "text-white",
+                        )}
                       >
-                        {card.displayName}
+                        {card.cvc}
                       </Text>
-                    </YStack>
-                  </YStack>
-                </Skeleton>
+                    </View>
+                  </View>
+                  <View>
+                    <Text
+                      emphasized
+                      headline
+                      className={cn(
+                        "tracking-[2px]",
+                        card.productId === PLATINUM_PRODUCT_ID ? "text-background" : "text-white",
+                      )}
+                    >
+                      {card.displayName}
+                    </Text>
+                  </View>
+                </View>
               ) : null}
               {card && alertShown ? (
                 <DismissableAlert
@@ -200,13 +189,13 @@ export default function CardDetails({
                   }}
                 />
               ) : null}
-              <XStack alignSelf="center">
+              <View className="flex-row self-center">
                 <Pressable onPress={onClose} hitSlop={20}>
-                  <Text emphasized footnote color="interactiveTextBrandDefault">
+                  <Text emphasized footnote className="text-link">
                     {t("Close")}
                   </Text>
                 </Pressable>
-              </XStack>
+              </View>
             </View>
           </View>
         </ScrollView>

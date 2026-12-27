@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
-
-import { ScrollView, YStack } from "tamagui";
 
 import ARS from "../../assets/images/ars.svg";
 import BRL from "../../assets/images/brl.svg";
@@ -24,16 +23,15 @@ import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import ThemedSvg from "../shared/ThemedSvg";
-import View from "../shared/View";
 
 export default function RampWelcome({ direction }: { direction: "offramp" | "onramp" }) {
   const { t } = useTranslation();
   const router = useRouter();
   const beginKYC = useBeginKYC();
   return (
-    <SafeView fullScreen>
-      <View gap="s4_5" fullScreen padded>
-        <View flexDirection="row" gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full">
+      <View className="gap-5 size-full p-4">
+        <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -43,42 +41,41 @@ export default function RampWelcome({ direction }: { direction: "offramp" | "onr
             }}
           />
         </View>
-        <ScrollView flex={1}>
-          <YStack flex={1} padding="s4" gap="s6" justifyContent="center">
-            <View width="100%" aspectRatio={1}>
-              <View position="absolute" width="100%" height="100%">
+        <ScrollView className="flex-1">
+          <View className="flex-1 p-4 gap-8 justify-center">
+            <View className="w-full aspect-square">
+              <View className="size-full absolute">
                 <ThemedSvg xml={background} width="100%" height="100%" />
               </View>
               {coins.map(({ Svg, artwork, x, y, diameter }) => {
                 const scale = artwork.diameter / diameter;
                 const viewBox = `${artwork.x - x * scale} ${artwork.y - y * scale} ${390 * scale} ${390 * scale}`;
                 return (
-                  <View key={viewBox} position="absolute" width="100%" height="100%">
+                  <View key={viewBox} className="size-full absolute">
                     <Svg width="100%" height="100%" viewBox={viewBox} />
                   </View>
                 );
               })}
             </View>
-            <YStack gap="s6">
-              <Text title emphasized textAlign="center" color="interactiveTextBrandDefault">
+            <View className="gap-8">
+              <Text title emphasized className="text-center text-link">
                 {t(
                   direction === "offramp"
                     ? "Send money in dollars, euros, and more"
                     : "Receive money in dollars, euros, and more",
                 )}
               </Text>
-              <Text footnote textAlign="center" color="uiNeutralSecondary">
+              <Text footnote className="text-center text-muted">
                 {t(
                   direction === "offramp"
                     ? "Send USDC from Exa App to bank accounts in supported currencies."
                     : "Share your account details to receive transfers in supported currencies from anywhere. Funds arrive as USDC in Exa App.",
                 )}
               </Text>
-            </YStack>
-          </YStack>
+            </View>
+          </View>
         </ScrollView>
         <Button
-          primary
           disabled={beginKYC.isPending}
           loading={beginKYC.isPending}
           onPress={() => {
@@ -106,10 +103,7 @@ export default function RampWelcome({ direction }: { direction: "offramp" | "onr
             });
           }}
         >
-          <Button.Text>{t("Continue")}</Button.Text>
-          <Button.Icon>
-            <ArrowRight />
-          </Button.Icon>
+          <Button.Label>{t("Continue")}</Button.Label>
         </Button>
       </View>
     </SafeView>

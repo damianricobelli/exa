@@ -1,58 +1,51 @@
 import React from "react";
-
-import { getTokens, XStack, type XStackProps } from "tamagui";
+import { View, type ViewProps } from "react-native";
 
 import AssetLogo from "./AssetLogo";
 import ChainLogo from "./ChainLogo";
-import View from "./View";
 import { ArrowRight } from "../../generated/icons/ArrowRight";
 import useMarkets from "../../utils/useMarkets";
+import cn from "../../utils/cn";
 
 export default function Conversion({
   chainId,
   symbol,
   target,
   ...properties
-}: XStackProps & { chainId?: number; symbol: string; target?: string }) {
+}: ViewProps & { chainId?: number; symbol: string; target?: string }) {
   const { supportedAssets } = useMarkets();
   return (
-    <XStack
-      backgroundColor="backgroundStrong"
-      borderRadius="r3"
-      paddingVertical="s5"
-      paddingHorizontal="s3_5"
-      justifyContent="center"
-      alignItems="center"
-      gap="s3_5"
+    <View
+      className="flex-row bg-surface-secondary rounded-xl py-6 px-3 justify-center items-center gap-3"
       {...properties}
     >
-      <View position="relative">
+      <View className="relative">
         <AssetLogo symbol={symbol} chainId={chainId} width={48} height={48} />
-        <View position="absolute" bottom={-4} right={-4}>
-          <ChainLogo chainId={chainId} size={24} borderRadius="r_0" />
+        <View className="absolute -bottom-1 -right-1">
+          <ChainLogo chainId={chainId} size={24} borderRadius={9999} />
         </View>
       </View>
-      <ArrowRight size={24} color="uiNeutralSecondary" />
-      <View position="relative">
+      <ArrowRight size={24} className="text-muted" />
+      <View className="relative">
         {target ? (
           <AssetLogo symbol={target} width={48} height={48} />
         ) : (
-          <XStack>
+          <View>
             {supportedAssets.map((collateral, index) => (
-              <XStack
+              <View
                 key={collateral}
-                marginRight={index < supportedAssets.length - 1 ? -getTokens().space.s4.val : 0}
-                zIndex={index}
+                className={cn("flex-row", index < supportedAssets.length - 1 ? "-mr-4" : "mr-0")}
+                style={{ zIndex: index }}
               >
                 <AssetLogo symbol={collateral} width={48} height={48} />
-              </XStack>
+              </View>
             ))}
-          </XStack>
+          </View>
         )}
-        <View position="absolute" bottom={-4} right={-4}>
-          <ChainLogo size={24} borderRadius="r_0" />
+        <View className="absolute -bottom-1 -right-1">
+          <ChainLogo size={24} borderRadius={9999} />
         </View>
       </View>
-    </XStack>
+    </View>
   );
 }

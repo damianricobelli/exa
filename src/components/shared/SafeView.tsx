@@ -1,39 +1,38 @@
 import React, { use, useSyncExternalStore, type ReactNode } from "react";
-import { Keyboard, KeyboardAvoidingView, Platform } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, View, type ViewProps } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
-import View from "./View";
+import cn from "../../utils/cn";
 import useInsets from "../../utils/useInsets";
 import SheetContext from "../context/SheetContext";
 
-import type { ViewProperties } from "./View";
-
 export default function SafeView({
   children,
-  paddingTop,
-  paddingBottom,
+  className = "",
   keyboard,
-  ...rest
-}: ViewProperties & { keyboard?: boolean }) {
+  style,
+  ...properties
+}: ViewProps & { className?: string; keyboard?: boolean }) {
   const insets = useInsets();
   const sheet = use(SheetContext);
-  const pad = (inset: number, value: ViewProperties["paddingTop"]) =>
-    typeof value === "string" && value.split(" ")[0]?.includes(":") ? `${inset}px ${value}` : (value ?? inset);
-
   return (
     <View
-      flexShrink={sheet ? 1 : undefined}
-      paddingTop={pad(insets.top, paddingTop)}
-      paddingBottom={pad(rest.tab || sheet ? 0 : insets.bottom, paddingBottom)}
-      paddingLeft={insets.left}
-      paddingRight={insets.right}
-      backgroundColor="backgroundMild"
-      {...rest}
+      className={cn("bg-background", sheet && "shrink", className)}
+      style={[
+        !overrides(className, "pt") && { paddingTop: insets.top },
+        !overrides(className, "pb") && { paddingBottom: sheet ? 0 : insets.bottom },
+        style,
+      ]}
+      {...properties}
     >
       {keyboard ? <KeyboardAvoiding>{children}</KeyboardAvoiding> : children}
     </View>
   );
+}
+
+function overrides(className: string, edge: "pb" | "pt") {
+  return new RegExp(String.raw`(?:^|\s)${Platform.OS === "web" ? "(?:web:)?" : ""}${edge}-`).test(className);
 }
 
 function KeyboardAvoiding({ children }: { children: ReactNode }) {

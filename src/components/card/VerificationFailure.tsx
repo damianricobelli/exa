@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { YStack } from "tamagui";
+import { View } from "react-native";
 
 import verifyIdentity from "../../assets/images/verify-identity.webp";
 import { Headset } from "../../generated/icons/Headset";
@@ -12,46 +11,34 @@ import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function VerificationFailure({ open, onClose }: { onClose: () => void; open: boolean }) {
   const { t } = useTranslation();
   return (
-    <ModalSheet open={open} onClose={onClose} backgroundColor="backgroundMild" scrollsUnderInset>
-      <SafeView paddingTop="s0" fullScreen>
-        <ScrollView maxHeight="web:100vh">
-          <View fullScreen flex={1}>
-            <YStack flex={1} paddingHorizontal="s4" paddingTop="s4">
-              <YStack flex={1} justifyContent="center" gap="s4">
-                <Image
-                  source={verifyIdentity}
-                  contentFit="contain"
-                  width="100%"
-                  aspectRatio={1}
-                  paddingHorizontal="s8"
-                />
-              </YStack>
-              <YStack gap="s4_5">
-                <Text emphasized textAlign="center" color="interactiveTextBrandDefault" title>
+    <ModalSheet open={open} onClose={onClose} scrollsUnderInset>
+      <SafeView className="pt-0 size-full">
+        <ScrollView className="web:max-h-screen">
+          <View className="size-full flex-1">
+            <View className="flex-1 px-4 pt-4">
+              <View className="flex-1 justify-center gap-4">
+                <Image source={verifyIdentity} contentFit="contain" className="w-full aspect-square px-12" />
+              </View>
+              <View className="gap-5">
+                <Text emphasized className="text-center text-link" title>
                   {t("We couldn’t verify your identity")}
                 </Text>
-                <Text color="uiNeutralPlaceholder" footnote textAlign="center">
+                <Text className="text-subtle text-center" footnote>
                   {t("This may be due to missing or incorrect information. Please contact support to resolve it.")}
                 </Text>
                 <Button
-                  primary
-                  width="100%"
                   onPress={() => {
                     newMessage(t("My identity verification failed. Can you help me?")).catch(reportError);
                   }}
                 >
-                  <Button.Text>{t("Contact support")}</Button.Text>
-                  <Button.Icon>
-                    <Headset />
-                  </Button.Icon>
+                  <Button.Label>{t("Contact support")}</Button.Label>
                 </Button>
-              </YStack>
-            </YStack>
+              </View>
+            </View>
           </View>
           <Inset />
         </ScrollView>

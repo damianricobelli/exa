@@ -1,13 +1,11 @@
 import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { SvgUri } from "react-native-svg";
 
 import { useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { getTokens, Spinner, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { useMutation } from "@tanstack/react-query";
 
 import SignatureCard from "../../assets/images/signature-full.svg";
@@ -22,7 +20,8 @@ import ModalSheet, { ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
+import Spinner from "../shared/Spinner";
 
 const scrollContentContainerStyle = { flexGrow: 1, paddingTop: 50 };
 
@@ -62,20 +61,19 @@ export default function VisaSignatureSheet({ open, onClose }: { onClose: () => v
     onClose();
   }, [isSuccess, onSuccess, onClose]);
   return (
-    <ModalSheet key={open ? "open" : "closed"} open={open} onClose={close} heightPercent={100} backgroundColor="black">
-      <SafeView paddingTop="s0" flex={1} backgroundColor="black">
-        <View position="absolute" top="s5" right="s5" zIndex={100_000}>
-          <IconButton icon={X} size={25} color="uiNeutralSecondary" aria-label={t("Close")} onPress={close} />
+    <ModalSheet key={open ? "open" : "closed"} open={open} onClose={close} heightPercent={100} surface="black">
+      <SafeView className="pt-0 flex-1 bg-black">
+        <View className="absolute top-6 right-6 z-[100000]">
+          <IconButton icon={X} size={25} className="text-muted" aria-label={t("Close")} onPress={close} />
         </View>
-        <ScrollView contentContainerStyle={scrollContentContainerStyle} maxHeight="web:100vh">
-          <YStack
-            flex={1}
-            paddingHorizontal="s5"
-            paddingTop="s5"
-            gap="s5"
-            justifyContent={isSuccess || isIdle || isError ? "space-between" : "center"}
+        <ScrollView contentContainerStyle={scrollContentContainerStyle} className="web:max-h-screen">
+          <View
+            className={cn(
+              "flex-1 px-6 pt-6 gap-6",
+              isSuccess || isIdle || isError ? "justify-between" : "justify-center",
+            )}
           >
-            <View flex={1} justifyContent="center" alignItems="center">
+            <View className="flex-1 justify-center items-center">
               {isPending ? (
                 <SvgUri
                   width="100%"
@@ -94,48 +92,39 @@ export default function VisaSignatureSheet({ open, onClose }: { onClose: () => v
             </View>
             {(isIdle || isError) && (
               <>
-                <YStack flex={1} gap="s5" alignItems="center" justifyContent="center">
-                  <Text emphasized title color="white" textAlign="center">
+                <View className="flex-1 gap-6 items-center justify-center">
+                  <Text emphasized title className="text-white text-center">
                     {t("Level up your Exa Card")}
                   </Text>
-                  <Text footnote color="white" textAlign="center">
+                  <Text footnote className="text-white text-center">
                     {t("Move from Visa Platinum to Visa Signature and unlock premium benefits and perks.")}
                   </Text>
-                </YStack>
-                <YStack gap="s5">
-                  <YStack gap="s4_5">
-                    <XStack
-                      cursor="pointer"
-                      alignItems="center"
-                      gap="s4"
-                      flex={1}
-                      justifyContent="flex-start"
+                </View>
+                <View className="gap-6">
+                  <View className="gap-5">
+                    <Pressable
+                      className="flex-row items-center gap-4 flex-1 justify-start"
                       onPress={() => {
                         setAcknowledged(!acknowledged);
                       }}
                     >
-                      <XStack cursor="pointer">
+                      <View className="flex-row cursor-pointer">
                         <View
-                          width="s4"
-                          height="s4"
-                          backgroundColor={acknowledged ? "backgroundBrand" : "transparent"}
-                          borderColor="backgroundBrand"
-                          borderWidth={1}
-                          borderRadius="r2"
-                          justifyContent="center"
-                          alignItems="center"
+                          className={cn(
+                            "w-4 h-4 border-accent border rounded-sm justify-center items-center",
+                            acknowledged ? "bg-accent" : "bg-transparent",
+                          )}
                         >
-                          {acknowledged && <Check size={getTokens().iconSize.xs.val} color="white" />}
+                          {acknowledged && <Check size={12} className="text-white" />}
                         </View>
-                      </XStack>
-                      <Text color="white" caption flex={1}>
+                      </View>
+                      <Text className="text-white flex-1" caption>
                         {t(
                           "I understand that my current card will be deactivated. After the upgrade, I’ll need to remove it from my digital wallet and add the new one.",
                         )}
                       </Text>
-                    </XStack>
+                    </Pressable>
                     <Button
-                      primary
                       loading={isPending}
                       disabled={!acknowledged || isPending}
                       onPress={() => {
@@ -143,21 +132,18 @@ export default function VisaSignatureSheet({ open, onClose }: { onClose: () => v
                         upgradeCard("DELETED").catch(reportError);
                       }}
                     >
-                      <Button.Text>{t("Upgrade Exa Card")}</Button.Text>
-                      <Button.Icon>
-                        <ArrowRight />
-                      </Button.Icon>
+                      <Button.Label>{t("Upgrade Exa Card")}</Button.Label>
                     </Button>
-                  </YStack>
-                  <Text onPress={close} color="interactiveBaseBrandDefault" emphasized footnote alignSelf="center">
+                  </View>
+                  <Text onPress={close} className="text-link self-center" emphasized footnote>
                     {t("I’ll upgrade later")}
                   </Text>
-                </YStack>
+                </View>
               </>
             )}
             {isPending && <Pending />}
             {isSuccess && <Success onPress={onSuccess} />}
-          </YStack>
+          </View>
         </ScrollView>
       </SafeView>
     </ModalSheet>
@@ -167,36 +153,33 @@ export default function VisaSignatureSheet({ open, onClose }: { onClose: () => v
 function Pending() {
   const { t } = useTranslation();
   return (
-    <YStack flex={1} gap="s5" alignItems="center">
-      <Spinner color="white" size="large" width="s7" height="s7" />
-      <Text emphasized title3 color="white" textAlign="center">
+    <View className="flex-1 gap-6 items-center">
+      <Spinner className="text-white" size="lg" />
+      <Text emphasized title3 className="text-white text-center">
         {t("Deactivating current Exa Card")}
       </Text>
-    </YStack>
+    </View>
   );
 }
 
 function Success({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   return (
-    <YStack flex={1} justifyContent="space-between" alignItems="center">
-      <YStack gap="s5" alignItems="center">
-        <Check size={40} color="backgroundBrand" />
-        <YStack gap="s3_5">
-          <Text emphasized title3 color="white" textAlign="center">
+    <View className="flex-1 justify-between items-center">
+      <View className="gap-6 items-center">
+        <Check size={40} className="text-link" />
+        <View className="gap-3">
+          <Text emphasized title3 className="text-white text-center">
             {t("Upgrade successful")}
           </Text>
-          <Text footnote color="white" textAlign="center">
+          <Text footnote className="text-white text-center">
             {t("Your Exa Card is now upgraded to Visa Signature.")}
           </Text>
-        </YStack>
-      </YStack>
-      <Button primary onPress={onPress}>
-        <Button.Text>{t("Activate new Exa Card")}</Button.Text>
-        <Button.Icon>
-          <ArrowRight />
-        </Button.Icon>
+        </View>
+      </View>
+      <Button onPress={onPress}>
+        <Button.Label>{t("Activate new Exa Card")}</Button.Label>
       </Button>
-    </YStack>
+    </View>
   );
 }

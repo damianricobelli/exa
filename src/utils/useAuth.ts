@@ -4,7 +4,7 @@ import { AppState, Linking, Platform } from "react-native";
 
 import { getEnrolledLevelAsync, SecurityLevel } from "expo-local-authentication";
 
-import { toast } from "@tamagui/toast";
+import { toast } from "./toast";
 
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { getConnection, switchChain } from "@wagmi/core";

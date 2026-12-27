@@ -1,7 +1,5 @@
 import React from "react";
-import { Pressable } from "react-native";
-
-import { XStack } from "tamagui";
+import { Pressable, View } from "react-native";
 
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { presentArticle } from "../../utils/intercom";
@@ -18,12 +16,12 @@ export default function Article({ id, label, center }: { center?: boolean; id: s
         presentArticle(id).catch(reportError);
       }}
     >
-      <XStack alignItems="center" gap="s2">
-        <Text emphasized footnote color="interactiveBaseBrandDefault">
+      <View className="flex-row items-center gap-1">
+        <Text emphasized footnote className="text-link">
           {label}
         </Text>
-        <ChevronRight size={16} color="interactiveBaseBrandDefault" />
-      </XStack>
+        <ChevronRight size={16} className="text-link" />
+      </View>
     </Pressable>
   );
 }

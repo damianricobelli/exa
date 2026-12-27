@@ -1,9 +1,9 @@
 import React from "react";
-
-import { Separator, YStack } from "tamagui";
+import { View } from "react-native";
 
 import PaymentRow from "./PaymentRow";
 import Skeleton from "../shared/Skeleton";
+import Separator from "../shared/Separator";
 
 export default function PaymentList({
   limit,
@@ -16,24 +16,24 @@ export default function PaymentList({
 }) {
   if (!past) {
     return (
-      <YStack>
+      <View>
         {Array.from({ length: limit ?? 3 }, (_, index) => (
           <React.Fragment key={index}>
-            {index > 0 && <Separator borderColor="borderNeutralSoft" marginHorizontal="s4" />}
+            {index > 0 && <Separator className="border-border mx-4" />}
             <Skeleton height={64} width="100%" radius={8} />
           </React.Fragment>
         ))}
-      </YStack>
+      </View>
     );
   }
   return (
-    <YStack role="list">
+    <View role="list">
       {past.slice(0, limit).map((maturity, index) => (
         <React.Fragment key={maturity}>
-          {index > 0 && <Separator borderColor="borderNeutralSoft" marginHorizontal="s4" />}
+          {index > 0 && <Separator className="border-border mx-4" />}
           <PaymentRow maturity={maturity} onSelect={onSelect} />
         </React.Fragment>
       ))}
-    </YStack>
+    </View>
   );
 }

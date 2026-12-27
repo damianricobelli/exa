@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { getTokens, ScrollView, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { getPixKeyType, isCNPJ, isCPF, PixKeyType } from "@pix.js/qrcode";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
@@ -55,7 +54,7 @@ import SafeView from "../shared/SafeView";
 import SelectSheet from "../shared/SelectSheet";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
 
 export default function NewRecipient() {
   const business = useIsBusiness();
@@ -221,9 +220,9 @@ export default function NewRecipient() {
   const info = currentStep.fields.some((field) => field.info);
 
   return (
-    <SafeView fullScreen backgroundColor="backgroundMild" keyboard>
-      <View gap="s5" fullScreen padded>
-        <XStack gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full bg-background" keyboard>
+      <View className="gap-6 size-full p-4">
+        <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}
             aria-label={t("Back")}
@@ -236,7 +235,7 @@ export default function NewRecipient() {
               else router.replace("/send-funds");
             }}
           />
-          <Text emphasized subHeadline primary>
+          <Text emphasized subHeadline>
             {t("Send / {{currency}}", { currency })}
           </Text>
           <IconButton
@@ -246,50 +245,47 @@ export default function NewRecipient() {
               presentArticle(business ? "18925774" : "8950801").catch(reportError);
             }}
           />
-        </XStack>
+        </View>
 
         {totalSteps > 1 && (
-          <XStack gap="s2" justifyContent="center">
+          <View className="flex-row gap-1 justify-center">
             {steps.map((_, index) => (
               <View
                 // eslint-disable-next-line @eslint-react/no-array-index-key -- stable order, fixed length
                 key={index}
-                width="s8"
-                height="s2"
-                borderRadius="r1"
-                backgroundColor={index + 1 <= step ? "interactiveBaseBrandDefault" : "borderNeutralSoft"}
+                className={cn("w-12 h-1 rounded-xs", index + 1 <= step ? "bg-accent" : "bg-surface-secondary")}
               />
             ))}
-          </XStack>
+          </View>
         )}
 
-        <ScrollView flex={1} showsVerticalScrollIndicator={false}>
-          <YStack flex={1} gap="s5">
-            <YStack gap="s2">
-              <XStack gap="s2" alignItems="center">
-                <Text title3 emphasized primary>
+        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+          <View className="flex-1 gap-6">
+            <View className="gap-1">
+              <View className="flex-row gap-1 items-center">
+                <Text title3 emphasized>
                   {t(currentStep.title)}
                 </Text>
                 {info && (
                   <IconButton
                     icon={Info}
-                    size={getTokens().iconSize.md.val}
-                    color="interactiveBaseBrandDefault"
+                    size={20}
+                    className="text-link"
                     aria-label={t("More info")}
                     onPress={() => {
                       setOpenInfo(true);
                     }}
                   />
                 )}
-              </XStack>
+              </View>
               {currentStep.subtitle && (
-                <Text footnote color="uiNeutralPlaceholder">
+                <Text footnote className="text-subtle">
                   {t(currentStep.subtitle)}
                 </Text>
               )}
-            </YStack>
+            </View>
 
-            <YStack gap="s4">
+            <View className="gap-4">
               {currentStep.fields.map((field) => (
                 <form.Field key={field.path} name={field.path} validators={{ onChange: validator(field) }}>
                   {({ state: { value, meta }, handleChange }) => {
@@ -329,12 +325,11 @@ export default function NewRecipient() {
                   }}
                 </form.Field>
               ))}
-            </YStack>
-          </YStack>
+            </View>
+          </View>
         </ScrollView>
 
         <Button
-          primary
           disabled={!canContinue || createMutation.isPending}
           loading={createMutation.isPending}
           onPress={() => {
@@ -345,10 +340,7 @@ export default function NewRecipient() {
             form.handleSubmit().catch(reportError);
           }}
         >
-          <Button.Text>{t("Continue")}</Button.Text>
-          <Button.Icon>
-            <ArrowRight />
-          </Button.Icon>
+          <Button.Label>{t("Continue")}</Button.Label>
         </Button>
       </View>
 
@@ -459,21 +451,21 @@ function AccountHint({ value, code }: { code: ReturnType<typeof parseBRCode>; va
   if (!code) {
     if (!isPixKey(trimmed)) return null;
     return (
-      <Text footnote color="uiNeutralPlaceholder">
+      <Text footnote className="text-subtle">
         {t("PIX key · {{type}}", { type: t(pixKeyLabels[getPixKeyType(trimmed)]) })}
       </Text>
     );
   }
   if (code.type !== "dynamic" || !code.oneTime) return null;
   return (
-    <YStack gap="s1">
-      <Text footnote color="uiWarningSecondary">
+    <View className="gap-0.5">
+      <Text footnote className="text-warning">
         {t("One-time charge")}
       </Text>
-      <Text caption color="uiNeutralPlaceholder">
+      <Text caption className="text-subtle">
         {t("The saved contact may stop working once it's paid.")}
       </Text>
-    </YStack>
+    </View>
   );
 }
 
@@ -481,38 +473,26 @@ function BRCodeField({ value, name }: { name?: string; value: string }) {
   const { t } = useTranslation();
   const [revealed, setRevealed] = useState(false);
   return (
-    <XStack
-      backgroundColor="backgroundSoft"
-      borderRadius="r3"
-      borderWidth={1}
-      borderColor="borderNeutralSoft"
-      alignItems="center"
-      overflow="hidden"
-    >
+    <View className="flex-row bg-surface rounded-xl items-center overflow-hidden">
       {revealed ? (
-        <Text flex={1} padding="s3" caption secondary userSelect="text">
+        <Text className="flex-1 p-2 text-muted select-text" caption>
           {value}
         </Text>
       ) : (
-        <Text flex={1} padding="s3" numberOfLines={1}>
+        <Text className="flex-1 p-2" numberOfLines={1}>
           {name ? t("BR Code · {{name}}", { name }) : t("BR Code")}
         </Text>
       )}
-      <View
-        backgroundColor="interactiveBaseBrandSoftDefault"
-        padding="s3_5"
-        alignSelf="stretch"
-        justifyContent="center"
-        alignItems="center"
-        cursor="pointer"
+      <Pressable
+        className="bg-accent-soft p-3 self-stretch justify-center items-center"
         aria-label={t(revealed ? "Hide BR Code" : "Show BR Code")}
         onPress={() => {
           setRevealed(!revealed);
         }}
       >
-        {revealed ? <EyeOff size={24} color="iconBrandDefault" /> : <Eye size={24} color="iconBrandDefault" />}
-      </View>
-    </XStack>
+        {revealed ? <EyeOff size={24} className="text-link" /> : <Eye size={24} className="text-link" />}
+      </Pressable>
+    </View>
   );
 }
 

@@ -1,11 +1,11 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import estimate from "../../utils/estimate";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
+import cn from "../../utils/cn";
 
 import type { Token } from "@lifi/sdk";
 
@@ -35,82 +35,80 @@ export default function SwapDetails({
     i18n: { language },
   } = useTranslation();
   return (
-    <YStack gap="s4" paddingHorizontal="s4">
-      <YStack gap="s3_5">
-        <XStack justifyContent="space-between">
-          <Text caption color="uiNeutralSecondary">
+    <View className="gap-4 px-4">
+      <View className="gap-3">
+        <View className="flex-row justify-between">
+          <Text caption className="text-muted">
             {t("Exchange rate")}
           </Text>
-          <Text caption color="uiNeutralPrimary">
+          <Text caption>
             1 {fromToken.symbol} = {exchangeRate.toLocaleString(language, { maximumSignificantDigits: 6 })}{" "}
             {toToken.symbol}
           </Text>
-        </XStack>
-        <XStack justifyContent="space-between">
-          <Text caption color="uiNeutralSecondary">
+        </View>
+        <View className="flex-row justify-between">
+          <Text caption className="text-muted">
             {t("Network fee")}
           </Text>
           {ownerPays ? (
-            <Text caption color="uiNeutralPrimary">
-              {t("Paid by your wallet")}
-            </Text>
+            <Text caption>{t("Paid by your wallet")}</Text>
           ) : networkFeeUSD === undefined ? (
             <Skeleton width={60} height={17} />
           ) : networkFeeUSD ? (
-            <Text caption color="uiNeutralPrimary">
+            <Text caption>
               {`$${networkFeeUSD.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </Text>
           ) : (
-            <Text caption color="uiSuccessSecondary">
+            <Text caption className="text-success">
               {t("FREE")}
             </Text>
           )}
-        </XStack>
+        </View>
         {duration === undefined ? null : (
-          <XStack justifyContent="space-between">
-            <Text caption color="uiNeutralSecondary">
+          <View className="flex-row justify-between">
+            <Text caption className="text-muted">
               {t("Estimated time")}
             </Text>
             {duration === null ? (
               <Skeleton width={60} height={17} />
             ) : (
-              <Text caption color={estimate(duration).slow ? "uiWarningSecondary" : "uiNeutralPrimary"}>
+              <Text caption className={estimate(duration).slow ? "text-warning" : "text-foreground"}>
                 {t("~{{minutes}} min", { minutes: estimate(duration).minutes })}
               </Text>
             )}
-          </XStack>
+          </View>
         )}
-        <XStack justifyContent="space-between">
-          <Text caption color="uiNeutralSecondary">
+        <View className="flex-row justify-between">
+          <Text caption className="text-muted">
             {t("Swap via")}
           </Text>
-          <Text caption color="uiNeutralPrimary" textTransform="uppercase">
+          <Text caption className="uppercase">
             {exchange}
           </Text>
-        </XStack>
+        </View>
         {fee === undefined ? null : (
-          <XStack justifyContent="space-between">
-            <Text caption color="uiNeutralSecondary">
+          <View className="flex-row justify-between">
+            <Text caption className="text-muted">
               {t("Swap fee")}
             </Text>
-            <Text caption color="uiNeutralPrimary">
+            <Text caption>
               {fee.toLocaleString(language, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 3 })}
             </Text>
-          </XStack>
+          </View>
         )}
-        <XStack justifyContent="space-between">
-          <Text caption color="uiNeutralSecondary">
+        <View className="flex-row justify-between">
+          <Text caption className="text-muted">
             {t("Max slippage")}
           </Text>
-          <Text caption color="uiNeutralPrimary">
+          <Text caption>
             {(Number(slippage) / 1000).toLocaleString(language, {
               style: "percent",
               minimumFractionDigits: 1,
               maximumFractionDigits: 2,
             })}
           </Text>
-        </XStack>
-      </YStack>
-    </YStack>
+        </View>
+      </View>
+    </View>
   );
 }

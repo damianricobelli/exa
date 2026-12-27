@@ -1,12 +1,11 @@
+import { useWindowDimensions } from "react-native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Linking, Platform, StyleSheet } from "react-native";
+import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useFocusEffect } from "expo-router";
-
-import { getTokens, useWindowDimensions, XStack, YStack } from "tamagui";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -22,7 +21,6 @@ import zxing from "../../utils/zxing";
 import IconButton from "../shared/IconButton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import View from "../shared/View";
 
 export default function Scanner({
   children,
@@ -44,10 +42,7 @@ export default function Scanner({
   const [torch, setTorch] = useState(false);
   const hole = Math.min(width, height) * (288 / 390);
   const corners = hole * (340 / 288);
-  const y = Math.min(
-    top + getTokens().space.s3.val + getTokens().size["3.5"].val + getTokens().space.s9.val + (corners - hole) / 2,
-    (height - hole) / 2,
-  );
+  const y = Math.min(top + 8 + 40 + 64 + (corners - hole) / 2, (height - hole) / 2);
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const {
     isSuccess: ready,
@@ -97,7 +92,7 @@ export default function Scanner({
 
   if (!permission || ask) {
     return (
-      <View fullScreen backgroundColor="grayscaleLight12">
+      <View className="size-full bg-card">
         <Back onClose={onClose} />
       </View>
     );
@@ -117,8 +112,7 @@ export default function Scanner({
   }
   return (
     <View
-      fullScreen
-      backgroundColor="backgroundSoft"
+      className="size-full bg-background"
       onLayout={({ nativeEvent }) => {
         setLayout({ height: nativeEvent.layout.height, width: nativeEvent.layout.width });
       }}
@@ -149,47 +143,34 @@ export default function Scanner({
         />
       )}
       {isError ? (
-        <View position="absolute" fullScreen justifyContent="center" alignItems="center">
-          <YStack gap="s4" padding="s4">
-            <Text subHeadline color="white" textAlign="center">
+        <View className="absolute size-full justify-center items-center">
+          <View className="gap-4 p-4">
+            <Text subHeadline className="text-white text-center">
               {t("An error occurred. Please try again later.")}
             </Text>
             <Button
-              secondary
-              alignSelf="center"
+              variant="secondary"
+              className="self-center"
               onPress={() => {
                 refetch().catch(reportError);
               }}
             >
-              <Button.Text>{t("Try again")}</Button.Text>
+              <Button.Label>{t("Try again")}</Button.Label>
             </Button>
-          </YStack>
+          </View>
         </View>
       ) : (
         <Frame corners={corners} height={height} hole={hole} width={width} x={(width - hole) / 2} y={y} />
       )}
-      <View position="absolute" left={0} right={0} bottom={bottom + getTokens().space.s7.val} alignItems="center">
+      <View className="absolute items-center inset-x-0" style={{ bottom: bottom + 40 }}>
         {children}
       </View>
       {!isError && Platform.OS !== "web" && (
-        <View
-          position="absolute"
-          top={y + (hole + corners) / 2 + getTokens().space.s5.val}
-          left={0}
-          right={0}
-          alignItems="center"
-        >
-          <View
-            width="3.5"
-            height="3.5"
-            borderRadius="r_0"
-            justifyContent="center"
-            alignItems="center"
-            backgroundColor="grayscaleLight11"
-          >
+        <View className="absolute items-center inset-x-0" style={{ top: y + (hole + corners) / 2 + 24 }}>
+          <View className="w-10 h-10 rounded-full justify-center items-center bg-subtle">
             <IconButton
               icon={torch ? FlashlightOff : Flashlight}
-              color={getTokens().color.grayscaleLight1.val}
+              className="text-white"
               aria-label={torch ? t("Turn off flashlight") : t("Turn on flashlight")}
               onPress={() => {
                 setTorch(!torch);
@@ -207,40 +188,20 @@ function Back({ onClose }: { onClose: () => void }) {
   const { top } = useInsets();
   const { t } = useTranslation();
   return (
-    <View position="absolute" borderRadius="r_0" backgroundColor="transparent" top={top} left="s4" padding="s3">
-      <IconButton
-        icon={ArrowLeft}
-        color={getTokens().color.grayscaleLight1.val}
-        aria-label={t("Back")}
-        onBack={onClose}
-      />
+    <View className="absolute rounded-full left-4 p-2" style={{ top }}>
+      <IconButton icon={ArrowLeft} className="text-white" aria-label={t("Back")} onBack={onClose} />
     </View>
   );
 }
 
 export function ScanError({ children }: { children: string }) {
   return (
-    <XStack
-      role="alert"
-      alignSelf="stretch"
-      alignItems="center"
-      gap="s3"
-      marginHorizontal="s5"
-      paddingVertical="s4_5"
-      paddingLeft="s3"
-      paddingRight="s8"
-      borderRadius="r_0"
-      backgroundColor="grayscaleLight2"
-      shadowColor="grayscaleLight6"
-      shadowOpacity={0.6}
-      shadowRadius="s4_5"
-      shadowOffset={{ width: 0, height: 6 }}
-    >
-      <X size={getTokens().iconSize.xl.val} color="uiErrorSecondary" strokeWidth={getTokens().iconStroke.xxl.val} />
-      <Text caption flex={1} color="grayscaleLight12">
+    <View role="alert" className="flex-row self-stretch items-center gap-2 mx-6 py-5 pl-2 pr-12 rounded-full bg-white">
+      <X size={32} className="text-danger" strokeWidth={2.2} />
+      <Text caption className="flex-1 text-card">
         {children}
       </Text>
-    </XStack>
+    </View>
   );
 }
 
@@ -248,36 +209,20 @@ function Denied({ onClose, onSettings }: { onClose: () => void; onSettings: () =
   const { bottom } = useInsets();
   const { t } = useTranslation();
   return (
-    <View
-      fullScreen
-      backgroundColor="grayscaleLight12"
-      paddingHorizontal="s4"
-      paddingBottom={bottom + getTokens().space.s7.val}
-    >
-      <YStack flex={1} justifyContent="center" paddingHorizontal="s5">
-        <Text title emphasized textAlign="center" color="grayscaleLight1">
+    <View className="size-full bg-card px-4" style={{ paddingBottom: bottom + 40 }}>
+      <View className="flex-1 justify-center px-6">
+        <Text title emphasized className="text-center text-white">
           {t("Turn on camera access in Settings to scan QR codes")}
         </Text>
-      </YStack>
-      <YStack gap="s5">
-        <Button primary onPress={onSettings}>
-          <Button.Text>{t("Open settings")}</Button.Text>
-          <Button.Icon>
-            <ArrowRight />
-          </Button.Icon>
+      </View>
+      <View className="gap-6">
+        <Button onPress={onSettings}>
+          <Button.Label>{t("Open settings")}</Button.Label>
         </Button>
-        <Text
-          emphasized
-          footnote
-          textAlign="center"
-          color="interactiveBaseBrandDefault"
-          role="button"
-          cursor="pointer"
-          onPress={onClose}
-        >
+        <Text emphasized footnote className="text-center text-link" role="button" onPress={onClose}>
           {t("Not now")}
         </Text>
-      </YStack>
+      </View>
     </View>
   );
 }
@@ -297,21 +242,25 @@ function Frame({
   x: number;
   y: number;
 }) {
-  const radius = getTokens().radius.r5.val;
+  const radius = 16;
   return (
     <>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Path
-          fill={getTokens().color.grayscaleLight12.val}
+          fill={"#1a211e"}
           fillOpacity={0.8}
           fillRule="evenodd"
           d={`M0 0H${width}V${height}H0Z M${x + radius} ${y}H${x + hole - radius}A${radius} ${radius} 0 0 1 ${x + hole} ${y + radius}V${y + hole - radius}A${radius} ${radius} 0 0 1 ${x + hole - radius} ${y + hole}H${x + radius}A${radius} ${radius} 0 0 1 ${x} ${y + hole - radius}V${y + radius}A${radius} ${radius} 0 0 1 ${x + radius} ${y}Z`}
         />
       </Svg>
-      <View position="absolute" top={y - (corners - hole) / 2} left={(width - corners) / 2} pointerEvents="none">
+      <View
+        className="absolute"
+        style={{ top: y - (corners - hole) / 2, left: (width - corners) / 2 }}
+        pointerEvents="none"
+      >
         <Svg width={corners} height={corners} viewBox="0 0 340 340">
           {cornerPaths.map((d) => (
-            <Path key={d} d={d} fill={getTokens().color.grayscaleLight6.val} />
+            <Path key={d} d={d} fill={"#d7dad9"} />
           ))}
         </Svg>
       </View>

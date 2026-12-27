@@ -1,14 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 
 import { setStringAsync } from "expo-clipboard";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, Separator, Spinner, XStack, YStack } from "tamagui";
-
+import { toast } from "../../utils/toast";
 import { getPixKeyType, staticPixSchema, toStaticPix } from "@pix.js/qrcode";
 import { setHttpStatus, startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, type Span } from "@sentry/react-native";
@@ -43,7 +41,9 @@ import SafeView from "../shared/SafeView";
 import ShareButton, { supported as shareSupported } from "../shared/ShareButton";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import View from "../shared/View";
+import cn from "../../utils/cn";
+import Separator from "../shared/Separator";
+import Spinner from "../shared/Spinner";
 
 export default function Ramp() {
   const business = useIsBusiness();
@@ -193,8 +193,8 @@ export default function Ramp() {
 
   if (requirementURI) {
     return (
-      <SafeView fullScreen>
-        <View padded alignSelf="flex-start">
+      <SafeView className="size-full">
+        <View className="p-4 self-start">
           <IconButton icon={ArrowLeft} aria-label={t("Back")} onClose={() => setRequirementURI(undefined)} />
         </View>
         <RampWebView
@@ -250,8 +250,8 @@ export default function Ramp() {
   }
 
   return (
-    <SafeView fullScreen paddingBottom="s0">
-      <View padded flexDirection="row" gap="s3_5" justifyContent="space-between" alignItems="center">
+    <SafeView className="size-full pb-0">
+      <View className="p-4 flex-row gap-3 justify-between items-center">
         <IconButton
           icon={ArrowLeft}
           aria-label={t("Back")}
@@ -264,17 +264,18 @@ export default function Ramp() {
           }}
         />
         <Text emphasized subHeadline>
-          <Text emphasized subHeadline secondary>{`${t("Deposit")} / `}</Text>
+          <Text emphasized subHeadline className="text-muted">{`${t("Deposit")} / `}</Text>
           {typedCurrency}
         </Text>
-        <View width="s5" />
+        <View className="w-6" />
       </View>
       <ScrollView
-        flex={1}
+        className="flex-1"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}
+        contentContainerClassName="grow"
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
       >
-        <YStack flex={1} paddingHorizontal="s4" paddingVertical="s5" gap="s5">
+        <View className="flex-1 px-4 py-6 gap-6">
           {typedProvider === "bridge" && requirement && (
             <InfoAlert
               title={t("We need more information to keep your account active after {{date}}.", { date })}
@@ -285,12 +286,12 @@ export default function Ramp() {
               }}
             />
           )}
-          <AnimatedView layout={LinearTransition} gap="s5">
-            <YStack gap="s3_5" paddingHorizontal="s3">
+          <AnimatedView layout={LinearTransition} className="gap-6">
+            <View className="gap-3 px-2">
               <Text emphasized title3>
                 {`${currencies[typedCurrency].emoji} ${t("{{currency}} account details", { currency: typedCurrency })}`}
               </Text>
-              <Text secondary subHeadline>
+              <Text className="text-muted" subHeadline>
                 {typedProvider === "manteca"
                   ? t(
                       "Receive {{currency}} from a bank account or wallet in your name and get USDC in your Exa account.",
@@ -300,10 +301,10 @@ export default function Ramp() {
                       currency: typedCurrency,
                     })}
               </Text>
-            </YStack>
+            </View>
             {deposit && (
-              <YStack gap="s3_5">
-                <YStack gap="s5" backgroundColor="backgroundSoft" padding="s4_5" borderRadius="r3">
+              <View className="gap-3">
+                <View className="gap-6 bg-surface p-5 rounded-xl">
                   {typedProvider === "bridge" && (
                     <Text emphasized callout>
                       {t("{{methods}} details", { methods: names })}
@@ -311,33 +312,32 @@ export default function Ramp() {
                   )}
                   {qrCode && <QR data={qrCode} size={160} />}
                   {depositRows(deposit).map(({ label, value }) => (
-                    <XStack key={label} gap="s3_5" alignItems="center">
-                      <YStack flex={1} minWidth="s0" gap="s2">
-                        <Text secondary footnote>
+                    <View key={label} className="flex-row gap-3 items-center">
+                      <View className="flex-1 min-w-0 gap-1">
+                        <Text className="text-muted" footnote>
                           {t(label)}
                         </Text>
                         <Text headline>{value || <Skeleton width={100} height={16} />}</Text>
-                      </YStack>
+                      </View>
                       <IconButton
                         icon={Copy}
-                        color={value ? "interactiveBaseBrandDefault" : "uiNeutralPlaceholder"}
+                        className={cn("shrink-0", value ? "text-link" : "text-subtle")}
                         disabled={!value}
                         aria-label={t("Copy")}
-                        flexShrink={0}
                         onPress={() => {
                           if (value) copyToClipboard(value);
                         }}
                       />
-                    </XStack>
+                    </View>
                   ))}
-                  <XStack alignItems="center">
+                  <View className="flex-row items-center">
                     <ShareButton
                       link
                       onPress={() => openShare({ message: message(deposit), title: t("Share account details") })}
                     />
                     {(typedProvider === "bridge" || !shareSupported) && (
                       <>
-                        {shareSupported && <Separator vertical alignSelf="stretch" borderColor="borderNeutralSoft" />}
+                        {shareSupported && <Separator vertical className="self-stretch border-border" />}
                         <Pressable
                           role="button"
                           hitSlop={12}
@@ -346,84 +346,58 @@ export default function Ramp() {
                             copyToClipboard(message(deposit));
                           }}
                         >
-                          <Text emphasized footnote brand centered>
+                          <Text emphasized footnote className="text-link text-center">
                             {t("Copy all")}
                           </Text>
                         </Pressable>
                       </>
                     )}
-                  </XStack>
-                </YStack>
+                  </View>
+                </View>
                 {Number.isFinite(rate) && rate > 0 ? (
-                  <XStack
-                    flexWrap="wrap"
-                    alignItems="center"
-                    justifyContent="space-between"
-                    rowGap="s3_5"
-                    columnGap="s3_5"
-                    backgroundColor="backgroundSoft"
-                    paddingHorizontal="s4_5"
-                    paddingVertical="s4"
-                    borderRadius="r3"
-                  >
+                  <View className="flex-row flex-wrap items-center justify-between gap-y-3 gap-x-3 bg-surface px-5 py-4 rounded-xl">
                     <Text emphasized subHeadline>
                       {typedCurrency === "USD" ? `USD 1 = USDC ${amount}` : `${typedCurrency} ${amount} = USDC 1`}
                     </Text>
                     {!blocked(quoteError) && (
-                      <XStack gap="s2" alignItems="center">
-                        <Clock size={12} color="uiNeutralSecondary" />
+                      <View className="flex-row gap-1 items-center">
+                        <Clock size={12} className="text-muted" />
                         <Countdown until={Math.max(dataUpdatedAt, errorUpdatedAt, mounted) + refresh} />
-                      </XStack>
+                      </View>
                     )}
-                  </XStack>
+                  </View>
                 ) : (
-                  <XStack
-                    gap="s3_5"
-                    alignItems="center"
-                    backgroundColor="backgroundSoft"
-                    paddingHorizontal="s4_5"
-                    paddingVertical="s4"
-                    borderRadius="r3"
-                  >
-                    <XStack flex={1} flexWrap="wrap" alignItems="center" rowGap="s3_5" columnGap="s3_5">
-                      <Text
-                        flexGrow={1}
-                        flexShrink={1}
-                        flexBasis={0}
-                        minWidth="s12"
-                        emphasized
-                        subHeadline
-                        aria-live="polite"
-                      >
+                  <View className="flex-row gap-3 items-center bg-surface px-5 py-4 rounded-xl">
+                    <View className="flex-row flex-1 flex-wrap items-center gap-y-3 gap-x-3">
+                      <Text className="grow shrink basis-0 min-w-30" emphasized subHeadline aria-live="polite">
                         {t("Exchange rate unavailable")}
                       </Text>
-                      <XStack gap="s2" alignItems="center">
-                        <Clock size={12} color="uiNeutralSecondary" />
+                      <View className="flex-row gap-1 items-center">
+                        <Clock size={12} className="text-muted" />
                         <Countdown until={Math.max(dataUpdatedAt, errorUpdatedAt, mounted) + refresh} />
-                      </XStack>
-                    </XStack>
+                      </View>
+                    </View>
                     {isFetching ? (
-                      <Spinner width="s5" height="s5" color="interactiveBaseBrandDefault" />
+                      <Spinner className="text-link" />
                     ) : (
                       <IconButton
                         icon={RefreshCw}
-                        color="interactiveBaseBrandDefault"
+                        className="text-link shrink-0"
                         aria-label={t("Refresh exchange rate")}
-                        flexShrink={0}
                         onPress={() => {
                           refetch().catch(reportError);
                         }}
                       />
                     )}
-                  </XStack>
+                  </View>
                 )}
-              </YStack>
+              </View>
             )}
             {isPending && !deposit && !unavailable && (
-              <YStack gap="s4" backgroundColor="backgroundSoft" padding="s4_5" borderRadius="r3">
+              <View className="gap-4 bg-surface p-5 rounded-xl">
                 <Skeleton width="100%" height={40} />
                 <Skeleton width="100%" height={40} />
-              </YStack>
+              </View>
             )}
             {unavailable && (
               <InfoAlert
@@ -446,36 +420,36 @@ export default function Ramp() {
               />
             )}
           </AnimatedView>
-        </YStack>
-        <YStack gap="s4_5" paddingHorizontal="s4" paddingBottom="s4">
-          <Separator height={1} borderColor="borderNeutralSoft" />
-          <YStack gap="s3_5">
+        </View>
+        <View className="gap-5 px-4 pb-4">
+          <Separator className="h-px border-border" />
+          <View className="gap-3">
             {typedProvider === "manteca" && deposit && (
-              <XStack gap="s4" alignItems="center">
-                <Banknote size={16} color="uiNeutralPrimary" />
-                <XStack flex={1} flexWrap="wrap" alignItems="center">
-                  <Text caption2 color="uiNeutralPlaceholder">{`${t("Amounts")} `}</Text>
+              <View className="flex-row gap-4 items-center">
+                <Banknote size={16} className="text-foreground" />
+                <View className="flex-row flex-1 flex-wrap items-center">
+                  <Text caption2 className="text-subtle">{`${t("Amounts")} `}</Text>
                   {typedCurrency === limitCurrency && !!minimum && (
-                    <Text secondary caption2>
+                    <Text className="text-muted" caption2>
                       {`${t("Min")} ${limitCurrency} ${formatAmount(Number(minimum))} - `}
                     </Text>
                   )}
                   {maxAmount !== undefined && limitCurrency ? (
-                    <Text secondary caption2>
+                    <Text className="text-muted" caption2>
                       {`${t("Max")} ${limitCurrency} ${formatAmount(maxAmount)}`}
                     </Text>
                   ) : (
                     <Skeleton width={80} height={16} />
                   )}
-                </XStack>
-              </XStack>
+                </View>
+              </View>
             )}
             {times.length > 0 && (
-              <XStack gap="s4" alignItems="center">
-                <Clock size={16} color="uiNeutralPrimary" />
-                <Text caption2 color="uiNeutralPlaceholder" flex={1}>
+              <View className="flex-row gap-4 items-center">
+                <Clock size={16} className="text-foreground" />
+                <Text caption2 className="text-subtle flex-1">
                   {`${t("Delivery time")} `}
-                  <Text secondary caption2>
+                  <Text className="text-muted" caption2>
                     {[
                       ...times.map((d) => {
                         const min = Math.round(Number(d.estimatedProcessingTime) / 60);
@@ -488,11 +462,11 @@ export default function Ramp() {
                     ].join(". ")}
                   </Text>
                 </Text>
-              </XStack>
+              </View>
             )}
             {typedProvider === "bridge" ? <BridgeDisclaimer brief /> : <MantecaDisclaimer brief />}
-          </YStack>
-        </YStack>
+          </View>
+        </View>
       </ScrollView>
     </SafeView>
   );

@@ -1,14 +1,12 @@
 import React, { use, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
 import { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 
 import { useFocusEffect, useRouter } from "expo-router";
 
-import { toast } from "@tamagui/toast";
-import { ScrollView, YStack } from "tamagui";
-
 import { TimeToFullDisplay } from "@sentry/react-native";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useBytecode } from "wagmi";
 
 import chain, { alchemyChains, marketUSDCAddress } from "@exactly/common/generated/chain";
@@ -16,33 +14,29 @@ import { PLATINUM_PRODUCT_ID } from "@exactly/common/panda";
 import { borrowLimit, healthFactor, WAD, withdrawLimit } from "@exactly/lib";
 
 import ArrivalSheet from "./ArrivalSheet";
-import CardStatus from "./CardStatus";
-import CreditLimitSheet from "./CreditLimitSheet";
+import Balance from "./Balance";
 import DepositsAlert from "./DepositsAlert";
 import GettingStarted from "./GettingStarted";
 import HomeActions from "./HomeActions";
 import HomeDisclaimer from "./HomeDisclaimer";
-import InstallmentsSheet from "./InstallmentsSheet";
 import LocalCurrencySheet from "./LocalCurrencySheet";
-import PayModeSheet from "./PayModeSheet";
-import PortfolioSummary from "./PortfolioSummary";
+import Money from "./Money";
 import PromoSheet from "./PromoSheet";
-import SpendingLimitSheet from "./SpendingLimitSheet";
 import VisaSignatureBanner from "./VisaSignatureBanner";
 import VisaSignatureModal from "./VisaSignatureSheet";
+import { CalendarCheck } from "../../generated/icons/CalendarCheck";
+import { ChevronRight } from "../../generated/icons/ChevronRight";
+import { CreditCard } from "../../generated/icons/CreditCard";
 import { isUnsupported, revalidateUnsupported } from "../../utils/deployedOptions";
-import errorToast from "../../utils/errorToast";
 import { balancesOptions, restrictedCountries } from "../../utils/lifi";
 import { refreshNetworks } from "../../utils/networkOptions";
 import { isPromoActive, PROMO } from "../../utils/promo";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
-import { cardModeMutationOptions, isOffboarded } from "../../utils/server";
 import { check } from "../../utils/update";
 import useAccount from "../../utils/useAccount";
 import useBeginKYC from "../../utils/useBeginKYC";
 import useBusiness from "../../utils/useBusiness";
-import useCardInstallments from "../../utils/useCardInstallments";
 import useCardLimit from "../../utils/useCardLimit";
 import useDebts from "../../utils/useDebts";
 import useDeployments from "../../utils/useDeployments";
@@ -55,14 +49,9 @@ import usePortfolio from "../../utils/usePortfolio";
 import useTabPress from "../../utils/useTabPress";
 import BenefitsSection from "../benefits/BenefitsSection";
 import Banner from "../business/Banner";
-import CardDetailsSheet from "../card/CardDetails";
-import Unavailable from "../card/Unavailable";
 import TabBarContext from "../context/TabBarContext";
-import ManualRepaymentSheet from "../pay/ManualRepaymentSheet";
-import OverduePayments from "../pay/OverduePayments";
 import PaymentSheet from "../pay/PaymentSheet";
 import RolloverIntroSheet from "../pay/RolloverIntroSheet";
-import UpcomingPayments from "../pay/UpcomingPayments";
 import AnimatedView from "../shared/AnimatedView";
 import InfoAlert from "../shared/InfoAlert";
 import LatestActivity from "../shared/LatestActivity";
@@ -71,8 +60,9 @@ import PluginUpgrade from "../shared/PluginUpgrade";
 import ProfileHeader from "../shared/ProfileHeader";
 import ProposalBanner from "../shared/ProposalBanner";
 import RefreshControl from "../shared/RefreshControl";
+import Row from "../shared/Row";
 import SafeView from "../shared/SafeView";
-import View from "../shared/View";
+import Text from "../shared/Text";
 import { defaultSwap, type Swap } from "../swaps/Swaps";
 
 import type { ActivityItem } from "../../utils/queryClient";
@@ -83,18 +73,12 @@ const HEALTH_FACTOR_THRESHOLD = (WAD * 11n) / 10n;
 export default function Home() {
   const business = useIsBusiness();
   const router = useRouter();
-  const { t } = useTranslation();
-  const [creditLimitSheetOpen, setCreditLimitSheetOpen] = useState(false);
-  const [installmentsSheetOpen, setInstallmentsSheetOpen] = useState(false);
-  const [payModeSheetOpen, setPayModeSheetOpen] = useState(false);
-  const [spendingLimitSheetOpen, setSpendingLimitSheetOpen] = useState(false);
-  const [cardDetailsOpen, setCardDetailsOpen] = useState(false);
-  const [unavailableShown, setUnavailableShown] = useState(false);
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
   const [visaSignatureModalOpen, setVisaSignatureModalOpen] = useState(false);
-  const [manualRepaymentSheetOpen, setManualRepaymentSheetOpen] = useState(false);
   const [rolloverIntro, setRolloverIntro] = useState<{ chainId: number; maturity: string }>();
-  const pendingModeRef = useRef(0);
-  const pendingSheetOpenRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -109,7 +93,7 @@ export default function Home() {
     query: { enabled: !!account },
   });
   const deposits = useDeposits();
-  const { portfolio, averageRate, allAssets, totalBalanceUSD, isPending } = usePortfolio({ deposits: deposits.data });
+  const { averageRate, allAssets, totalBalanceUSD, isPending } = usePortfolio({ deposits: deposits.data });
   const remoteChains = useMemo(
     () => [
       ...new Set(
@@ -137,11 +121,7 @@ export default function Home() {
   const { markets } = useMarkets();
   const { approved: isKYCApproved, status: kycStatus, isFetched: isKYCFetched } = useKYC();
   const { mutate: beginKYC, isPending: beginning } = useBeginKYC();
-  const {
-    data: card,
-    error: cardError,
-    refetch: refetchCard,
-  } = useQuery<CardDetails>({
+  const { data: card } = useQuery<CardDetails>({
     queryKey: ["card", "details"],
     enabled: !!account && !!bytecode,
   });
@@ -154,7 +134,6 @@ export default function Home() {
     processing: cardLimitProcessing,
     period: cardLimitPeriod,
   } = useCardLimit(card);
-  const { max: maxInstallments, last: lastInstallments } = useCardInstallments();
   const { data: country } = useQuery<string>({ queryKey: ["user", "country"] });
   const stocksAvailable = !restrictedCountries.has(country ?? "");
   const [abroad] =
@@ -163,56 +142,14 @@ export default function Home() {
         ? [item.merchant.country]
         : [],
     ) ?? [];
-  const { mutate: mutateMode } = useMutation({
-    ...cardModeMutationOptions,
-    onSuccess: (_data, mode) => {
-      toast.success(mode === 0 ? t("Pay Now selected") : t("Installments selected", { count: mode }));
-    },
-    meta: { toast: () => [t("Failed to update pay mode")] },
-  });
-
-  function changeMode(selected: number) {
-    const mode = Math.min(selected, maxInstallments);
-    const pending = queryClient
-      .getMutationCache()
-      .findAll({ mutationKey: cardModeMutationOptions.mutationKey, status: "pending" });
-    if (pending.at(-1)?.state.variables === mode) return;
-    mutateMode(mode);
-  }
-
-  const { data: manualRepaymentAcknowledged } = useQuery<boolean>({ queryKey: ["manual-repayment-acknowledged"] });
-  function handleModeChange(mode: number) {
-    if (mode === 0 || manualRepaymentAcknowledged || (card?.mode ?? 0) > 0) {
-      changeMode(mode);
-      return;
-    }
-    pendingModeRef.current = mode;
-    setManualRepaymentSheetOpen(true);
-  }
-  function openInstallments() {
-    if (!card || card.status === "FROZEN") return;
-    const inNowMode = card.mode === 0;
-    if (inNowMode && !manualRepaymentAcknowledged) {
-      pendingSheetOpenRef.current = true;
-      handleModeChange(lastInstallments);
-      return;
-    }
-    if (inNowMode) handleModeChange(lastInstallments);
-    setInstallmentsSheetOpen(true);
-  }
-  function selectPayment(maturity: bigint, chainId: number) {
-    router.setParams({ maturity: String(maturity), chainId: String(chainId) });
-  }
   function openStocks() {
     queryClient.setQueryData<Swap>(["swap"], { ...defaultSwap, tokenModalOpen: true });
     router.push({ pathname: "/swaps", params: { filter: "stocks" } });
   }
 
-  const overdue = useDebts().debts.find(
-    ({ chainId, maturity, overdue: due }) => due && !isProcessing(maturity, chainId),
-  );
+  const due = useDebts().debts.find(({ chainId, maturity }) => !isProcessing(maturity, chainId));
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ["activity"], exact: true }),
@@ -233,27 +170,25 @@ export default function Home() {
   });
 
   return (
-    <SafeView fullScreen tab backgroundColor="backgroundSoft">
-      <View fullScreen backgroundColor="backgroundMild">
-        <View position="absolute" top="s0" left="s0" right="s0" height="50%" backgroundColor="backgroundSoft" />
+    <SafeView className="size-full pb-0 bg-background">
+      <View className="size-full bg-background">
         <ProposalBanner />
         <ScrollView
           ref={scrollRef}
-          backgroundColor="transparent"
-          contentContainerStyle={{ backgroundColor: "backgroundMild", paddingBottom: use(TabBarContext) }}
+          contentContainerStyle={{ paddingBottom: use(TabBarContext) }}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl onRefresh={refresh} reloads />}
         >
           <ProfileHeader />
-          <View flex={1} gap="s5" paddingBottom="s5">
-            <YStack backgroundColor="backgroundSoft" padding="s4" gap="s4">
-              {overdue && (
+          <View className="gap-8 pb-8">
+            <View className="gap-3 px-4 empty:hidden">
+              {due?.overdue && (
                 <InfoAlert
                   variant="error"
                   title={t("You have an overdue payment. Pay now to avoid additional interest.")}
                   actionText={t("Pay now")}
                   onPress={() => {
-                    router.setParams({ maturity: String(overdue.maturity), chainId: String(overdue.chainId) });
+                    router.setParams({ maturity: String(due.maturity), chainId: String(due.chainId) });
                   }}
                 />
               )}
@@ -309,157 +244,101 @@ export default function Home() {
                 />
               )}
               {deposits.failed.length > 0 && <DepositsAlert failed={deposits.failed} />}
-              <AnimatedView layout={LinearTransition} gap="s5">
-                <PortfolioSummary
-                  averageRate={averageRate}
-                  assets={allAssets}
-                  pending={isPending || deposits.isPending}
-                  totalBalanceUSD={totalBalanceUSD}
-                />
-                <HomeActions deployed={!!bytecode} funded={funded} />
-              </AnimatedView>
-            </YStack>
-            {(card ?? (!business && isKYCFetched && (!isKYCApproved || !bytecode))) && (
-              <View paddingHorizontal="s4" gap="s5">
+            </View>
+            <AnimatedView layout={LinearTransition} className="gap-6">
+              <Balance averageRate={averageRate} pending={isPending || deposits.isPending} total={totalBalanceUSD} />
+              <HomeActions deployed={!!bytecode} funded={funded} />
+            </AnimatedView>
+            {!business && isKYCFetched && (!isKYCApproved || !bytecode) && (
+              <View className="px-4">
+                <GettingStarted beginKYC={beginKYC} beginning={beginning} isDeployed={!!bytecode} kyc={kycStatus} />
+              </View>
+            )}
+            {(!!card || !!due) && (
+              <View>
                 {card && (
-                  <CardStatus
-                    collateral={portfolio.collateralUSD}
-                    creditLimit={markets ? borrowLimit(markets, marketUSDCAddress) : 0n}
-                    mode={card.mode}
-                    onCardPress={() => {
-                      router.push("/card");
-                    }}
-                    onCreditLimitInfoPress={() => {
-                      setCreditLimitSheetOpen(true);
-                    }}
-                    onDetailsPress={() => {
-                      if (isOffboarded(cardError)) {
-                        setUnavailableShown(true);
-                        return;
-                      }
-                      if (card.displayName) {
-                        setCardDetailsOpen(true);
-                        return;
-                      }
-                      refetchCard()
-                        .then(({ data, error }) => {
-                          if (isOffboarded(error)) {
-                            setUnavailableShown(true);
-                            return;
-                          }
-                          if (data?.displayName) {
-                            setCardDetailsOpen(true);
-                            return;
-                          }
-                          errorToast(error, t("An error occurred. Please try again later."), { duration: 1000 });
-                        })
-                        .catch(reportError);
-                    }}
-                    onInstallmentsPress={() => {
-                      setInstallmentsSheetOpen(true);
-                    }}
-                    onLearnMorePress={() => {
-                      setPayModeSheetOpen(true);
-                    }}
-                    onModeChange={handleModeChange}
-                    onSpendingLimitInfoPress={() => {
-                      setSpendingLimitSheetOpen(true);
-                    }}
-                    spendingLimit={markets ? withdrawLimit(markets, marketUSDCAddress) : 0n}
-                  />
-                )}
-                {card?.productId === PLATINUM_PRODUCT_ID && (
-                  <VisaSignatureBanner
+                  <Row
+                    icon={CreditCard}
+                    title={t("Next purchases")}
+                    sensitive
+                    subtitle={
+                      markets
+                        ? t("Up to {{amount}}", {
+                            amount: `$${(
+                              Number(
+                                card.mode > 0
+                                  ? borrowLimit(markets, marketUSDCAddress)
+                                  : withdrawLimit(markets, marketUSDCAddress),
+                              ) / 1e6
+                            ).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                          })
+                        : undefined
+                    }
+                    trailing={
+                      <View className="flex-row items-center gap-2">
+                        <Text subHeadline>
+                          {card.status === "FROZEN"
+                            ? t("Card frozen")
+                            : card.mode > 0
+                              ? t("In {{count}} installments", { count: card.mode })
+                              : t("Pay now")}
+                        </Text>
+                        <ChevronRight size={18} className="text-subtle" />
+                      </View>
+                    }
                     onPress={() => {
-                      setVisaSignatureModalOpen(true);
+                      router.push(card.status === "FROZEN" ? "/card" : "/next-purchases");
                     }}
                   />
                 )}
-                {!business && isKYCFetched && (!isKYCApproved || !bytecode) && (
-                  <GettingStarted beginKYC={beginKYC} beginning={beginning} isDeployed={!!bytecode} kyc={kycStatus} />
+                {due && !due.overdue && (
+                  <Row
+                    icon={CalendarCheck}
+                    title={t("Due {{date}}", {
+                      date: new Date(Number(due.maturity) * 1000).toLocaleDateString(language, {
+                        month: "long",
+                        day: "numeric",
+                      }),
+                    })}
+                    sensitive
+                    value={`$${(Number(due.previewValue) / 10 ** due.decimals).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                    onPress={() => {
+                      router.push("/pay-mode");
+                    }}
+                  />
                 )}
               </View>
             )}
+            {card?.productId === PLATINUM_PRODUCT_ID && (
+              <View className="px-4">
+                <VisaSignatureBanner
+                  onPress={() => {
+                    setVisaSignatureModalOpen(true);
+                  }}
+                />
+              </View>
+            )}
+            <Money assets={allAssets} pending={isPending} />
+            <LatestActivity activity={activity} loading={activityPending} />
             {isKYCFetched && (
               <BenefitsSection
                 onExaPress={() => {
-                  if (card && card.status !== "FROZEN") openInstallments();
-                  else router.push("/card");
+                  router.push(card && card.status !== "FROZEN" ? "/next-purchases" : "/card");
                 }}
                 onStocksPress={stocksAvailable ? openStocks : undefined}
               />
             )}
-            <AnimatedView layout={LinearTransition} paddingHorizontal="s4" gap="s5">
-              <OverduePayments onSelect={selectPayment} />
-              <UpcomingPayments showEmpty onSelect={selectPayment} />
-              <LatestActivity activity={activity} loading={activityPending} />
+            <View className="px-4">
               <HomeDisclaimer />
-            </AnimatedView>
+            </View>
           </View>
-          <CardDetailsSheet
-            open={cardDetailsOpen}
-            onClose={() => {
-              setCardDetailsOpen(false);
-            }}
-            onOffboarded={() => {
-              setCardDetailsOpen(false);
-              setUnavailableShown(true);
-            }}
-          />
-          <Unavailable
-            open={unavailableShown}
-            onClose={() => {
-              setUnavailableShown(false);
-            }}
-          />
           <PaymentSheet onRolloverIntro={setRolloverIntro} />
           <RolloverIntroSheet payment={rolloverIntro} onClose={() => setRolloverIntro(undefined)} />
-          <InstallmentsSheet
-            mode={card?.mode ?? 1}
-            open={installmentsSheetOpen}
-            onClose={() => {
-              setInstallmentsSheetOpen(false);
-            }}
-            onModeChange={handleModeChange}
-          />
           <Announcements
             abroad={abroad}
             promoted={!!card && card.status !== "FROZEN"}
-            onPromoPress={openInstallments}
-          />
-          <CreditLimitSheet
-            open={creditLimitSheetOpen}
-            onClose={() => {
-              setCreditLimitSheetOpen(false);
-            }}
-          />
-          <ManualRepaymentSheet
-            open={manualRepaymentSheetOpen}
-            onClose={() => {
-              pendingSheetOpenRef.current = false;
-              setManualRepaymentSheetOpen(false);
-            }}
-            onActionPress={() => {
-              queryClient.setQueryData(["manual-repayment-acknowledged"], true);
-              if (card?.mode !== Math.min(pendingModeRef.current, maxInstallments)) changeMode(pendingModeRef.current);
-              setManualRepaymentSheetOpen(false);
-              if (pendingSheetOpenRef.current) {
-                pendingSheetOpenRef.current = false;
-                setInstallmentsSheetOpen(true);
-              }
-            }}
-            penaltyRate={markets?.find(({ market }) => market === marketUSDCAddress)?.penaltyRate}
-          />
-          <PayModeSheet
-            open={payModeSheetOpen}
-            onClose={() => {
-              setPayModeSheetOpen(false);
-            }}
-          />
-          <SpendingLimitSheet
-            open={spendingLimitSheetOpen}
-            onClose={() => {
-              setSpendingLimitSheetOpen(false);
+            onPromoPress={() => {
+              router.push("/next-purchases");
             }}
           />
           <VisaSignatureModal
