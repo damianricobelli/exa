@@ -330,6 +330,7 @@ patchedDependencies:
   hono@4.13.26: efa460b1475e30391ad273397f29bf9f0207662815e122b696b4abe5b1f09035
   nx: c172c800349b5ff79a768314f5b352739f68bb2d5a5199160e72e7f5fc90cb6c
   prool@0.2.17: c8576988b7c6649c8f0fa61ec9eef3064a03c2697e3c4ce9f214f76aa8fb565f
+  react-native-passkeys: 6552133cee74e4f007311e9400d3e9b31fc03c0dcbeb6f61603d1c1436fecec0
   react-native-wagmi-charts: 01b624302beee24f7d17d6ab83fd82ae869911a9fa21c4c8bd37b9b08ee74e27
   viem@2.58.15: 9b02073199dfaf420804d3ff630e173792f1a115425902ec12cacda7b9e7f8c4
   whatwg-fetch@3.6.20: 4f49e7dcf89facd8ec2b4658feec221aad50ee202f22fac01d29cea032cac243
@@ -568,7 +569,7 @@ importers:
         version: 5.7.1(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))
       react-native-passkeys:
         specifier: ^0.4.2
-        version: 0.4.2(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
+        version: 0.4.2(patch_hash=6552133cee74e4f007311e9400d3e9b31fc03c0dcbeb6f61603d1c1436fecec0)(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
       react-native-persona:
         specifier: ^2.34.0
         version: 2.34.0(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
@@ -28876,7 +28877,7 @@ snapshots:
       invariant: 2.2.4
       react-native: 0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)
 
-  react-native-passkeys@0.4.2(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0):
+  react-native-passkeys@0.4.2(patch_hash=6552133cee74e4f007311e9400d3e9b31fc03c0dcbeb6f61603d1c1436fecec0)(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0):
     dependencies:
       expo: 58.1.5(@babel/core@7.29.0)(@expo/metro-runtime@58.0.19)(bufferutil@4.1.0)(expo-router@58.1.2)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
       react: 19.3.0

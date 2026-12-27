@@ -178,6 +178,7 @@ patchedDependencies:
   hono@4.13.26: patches/hono@4.13.26.patch
   nx: patches/nx.patch
   prool@0.2.17: patches/prool@0.2.17.patch
+  react-native-passkeys: patches/react-native-passkeys.patch
   react-native-wagmi-charts: patches/react-native-wagmi-charts.patch
   viem@2.58.15: patches/viem@2.58.15.patch
   whatwg-fetch@3.6.20: patches/whatwg-fetch@3.6.20.patch

@@ -1,0 +1,73 @@
+diff --git a/ios/ReactNativePasskeysModule.swift b/ios/ReactNativePasskeysModule.swift
+index 06e9aa9bd12fa929f5683e8353e0922b2b6ecd54..5748f6e60665f21d7f516a1951a499d76f2fb2b6 100644
+--- a/ios/ReactNativePasskeysModule.swift
++++ b/ios/ReactNativePasskeysModule.swift
+@@ -3,6 +3,7 @@ import ExpoModulesCore
+ import LocalAuthentication
+ 
+ struct PasskeyContext {
++    let authController: ASAuthorizationController
+     let passkeyDelegate: PasskeyDelegate
+     let promise: Promise
+ }
+@@ -34,9 +35,6 @@ final public class ReactNativePasskeysModule: Module, PasskeyResultHandler {
+             } catch let error {
+                 throw error
+             }
+-            let passkeyDelegate = PasskeyDelegate(handler: self)
+-            passkeyContext = PasskeyContext(passkeyDelegate: passkeyDelegate, promise: promise)
+-
+             guard let challengeData: Data = Data(base64URLEncoded: request.challenge) else {
+                 throw InvalidChallengeException()
+             }
+@@ -50,6 +48,9 @@ final public class ReactNativePasskeysModule: Module, PasskeyResultHandler {
+                 platformKeyAssertionRequest, crossPlatformKeyAssertionRequest,
+             ])
+ 
++            let passkeyDelegate = PasskeyDelegate(handler: self)
++            passkeyContext = PasskeyContext(
++                authController: authController, passkeyDelegate: passkeyDelegate, promise: promise)
+             passkeyDelegate.performAuthForController(controller: authController)
+         }.runOnQueue(.main)
+ 
+@@ -63,9 +64,6 @@ final public class ReactNativePasskeysModule: Module, PasskeyResultHandler {
+                 throw error
+             }
+ 
+-            let passkeyDelegate = PasskeyDelegate(handler: self)
+-            let context = PasskeyContext(passkeyDelegate: passkeyDelegate, promise: promise)
+-
+             guard let challengeData: Data = Data(base64URLEncoded: request.challenge) else {
+                 throw InvalidChallengeException()
+             }
+@@ -105,9 +103,10 @@ final public class ReactNativePasskeysModule: Module, PasskeyResultHandler {
+                 ])
+             }
+ 
+-            passkeyContext = context
+-
+-            context.passkeyDelegate.performAuthForController(controller: authController)
++            let passkeyDelegate = PasskeyDelegate(handler: self)
++            passkeyContext = PasskeyContext(
++                authController: authController, passkeyDelegate: passkeyDelegate, promise: promise)
++            passkeyDelegate.performAuthForController(controller: authController)
+         }.runOnQueue(.main)
+ 
+     }
+@@ -117,8 +116,14 @@ final public class ReactNativePasskeysModule: Module, PasskeyResultHandler {
+             throw NotSupportedException()
+         }
+ 
+-        if passkeyContext != nil {
+-            throw PendingPasskeyRequestException()
++        if let stale = passkeyContext {
++            guard #available(iOS 16.0, *) else {
++                throw PendingPasskeyRequestException()
++            }
++            passkeyContext = nil
++            stale.authController.delegate = nil
++            stale.authController.cancel()
++            stale.promise.reject(UserCancelledException())
+         }
+ 
+         if LAContext().biometricType == .none {
