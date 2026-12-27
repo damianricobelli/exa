@@ -1,10 +1,10 @@
-import React, { use, useEffect, useRef, useState } from "react";
+import React, { use, useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 import { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { selectionAsync } from "expo-haptics";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
 import { startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, startSpan, withActiveSpan, type Span } from "@sentry/react-native";
@@ -15,19 +15,18 @@ import chain from "@exactly/common/generated/chain";
 
 import CardActivation from "./CardActivation";
 import CardDetails from "./CardDetails";
-import CardFreezeSheet from "./CardFreezeSheet";
 import CardPIN from "./CardPIN";
 import ExaCard from "./exa-card/ExaCard";
 import SpendingLimit from "./SpendingLimit";
+import Support from "./Support";
 import TimeoutSheet from "./TimeoutSheet";
-import Unavailable from "./Unavailable";
-import VerificationFailure from "./VerificationFailure";
 import { CreditCard } from "../../generated/icons/CreditCard";
 import { Eye } from "../../generated/icons/Eye";
 import { EyeOff } from "../../generated/icons/EyeOff";
 import { Hash } from "../../generated/icons/Hash";
 import { Snowflake } from "../../generated/icons/Snowflake";
 import errorToast from "../../utils/errorToast";
+import { newMessage } from "../../utils/intercom";
 import { refreshNetworks } from "../../utils/networkOptions";
 import openBrowser from "../../utils/openBrowser";
 import queryClient from "../../utils/queryClient";
@@ -82,7 +81,6 @@ export default function Card() {
   const [verificationFailureShown, setVerificationFailureShown] = useState(false);
   const [unavailableShown, setUnavailableShown] = useState(false);
   const [cardLimitShown, setCardLimitShown] = useState(false);
-  const [freezeConfirmOpen, setFreezeConfirmOpen] = useState(false);
   const [signal, setSignal] = useState(0);
 
   const { data: cardDetailsOpen } = useQuery<boolean>({ queryKey: ["card-details-open"] });
@@ -144,6 +142,8 @@ export default function Card() {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
     refresh().catch(reportError);
   });
+
+  useFocusEffect(useCallback(() => hideDetails, []));
 
   const { debts } = useDebts();
   const { onScroll, scrolled } = useScrolled();
@@ -295,6 +295,9 @@ export default function Card() {
     mutationKey: ["card", "status"],
     mutationFn: setCardStatus,
     meta: { toast: () => [t("An error occurred. Please try again later."), { duration: 1000 }] },
+    onSuccess: (_, status) => {
+      toast.success(status === "FROZEN" ? t("Card frozen") : t("Card active"), { duration: 1500 });
+    },
     onError: (error) => {
       reportError(error);
     },
@@ -368,8 +371,13 @@ export default function Card() {
     },
   });
 
-  const pendingCard =
-    business || !isKYCFetched
+  const offboarded = unavailableShown || isOffboarded(cardError);
+  const pendingCard = offboarded
+    ? {
+        title: t("Your Exa Card is unavailable"),
+        description: t("You can't make purchases for now. Support can tell you what happened."),
+      }
+    : business || !isKYCFetched
       ? undefined
       : isKYCInReview
         ? {
@@ -461,7 +469,17 @@ export default function Card() {
                   }
                   revealCard().catch(reportError);
                 }}
-              />
+              >
+                {!!cardDetailsOpen && !!cardDetails && (
+                  <CardDetails
+                    onClose={hideDetails}
+                    onOffboarded={() => {
+                      hideDetails();
+                      setUnavailableShown(true);
+                    }}
+                  />
+                )}
+              </ExaCard>
             </View>
             {revealError && (
               <Text role="alert" footnote className="text-center text-danger">
@@ -480,35 +498,56 @@ export default function Card() {
                     </Text>
                   </View>
                 )}
-                {(!pendingCard || pendingCard.action) && (
+                {offboarded ? (
                   <Button
                     className="self-stretch"
-                    loading={isRevealing || isGeneratingCard}
                     onPress={() => {
-                      if (pendingCard?.href) {
-                        router.push(pendingCard.href);
-                        return;
-                      }
-                      if (isRevealBusy()) return;
-                      revealCard().catch(reportError);
+                      newMessage(t("Hi! My Exa Card is unavailable. Could you tell me more?")).catch(reportError);
                     }}
                   >
-                    <Button.Label>{pendingCard?.action ?? t("Activate card")}</Button.Label>
+                    <Button.Label>{t("Talk to support")}</Button.Label>
                   </Button>
+                ) : (
+                  (!pendingCard || pendingCard.action) && (
+                    <Button
+                      className="self-stretch"
+                      loading={isRevealing || isGeneratingCard}
+                      onPress={() => {
+                        if (pendingCard?.href) {
+                          router.push(pendingCard.href);
+                          return;
+                        }
+                        if (isRevealBusy()) return;
+                        revealCard().catch(reportError);
+                      }}
+                    >
+                      <Button.Label>{pendingCard?.action ?? t("Activate card")}</Button.Label>
+                    </Button>
+                  )
                 )}
               </View>
+            )}
+            {cardDetails && (displayStatus === "FROZEN" || cardDetailsOpen) && (
+              <Text subHeadline className="-my-1 text-muted">
+                {displayStatus === "FROZEN"
+                  ? t("It's frozen. Purchases are declined until you unfreeze it.")
+                  : t("Add these details to Apple Pay or Google Pay to pay with your phone.")}
+              </Text>
             )}
             {cardDetails && (
               <View className="flex-row gap-2.5">
                 <Action
                   neutral
-                  icon={CreditCard}
-                  label={t("View details")}
-                  aria-label={t("Card details")}
+                  icon={cardDetailsOpen ? EyeOff : CreditCard}
+                  label={cardDetailsOpen ? t("Hide details") : t("View details")}
                   busy={isRevealing || isGeneratingCard}
                   onPress={() => {
-                    if (isRevealBusy()) return;
                     selectionAsync().catch(reportError);
+                    if (cardDetailsOpen) {
+                      hideDetails();
+                      return;
+                    }
+                    if (isRevealBusy()) return;
                     revealCard().catch(reportError);
                   }}
                 />
@@ -523,11 +562,7 @@ export default function Card() {
                   onPress={() => {
                     if (isFetchingCard || queryClient.isMutating({ mutationKey: ["card", "status"] })) return;
                     selectionAsync().catch(reportError);
-                    if (cardDetails.status === "FROZEN") {
-                      changeCardStatus("ACTIVE");
-                      return;
-                    }
-                    setFreezeConfirmOpen(true);
+                    changeCardStatus(cardDetails.status === "FROZEN" ? "ACTIVE" : "FROZEN");
                   }}
                 />
                 <Action
@@ -624,16 +659,6 @@ export default function Card() {
             />
           </Text>
         </ScrollView>
-        <CardDetails
-          open={cardDetailsOpen ?? false}
-          onClose={() => {
-            queryClient.setQueryData(["card-details-open"], false);
-          }}
-          onOffboarded={() => {
-            queryClient.setQueryData(["card-details-open"], false);
-            setUnavailableShown(true);
-          }}
-        />
         <CardPIN
           open={displayPIN}
           onClose={() => {
@@ -661,38 +686,28 @@ export default function Card() {
             setDisclaimerShown(false);
           }}
         />
-        <VerificationFailure
+        <Support
           open={verificationFailureShown}
+          title={t("We couldn’t verify your identity")}
+          message={t("My identity verification failed. Can you help me?")}
           onClose={() => {
             setVerificationFailureShown(false);
           }}
-        />
-        <CardFreezeSheet
-          open={freezeConfirmOpen}
-          onClose={() => {
-            setFreezeConfirmOpen(false);
-          }}
-          onConfirm={() => {
-            setFreezeConfirmOpen(false);
-            if (queryClient.isMutating({ mutationKey: ["card", "status"] })) return;
-            changeCardStatus("FROZEN");
-          }}
-        />
-        <Unavailable
-          open={unavailableShown}
-          onClose={() => {
-            setUnavailableShown(false);
-          }}
-        />
-        <Unavailable
+        >
+          {t("This may be due to missing or incorrect information. Please contact support to resolve it.")}
+        </Support>
+        <Support
           open={cardLimitShown}
+          title={t("You reached the maximum number of cards")}
           message={t(
             "Hi! I can’t activate my Exa Card because I’ve reached the maximum number of cards. Could you help me?",
           )}
           onClose={() => {
             setCardLimitShown(false);
           }}
-        />
+        >
+          {t("Support can tell you how to get another one.")}
+        </Support>
         <TimeoutSheet
           failureCount={generateCardFailures}
           signal={signal}
@@ -702,4 +717,8 @@ export default function Card() {
       </View>
     </SafeView>
   );
+}
+
+function hideDetails() {
+  queryClient.setQueryData(["card-details-open"], false);
 }

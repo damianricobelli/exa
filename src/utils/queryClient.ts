@@ -281,13 +281,6 @@ queryClient.setQueryDefaults(["settings", "sensitive"], {
   gcTime: Infinity,
   queryFn: () => queryClient.getQueryData(["settings", "sensitive"]),
 });
-queryClient.setQueryDefaults(["settings", "alertShown"], {
-  initialData: true,
-  retry: false,
-  staleTime: Infinity,
-  gcTime: Infinity,
-  queryFn: () => queryClient.getQueryData(["settings", "alertShown"]),
-});
 queryClient.setQueryDefaults(["settings", "installments"], {
   initialData: 1,
   retry: false,

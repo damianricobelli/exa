@@ -431,5 +431,13 @@
   "Point at the QR code of an address.": "Apuntá al QR de una dirección.",
   "You can move it as soon as your previous operation finishes.": "Vas a poder pasarla en cuanto termine tu operación anterior.",
   "This installment can't be moved right now. You can pay it or try again later.": "Ahora no se puede pasar esta cuota. Podés pagarla o probar más tarde.",
-  "Note, only you can see it": "Nota, solo la ves vos"
+  "Note, only you can see it": "Nota, solo la ves vos",
+  "The card doesn't use {{asset}}. Convert it to spend it and raise your limit.": "La tarjeta no usa {{asset}}. Convertilo para gastarlo y sumar límite.",
+  "The card doesn't use what you have on {{network}}. Move it to {{chain}} to spend it and raise your limit.": "La tarjeta no usa lo que tenés en {{network}}. Pasalo a {{chain}} para gastarlo y sumar límite.",
+  "The card doesn't use {{asset}} on {{network}}. Convert it and move it to {{chain}} to spend it and raise your limit.": "La tarjeta no usa {{asset}} en {{network}}. Convertilo y pasalo a {{chain}} para gastarlo y sumar límite.",
+  "Add these details to Apple Pay or Google Pay to pay with your phone.": "Cargá estos datos en Apple Pay o Google Pay para pagar con el teléfono.",
+  "We got your message and will reply soon. Your card is still being set up, keep the app open.": "Recibimos tu mensaje y te respondemos pronto. Tu tarjeta se está preparando, dejá la app abierta.",
+  "Your card is still being set up. Keep the app open a little longer or write to us.": "Tu tarjeta se está preparando. Dejá la app abierta un poco más o escribinos.",
+  "It wasn't approved. Contact support to continue.": "No se aprobó. Contactá a soporte para continuar.",
+  "Not available for your business yet. Contact support to continue.": "Todavía no está disponible para tu empresa. Contactá a soporte para continuar."
 }

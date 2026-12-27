@@ -10,7 +10,6 @@ import { zeroAddress } from "viem";
 import chain, { alchemyChains } from "@exactly/common/generated/chain";
 
 import deployedOptions from "../../utils/deployedOptions";
-import { presentArticle } from "../../utils/intercom";
 import {
   balancesOptions,
   isSendable,
@@ -22,15 +21,14 @@ import {
 } from "../../utils/lifi";
 import networkOptions from "../../utils/networkOptions";
 import queryClient from "../../utils/queryClient";
-import reportError from "../../utils/reportError";
+import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
 import useKYC from "../../utils/useKYC";
 import useMarkets from "../../utils/useMarkets";
 import usePortfolio from "../../utils/usePortfolio";
-import Conversion from "../shared/Conversion";
-import ModalSheet from "../shared/ModalSheet";
-import SafeView from "../shared/SafeView";
+import AssetLogo from "../shared/AssetLogo";
+import InfoSheet from "../shared/InfoSheet";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import { defaultSwap, type Swap } from "../swaps/Swaps";
@@ -39,7 +37,10 @@ import type { ExternalAsset } from "../../utils/usePortfolio";
 import type { Credential } from "@exactly/common/validation";
 
 export default function ArrivalSheet({ focused }: { focused: boolean }) {
-  const { t } = useTranslation();
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
   const router = useRouter();
   const { address } = useAccount();
   const { externalAssets, crossChainAssets, portfolio, isBalancesPending, isExternal } = usePortfolio();
@@ -107,19 +108,25 @@ export default function ArrivalSheet({ focused }: { focused: boolean }) {
     variant === "swap"
       ? chain.name
       : (chains?.find(({ id }) => id === arrival.chainId)?.name ?? alchemyChains.get(arrival.chainId)?.name ?? "");
-  const values = { asset: arrival.symbol, chain: chain.name };
+  const values = { asset: arrival.symbol, chain: chain.name, network };
   const copy = {
     swap: {
-      description: t("Swap {{asset}} to a collateral asset on {{chain}}", values),
-      action: t("Swap now"),
+      description: t("The card doesn't use {{asset}}. Convert it to spend it and raise your limit.", values),
+      action: t("Convert {{asset}}", values),
     },
     bridge: {
-      description: t("Bridge {{asset}} to {{chain}}", values),
-      action: t("Bridge now"),
+      description: t(
+        "The card doesn't use what you have on {{network}}. Move it to {{chain}} to spend it and raise your limit.",
+        values,
+      ),
+      action: t("Move to the card"),
     },
     bridgeSwap: {
-      description: t("Bridge and swap {{asset}} to a collateral asset on {{chain}}", values),
-      action: t("Bridge and swap now"),
+      description: t(
+        "The card doesn't use {{asset}} on {{network}}. Convert it and move it to {{chain}} to spend it and raise your limit.",
+        values,
+      ),
+      action: t("Convert and move to the card"),
     },
   }[variant];
   const correlated = collateral(arrival.symbol) ? correlate(arrival.symbol) : undefined;
@@ -131,66 +138,42 @@ export default function ArrivalSheet({ focused }: { focused: boolean }) {
     setArrival(undefined);
   }
   return (
-    <ModalSheet open onClose={close} queued>
-      <SafeView className="pt-0 bg-background">
-        <View className="rounded-2xl border-4 border-background overflow-hidden">
-          <Conversion
-            symbol={arrival.symbol}
-            chainId={arrival.chainId}
-            target={correlated}
-            className="rounded-2xl py-10"
-          />
-        </View>
-        <View className="gap-6 pt-6 px-6">
-          <View className="gap-6 items-center pb-6">
-            <View className="flex-row self-center bg-success min-h-5 rounded-sm items-center justify-center px-1">
-              <Text className="text-success-foreground text-center uppercase" caption2 emphasized>
-                {t("{{symbol}} on {{network}}", { symbol: arrival.symbol, network })}
-              </Text>
-            </View>
-            <Text emphasized title className="text-link text-center">
-              {t("Earn yield and increase your credit limit")}
-            </Text>
-            <Text footnote className="text-muted text-center">
-              {copy.description}
-            </Text>
-          </View>
-          <View className="gap-6">
-            <Button
-              onPress={() => {
-                close();
-                const source = tokens.find(
-                  (token) =>
-                    (token.chainId as number) === arrival.chainId &&
-                    token.address.toLowerCase() === arrival.address.toLowerCase(),
-                );
-                const target = tokens.find(
-                  (token) => (token.chainId as number) === chain.id && token.symbol === (correlated ?? "USDC"),
-                );
-                queryClient.setQueryData<Swap>(["swap"], {
-                  ...defaultSwap,
-                  fromToken: source && { external: isExternal(source.chainId, source.address), token: source },
-                  toToken: target && { external: isExternal(target.chainId, target.address), token: target },
-                });
-                router.push("/swaps");
-              }}
-            >
-              <Button.Label>{copy.action}</Button.Label>
-            </Button>
-            <Text
-              className="text-link text-center"
-              onPress={() => {
-                presentArticle("8950805").catch(reportError);
-              }}
-              emphasized
-              footnote
-            >
-              {t("Learn more")}
-            </Text>
-          </View>
-        </View>
-      </SafeView>
-    </ModalSheet>
+    <InfoSheet queued open title={t("{{amount}} arrived", { amount: usd(arrival.usdValue, language) })} onClose={close}>
+      <View className="items-center gap-3 pt-3 pb-4">
+        <AssetLogo network symbol={arrival.symbol} chainId={arrival.chainId} width={56} height={56} />
+        <Text>{t("{{symbol}} on {{network}}", { symbol: arrival.symbol, network })}</Text>
+      </View>
+      <Text subHeadline className="text-muted">
+        {copy.description}
+      </Text>
+      <Button
+        className="mt-1"
+        onPress={() => {
+          close();
+          const source = tokens.find(
+            (token) =>
+              (token.chainId as number) === arrival.chainId &&
+              token.address.toLowerCase() === arrival.address.toLowerCase(),
+          );
+          const target = tokens.find(
+            (token) => (token.chainId as number) === chain.id && token.symbol === (correlated ?? "USDC"),
+          );
+          queryClient.setQueryData<Swap>(["swap"], {
+            ...defaultSwap,
+            fromToken: source && { external: isExternal(source.chainId, source.address), token: source },
+            toToken: target && { external: isExternal(target.chainId, target.address), token: target },
+          });
+          router.push("/swaps");
+        }}
+      >
+        <Button.Label>{copy.action}</Button.Label>
+      </Button>
+      <Button variant="secondary" className="-mt-1" onPress={close}>
+        <Button.Label>
+          {variant === "swap" ? t("Keep as {{asset}}", values) : t("Keep on {{network}}", values)}
+        </Button.Label>
+      </Button>
+    </InfoSheet>
   );
 }
 

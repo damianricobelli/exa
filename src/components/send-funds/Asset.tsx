@@ -624,7 +624,6 @@ export default function AssetSelection() {
       <NetworkSheet
         open={blocked !== null}
         compatible={blocked?.compatible}
-        id={blocked?.id}
         name={blocked?.name}
         onClose={() => {
           setBlocked(null);

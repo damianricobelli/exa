@@ -78,7 +78,7 @@ export default function Pay() {
                 />
               ))}
               <Text footnote className="px-5 pt-1 text-muted">
-                {t("You pay them yourself before each date. There is no automatic debit.")}
+                {t("You pay them yourself before each date. There's no automatic debit.")}
               </Text>
             </View>
           </>

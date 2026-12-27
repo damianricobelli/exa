@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -12,11 +12,13 @@ import cn from "../../../utils/cn";
 import type { CardDetails } from "../../../utils/server";
 
 export default function ExaCard({
+  children,
   disabled = false,
   revealing,
   frozen,
   onPress,
 }: {
+  children?: React.ReactNode;
   disabled?: boolean;
   frozen: boolean;
   onPress?: () => void;
@@ -25,21 +27,24 @@ export default function ExaCard({
   const { data: card } = useQuery<CardDetails>({ queryKey: ["card", "details"] });
   const { t } = useTranslation();
   return (
-    <Pressable
-      aria-label={t("Exa Card")}
-      className={cn(
-        "aspect-[1.4375] w-full overflow-hidden rounded-[20px] transition-transform active:scale-[0.99]",
-        card?.productId === PLATINUM_PRODUCT_ID
-          ? "bg-black"
-          : card?.productId === BASE_PRODUCT_ID
-            ? "bg-base"
-            : card?.productId === CLASSIC_PRODUCT_ID
-              ? "bg-card-business"
-              : "bg-card",
-      )}
-      onPress={onPress}
-    >
-      <CardContents disabled={disabled} frozen={frozen} revealing={revealing} productId={card?.productId} />
-    </Pressable>
+    <View className="w-full">
+      <Pressable
+        aria-label={t("Exa Card")}
+        className={cn(
+          "aspect-[1.4375] w-full overflow-hidden rounded-[20px] transition-transform active:scale-[0.99]",
+          card?.productId === PLATINUM_PRODUCT_ID
+            ? "bg-black"
+            : card?.productId === BASE_PRODUCT_ID
+              ? "bg-base"
+              : card?.productId === CLASSIC_PRODUCT_ID
+                ? "bg-card-business"
+                : "bg-card",
+        )}
+        onPress={onPress}
+      >
+        <CardContents disabled={disabled} frozen={frozen} revealing={revealing} productId={card?.productId} />
+      </Pressable>
+      {children}
+    </View>
   );
 }
