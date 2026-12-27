@@ -223,10 +223,11 @@ export function formatFiat(amount: bigint, language: string, currency: string, d
 }
 
 export function fiatPrefix(currency: string, language: string) {
-  const symbol = new Intl.NumberFormat(language, { style: "currency", currency })
-    .formatToParts(0)
-    .find(({ type }) => type === "currency")?.value;
-  return `${symbol ?? currency}\u00A0`;
+  const symbol = (0)
+    .toLocaleString(language, { style: "currency", currency })
+    .replace(/\d(?:[\d.,]*\d)?/, "")
+    .trim();
+  return `${symbol}\u00A0`;
 }
 
 export function format(amount: bigint, language: string, decimals = 6) {
