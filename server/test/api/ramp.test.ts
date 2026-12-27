@@ -5709,6 +5709,24 @@ describe("ramp api", () => {
       expect(captureException).not.toHaveBeenCalled();
     });
 
+    it("returns the account behind an alias", async () => {
+      const response = await lookup({}, "maria.gomez.ars");
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toStrictEqual({
+        name: "GOMEZ MARIA",
+        legalId: "27*******41",
+        account: cbu,
+      });
+    });
+
+    it("omits the account when an alias resolves to itself", async () => {
+      const response = await lookup({ found: { ...destination, destination: "maria.gomez.ars" } }, "maria.gomez.ars");
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toStrictEqual({ name: "GOMEZ MARIA", legalId: "27*******41" });
+    });
+
     it("trims the key", async () => {
       const response = await lookup({}, ` ${cbu} `);
 

@@ -1184,13 +1184,17 @@ Start or resume the persona inquiry where the authenticated user adds a national
       describeRoute({
         summary: "Get offramp recipient",
         description:
-          "Get the holder of `key`, the account an offramp to `currency` pays out to: a CBU, CVU or alias for ARS, a pix key for BRL or a bre-b key for COP, as `POST /ramp/off` takes them. The response has the holder's `name` and masked `legalId` as manteca resolves them, the same `recipient` an offramp to an account held by someone else sends. It answers for any holder, not only the user. A user without an approved kyc returns `400` with `no kyc`. Only users with an active manteca account in the country of `currency` can look up a key. A key manteca can't pay out in `currency`, or one it returns without a holder name or tax id, returns `400` with `invalid key`.",
+          "Get the holder of `key`, the account an offramp to `currency` pays out to: a CBU, CVU or alias for ARS, a pix key for BRL or a bre-b key for COP, as `POST /ramp/off` takes them. The response has the holder's `name` and masked `legalId` as manteca resolves them, the same `recipient` an offramp to an account held by someone else sends. When manteca resolves an alias to its CBU or CVU, `account` has it. It answers for any holder, not only the user. A user without an approved kyc returns `400` with `no kyc`. Only users with an active manteca account in the country of `currency` can look up a key. A key manteca can't pay out in `currency`, or one it returns without a holder name or tax id, returns `400` with `invalid key`.",
         tags: ["Ramp"],
         security: [{ credentialAuth: [] }],
         responses: {
           200: {
             description: "Recipient",
-            content: { "application/json": { schema: resolver(object({ name: string(), legalId: string() })) } },
+            content: {
+              "application/json": {
+                schema: resolver(object({ name: string(), legalId: string(), account: optional(string()) })),
+              },
+            },
           },
           400: {
             description: "Bad request",
@@ -1241,7 +1245,16 @@ Start or resume the persona inquiry where the authenticated user adds a national
         if (destination?.asset !== currency || !destination.recipientName || !destination.recipientLegalId) {
           return c.json({ code: "invalid key" }, 400);
         }
-        return c.json({ name: destination.recipientName, legalId: destination.recipientLegalId }, 200);
+        return c.json(
+          {
+            name: destination.recipientName,
+            legalId: destination.recipientLegalId,
+            ...(currency === "ARS" &&
+              destination.destination !== key &&
+              /^\d{22}$/.test(destination.destination) && { account: destination.destination }),
+          },
+          200,
+        );
       },
     )
     .post(

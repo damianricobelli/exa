@@ -7255,6 +7255,52 @@ describe("bridge utils", () => {
       ]);
     });
 
+    it("maps the account identifiers", async () => {
+      vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(
+          fetchResponse({
+            count: 5,
+            data: [
+              {
+                ...externalAccountResponse("usd"),
+                account: { checking_or_savings: "savings", last_4: "7790", routing_number: "021000021" },
+              },
+              {
+                ...externalAccountResponse("gbp"),
+                id: "ext-acc-2",
+                account: { checking_or_savings: "current", last_4: "1234", sort_code: "123456" },
+              },
+              { ...externalAccountResponse("eur"), id: "ext-acc-3", iban: { bic: "BBVAESMM", last_4: "1332" } },
+              { ...externalAccountResponse("mxn"), id: "ext-acc-4", clabe: { last_4: "5678" } },
+              {
+                ...externalAccountResponse("brl"),
+                id: "ext-acc-5",
+                pix_key: { account_preview: "joao@***", document_number_last4: "8901" },
+              },
+            ],
+          }),
+        )
+        .mockResolvedValueOnce(
+          fetchResponse({
+            count: 5,
+            data: (["usd", "gbp", "eur", "mxn", "brl"] as const).map((currency, index) =>
+              staticTemplate({ externalAccountId: `ext-acc-${index + 1}`, currency, toAddress: deposit }),
+            ),
+          }),
+        );
+
+      const result = await bridge.listExternalAccounts("cust-123");
+
+      expect(result).toMatchObject([
+        { currency: "USD", accountType: "savings", last4: "7790", routingNumber: "021000021" },
+        { currency: "GBP", last4: "1234", sortCode: "123456" },
+        { currency: "EUR", bic: "BBVAESMM", last4: "1332" },
+        { currency: "MXN", last4: "5678" },
+        { currency: "BRL", pixKey: "joao@***", taxIdLast4: "8901" },
+      ]);
+      expect(result[1]).not.toHaveProperty("accountType");
+    });
+
     it("maps the pix account validation", async () => {
       vi.spyOn(globalThis, "fetch")
         .mockResolvedValueOnce(
@@ -7298,7 +7344,14 @@ describe("bridge utils", () => {
           verifiedName: "Joao Silva",
         },
         { addressValid: undefined, bankName: "Test Bank", currency: "BRL", id: "ext-acc-2", ownerName: "John Doe" },
-        { addressValid: undefined, bankName: "Test Bank", currency: "BRL", id: "ext-acc-3", ownerName: "John Doe" },
+        {
+          addressValid: undefined,
+          bankName: "Test Bank",
+          currency: "BRL",
+          id: "ext-acc-3",
+          ownerName: "John Doe",
+          taxIdLast4: "8901",
+        },
       ]);
     });
 

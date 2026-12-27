@@ -383,14 +383,15 @@ export default function bridge(key: string, url: string) {
         throw error;
       })
       .then(
-        ({ beneficiary_address_valid, bank_name, currency, id, account_owner_name, account_validation, br_code }) =>
+        (account) =>
           ({
-            addressValid: beneficiary_address_valid ?? undefined,
-            bankName: bank_name ?? undefined,
-            currency: parse(picklist(fiatCurrencies), fiatByBridgeCurrency[currency]),
-            id,
-            ownerName: account_owner_name,
-            ...verified({ account_validation, br_code }),
+            addressValid: account.beneficiary_address_valid ?? undefined,
+            bankName: account.bank_name ?? undefined,
+            currency: parse(picklist(fiatCurrencies), fiatByBridgeCurrency[account.currency]),
+            id: account.id,
+            ownerName: account.account_owner_name,
+            ...identifiers(account),
+            ...verified(account),
           }) satisfies InferOutput<typeof ExternalAccount>,
       );
   }
@@ -1369,6 +1370,7 @@ export default function bridge(key: string, url: string) {
           currency,
           id: account.id,
           ownerName: account.account_owner_name,
+          ...identifiers(account),
           ...verified(account),
         } satisfies InferOutput<typeof ExternalAccount>,
       ];
@@ -1750,6 +1752,7 @@ export default function bridge(key: string, url: string) {
         currency: parse(picklist(fiatCurrencies), fiatByBridgeCurrency[externalAccount.currency]),
         id: externalAccount.id,
         ownerName: externalAccount.account_owner_name,
+        ...identifiers(externalAccount),
         ...verified(externalAccount),
       } satisfies InferOutput<typeof ExternalAccount>;
     } catch (error) {
@@ -2641,7 +2644,18 @@ const BridgeExternalAccount = object({
   account_validation: nullish(
     object({ validated_account_owner_name: nullish(string()), validated_bank_name: nullish(string()) }),
   ),
-  br_code: nullish(object({})),
+  account: nullish(
+    object({
+      checking_or_savings: nullish(string()),
+      last_4: nullish(string()),
+      routing_number: nullish(string()),
+      sort_code: nullish(string()),
+    }),
+  ),
+  br_code: nullish(object({ account_preview: nullish(string()), document_number_last4: nullish(string()) })),
+  clabe: nullish(object({ last_4: nullish(string()) })),
+  iban: nullish(object({ bic: nullish(string()), last_4: nullish(string()) })),
+  pix_key: nullish(object({ account_preview: nullish(string()), document_number_last4: nullish(string()) })),
 });
 
 const ExternalAccounts = object({ count: number(), data: array(BridgeExternalAccount) });
@@ -2649,14 +2663,45 @@ const ExternalAccounts = object({ count: number(), data: array(BridgeExternalAcc
 export const ExternalAccountId = pipe(string(), regex(/^[\w-]+$/));
 
 export const ExternalAccount = object({
+  accountType: optional(picklist(["checking", "savings"])),
   addressValid: optional(boolean()),
   bankName: optional(string()),
+  bic: optional(string()),
   currency: picklist(fiatCurrencies),
   id: string(),
+  last4: optional(string()),
   ownerName: string(),
+  pixKey: optional(string()),
+  routingNumber: optional(string()),
+  sortCode: optional(string()),
+  taxIdLast4: optional(string()),
   verifiedBank: optional(string()),
   verifiedName: optional(string()),
 });
+
+function identifiers({
+  account,
+  br_code,
+  clabe,
+  iban,
+  pix_key,
+}: Pick<InferOutput<typeof BridgeExternalAccount>, "account" | "br_code" | "clabe" | "iban" | "pix_key">) {
+  const accountType = safeParse(ExternalAccount.entries.accountType, account?.checking_or_savings);
+  return Object.fromEntries(
+    Object.entries({
+      accountType: accountType.success ? accountType.output : undefined,
+      bic: iban?.bic,
+      last4: account?.last_4 ?? iban?.last_4 ?? clabe?.last_4,
+      pixKey: pix_key?.account_preview,
+      routingNumber: account?.routing_number,
+      sortCode: account?.sort_code,
+      taxIdLast4: (pix_key ?? br_code)?.document_number_last4,
+    }).filter(([, value]) => value),
+  ) as Pick<
+    InferOutput<typeof ExternalAccount>,
+    "accountType" | "bic" | "last4" | "pixKey" | "routingNumber" | "sortCode" | "taxIdLast4"
+  >;
+}
 
 function verified({
   account_validation,
