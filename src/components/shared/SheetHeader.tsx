@@ -6,14 +6,14 @@ import IconButton from "./IconButton";
 import Text from "./Text";
 import { X } from "../../generated/icons/X";
 
-export default function SheetHeader({ onClose, title }: { onClose: () => void; title: string }) {
+export default function SheetHeader({ onClose, title }: { onClose?: () => void; title: string }) {
   const { t } = useTranslation();
   return (
     <View className="min-h-18 flex-row items-center gap-3 pt-3 pr-3.5 pl-5">
       <Text role="heading" title3 emphasized className="flex-1">
         {title}
       </Text>
-      <IconButton icon={X} aria-label={t("Close")} onPress={onClose} />
+      {onClose && <IconButton icon={X} aria-label={t("Close")} onPress={onClose} />}
     </View>
   );
 }

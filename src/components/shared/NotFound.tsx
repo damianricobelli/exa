@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, View } from "react-native";
+import { Platform, View } from "react-native";
 
 import { SplashScreen, useRouter, useUnstableGlobalHref } from "expo-router";
 
@@ -8,11 +8,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import domain from "@exactly/common/domain";
 
-import Image from "./Image";
+import Footer from "./Footer";
+import Prompt from "./Prompt";
 import SafeView from "./SafeView";
 import Button from "./StyledButton";
-import Text from "./Text";
-import errorImage from "../../assets/images/error.webp";
+import { SearchX } from "../../generated/icons/SearchX";
 import openBrowser from "../../utils/openBrowser";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
@@ -30,23 +30,26 @@ export default function NotFound() {
   }, []);
 
   return (
-    <SafeView className="size-full gap-4 px-5 py-4 bg-background">
-      <View className="flex-1 gap-10">
-        <View className="flex-1 justify-center gap-3">
-          <Image source={errorImage} contentFit="contain" className="w-full aspect-square shrink px-12" />
-          <View className="gap-6">
-            <Text emphasized className="text-center text-link" title>
-              {t("We couldn’t find that page")}
-            </Text>
-            <Text className="text-muted text-center" footnote>
-              {t("The link you followed doesn’t match any screen in the app.")}
-            </Text>
-          </View>
-        </View>
+    <SafeView className="size-full bg-background">
+      <View className="flex-1 justify-center">
+        <Prompt
+          icon={SearchX}
+          title={t("We couldn’t find that page")}
+          description={t("The link you followed doesn’t match any screen in the app.")}
+        />
       </View>
-      <View className="pb-10 gap-4">
+      <Footer>
+        <Button
+          onPress={() => {
+            queryClient.removeQueries({ queryKey: ["deeplink"] });
+            router.replace(credential ? "/(main)/(tabs)" : "/(auth)");
+          }}
+        >
+          <Button.Label>{t("Go home")}</Button.Label>
+        </Button>
         {Platform.OS !== "web" && (
           <Button
+            variant="secondary"
             onPress={() => {
               openBrowser(`https://${domain}${href}`).catch(reportError);
             }}
@@ -54,17 +57,7 @@ export default function NotFound() {
             <Button.Label>{t("Open in browser")}</Button.Label>
           </Button>
         )}
-        <Pressable
-          onPress={() => {
-            queryClient.removeQueries({ queryKey: ["deeplink"] });
-            router.replace(credential ? "/(main)/(tabs)" : "/(auth)");
-          }}
-        >
-          <Text emphasized footnote className="text-center text-link">
-            {t("Go home")}
-          </Text>
-        </Pressable>
-      </View>
+      </Footer>
     </SafeView>
   );
 }

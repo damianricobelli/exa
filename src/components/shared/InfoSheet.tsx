@@ -13,13 +13,13 @@ export default function InfoSheet({
   title,
 }: {
   children: React.ReactNode;
-  onClose: () => void;
+  onClose?: () => void;
   open: boolean;
   queued?: boolean;
   title: string;
 }) {
   return (
-    <ModalSheet open={open} onClose={onClose} queued={queued} scrollsUnderInset>
+    <ModalSheet open={open} onClose={() => onClose?.()} dismissible={!!onClose} queued={queued} scrollsUnderInset>
       <SafeView className="pt-0 size-full">
         <SheetHeader title={title} onClose={onClose} />
         <ScrollView className="web:max-h-screen">

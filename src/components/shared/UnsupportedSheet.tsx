@@ -1,10 +1,9 @@
 import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
 
 import { formatUnits } from "viem";
 
-import ModalSheet from "./ModalSheet";
+import InfoSheet from "./InfoSheet";
 import Button from "./StyledButton";
 import Text from "./Text";
 import { newMessage, present } from "../../utils/intercom";
@@ -31,68 +30,52 @@ export default function UnsupportedSheet({
   } = useTranslation();
   const pendingMessageRef = useRef<null | string>(null);
   return (
-    <ModalSheet open={open} onClose={onClose}>
-      <View className="gap-10 bg-background">
-        <View className="gap-6 pt-10 px-6">
-          <Text emphasized headline>
-            {t(reason === "token" ? "Non-supported token" : "Non-supported network")}
-          </Text>
-          <View className="gap-4">
-            <Text subHeadline className="text-muted">
-              {reason === "token"
-                ? t(
-                    "This token isn't supported yet, so it can't be swapped or sent through the app for now. We're continuously working to add support for more tokens, and this one may be supported in the future.",
-                  )
-                : t(
-                    "This network isn't supported yet, so assets on it can't be recovered through the app for now. We're continuously working to add support for more networks, and this one may be supported in the future.",
-                  )}
-            </Text>
-            <Text subHeadline className="text-muted">
-              {reason === "token"
-                ? t("You can contact us to share feedback and help us prioritize which tokens to support next.")
-                : t("You can contact us to share feedback and help us prioritize which networks to support next.")}
-            </Text>
-          </View>
-        </View>
-        <View className="px-6">
-          <Button
-            onPress={() => {
-              pendingMessageRef.current =
-                asset && chainName
-                  ? t(
-                      reason === "token"
-                        ? "Hi! I'd like help with a token that isn't supported yet.\n\nNetwork: {{chainName}} (chain ID {{chainId}})\nAsset: {{symbol}}\nToken address: {{address}}\nAmount: {{amount}} {{symbol}}\nCurrent value: ${{usdValue}}"
-                        : "Hi! I'd like help recovering an asset on a network that isn't supported yet.\n\nNetwork: {{chainName}} (chain ID {{chainId}})\nAsset: {{symbol}}\nToken address: {{address}}\nAmount: {{amount}} {{symbol}}\nCurrent value: ${{usdValue}}",
-                      {
-                        chainName,
-                        chainId: asset.chainId,
-                        symbol: asset.symbol,
-                        address: asset.type === "external" ? asset.address : asset.asset,
-                        amount: Number(
-                          formatUnits(
-                            asset.type === "external" ? (asset.amount ?? 0n) : asset.floatingDepositAssets,
-                            asset.decimals,
-                          ),
-                        ).toLocaleString(language, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: Math.min(6, asset.decimals),
-                        }),
-                        usdValue: asset.usdValue.toLocaleString(language, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        }),
-                      },
-                    )
-                  : "";
-              onClose();
-            }}
-          >
-            <Button.Label>{t("Contact support")}</Button.Label>
-          </Button>
-        </View>
-      </View>
+    <InfoSheet
+      open={open}
+      title={t(reason === "token" ? "Non-supported token" : "Non-supported network")}
+      onClose={onClose}
+    >
+      <Text subHeadline className="text-muted">
+        {reason === "token"
+          ? t("You can't convert or send this token from the app yet. Write to us and we'll help you.")
+          : t("The app can't recover assets on this network yet. Write to us and we'll help you.")}
+      </Text>
+      <Button
+        onPress={() => {
+          pendingMessageRef.current =
+            asset && chainName
+              ? t(
+                  reason === "token"
+                    ? "Hi! I'd like help with a token that isn't supported yet.\n\nNetwork: {{chainName}} (chain ID {{chainId}})\nAsset: {{symbol}}\nToken address: {{address}}\nAmount: {{amount}} {{symbol}}\nCurrent value: ${{usdValue}}"
+                    : "Hi! I'd like help recovering an asset on a network that isn't supported yet.\n\nNetwork: {{chainName}} (chain ID {{chainId}})\nAsset: {{symbol}}\nToken address: {{address}}\nAmount: {{amount}} {{symbol}}\nCurrent value: ${{usdValue}}",
+                  {
+                    chainName,
+                    chainId: asset.chainId,
+                    symbol: asset.symbol,
+                    address: asset.type === "external" ? asset.address : asset.asset,
+                    amount: Number(
+                      formatUnits(
+                        asset.type === "external" ? (asset.amount ?? 0n) : asset.floatingDepositAssets,
+                        asset.decimals,
+                      ),
+                    ).toLocaleString(language, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: Math.min(6, asset.decimals),
+                    }),
+                    usdValue: asset.usdValue.toLocaleString(language, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    }),
+                  },
+                )
+              : "";
+          onClose();
+        }}
+      >
+        <Button.Label>{t("Contact support")}</Button.Label>
+      </Button>
       <PresentSupportOnHide pendingMessage={pendingMessageRef} />
-    </ModalSheet>
+    </InfoSheet>
   );
 }
 
