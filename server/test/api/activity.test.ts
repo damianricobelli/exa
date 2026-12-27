@@ -2996,6 +2996,25 @@ describe.concurrent("authenticated", () => {
       expect(captureException).not.toHaveBeenCalled();
     });
 
+    it("returns the account and holder a cash-out is paying", async () => {
+      await record(0, "offramp-active", { status: "ACTIVE", to: "ana.exa", holder: { name: "Ana Pérez" } });
+
+      await expect(list()).resolves.toStrictEqual([
+        plain(2),
+        plain(1),
+        {
+          ...plain(0),
+          offramp: {
+            provider: "manteca",
+            status: "ACTIVE",
+            currency: "ARS",
+            destination: "ana.exa",
+            name: "Ana Pérez",
+          },
+        },
+      ]);
+    });
+
     it("returns the currency of a brl cash-out", async () => {
       await record(0, "offramp-active", { status: "COMPLETED", currency: "BRL", amount: 10.52, quote: 5.26 });
 
