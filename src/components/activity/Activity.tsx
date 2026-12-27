@@ -160,10 +160,10 @@ type ActivityItemType =
 const ListHeader = memo(function ListHeader() {
   return (
     <View>
-      <View className="px-5 pb-2 empty:hidden">
+      <View className="gap-2 px-5 pb-2 empty:hidden">
         <PendingNotice />
+        <ProcessingBalanceBanner />
       </View>
-      <ProcessingBalanceBanner />
     </View>
   );
 });

@@ -1,11 +1,10 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { useQuery } from "@tanstack/react-query";
 
-import AnimatedView from "./AnimatedView";
-import Text from "./Text";
+import InfoAlert from "./InfoAlert";
+import { Hourglass } from "../../generated/icons/Hourglass";
 import { selectBalance } from "../../utils/isProcessing";
 import usd from "../../utils/usd";
 
@@ -24,16 +23,9 @@ export default function ProcessingBalanceBanner() {
   });
   if (country !== "US" || !processingBalance) return null;
   return (
-    <AnimatedView
-      entering={FadeIn}
-      exiting={FadeOut}
-      className="bg-warning-soft flex flex-row justify-between py-2 px-5"
-    >
-      <Text emphasized footnote className="text-warning-soft-foreground">
-        {t("Processing balance → {{amount}}", {
-          amount: usd(processingBalance, language),
-        })}
-      </Text>
-    </AnimatedView>
+    <InfoAlert
+      icon={Hourglass}
+      title={t("Processing balance {{amount}}", { amount: usd(processingBalance, language) })}
+    />
   );
 }

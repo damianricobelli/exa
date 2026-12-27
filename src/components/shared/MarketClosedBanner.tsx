@@ -15,17 +15,18 @@ export default function MarketClosedBanner({ open }: { open: boolean }) {
     <AnimatedView
       entering={FadeIn}
       exiting={FadeOut}
-      className="flex-row gap-2 items-start bg-warning-soft rounded-xl px-4 py-2"
+      className="flex-row items-start gap-3 rounded-2xl bg-surface px-4 py-3.5"
     >
-      <TriangleAlert size={16} className="translate-y-px shrink-0 text-warning" />
-      <Text caption className="text-warning flex-1">
+      <TriangleAlert size={20} className="shrink-0 text-warning" />
+      <Text footnote className="flex-1 text-muted">
         <Trans
           i18nKey="The stock market is closed. This price is set by token trading and may not match the stock’s last close or its price when the market reopens.<learn> Learn more about tokenized stocks.</learn>"
           components={{
             learn: (
               <Text
                 role="link"
-                caption
+                footnote
+                className="text-link"
                 onPress={() => {
                   Keyboard.dismiss();
                   presentArticle("17155255").catch(reportError);
