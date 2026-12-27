@@ -11,18 +11,16 @@
   "{{count}} pending operations, the last arrives in about {{minutes}} min_one": "{{count}} pending operation, arriving in about {{minutes}} min",
   "{{count}} pending operations, the last arrives in about {{minutes}} min_other": "{{count}} pending operations, the last arrives in about {{minutes}} min",
   "{{count}} transfers to review_one": "{{count}} transfer to review",
-  "Available for {{count}} installments or less_one": "Available for {{count}} installment",
-  "Available for {{count}} installments or less_other": "Available for {{count}} installments or less",
   "in {{count}} payments_one": "in {{count}} payment",
   "in {{count}} payments_other": "in {{count}} payments",
   "Installments selected_one": "{{count}} installment selected",
   "Installments selected_other": "{{count}} installments selected",
-  "Pending operations → {{count}}_one": "Pending operation → {{count}}",
-  "Pending operations → {{count}}_other": "Pending operations → {{count}}",
-  "You repay {{count}} installments of_one": "You repay {{count}} installment of",
-  "You repay {{count}} installments of_other": "You repay {{count}} installments of",
   "{{count}} installments of {{amount}}_one": "{{count}} installment of {{amount}}",
   "{{count}} installments of {{amount}}_other": "{{count}} installments of {{amount}}",
   "In {{count}} installments_one": "In {{count}} installment",
-  "In {{count}} installments_other": "In {{count}} installments"
+  "In {{count}} installments_other": "In {{count}} installments",
+  "{{count}} installments_one": "{{count}} installment",
+  "{{count}} installments_other": "{{count}} installments",
+  "Amount too small for {{count}} installments._one": "Amount too small for {{count}} installment.",
+  "Amount too small for {{count}} installments._other": "Amount too small for {{count}} installments."
 }

@@ -1,7 +1,8 @@
 # translations (`app`)
 
 - **ux first**: words are ux. each string reads as a native speaker would say it, short and plain, and tells the user what happened and what to do.
-- **stack**: i18next, set up in `src/app/_layout.tsx` with `en`, `es`, `pt` and `es-AR`.
+- **stack**: i18next, set up in `src/i18n/index.ts`. `en` is bundled and the other languages load on demand.
+- **typed keys**: `t` only takes keys that exist in `es.json`. text that arrives at runtime, like bank or country names, goes through `runtimeKey`.
 - **dynamic keys**: some keys reach `t` only through a variable, like ramp methods (`t(method)`) or i18next contexts (`Send_home` from `t("Send", { context: "home" })`), so search for those before calling a key unused.
 - **voseo**: spanish speakers in the voseo regions `fallbackLng` lists read `es-AR.json`, which falls back to `es.json`. every string they see must read right in voseo. <!-- cspell:ignore voseo -->
 - **only what differs**: an `es-AR` entry exists only when its wording differs from `es`: voseo verbs, `vos` for `tú`, and local usage (`alcanzaste` over `has alcanzado`). never copy a string that reads the same, since the fallback already serves it. <!-- cspell:ignore alcanzaste alcanzado -->

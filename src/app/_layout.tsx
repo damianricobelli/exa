@@ -3,7 +3,6 @@ import "../utils/onesignal";
 import "../utils/subdivisions";
 
 import React, { useLayoutEffect as useClientLayoutEffect, useEffect, useRef, useState } from "react";
-import { initReactI18next } from "react-i18next";
 import { AppState, BackHandler, Image, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -13,7 +12,6 @@ import { useAssets } from "expo-asset";
 import Constants from "expo-constants";
 import { useFonts, type FontSource } from "expo-font";
 import { getEnrolledLevelAsync, SecurityLevel } from "expo-local-authentication";
-import { getLocales } from "expo-localization";
 import {
   SplashScreen,
   Stack,
@@ -41,7 +39,6 @@ import {
 import { IsRestoringProvider, QueryClientProvider, useQuery, type Query } from "@tanstack/react-query";
 import { getConnection, reconnect } from "@wagmi/core";
 import { proxy } from "comlink";
-import { use as configI18n } from "i18next";
 import { WagmiProvider } from "wagmi";
 
 import domain from "@exactly/common/domain";
@@ -57,10 +54,7 @@ import { handlesBack } from "../components/shared/IconButton";
 import OfflineBanner from "../components/shared/OfflineBanner";
 import WalletSwitchSheet from "../components/shared/WalletSwitchSheet";
 import release from "../generated/release";
-import en from "../i18n/en.json";
-import esAR from "../i18n/es-AR.json";
-import es from "../i18n/es.json";
-import pt from "../i18n/pt.json";
+import translated from "../i18n";
 import e2e from "../utils/e2e";
 import { newMessage, present, type Session } from "../utils/intercom";
 import queryClient, { hydrated, isServer } from "../utils/queryClient";
@@ -75,35 +69,6 @@ import type { Credential } from "@exactly/common/validation";
 import type * as Devtools from "@tanstack/react-query-devtools";
 
 SplashScreen.preventAutoHideAsync().catch(reportError);
-
-configI18n(initReactI18next)
-  .use({ type: "languageDetector", detect: () => getLocales()[0].languageTag })
-  .init({
-    load: "currentOnly",
-    fallbackLng: (code) => {
-      const [language, region] = code.split("-");
-      if (language === "es" && region && ["AR", "CR", "GT", "HN", "NI", "PY", "SV", "UY"].includes(region))
-        return ["es-AR", "es", "en"];
-      if (language === "es") return ["es", "en"];
-      if (language === "pt") return ["pt", "en"];
-      return ["en"];
-    },
-    keySeparator: false,
-    nsSeparator: false,
-    interpolation: { escapeValue: false },
-    react: { transDefaultProps: { tOptions: { interpolation: { escapeValue: true } }, shouldUnescape: true } },
-    saveMissing: __DEV__ || e2e,
-    missingKeyHandler: (languages, namespace, key) => {
-      if (languages[0] !== "en") console.error("missing translation", languages.join(","), key); // eslint-disable-line no-console -- keys are the english copy
-    },
-    resources: {
-      en: { translation: en },
-      es: { translation: es },
-      pt: { translation: pt },
-      "es-AR": { translation: esAR },
-    },
-  })
-  .catch(reportError);
 
 export { ErrorBoundary } from "expo-router";
 const routingInstrumentation = reactNavigationIntegration(); // TODO enable time to initial display after sentry upgrade
@@ -318,7 +283,7 @@ export default wrap(function RootLayout() {
 
   useEffect(() => {
     const done = () => setRestoring(false);
-    hydrated.then(done, done);
+    Promise.all([hydrated, translated.catch(reportError)]).then(done, done);
   }, []);
 
   useEffect(() => {
@@ -341,13 +306,13 @@ export default wrap(function RootLayout() {
   }, []);
 
   useLayoutEffect(() => {
-    if (Platform.OS !== "web") return;
+    if (Platform.OS !== "web" || restoring) return;
     const loader = document.querySelector("#app-loader");
     const root = document.querySelector("#root");
     if (!(loader instanceof HTMLElement) || !(root instanceof HTMLElement)) return;
     root.style.visibility = "visible";
     loader.remove();
-  }, []);
+  }, [restoring]);
 
   return (
     <WagmiProvider config={exaConfig}>
@@ -484,7 +449,7 @@ function Navigator() {
                 getAddress: () => getConnection(exaConfig).address,
                 hasCard: () =>
                   queryClient
-                    .fetchQuery({ queryKey: ["card", "details"], staleTime: 3000, retry: false })
+                    .query({ queryKey: ["card", "details"], staleTime: 3000, retry: false })
                     .then((card) => !!card)
                     .catch((error: unknown) => (isOffboarded(error) ? false : undefined)),
               }),
