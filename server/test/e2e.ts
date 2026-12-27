@@ -1228,6 +1228,10 @@ vi.mock("../utils/ramps/bridge", async (importOriginal: () => Promise<typeof bri
               currency: input.currency,
               id: crypto.randomUUID(),
               ownerName: input.accountOwnerName,
+              ...("accountNumber" in input && { last4: input.accountNumber.slice(-4) }),
+              ...("clabe" in input && { last4: input.clabe.slice(-4) }),
+              ...("routingNumber" in input && { routingNumber: input.routingNumber }),
+              ...("sortCode" in input && { sortCode: input.sortCode }),
               ...(input.currency === "BRL" &&
                 input.accountOwnerName === "Test <&> Co" && {
                   verifiedName: "TEST COMPANY",
@@ -1651,7 +1655,7 @@ vi.mock("../utils/ramps/manteca", async (importOriginal: () => Promise<typeof ma
         Promise.resolve({
           exchange: "ARGENTINA",
           asset: "ARS",
-          destination,
+          destination: /^\d{22}$/.test(destination) ? destination : "0070123430000056781234",
           recipientName: "USER TEST",
           recipientLegalId: "20*******89",
           accountType: destination.startsWith("000") ? "CVU" : "CBU",
