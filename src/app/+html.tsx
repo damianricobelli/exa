@@ -85,17 +85,15 @@ export default function HTML({ children }: { children: ReactNode }) {
             }
             /* #endregion */
 
-            /* #region aspect ratio */
+            /* #region size */
             #root {
               width: 100vw;
               height: 100dvh;
             }
 
-            @media (min-width: 768px) and (min-aspect-ratio: 9/16) {
+            @media (min-width: 500px) and (max-width: 759.98px) {
               #root {
-                aspect-ratio: 9 / 16;
-                width: min(100vw, calc(100dvh * 9 / 16));
-                height: min(100dvh, calc(100vw * 16 / 9));
+                width: min(100vw, max(calc(100dvh * 9 / 16), 390px));
               }
             }
             /* #endregion */

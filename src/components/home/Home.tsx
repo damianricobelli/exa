@@ -40,6 +40,7 @@ import useCardLimit from "../../utils/useCardLimit";
 import useDebts from "../../utils/useDebts";
 import useDeployments from "../../utils/useDeployments";
 import useDeposits from "../../utils/useDeposits";
+import useDesktop from "../../utils/useDesktop";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useKYC from "../../utils/useKYC";
 import useMarkets from "../../utils/useMarkets";
@@ -48,7 +49,10 @@ import usePendingOperations from "../../utils/usePendingOperations";
 import usePortfolio from "../../utils/usePortfolio";
 import useTabPress from "../../utils/useTabPress";
 import Banner from "../business/Banner";
+import CardPreview from "../card/CardPreview";
 import TabBarContext from "../context/TabBarContext";
+import Page from "../desktop/Page";
+import Split from "../desktop/Split";
 import PaymentSheet from "../pay/PaymentSheet";
 import AnimatedView from "../shared/AnimatedView";
 import InfoAlert from "../shared/InfoAlert";
@@ -69,6 +73,7 @@ const HEALTH_FACTOR_THRESHOLD = (WAD * 11n) / 10n;
 
 export default function Home() {
   const business = useIsBusiness();
+  const desktop = useDesktop();
   const router = useRouter();
   const { t } = useTranslation();
   const [visaSignatureModalOpen, setVisaSignatureModalOpen] = useState(false);
@@ -159,6 +164,137 @@ export default function Home() {
     refresh().catch(reportError);
   });
 
+  const openDebt = () => {
+    if (due) router.setParams({ maturity: String(due.maturity), chainId: String(due.chainId) });
+  };
+  const notice = (
+    <View className="gap-2 px-5 pb-2 empty:hidden">
+      {online ? (
+        due?.overdue ? (
+          <InfoAlert
+            variant="error"
+            icon={ClockArrowUp}
+            title={t("You have an overdue payment. Pay now to avoid additional interest.")}
+            actionText={t("Pay now")}
+            onPress={openDebt}
+          />
+        ) : markets && healthFactor(markets) < HEALTH_FACTOR_THRESHOLD ? (
+          <LiquidationAlert />
+        ) : deposits.failed.length > 0 ? (
+          <DepositsAlert failed={deposits.failed} />
+        ) : usage >= 0.9 && !cardLimitPending && !cardLimitProcessing ? (
+          <InfoAlert
+            icon={CreditCard}
+            title={cardLimitPeriod.warning}
+            onPress={() => {
+              router.push("/card-limits");
+            }}
+          />
+        ) : pendingOperations + settledOperations > 0 ? (
+          <PendingNotice />
+        ) : (
+          <PluginUpgrade>
+            {current ? (
+              <AnimatedView entering={FadeIn} exiting={FadeOut}>
+                <Banner
+                  step={current.step}
+                  title={
+                    current.id === "profile"
+                      ? t("Business profile")
+                      : current.id === "card"
+                        ? t("Get a business Exa Card")
+                        : t("Enable bank transfers")
+                  }
+                  description={
+                    current.step === "pending"
+                      ? current.id === "card" && requirement === "terms"
+                        ? t("Your business is approved. Accept the terms to continue.")
+                        : current.id === "card" && requirement === "representative"
+                          ? t("Add the details of the person who will use the card.")
+                          : t("Verify your business")
+                      : current.step === "review"
+                        ? current.id === "card" && approved
+                          ? t("We’re reviewing the card user. Your card will be issued once approved.")
+                          : t("Review takes 3 to 5 business days.")
+                        : current.step === "failed" || current.step === "unavailable"
+                          ? t("Contact support to continue.")
+                          : t("We need more information before we can continue.")
+                  }
+                  onPress={() => {
+                    router.push("/business");
+                  }}
+                />
+              </AnimatedView>
+            ) : null}
+          </PluginUpgrade>
+        )
+      ) : (
+        <InfoAlert icon={WifiOff} title={t("You're offline. You see the last saved data.")} />
+      )}
+    </View>
+  );
+  const sheets = (
+    <>
+      <PaymentSheet />
+      <Announcements
+        abroad={abroad}
+        promoted={!!card && card.status !== "FROZEN"}
+        onPromoPress={() => {
+          router.push("/next-purchases");
+        }}
+      />
+      <VisaSignatureModal
+        open={visaSignatureModalOpen}
+        onClose={() => {
+          setVisaSignatureModalOpen(false);
+        }}
+      />
+    </>
+  );
+  if (desktop) {
+    return (
+      <Page ref={scrollRef}>
+        {notice}
+        <View className="mb-10 flex-row flex-wrap items-end justify-between gap-y-5">
+          <Balance averageRate={averageRate} pending={isPending || deposits.isPending} total={totalBalanceUSD} />
+          <HomeActions deployed={!!bytecode} funded={funded} />
+        </View>
+        <Split
+          aside={
+            <>
+              <View className="px-5">
+                <CardPreview
+                  frozen={!card || card.status === "FROZEN"}
+                  onPress={() => {
+                    router.push("/card");
+                  }}
+                />
+              </View>
+              <View className="mt-3 empty:hidden">
+                {card && <NextPurchasesRow />}
+                {due && <InstallmentRow named debt={due} onPress={openDebt} />}
+              </View>
+              <View className="mt-9">
+                <Money assets={allAssets} pending={isPending} />
+              </View>
+            </>
+          }
+        >
+          <View className="gap-9">
+            {onboarding && <GettingStarted funded={!!bytecode || funded} kyc={kycStatus} />}
+            {(!onboarding || !!activity?.length) && (
+              <LatestActivity columns="home" activity={activity} loading={activityPending} />
+            )}
+          </View>
+        </Split>
+        <View className="mt-12 px-5">
+          <HomeDisclaimer />
+        </View>
+        {sheets}
+        <TimeToFullDisplay ready={!!markets && !!activity} />
+      </Page>
+    );
+  }
   return (
     <SafeView className="size-full pb-0 bg-background">
       <View className="size-full bg-background">
@@ -169,72 +305,7 @@ export default function Home() {
           refreshControl={<RefreshControl onRefresh={refresh} reloads />}
         >
           <ProfileHeader />
-          <View className="gap-2 px-5 pb-2 empty:hidden">
-            {online ? (
-              due?.overdue ? (
-                <InfoAlert
-                  variant="error"
-                  icon={ClockArrowUp}
-                  title={t("You have an overdue payment. Pay now to avoid additional interest.")}
-                  actionText={t("Pay now")}
-                  onPress={() => {
-                    router.setParams({ maturity: String(due.maturity), chainId: String(due.chainId) });
-                  }}
-                />
-              ) : markets && healthFactor(markets) < HEALTH_FACTOR_THRESHOLD ? (
-                <LiquidationAlert />
-              ) : deposits.failed.length > 0 ? (
-                <DepositsAlert failed={deposits.failed} />
-              ) : usage >= 0.9 && !cardLimitPending && !cardLimitProcessing ? (
-                <InfoAlert
-                  icon={CreditCard}
-                  title={cardLimitPeriod.warning}
-                  onPress={() => {
-                    router.push("/card-limits");
-                  }}
-                />
-              ) : pendingOperations + settledOperations > 0 ? (
-                <PendingNotice />
-              ) : (
-                <PluginUpgrade>
-                  {current ? (
-                    <AnimatedView entering={FadeIn} exiting={FadeOut}>
-                      <Banner
-                        step={current.step}
-                        title={
-                          current.id === "profile"
-                            ? t("Business profile")
-                            : current.id === "card"
-                              ? t("Get a business Exa Card")
-                              : t("Enable bank transfers")
-                        }
-                        description={
-                          current.step === "pending"
-                            ? current.id === "card" && requirement === "terms"
-                              ? t("Your business is approved. Accept the terms to continue.")
-                              : current.id === "card" && requirement === "representative"
-                                ? t("Add the details of the person who will use the card.")
-                                : t("Verify your business")
-                            : current.step === "review"
-                              ? current.id === "card" && approved
-                                ? t("We’re reviewing the card user. Your card will be issued once approved.")
-                                : t("Review takes 3 to 5 business days.")
-                              : current.step === "failed" || current.step === "unavailable"
-                                ? t("Contact support to continue.")
-                                : t("We need more information before we can continue.")
-                        }
-                        onPress={() => {
-                          router.push("/business");
-                        }}
-                      />
-                    </AnimatedView>
-                  ) : null}
-                </PluginUpgrade>
-              )
-            ) : (
-              <InfoAlert icon={WifiOff} title={t("You're offline. You see the last saved data.")} />
-            )}
-          </View>
+          {notice}
           <View className="gap-8 pb-8">
             <AnimatedView layout={LinearTransition} className="gap-1.5">
               <Balance averageRate={averageRate} pending={isPending || deposits.isPending} total={totalBalanceUSD} />
@@ -244,15 +315,7 @@ export default function Home() {
             {(!!card || !!due) && (
               <View>
                 {card && <NextPurchasesRow />}
-                {due && (
-                  <InstallmentRow
-                    named
-                    debt={due}
-                    onPress={() => {
-                      router.setParams({ maturity: String(due.maturity), chainId: String(due.chainId) });
-                    }}
-                  />
-                )}
+                {due && <InstallmentRow named debt={due} onPress={openDebt} />}
               </View>
             )}
             {card?.productId === PLATINUM_PRODUCT_ID && (
@@ -270,20 +333,7 @@ export default function Home() {
               <HomeDisclaimer />
             </View>
           </View>
-          <PaymentSheet />
-          <Announcements
-            abroad={abroad}
-            promoted={!!card && card.status !== "FROZEN"}
-            onPromoPress={() => {
-              router.push("/next-purchases");
-            }}
-          />
-          <VisaSignatureModal
-            open={visaSignatureModalOpen}
-            onClose={() => {
-              setVisaSignatureModalOpen(false);
-            }}
-          />
+          {sheets}
         </ScrollView>
         <TimeToFullDisplay ready={!!markets && !!activity} />
       </View>

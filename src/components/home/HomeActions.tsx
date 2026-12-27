@@ -83,6 +83,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
   const settling = proposalManager === undefined ? !managerFailed || retrying : proposalManager === null && isPending;
   const send = (
     <Action
+      inline
       icon={ArrowUpRight}
       label={t("Send", { context: "home" })}
       primary={unlocked}
@@ -95,6 +96,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
   );
   const deposit = (
     <Action
+      inline
       icon={ArrowDownToLine}
       label={t("Deposit", { context: "home" })}
       primary={!unlocked}
@@ -104,10 +106,11 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
     />
   );
   return (
-    <View className="flex-row gap-2.5 px-5">
+    <View className="flex-row gap-2.5 px-5 web:desktop:flex-wrap web:desktop:gap-2">
       {send}
       {deposit}
       <Action
+        inline
         icon={Repeat}
         label={t("Swap", { context: "home" })}
         disabled={!unlocked}
@@ -116,6 +119,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
         }}
       />
       <Action
+        inline
         icon={HandCoins}
         label={t("Borrow", { context: "home" })}
         disabled={!deployed}

@@ -36,7 +36,7 @@ export default function IconButton({
         size === 22
           ? use(SheetContext)
             ? "size-11 bg-surface"
-            : "size-11 border border-rim bg-glass active:bg-surface-secondary"
+            : "size-11 border border-rim bg-glass active:bg-surface-secondary web:desktop:size-10 web:desktop:border-0 web:desktop:bg-transparent web:hover:bg-surface"
           : "min-h-6 min-w-6 web:hit-area",
         disabled && "opacity-50",
         className,

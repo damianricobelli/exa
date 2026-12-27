@@ -22,6 +22,7 @@ import { QrCode } from "../../../generated/icons/QrCode";
 import cn from "../../../utils/cn";
 import reportError from "../../../utils/reportError";
 import { reload } from "../../../utils/update";
+import useDesktop from "../../../utils/useDesktop";
 import useInsets from "../../../utils/useInsets";
 import useIsBusiness from "../../../utils/useIsBusiness";
 import { emitTabPress } from "../../../utils/useTabPress";
@@ -39,6 +40,7 @@ export default function HomeLayout() {
     triggers: tabs.map(({ name, href }) => ({ type: "internal", name, href })),
   });
   const [height, setHeight] = useState(0);
+  const desktop = useDesktop();
   return (
     <>
       {Platform.OS === "web" && (
@@ -49,13 +51,15 @@ export default function HomeLayout() {
       )}
       <NavigationContent>
         <View className="flex-1 bg-background">
-          <TabBarContext value={height}>
+          <TabBarContext value={desktop ? 96 : height}>
             <TabSlot style={{ flex: 1 }} />
           </TabBarContext>
-          <TabBar
-            focused={tabs.findIndex(({ name }) => name === state.routes[state.index]?.name)}
-            onHeight={setHeight}
-          />
+          {!desktop && (
+            <TabBar
+              focused={tabs.findIndex(({ name }) => name === state.routes[state.index]?.name)}
+              onHeight={setHeight}
+            />
+          )}
         </View>
       </NavigationContent>
     </>

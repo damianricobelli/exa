@@ -8,9 +8,10 @@ import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import ActivityIcon from "./ActivityIcon";
-import { activityTitle } from "./ActivitySheet";
+import { activityTitle, localAmount } from "./ActivitySheet";
 import payState from "./payState";
 import cn from "../../utils/cn";
+import formatDay from "../../utils/formatDay";
 import isProcessing from "../../utils/isProcessing";
 import overcharge from "../../utils/overcharge";
 import usd from "../../utils/usd";
@@ -19,12 +20,16 @@ import Text from "../shared/Text";
 import type { ActivityItem as Item } from "../../utils/queryClient";
 
 export default function ActivityItem({
+  columns,
   item,
   height,
+  selected = false,
   stackProps,
 }: {
+  columns?: "activity" | "home" | "purchases";
   height?: number;
   item: Item;
+  selected?: boolean;
   stackProps?: ViewProps;
 }) {
   const { data: country } = useQuery({ queryKey: ["user", "country"] });
@@ -65,43 +70,92 @@ export default function ActivityItem({
             : t("Likely {{low}} to {{high}} extra", { low: extra.low, high: extra.high })
           : undefined;
   const incoming = item.type === "received" || refund;
+  const local = columns && localAmount(item, language);
   return (
     <Pressable
       role="button"
-      className="mx-2 min-h-15 flex-row items-center gap-3 rounded-2xl px-3 active:bg-surface web:hover:bg-surface"
+      aria-current={selected || undefined}
+      className={cn(
+        "mx-2 min-h-15 flex-row items-center gap-3 rounded-2xl px-3 active:bg-surface web:hover:bg-surface",
+        columns && "gap-4 rounded-[14px]",
+        selected && "bg-surface",
+      )}
       style={{ height }}
       onPress={() => {
         router.setParams({ activity: item.id });
       }}
       {...stackProps}
     >
-      <ActivityIcon item={item} pay={pay} processing={processing} refund={refund} variant="row" />
-      <View className="flex-1">
-        <Text subHeadline numberOfLines={1}>
-          {activityTitle(item, t)}
-        </Text>
-        {note && (
-          <Text
-            footnote
-            numberOfLines={1}
-            sensitive={!!extra && !processing}
-            className={processing || extra ? "text-warning" : "text-muted"}
-          >
-            {note}
+      <View className="min-w-0 flex-1 flex-row items-center gap-3">
+        <ActivityIcon item={item} pay={pay} processing={processing} refund={refund} variant="row" />
+        <View className="min-w-0 flex-1">
+          <Text subHeadline numberOfLines={1}>
+            {activityTitle(item, t)}
           </Text>
-        )}
+          {note && (
+            <Text
+              footnote
+              numberOfLines={1}
+              sensitive={!!extra && !processing}
+              className={processing || extra ? "text-warning" : "text-muted"}
+            >
+              {note}
+            </Text>
+          )}
+        </View>
       </View>
+      {columns && (
+        <>
+          <Text
+            subHeadline
+            numberOfLines={1}
+            sensitive={columns === "purchases"}
+            className={cn("w-27 text-muted tabular-nums", columns !== "purchases" && "web:split:max-wide:hidden")}
+          >
+            {columns === "purchases" ? (local ?? "") : activityKind(item, refund, t)}
+          </Text>
+          <Text
+            subHeadline
+            numberOfLines={1}
+            sensitive={columns === "activity"}
+            className="w-32 text-muted tabular-nums"
+          >
+            {columns === "activity" ? (local ?? "") : formatDay(item.timestamp, language, t, true)}
+          </Text>
+        </>
+      )}
       {problem ? (
-        <Text subHeadline className="text-danger">
+        <Text subHeadline className={cn("text-danger", columns && "w-34.5 text-right")}>
           {problem}
         </Text>
       ) : (
         "usdAmount" in item && (
-          <Text sensitive subHeadline className={cn("tabular-nums", incoming ? "text-link" : "text-foreground")}>
+          <Text
+            sensitive
+            subHeadline
+            numberOfLines={1}
+            className={cn("tabular-nums", columns && "w-34.5 text-right", incoming ? "text-link" : "text-foreground")}
+          >
             {`${incoming ? "+" : ""}${usd(Math.abs(item.usdAmount), language)}`}
           </Text>
         )
       )}
     </Pressable>
   );
+}
+
+function activityKind(item: Item, refund: boolean, t: ReturnType<typeof useTranslation>["t"]) {
+  if (refund) return t("Refund");
+  switch (item.type) {
+    case "pay":
+      return t("QR payment");
+    case "received":
+      return t("Deposit", { context: "kind" });
+    case "repay":
+      return t("Installment payment");
+    case "sent":
+      return t("Send", { context: "kind" });
+    default:
+      return t("Purchase");
+  }
 }

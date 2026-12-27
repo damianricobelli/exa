@@ -40,7 +40,7 @@ export default function Row({
       role="button"
       aria-busy={loading}
       className={cn(
-        "mx-2 min-h-15 flex-row items-center gap-3 rounded-2xl px-3 py-2 active:bg-surface web:hover:bg-surface disabled:opacity-50",
+        "mx-2 min-h-15 web:desktop:min-h-14.5 flex-row items-center gap-3 rounded-2xl px-3 py-2 active:bg-surface web:hover:bg-surface disabled:opacity-50",
         className,
       )}
       {...properties}

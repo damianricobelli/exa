@@ -13,12 +13,14 @@ import type { CardDetails } from "../../../utils/server";
 
 export default function ExaCard({
   children,
+  className,
   disabled = false,
   revealing,
   frozen,
   onPress,
 }: {
   children?: React.ReactNode;
+  className?: string;
   disabled?: boolean;
   frozen: boolean;
   onPress?: () => void;
@@ -39,6 +41,7 @@ export default function ExaCard({
               : card?.productId === CLASSIC_PRODUCT_ID
                 ? "bg-card-business"
                 : "bg-card",
+          className,
         )}
         onPress={onPress}
       >

@@ -58,7 +58,7 @@ export default function SelectSheet({
   }
   if (!heightPercent) {
     return (
-      <InfoSheet open={open} title={title} onClose={onClose}>
+      <InfoSheet popover open={open} title={title} onClose={onClose}>
         <View className="-mx-5">{options.map((option) => renderOption(option))}</View>
         {!!note && (
           <Text footnote className="text-muted">

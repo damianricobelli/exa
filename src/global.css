@@ -7,6 +7,8 @@
 @import "@heroui/styles/components/alert-dialog.css" layer(components) supports(selector(div > div));
 @import "@heroui/styles/components/button.css" layer(components) supports(selector(div > div));
 @import "@heroui/styles/components/checkbox.css" layer(components) supports(selector(div > div));
+@import "@heroui/styles/components/modal.css" layer(components) supports(selector(div > div));
+@import "@heroui/styles/components/popover.css" layer(components) supports(selector(div > div));
 @import "@heroui/styles/components/sheet.css" layer(components) supports(selector(div > div));
 @import "@heroui/styles/components/skeleton.css" layer(components) supports(selector(div > div));
 @import "@heroui/styles/components/slider.css" layer(components) supports(selector(div > div));
@@ -44,6 +46,12 @@
   --text-caption2: 0.75rem;
   --text-caption2--line-height: 1rem;
 
+  --breakpoint-desktop: 760px;
+  --breakpoint-split: 1080px;
+  --breakpoint-wide: 1240px;
+
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.28);
+  --shadow-popover: 0 0 0 1px var(--rim), 0 16px 44px rgb(0 0 0 / 0.2);
   --shadow-bar: 0 6px 20px rgb(0 0 0 / 0.08);
 
   --ease-smooth: cubic-bezier(0.23, 1, 0.32, 1);
@@ -108,6 +116,35 @@
     --fill: #2a2e2c;
     --fill-hover: #3a3f3d;
     --segment: #4a504d;
+  }
+}
+
+@utility page-column {
+  @media (width >= 760px) {
+    container-type: inline-size;
+
+    & > * {
+      border-inline: max(0px, calc((100cqw - 580px) / 2)) solid transparent;
+    }
+  }
+}
+
+@utility pane-scope {
+  --surface: #dfe3e1;
+  --surface-secondary: #cfd4d2;
+  --default: #dfe3e1;
+  --fill: #dfe3e1;
+  --fill-hover: #cfd4d2;
+  --accent-soft: #cdefe7;
+
+  @variant dark {
+    --surface: #2e3230;
+    --surface-secondary: #373b39;
+    --default: #2e3230;
+    --fill: #2e3230;
+    --fill-hover: #373b39;
+    --segment: #454b48;
+    --accent-soft: #0f3a35;
   }
 }
 
@@ -328,5 +365,12 @@
       --overlay-shadow: 0 0 0 0 transparent;
       --field-shadow: 0 0 0 0 transparent;
     }
+  }
+}
+
+@media (width >= 760px) {
+  :root {
+    font-size: 15.5px;
+    --spacing: 4px;
   }
 }

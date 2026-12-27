@@ -13,7 +13,9 @@ import { selectBalance } from "../../utils/isProcessing";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
+import useDesktop from "../../utils/useDesktop";
 import useLocalCurrency from "../../utils/useLocalCurrency";
+import SensitiveButton from "../shared/SensitiveButton";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
 import TextButton from "../shared/TextButton";
@@ -30,6 +32,7 @@ export default function Balance({
   total: bigint;
 }) {
   const router = useRouter();
+  const desktop = useDesktop();
   const {
     t,
     i18n: { language },
@@ -49,10 +52,24 @@ export default function Balance({
     ? (amount * rate).toLocaleString(language, { style: "currency", currency, maximumFractionDigits: 0 })
     : usd(amount, language);
   return (
-    <View className="gap-1.5 px-5 pt-3">
+    <View className="gap-1.5 px-5 pt-3 web:desktop:gap-0 web:desktop:pt-2">
       {pending ? (
         <View className="h-15 justify-center">
           <Skeleton height={46} width={220} radius={12} />
+        </View>
+      ) : desktop ? (
+        <View className="flex-row items-center gap-2.5">
+          <Text
+            sensitive
+            emphasized
+            role="heading"
+            aria-level={1}
+            numberOfLines={1}
+            className="text-[3.5rem] leading-[1.1] tracking-[-0.025em] tabular-nums"
+          >
+            {text}
+          </Text>
+          <SensitiveButton />
         </View>
       ) : (
         <Pressable
@@ -78,7 +95,7 @@ export default function Balance({
           <ChevronRight size={22} className="text-subtle" />
         </Pressable>
       )}
-      <View className="mt-5 min-h-8 flex-row flex-wrap items-center gap-x-5">
+      <View className="mt-5 min-h-8 web:desktop:mt-0 web:desktop:min-h-9 flex-row flex-wrap items-center gap-x-5">
         {pending ? (
           <Skeleton height={16} width={140} />
         ) : (

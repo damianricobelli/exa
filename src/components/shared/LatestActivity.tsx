@@ -13,11 +13,13 @@ import type { ActivityItem } from "../../utils/queryClient";
 
 export default function LatestActivity({
   activity,
+  columns,
   title,
   emptyComponent,
   loading = false,
 }: {
   activity?: ActivityItem[];
+  columns?: "home" | "purchases";
   emptyComponent?: React.ReactNode;
   loading?: boolean;
   title?: string;
@@ -33,9 +35,11 @@ export default function LatestActivity({
       }}
     >
       {loading
-        ? Array.from({ length: 4 }, (_, index) => <LoadingRow key={index} />)
+        ? Array.from({ length: columns ? 8 : 4 }, (_, index) => <LoadingRow key={index} />)
         : activity?.length
-          ? activity.slice(0, 4).map((item) => <ActivityItemView key={item.id} item={item} />)
+          ? activity
+              .slice(0, columns ? 8 : 4)
+              .map((item) => <ActivityItemView key={item.id} columns={columns} item={item} />)
           : (emptyComponent ?? (
               <Text subHeadline className="px-5 text-muted">
                 {t("Your deposits, purchases and transfers will show up here.")}

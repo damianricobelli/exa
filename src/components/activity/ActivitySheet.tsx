@@ -42,10 +42,10 @@ registerLocale(en);
 registerLocale(es);
 registerLocale(pt);
 
-export default function ActivitySheet() {
+export default function ActivitySheet({ fallback }: { fallback?: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { activity: id } = useLocalSearchParams();
+  const { activity: id = fallback } = useLocalSearchParams();
   const [shown, setShown] = useState(id);
   if (id && id !== shown) setShown(id);
   const {
@@ -348,7 +348,7 @@ function Hero({ amount, note, tone }: { amount: string; note?: string; tone?: "f
         emphasized
         adjustsFontSizeToFit
         numberOfLines={1}
-        className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums"
+        className="text-[42px] leading-[48px] web:desktop:text-[2.5rem] web:desktop:leading-[1.1] tracking-[-0.02em] tabular-nums"
       >
         {amount}
       </Text>
@@ -429,6 +429,15 @@ export function activityTitle(item: ActivityItem, t: ReturnType<typeof useTransl
     default:
       return t("Unknown");
   }
+}
+
+export function localAmount(item: ActivityItem, language: string) {
+  return (item.type === "card" || item.type === "panda" || item.type === "pay") &&
+    item.amount !== undefined &&
+    item.currency &&
+    !["USD", "USDC"].includes(item.currency)
+    ? money(Math.abs(item.amount), item.currency, language)
+    : undefined;
 }
 
 function money(value: number, currency: string, language: string) {

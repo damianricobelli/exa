@@ -15,13 +15,13 @@ import chain from "@exactly/common/generated/chain";
 
 import CardActivation from "./CardActivation";
 import CardDetails from "./CardDetails";
+import CardLimits from "./CardLimits";
 import CardPIN from "./CardPIN";
 import ExaCard from "./exa-card/ExaCard";
 import SpendingLimit from "./SpendingLimit";
 import Support from "./Support";
 import TimeoutSheet from "./TimeoutSheet";
 import { CreditCard } from "../../generated/icons/CreditCard";
-import { Eye } from "../../generated/icons/Eye";
 import { EyeOff } from "../../generated/icons/EyeOff";
 import { Hash } from "../../generated/icons/Hash";
 import { Snowflake } from "../../generated/icons/Snowflake";
@@ -47,6 +47,7 @@ import useBeginKYC from "../../utils/useBeginKYC";
 import useBusiness from "../../utils/useBusiness";
 import useCardLimit from "../../utils/useCardLimit";
 import useDebts from "../../utils/useDebts";
+import useDesktop from "../../utils/useDesktop";
 import useExaPlugin from "../../utils/useExaPlugin";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useKYC from "../../utils/useKYC";
@@ -54,9 +55,10 @@ import useScrolled from "../../utils/useScrolled";
 import useTabPress from "../../utils/useTabPress";
 import Banner from "../business/Banner";
 import TabBarContext from "../context/TabBarContext";
+import Page from "../desktop/Page";
+import Split from "../desktop/Split";
 import Action from "../shared/Action";
 import AnimatedView from "../shared/AnimatedView";
-import IconButton from "../shared/IconButton";
 import InfoAlert from "../shared/InfoAlert";
 import InstallmentRow from "../shared/InstallmentRow";
 import LatestActivity from "../shared/LatestActivity";
@@ -65,6 +67,7 @@ import PluginUpgrade from "../shared/PluginUpgrade";
 import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
 import Section from "../shared/Section";
+import SensitiveButton from "../shared/SensitiveButton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import TitleBar, { LargeTitle } from "../shared/TitleBar";
@@ -73,6 +76,7 @@ import type { Credential } from "@exactly/common/validation";
 
 export default function Card() {
   const business = useIsBusiness();
+  const desktop = useDesktop();
   const [displayPIN, setDisplayPIN] = useState(false);
   const router = useRouter();
   const { activate } = useLocalSearchParams();
@@ -84,7 +88,6 @@ export default function Card() {
   const [signal, setSignal] = useState(0);
 
   const { data: cardDetailsOpen } = useQuery<boolean>({ queryKey: ["card-details-open"] });
-  const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   const { data: localCurrencyTipDismissed } = useQuery<boolean>({ queryKey: ["settings", "local-currency-tip"] });
 
   const { data: credential } = useQuery<Credential>({ queryKey: ["credential"] });
@@ -100,7 +103,7 @@ export default function Card() {
     isPending: isCardPending,
   } = useQuery<CardDetailsData>({ queryKey: ["card", "details"], retry: false, gcTime: 0, staleTime: 0 });
 
-  const { limit, spent, period } = useCardLimit(cardDetails, !!cardDetails);
+  const { increase, limit, spent, period, processing } = useCardLimit(cardDetails, !!cardDetails);
 
   const { address } = useAccount();
   const {
@@ -401,19 +404,311 @@ export default function Card() {
               href: "/identity" as const,
             };
   const displayStatus = isSettingCardStatus ? optimisticCardStatus : cardDetails?.status;
+  const eye = !!cardDetails && <SensitiveButton />;
+  const panel = (
+    <View className="gap-4 px-5">
+      {!cardDetails && (application === "pending" || application === "review" || application === "action") && (
+        <AnimatedView entering={FadeIn} exiting={FadeOut} className="self-stretch">
+          <Banner
+            step={application}
+            title={t("Get a business Exa Card")}
+            description={
+              application === "pending"
+                ? requirement === "terms"
+                  ? t("Your business is approved. Accept the terms to continue.")
+                  : requirement === "representative"
+                    ? t("Add the details of the person who will use the card.")
+                    : t("Finish your business account set up")
+                : application === "review"
+                  ? companyApproved
+                    ? t("We’re reviewing the card user. Your card will be issued once approved.")
+                    : t("Review takes 3 to 5 business days.")
+                  : t("We need more information before we can continue.")
+            }
+            onPress={() => {
+              router.push("/business");
+            }}
+          />
+        </AnimatedView>
+      )}
+      <PluginUpgrade />
+      <View className="items-center">
+        <ExaCard
+          disabled={!!pendingCard}
+          revealing={isRevealing || isGeneratingCard || beginKYC.isPending}
+          frozen={displayStatus === "FROZEN"}
+          onPress={() => {
+            if (isRevealBusy()) return;
+            if (isGeneratingCard) {
+              refetchCard()
+                .then(({ data, error }) => {
+                  if (error) reportError(error);
+                  else if (data) queryClient.setQueryData(["card-details-open"], true);
+                  else setSignal((previous) => previous + 1);
+                })
+                .catch(reportError);
+              return;
+            }
+            revealCard().catch(reportError);
+          }}
+        >
+          {!!cardDetailsOpen && !!cardDetails && (
+            <CardDetails
+              onClose={hideDetails}
+              onOffboarded={() => {
+                hideDetails();
+                setUnavailableShown(true);
+              }}
+            />
+          )}
+        </ExaCard>
+      </View>
+      {revealError && (
+        <Text role="alert" footnote className="text-center text-danger">
+          {revealError.message}
+        </Text>
+      )}
+      {!cardDetails && !isCardPending && (
+        <View className="items-center gap-4 pt-1">
+          {pendingCard && (
+            <View className="items-center gap-2">
+              <Text headline emphasized className="max-w-60 text-center">
+                {pendingCard.title}
+              </Text>
+              <Text footnote className="text-center text-muted">
+                {pendingCard.description}
+              </Text>
+            </View>
+          )}
+          {offboarded ? (
+            <Button
+              className="self-stretch"
+              onPress={() => {
+                newMessage(t("Hi! My Exa Card is unavailable. Could you tell me more?")).catch(reportError);
+              }}
+            >
+              <Button.Label>{t("Talk to support")}</Button.Label>
+            </Button>
+          ) : (
+            (!pendingCard || pendingCard.action) && (
+              <Button
+                className="self-stretch"
+                loading={isRevealing || isGeneratingCard}
+                onPress={() => {
+                  if (pendingCard?.href) {
+                    router.push(pendingCard.href);
+                    return;
+                  }
+                  if (isRevealBusy()) return;
+                  revealCard().catch(reportError);
+                }}
+              >
+                <Button.Label>{pendingCard?.action ?? t("Activate card")}</Button.Label>
+              </Button>
+            )
+          )}
+        </View>
+      )}
+      {cardDetails && (displayStatus === "FROZEN" || cardDetailsOpen) && (
+        <Text footnote className="-my-1 text-muted">
+          {displayStatus === "FROZEN"
+            ? t("It's frozen. Purchases are declined until you unfreeze it.")
+            : t("Add these details to Apple Pay or Google Pay to pay with your phone.")}
+        </Text>
+      )}
+      {cardDetails && (
+        <View className="flex-row gap-2.5">
+          <Action
+            neutral
+            icon={cardDetailsOpen ? EyeOff : CreditCard}
+            label={cardDetailsOpen ? t("Hide details") : t("View details")}
+            busy={isRevealing || isGeneratingCard}
+            onPress={() => {
+              selectionAsync().catch(reportError);
+              if (cardDetailsOpen) {
+                hideDetails();
+                return;
+              }
+              if (isRevealBusy()) return;
+              revealCard().catch(reportError);
+            }}
+          />
+          <Action
+            neutral
+            icon={Snowflake}
+            label={displayStatus === "FROZEN" ? t("Unfreeze") : t("Freeze")}
+            role="switch"
+            aria-checked={displayStatus === "FROZEN"}
+            aria-label={t("Freeze card")}
+            onPress={() => {
+              if (isFetchingCard || queryClient.isMutating({ mutationKey: ["card", "status"] })) return;
+              selectionAsync().catch(reportError);
+              if (cardDetails.status !== "FROZEN") hideDetails();
+              changeCardStatus(cardDetails.status === "FROZEN" ? "ACTIVE" : "FROZEN");
+            }}
+          />
+          <Action
+            neutral
+            icon={Hash}
+            label={t("View PIN")}
+            aria-label={t("View PIN number")}
+            onPress={() => {
+              selectionAsync().catch(reportError);
+              if (isOffboarded(cardError)) setUnavailableShown(true);
+              else setDisplayPIN(true);
+            }}
+          />
+        </View>
+      )}
+    </View>
+  );
+  const spending = (!!limit || isCardPending) && (
+    <SpendingLimit
+      title={period.limit}
+      limit={limit}
+      spent={spent}
+      onPress={() => {
+        router.push("/card-limits");
+      }}
+    />
+  );
+  const tip = cardDetails && !localCurrencyTipDismissed && (
+    <View className="px-5">
+      <InfoAlert
+        title={t("When a terminal asks, always pay in local currency. Paying in dollars can cost up to 18% more.")}
+        onDismiss={() => {
+          queryClient.setQueryData(["settings", "local-currency-tip"], true);
+        }}
+      />
+    </View>
+  );
+  const latest = (!!cardDetails || !!purchases?.length) && (
+    <LatestActivity
+      columns={desktop ? "purchases" : undefined}
+      activity={purchases}
+      loading={purchasesPending}
+      title={t("Purchases")}
+      emptyComponent={
+        <Text subHeadline className="px-5 text-muted">
+          {t("Your transactions will show up here once you start using your card.")}
+        </Text>
+      }
+    />
+  );
+  const legal = (
+    <Text caption className="px-5 text-muted">
+      <Trans
+        i18nKey="The Exa Card is issued by Third National pursuant to a license from Visa. Any credit issued by <protocol>Exactly Protocol</protocol> subject to its separate terms and conditions. Third National is not a party to any agreement with <protocol>Exactly Protocol</protocol> and is not responsible for any funding or credit arrangement between user and <protocol>Exactly Protocol</protocol>."
+        components={{
+          protocol: (
+            <Text
+              role="link"
+              className="text-subtle underline"
+              caption
+              onPress={() => {
+                openBrowser("https://exact.ly/").catch(reportError);
+              }}
+            />
+          ),
+        }}
+      />
+    </Text>
+  );
+  const dialogs = (
+    <>
+      <CardPIN
+        open={displayPIN}
+        onClose={() => {
+          setDisplayPIN(false);
+        }}
+        onOffboarded={() => {
+          setDisplayPIN(false);
+          setUnavailableShown(true);
+        }}
+      />
+      <CardActivation
+        open={disclaimerShown}
+        onAccept={() => {
+          setDisclaimerShown(false);
+          if (queryClient.isMutating({ mutationKey: ["card", "create"] })) return;
+          generateCard();
+        }}
+        onClose={() => {
+          if (!queryClient.isMutating({ mutationKey: ["card", "create"] })) {
+            traceRef.current
+              ?.setAttribute("card.exit", "disclaimer")
+              .setStatus({ code: 2, message: "cancelled" })
+              .end();
+          }
+          setDisclaimerShown(false);
+        }}
+      />
+      <Support
+        open={verificationFailureShown}
+        title={t("We couldn’t verify your identity")}
+        message={t("My identity verification failed. Can you help me?")}
+        onClose={() => {
+          setVerificationFailureShown(false);
+        }}
+      >
+        {t("This may be due to missing or incorrect information. Please contact support to resolve it.")}
+      </Support>
+      <Support
+        open={cardLimitShown}
+        title={t("You reached the maximum number of cards")}
+        message={t(
+          "Hi! I can’t activate my Exa Card because I’ve reached the maximum number of cards. Could you help me?",
+        )}
+        onClose={() => {
+          setCardLimitShown(false);
+        }}
+      >
+        {t("Support can tell you how to get another one.")}
+      </Support>
+      <TimeoutSheet
+        failureCount={generateCardFailures}
+        signal={signal}
+        pending={isGeneratingCard}
+        submittedAt={generateSubmittedAt}
+      />
+    </>
+  );
+  if (desktop) {
+    return (
+      <Page ref={scrollRef} title={t("Card")} trailing={eye}>
+        <Split
+          asideFirst
+          layout="flow"
+          aside={
+            <View className="gap-6 web:max-split:max-w-110">
+              {panel}
+              {(!!limit || isCardPending) && (
+                <CardLimits
+                  limit={limit}
+                  period={period.title}
+                  processing={processing}
+                  spent={spent}
+                  onIncrease={increase}
+                />
+              )}
+            </View>
+          }
+        >
+          <View className="gap-9">
+            {!!cardDetails && <NextPurchasesRow />}
+            {latest}
+          </View>
+        </Split>
+        <View className="mt-12">{legal}</View>
+        {dialogs}
+      </Page>
+    );
+  }
   return (
     <SafeView className="size-full pb-0 bg-background">
       <View className="size-full bg-background">
         <TitleBar title={t("Card")} scrolled={scrolled}>
-          {!!cardDetails && (
-            <IconButton
-              icon={hidden ? EyeOff : Eye}
-              aria-label={hidden ? t("Show sensitive") : t("Hide sensitive")}
-              onPress={() => {
-                queryClient.setQueryData(["settings", "sensitive"], !hidden);
-              }}
-            />
-          )}
+          {eye}
         </TitleBar>
         <ScrollView
           ref={scrollRef}
@@ -425,161 +720,7 @@ export default function Card() {
           refreshControl={<RefreshControl onRefresh={refresh} reloads />}
         >
           <LargeTitle>{t("Card")}</LargeTitle>
-          <View className="-mt-7 gap-4 px-5">
-            {!cardDetails && (application === "pending" || application === "review" || application === "action") && (
-              <AnimatedView entering={FadeIn} exiting={FadeOut} className="self-stretch">
-                <Banner
-                  step={application}
-                  title={t("Get a business Exa Card")}
-                  description={
-                    application === "pending"
-                      ? requirement === "terms"
-                        ? t("Your business is approved. Accept the terms to continue.")
-                        : requirement === "representative"
-                          ? t("Add the details of the person who will use the card.")
-                          : t("Finish your business account set up")
-                      : application === "review"
-                        ? companyApproved
-                          ? t("We’re reviewing the card user. Your card will be issued once approved.")
-                          : t("Review takes 3 to 5 business days.")
-                        : t("We need more information before we can continue.")
-                  }
-                  onPress={() => {
-                    router.push("/business");
-                  }}
-                />
-              </AnimatedView>
-            )}
-            <PluginUpgrade />
-            <View className="items-center">
-              <ExaCard
-                disabled={!!pendingCard}
-                revealing={isRevealing || isGeneratingCard || beginKYC.isPending}
-                frozen={displayStatus === "FROZEN"}
-                onPress={() => {
-                  if (isRevealBusy()) return;
-                  if (isGeneratingCard) {
-                    refetchCard()
-                      .then(({ data, error }) => {
-                        if (error) reportError(error);
-                        else if (data) queryClient.setQueryData(["card-details-open"], true);
-                        else setSignal((previous) => previous + 1);
-                      })
-                      .catch(reportError);
-                    return;
-                  }
-                  revealCard().catch(reportError);
-                }}
-              >
-                {!!cardDetailsOpen && !!cardDetails && (
-                  <CardDetails
-                    onClose={hideDetails}
-                    onOffboarded={() => {
-                      hideDetails();
-                      setUnavailableShown(true);
-                    }}
-                  />
-                )}
-              </ExaCard>
-            </View>
-            {revealError && (
-              <Text role="alert" footnote className="text-center text-danger">
-                {revealError.message}
-              </Text>
-            )}
-            {!cardDetails && !isCardPending && (
-              <View className="items-center gap-4 pt-1">
-                {pendingCard && (
-                  <View className="items-center gap-2">
-                    <Text headline emphasized className="max-w-60 text-center">
-                      {pendingCard.title}
-                    </Text>
-                    <Text footnote className="text-center text-muted">
-                      {pendingCard.description}
-                    </Text>
-                  </View>
-                )}
-                {offboarded ? (
-                  <Button
-                    className="self-stretch"
-                    onPress={() => {
-                      newMessage(t("Hi! My Exa Card is unavailable. Could you tell me more?")).catch(reportError);
-                    }}
-                  >
-                    <Button.Label>{t("Talk to support")}</Button.Label>
-                  </Button>
-                ) : (
-                  (!pendingCard || pendingCard.action) && (
-                    <Button
-                      className="self-stretch"
-                      loading={isRevealing || isGeneratingCard}
-                      onPress={() => {
-                        if (pendingCard?.href) {
-                          router.push(pendingCard.href);
-                          return;
-                        }
-                        if (isRevealBusy()) return;
-                        revealCard().catch(reportError);
-                      }}
-                    >
-                      <Button.Label>{pendingCard?.action ?? t("Activate card")}</Button.Label>
-                    </Button>
-                  )
-                )}
-              </View>
-            )}
-            {cardDetails && (displayStatus === "FROZEN" || cardDetailsOpen) && (
-              <Text footnote className="-my-1 text-muted">
-                {displayStatus === "FROZEN"
-                  ? t("It's frozen. Purchases are declined until you unfreeze it.")
-                  : t("Add these details to Apple Pay or Google Pay to pay with your phone.")}
-              </Text>
-            )}
-            {cardDetails && (
-              <View className="flex-row gap-2.5">
-                <Action
-                  neutral
-                  icon={cardDetailsOpen ? EyeOff : CreditCard}
-                  label={cardDetailsOpen ? t("Hide details") : t("View details")}
-                  busy={isRevealing || isGeneratingCard}
-                  onPress={() => {
-                    selectionAsync().catch(reportError);
-                    if (cardDetailsOpen) {
-                      hideDetails();
-                      return;
-                    }
-                    if (isRevealBusy()) return;
-                    revealCard().catch(reportError);
-                  }}
-                />
-                <Action
-                  neutral
-                  icon={Snowflake}
-                  label={displayStatus === "FROZEN" ? t("Unfreeze") : t("Freeze")}
-                  role="switch"
-                  aria-checked={displayStatus === "FROZEN"}
-                  aria-label={t("Freeze card")}
-                  onPress={() => {
-                    if (isFetchingCard || queryClient.isMutating({ mutationKey: ["card", "status"] })) return;
-                    selectionAsync().catch(reportError);
-                    if (cardDetails.status !== "FROZEN") hideDetails();
-                    changeCardStatus(cardDetails.status === "FROZEN" ? "ACTIVE" : "FROZEN");
-                  }}
-                />
-                <Action
-                  neutral
-                  icon={Hash}
-                  label={t("View PIN")}
-                  aria-label={t("View PIN number")}
-                  onPress={() => {
-                    selectionAsync().catch(reportError);
-                    if (isOffboarded(cardError)) setUnavailableShown(true);
-                    else setDisplayPIN(true);
-                  }}
-                />
-              </View>
-            )}
-          </View>
+          <View className="-mt-7">{panel}</View>
           {!!cardDetails && <NextPurchasesRow />}
           {!!cardDetails && (
             <Section
@@ -608,113 +749,12 @@ export default function Card() {
               </Text>
             </Section>
           )}
-          {(!!limit || isCardPending) && (
-            <SpendingLimit
-              title={period.limit}
-              limit={limit}
-              spent={spent}
-              onPress={() => {
-                router.push("/card-limits");
-              }}
-            />
-          )}
-          {cardDetails && !localCurrencyTipDismissed && (
-            <View className="px-5">
-              <InfoAlert
-                title={t(
-                  "When a terminal asks, always pay in local currency. Paying in dollars can cost up to 18% more.",
-                )}
-                onDismiss={() => {
-                  queryClient.setQueryData(["settings", "local-currency-tip"], true);
-                }}
-              />
-            </View>
-          )}
-          {(!!cardDetails || !!purchases?.length) && (
-            <LatestActivity
-              activity={purchases}
-              loading={purchasesPending}
-              title={t("Purchases")}
-              emptyComponent={
-                <Text subHeadline className="px-5 text-muted">
-                  {t("Your transactions will show up here once you start using your card.")}
-                </Text>
-              }
-            />
-          )}
-          <Text caption className="px-5 text-muted">
-            <Trans
-              i18nKey="The Exa Card is issued by Third National pursuant to a license from Visa. Any credit issued by <protocol>Exactly Protocol</protocol> subject to its separate terms and conditions. Third National is not a party to any agreement with <protocol>Exactly Protocol</protocol> and is not responsible for any funding or credit arrangement between user and <protocol>Exactly Protocol</protocol>."
-              components={{
-                protocol: (
-                  <Text
-                    role="link"
-                    className="text-subtle underline"
-                    caption
-                    onPress={() => {
-                      openBrowser("https://exact.ly/").catch(reportError);
-                    }}
-                  />
-                ),
-              }}
-            />
-          </Text>
+          {spending}
+          {tip}
+          {latest}
+          {legal}
         </ScrollView>
-        <CardPIN
-          open={displayPIN}
-          onClose={() => {
-            setDisplayPIN(false);
-          }}
-          onOffboarded={() => {
-            setDisplayPIN(false);
-            setUnavailableShown(true);
-          }}
-        />
-        <CardActivation
-          open={disclaimerShown}
-          onAccept={() => {
-            setDisclaimerShown(false);
-            if (queryClient.isMutating({ mutationKey: ["card", "create"] })) return;
-            generateCard();
-          }}
-          onClose={() => {
-            if (!queryClient.isMutating({ mutationKey: ["card", "create"] })) {
-              traceRef.current
-                ?.setAttribute("card.exit", "disclaimer")
-                .setStatus({ code: 2, message: "cancelled" })
-                .end();
-            }
-            setDisclaimerShown(false);
-          }}
-        />
-        <Support
-          open={verificationFailureShown}
-          title={t("We couldn’t verify your identity")}
-          message={t("My identity verification failed. Can you help me?")}
-          onClose={() => {
-            setVerificationFailureShown(false);
-          }}
-        >
-          {t("This may be due to missing or incorrect information. Please contact support to resolve it.")}
-        </Support>
-        <Support
-          open={cardLimitShown}
-          title={t("You reached the maximum number of cards")}
-          message={t(
-            "Hi! I can’t activate my Exa Card because I’ve reached the maximum number of cards. Could you help me?",
-          )}
-          onClose={() => {
-            setCardLimitShown(false);
-          }}
-        >
-          {t("Support can tell you how to get another one.")}
-        </Support>
-        <TimeoutSheet
-          failureCount={generateCardFailures}
-          signal={signal}
-          pending={isGeneratingCard}
-          submittedAt={generateSubmittedAt}
-        />
+        {dialogs}
       </View>
     </SafeView>
   );

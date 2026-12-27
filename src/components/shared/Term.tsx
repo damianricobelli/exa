@@ -1,4 +1,4 @@
-import React from "react";
+import React, { use } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
@@ -9,8 +9,11 @@ import Text from "./Text";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { Copy } from "../../generated/icons/Copy";
 import { Info } from "../../generated/icons/Info";
+import cn from "../../utils/cn";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
+import PaneContext from "../context/PaneContext";
+import SheetContext from "../context/SheetContext";
 
 export default function Term({
   copy,
@@ -36,6 +39,8 @@ export default function Term({
   value: string;
 }) {
   const { t } = useTranslation();
+  const sheet = use(SheetContext);
+  const inner = use(PaneContext) === "inner" && !sheet;
   const Icon = copy ? Copy : ChevronRight;
   const press =
     onPress ??
@@ -53,7 +58,11 @@ export default function Term({
       role={press ? "button" : undefined}
       aria-label={press ? `${label}, ${value}` : undefined}
       disabled={!press}
-      className="-mx-3 min-h-12 flex-row items-center justify-between gap-4 rounded-2xl px-3 active:bg-surface"
+      className={cn(
+        "-mx-3 min-h-12 flex-row items-center justify-between gap-4 rounded-2xl px-3 active:bg-surface",
+        press && "web:hover:bg-surface",
+        inner && "min-h-10.5",
+      )}
       onPress={press}
     >
       <View className="flex-row items-center gap-1.5">

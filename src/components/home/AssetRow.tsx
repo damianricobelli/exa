@@ -10,23 +10,31 @@ import { Info } from "../../generated/icons/Info";
 import { getTokenLogoURI } from "../../utils/assetLogos";
 import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
+import useDesktop from "../../utils/useDesktop";
 import { valueOf, type PortfolioAsset } from "../../utils/usePortfolio";
+import { AssetTableRow } from "../desktop/AssetTable";
 import AssetLogo from "../shared/AssetLogo";
 import Row from "../shared/Row";
 import Spinner from "../shared/Spinner";
 
 export default function AssetRow({
   asset,
+  columns = false,
   detail,
   onPress,
   plain = false,
+  rate,
+  selected,
   shares,
   status,
 }: {
   asset: PortfolioAsset;
+  columns?: boolean;
   detail?: React.ReactNode;
   onPress?: () => void;
   plain?: boolean;
+  rate?: string;
+  selected?: boolean;
   shares?: number;
   status?: "pending" | "setup" | "unsupported";
 }) {
@@ -35,71 +43,91 @@ export default function AssetRow({
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const split = useDesktop("split");
   const { chainId, decimals, symbol } = asset;
   const usdValue = valueOf(asset);
   const external = asset.type === "external";
   const amount = Number(external ? (asset.amount ?? 0n) : asset.floatingDepositAssets) / 10 ** decimals;
+  const title = assetTitle(asset, t("Dollars (USDC)"));
+  const quantity =
+    shares === undefined
+      ? `${amount.toLocaleString(
+          language,
+          symbol === "USDC"
+            ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+            : { maximumFractionDigits: usdValue && amount / usdValue < 0.1 ? 6 : 2 },
+        )} ${symbol}`
+      : t("{{amount}} shares", {
+          count: shares,
+          amount: shares.toLocaleString(language, { maximumFractionDigits: 4 }),
+        });
+  const logo = (
+    <AssetLogo
+      network
+      chainId={chainId}
+      symbol={symbol}
+      uri={external ? asset.logoURI : (getTokenLogoURI([], symbol, chainId) ?? asset.logoURI)}
+      width={40}
+      height={40}
+    />
+  );
+  const badge =
+    status === "pending" ? (
+      <Spinner size="sm" />
+    ) : status === "setup" ? (
+      <View role="img" aria-label={t("Account setup in progress")}>
+        <Clock size={16} className="text-muted" />
+      </View>
+    ) : status === "unsupported" ? (
+      <View role="img" aria-label={t("Not available")}>
+        <Info size={16} className="text-muted" />
+      </View>
+    ) : null;
+  function press() {
+    if (onPress) {
+      onPress();
+      return;
+    }
+    selectionAsync().catch(reportError);
+    const address = external ? asset.address : asset.asset;
+    if (split) {
+      router.push({ pathname: "/portfolio", params: { selected: `${chainId}:${address}` } });
+      return;
+    }
+    router.push({
+      pathname: "/asset",
+      params: { address, chainId: String(chainId), ...(!external && { market: asset.market }) },
+    });
+  }
+  if (columns) {
+    return (
+      <AssetTableRow
+        dimmed={status === "unsupported"}
+        logo={logo}
+        title={title}
+        subtitle={quantity}
+        price={usd(external ? Number(asset.priceUSD) : Number(asset.usdPrice) / 1e18, language)}
+        trend={detail}
+        rate={rate}
+        value={usd(usdValue, language)}
+        selected={selected}
+        trailing={badge}
+        onPress={press}
+      />
+    );
+  }
   return (
     <Row
       className={status === "unsupported" ? "opacity-50" : undefined}
       disabled={status === "pending"}
-      leading={
-        <AssetLogo
-          network
-          chainId={chainId}
-          symbol={symbol}
-          uri={external ? asset.logoURI : (getTokenLogoURI([], symbol, chainId) ?? asset.logoURI)}
-          width={40}
-          height={40}
-        />
-      }
+      leading={logo}
       sensitive
-      title={assetTitle(asset, t("Dollars (USDC)"))}
-      subtitle={
-        plain
-          ? undefined
-          : shares === undefined
-            ? `${amount.toLocaleString(
-                language,
-                symbol === "USDC"
-                  ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-                  : { maximumFractionDigits: usdValue && amount / usdValue < 0.1 ? 6 : 2 },
-              )} ${symbol}`
-            : t("{{amount}} shares", {
-                count: shares,
-                amount: shares.toLocaleString(language, { maximumFractionDigits: 4 }),
-              })
-      }
+      title={title}
+      subtitle={plain ? undefined : quantity}
       value={usd(usdValue, language)}
       detail={detail}
-      trailing={
-        status === "pending" ? (
-          <Spinner size="sm" />
-        ) : status === "setup" ? (
-          <View role="img" aria-label={t("Account setup in progress")}>
-            <Clock size={16} className="text-muted" />
-          </View>
-        ) : status === "unsupported" ? (
-          <View role="img" aria-label={t("Not available")}>
-            <Info size={16} className="text-muted" />
-          </View>
-        ) : null
-      }
-      onPress={() => {
-        if (onPress) {
-          onPress();
-          return;
-        }
-        selectionAsync().catch(reportError);
-        router.push({
-          pathname: "/asset",
-          params: {
-            address: external ? asset.address : asset.asset,
-            chainId: String(chainId),
-            ...(!external && { market: asset.market }),
-          },
-        });
-      }}
+      trailing={badge}
+      onPress={press}
     />
   );
 }

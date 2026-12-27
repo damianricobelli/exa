@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { PixelRatio, useWindowDimensions, View } from "react-native";
 
 import { selectionAsync } from "expo-haptics";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
@@ -19,20 +19,28 @@ import formatDay from "../../utils/formatDay";
 import { refreshNetworks } from "../../utils/networkOptions";
 import queryClient, { type ActivityItem as ActivityEvent } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import useDesktop from "../../utils/useDesktop";
 import useScrolled from "../../utils/useScrolled";
 import useTabPress from "../../utils/useTabPress";
+import PaneContext from "../context/PaneContext";
 import TabBarContext from "../context/TabBarContext";
+import Page from "../desktop/Page";
+import Split, { Sticky } from "../desktop/Split";
 import EmptyState from "../shared/EmptyState";
 import PendingNotice from "../shared/PendingNotice";
 import ProcessingBalanceBanner from "../shared/ProcessingBalanceBanner";
 import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
+import SensitiveButton from "../shared/SensitiveButton";
 import Text from "../shared/Text";
 import TextButton from "../shared/TextButton";
 import TitleBar, { LargeTitle } from "../shared/TitleBar";
 
 export default function Activity() {
   const { data: activity, isPending } = useQuery<ActivityEvent[]>({ queryKey: ["activity"] });
+  const desktop = useDesktop();
+  const split = useDesktop("split");
+  const { activity: selected } = useLocalSearchParams();
   const { fontScale } = useWindowDimensions();
   const [limit, setLimit] = useState(page);
   const [filter, setFilter] = useState<Filter>("all");
@@ -60,6 +68,24 @@ export default function Activity() {
 
     return { items, dateHeight };
   }, [fontScale, language, limit, matches, t]);
+  const noResults = (
+    <EmptyState
+      icon={Search}
+      title={t("No results")}
+      description={search ? t("There's no activity with “{{search}}”.", { search }) : undefined}
+    >
+      {!!search && (
+        <TextButton
+          footnote
+          onPress={() => {
+            setSearch("");
+          }}
+        >
+          {t("Clear search")}
+        </TextButton>
+      )}
+    </EmptyState>
+  );
   const empty = !isPending && !activity?.length;
 
   const { onScroll, scrolled } = useScrolled();
@@ -76,6 +102,70 @@ export default function Activity() {
       .catch(reportError);
   });
 
+  if (desktop) {
+    const chosen = (matches?.find(({ id }) => id === selected) ?? matches?.[0])?.id;
+    return (
+      <Page
+        title={t("Activity")}
+        trailing={<SensitiveButton />}
+        onEndReached={() => {
+          setLimit((current) => (matches && current < matches.length ? current + page : current));
+        }}
+      >
+        {empty ? (
+          <Empty />
+        ) : (
+          <Split
+            aside={
+              split &&
+              !!chosen && (
+                <Sticky>
+                  <View className="web:max-h-[calc(100vh-48px)] web:overflow-y-auto web:rounded-[22px]">
+                    <PaneContext value="pane">
+                      <ActivitySheet key={chosen} fallback={chosen} />
+                    </PaneContext>
+                  </View>
+                </Sticky>
+              )
+            }
+          >
+            <Filters
+              filter={filter}
+              search={search}
+              onFilter={(value) => {
+                setLimit(page);
+                setFilter(value);
+              }}
+              onSearch={(value) => {
+                setLimit(page);
+                setSearch(value);
+              }}
+            />
+            <ListHeader />
+            {isPending ? (
+              <Loading dateHeight={layout.dateHeight} />
+            ) : layout.items.length === 0 ? (
+              noResults
+            ) : (
+              layout.items.map((item) =>
+                item.type === "header" ? (
+                  <HeaderRow key={item.date} date={item.date} height={item.height} />
+                ) : (
+                  <MemoizedActivityItem
+                    key={item.event.id}
+                    columns="activity"
+                    item={item.event}
+                    selected={split && item.event.id === chosen}
+                  />
+                ),
+              )
+            )}
+          </Split>
+        )}
+        {!split && <ActivitySheet />}
+      </Page>
+    );
+  }
   return (
     <SafeView className="size-full pb-0 bg-background">
       <TitleBar title={t("Activity")} scrolled={scrolled} />
@@ -116,28 +206,7 @@ export default function Activity() {
             </View>
           }
           ListEmptyComponent={
-            isPending ? (
-              <Loading dateHeight={layout.dateHeight} />
-            ) : activity?.length ? (
-              <EmptyState
-                icon={Search}
-                title={t("No results")}
-                description={search ? t("There's no activity with “{{search}}”.", { search }) : undefined}
-              >
-                {!!search && (
-                  <TextButton
-                    footnote
-                    onPress={() => {
-                      setSearch("");
-                    }}
-                  >
-                    {t("Clear search")}
-                  </TextButton>
-                )}
-              </EmptyState>
-            ) : (
-              <Empty />
-            )
+            isPending ? <Loading dateHeight={layout.dateHeight} /> : activity?.length ? noResults : <Empty />
           }
           data={layout.items}
           renderItem={renderItem}

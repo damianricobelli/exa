@@ -21,7 +21,7 @@ export default function TopicSheet({ onClose, open, topic }: { onClose: () => vo
   const content = topic && topics[topic];
   const article = content?.article;
   return (
-    <InfoSheet open={open} title={content?.title ?? ""} onClose={onClose}>
+    <InfoSheet popover open={open} title={content?.title ?? ""} onClose={onClose}>
       {content?.paragraphs.map((paragraph) => (
         <Text key={paragraph} subHeadline>
           {paragraph}

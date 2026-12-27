@@ -24,6 +24,7 @@ export default function ModalSheet({
   heightPercent?: number;
   onClose: () => void;
   open: boolean;
+  popover?: boolean;
   queued?: boolean;
   scrollsUnderInset?: boolean;
   surface?: "black";

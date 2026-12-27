@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { isBase } from "@exactly/common/generated/chain";
 import shortenHex from "@exactly/common/shortenHex";
 
+import LogoutSheet from "./LogoutSheet";
 import Logo from "../../assets/images/logo.svg";
 import { Banknote } from "../../generated/icons/Banknote";
 import { Bell } from "../../generated/icons/Bell";
@@ -29,11 +30,9 @@ import release from "../../generated/release";
 import currencyName from "../../utils/currencyName";
 import { useSubmitCoverage } from "../../utils/e2e";
 import { present } from "../../utils/intercom";
-import logout from "../../utils/logout";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
-import { reload, settle } from "../../utils/update";
 import useAccount from "../../utils/useAccount";
 import useBusiness from "../../utils/useBusiness";
 import useColor from "../../utils/useColor";
@@ -43,11 +42,9 @@ import { businessOrigin } from "../auth/SignInDialog";
 import { isBaseTheme } from "../context/ThemeProvider";
 import Group, { GroupRow } from "../shared/Group";
 import Header from "../shared/Header";
-import InfoSheet from "../shared/InfoSheet";
 import Row from "../shared/Row";
 import SafeView from "../shared/SafeView";
 import Segments from "../shared/Segments";
-import Button from "../shared/StyledButton";
 import Switch from "../shared/Switch";
 import Text from "../shared/Text";
 
@@ -255,32 +252,7 @@ export default function Settings() {
           </Text>
         </Pressable>
       </ScrollView>
-      <InfoSheet open={sheet === "logout"} title={t("Log out?")} onClose={close}>
-        <Text footnote className="text-muted">
-          {t("You'll need your passkey to come back.")}
-        </Text>
-        <View className="gap-2">
-          <Button
-            variant="secondary"
-            onPress={() => {
-              const idle = queryClient.isMutating() === 0;
-              close();
-              logout()
-                .then(async () => {
-                  if (!idle) return;
-                  await settle();
-                  if (!queryClient.getQueryData(["credential"])) await reload("/(auth)");
-                })
-                .catch(reportError);
-            }}
-          >
-            <Button.Label className="text-danger">{t("Log out")}</Button.Label>
-          </Button>
-          <Button variant="secondary" onPress={close}>
-            <Button.Label>{t("Stay in Exa")}</Button.Label>
-          </Button>
-        </View>
-      </InfoSheet>
+      <LogoutSheet open={sheet === "logout"} onClose={close} />
     </SafeView>
   );
 }

@@ -24,8 +24,8 @@ export default function Chip({
   return (
     <Pressable
       className={cn(
-        "min-h-11 min-w-11.5 flex-row items-center justify-center gap-2 rounded-full transition-transform",
-        fill ? "flex-1" : "px-4",
+        "min-h-11 min-w-11.5 web:desktop:min-h-9.5 web:desktop:min-w-0 flex-row items-center justify-center gap-2 rounded-full transition-transform",
+        fill ? "flex-1" : "px-4 web:desktop:px-3.5",
         selected ? "bg-foreground" : "bg-surface",
         disabled && "opacity-50",
         onPress && "active:scale-[0.97]",
@@ -37,7 +37,7 @@ export default function Chip({
       onPress={onPress}
     >
       {icon}
-      <Text subHeadline numberOfLines={1} className={selected ? "text-background" : undefined}>
+      <Text subHeadline numberOfLines={1} className={cn("web:desktop:text-footnote", selected && "text-background")}>
         {label}
       </Text>
     </Pressable>

@@ -19,7 +19,13 @@ export default function Segments<T extends string>({
   value: T;
 }) {
   return (
-    <View className={cn("flex-row rounded-2xl bg-surface p-1", className)} role="tablist">
+    <View
+      className={cn(
+        "flex-row rounded-2xl bg-surface p-1 web:desktop:grid web:desktop:auto-cols-fr web:desktop:grid-flow-col",
+        className,
+      )}
+      role="tablist"
+    >
       {items.map(({ key, label }) => {
         const selected = key === value;
         return (
@@ -28,7 +34,7 @@ export default function Segments<T extends string>({
             role="tab"
             aria-selected={selected}
             className={cn(
-              "h-11 flex-1 web:min-w-max items-center justify-center rounded-xl border",
+              "h-11 flex-1 web:min-w-max web:desktop:h-9.5 web:desktop:px-3 items-center justify-center rounded-xl border",
               selected ? "border-border bg-segment" : "border-transparent",
             )}
             onPress={() => {

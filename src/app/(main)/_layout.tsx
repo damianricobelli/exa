@@ -6,6 +6,7 @@ import { Stack } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import Intro from "../../components/business/Intro";
+import Shell from "../../components/desktop/Shell";
 import { enablePrompt } from "../../utils/onesignal";
 import useBackgroundColor from "../../utils/useBackgroundColor";
 import useBeginKYC from "../../utils/useBeginKYC";
@@ -34,5 +35,9 @@ export default function AppLayout() {
   }
   if (business && data && "code" in data && data.code === "not started")
     return <Intro beginKYC={beginKYC} beginning={beginning} />;
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <Shell>
+      <Stack screenOptions={{ headerShown: false }} />
+    </Shell>
+  );
 }

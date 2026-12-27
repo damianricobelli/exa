@@ -5,9 +5,25 @@ import { View } from "react-native";
 import IconButton from "./IconButton";
 import Text from "./Text";
 import { X } from "../../generated/icons/X";
+import useDesktop from "../../utils/useDesktop";
 
-export default function SheetHeader({ onClose, title }: { onClose?: () => void; title: string }) {
+export default function SheetHeader({
+  compact = false,
+  onClose,
+  title,
+}: {
+  compact?: boolean;
+  onClose?: () => void;
+  title: string;
+}) {
   const { t } = useTranslation();
+  if (useDesktop() && compact) {
+    return (
+      <Text role="heading" emphasized className="px-5 pt-4 pb-1.5 text-[1rem] leading-5">
+        {title}
+      </Text>
+    );
+  }
   return (
     <View className="min-h-18 flex-row items-center gap-3 pt-3 pr-3.5 pl-5">
       <Text role="heading" title3 emphasized className="flex-1">
