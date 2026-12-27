@@ -68,5 +68,7 @@
   "{{amount}} {{asset}} withdrawn. {{rest}} USDC is on its way back to your account.": "{{amount}} {{asset}} retirados. {{rest}} USDC están volviendo a tu cuenta.",
   "{{amount}} {{symbol}} sent to {{recipient}}": "{{amount}} {{symbol}} enviados a {{recipient}}",
   "{{symbol}} sent to {{recipient}}": "{{symbol}} enviados a {{recipient}}",
-  "{{refundAmount}} USDC from {{merchantName}} have been refunded to your account": "{{refundAmount}} USDC de {{merchantName}} fueron reembolsados a tu cuenta"
+  "{{refundAmount}} USDC from {{merchantName}} have been refunded to your account": "{{refundAmount}} USDC de {{merchantName}} fueron reembolsados a tu cuenta",
+  "Scheduled send": "Envío programado",
+  "Confirm with your passkey to send {{amount}} to {{recipient}}": "Confirma con tu passkey para enviar {{amount}} a {{recipient}}"
 }

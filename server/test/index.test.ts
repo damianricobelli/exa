@@ -17,11 +17,17 @@ const hooks = {
   panda: vi.fn<() => Hook>(),
   persona: vi.fn<() => Hook>(),
 };
-const workers = { hook: vi.fn<() => Worker>(), maturity: vi.fn<() => Worker>(), pay: vi.fn<() => Worker>() };
+const workers = {
+  hook: vi.fn<() => Worker>(),
+  maturity: vi.fn<() => Worker>(),
+  pay: vi.fn<() => Worker>(),
+  schedule: vi.fn<() => Worker>(),
+};
 const closers = {
   hook: vi.fn<() => Promise<void>>(),
   maturity: vi.fn<() => Promise<void>>(),
   pay: vi.fn<() => Promise<void>>(),
+  schedule: vi.fn<() => Promise<void>>(),
 };
 const mocks = {
   api: vi.fn<(config: { business: boolean }) => Hook>(),
@@ -46,7 +52,7 @@ beforeEach(() => {
     });
     vi.doMock(`../hooks/${name}`, () => ({ default: create }));
   }
-  for (const name of ["hook", "maturity", "pay"] as const) {
+  for (const name of ["hook", "maturity", "pay", "schedule"] as const) {
     closers[name].mockReset().mockResolvedValue();
     workers[name].mockReset().mockReturnValue({ close: closers[name], ready: Promise.resolve() });
   }
@@ -63,33 +69,84 @@ beforeEach(() => {
   vi.doMock("../utils/maturity", () => ({ default: workers.maturity }));
   vi.doMock("../workers/hook/worker", () => ({ default: workers.hook }));
   vi.doMock("../workers/pay/worker", () => ({ default: workers.pay }));
+  vi.doMock("../workers/schedule/worker", () => ({ default: workers.schedule }));
 });
 
 describe("server", () => {
   it.each([
     {
       disabled: undefined,
-      enabled: ["api", "web", "activity", "block", "bridge", "manteca", "panda", "persona", "hook", "maturity", "pay"],
+      enabled: [
+        "api",
+        "web",
+        "activity",
+        "block",
+        "bridge",
+        "manteca",
+        "panda",
+        "persona",
+        "hook",
+        "maturity",
+        "pay",
+        "schedule",
+      ],
     },
     {
       disabled: "",
-      enabled: ["api", "web", "activity", "block", "bridge", "manteca", "panda", "persona", "hook", "maturity", "pay"],
+      enabled: [
+        "api",
+        "web",
+        "activity",
+        "block",
+        "bridge",
+        "manteca",
+        "panda",
+        "persona",
+        "hook",
+        "maturity",
+        "pay",
+        "schedule",
+      ],
     },
     {
-      disabled: "activity,maturity,hook,pay",
+      disabled: "activity,maturity,hook,pay,schedule",
       enabled: ["api", "web", "block", "bridge", "manteca", "panda", "persona"],
     },
     {
       disabled: "api",
-      enabled: ["web", "activity", "block", "bridge", "manteca", "panda", "persona", "hook", "maturity", "pay"],
+      enabled: [
+        "web",
+        "activity",
+        "block",
+        "bridge",
+        "manteca",
+        "panda",
+        "persona",
+        "hook",
+        "maturity",
+        "pay",
+        "schedule",
+      ],
     },
     {
       disabled: "web",
-      enabled: ["api", "activity", "block", "bridge", "manteca", "panda", "persona", "hook", "maturity", "pay"],
+      enabled: [
+        "api",
+        "activity",
+        "block",
+        "bridge",
+        "manteca",
+        "panda",
+        "persona",
+        "hook",
+        "maturity",
+        "pay",
+        "schedule",
+      ],
     },
     {
       disabled: "api,web",
-      enabled: ["activity", "block", "bridge", "manteca", "panda", "persona", "hook", "maturity", "pay"],
+      enabled: ["activity", "block", "bridge", "manteca", "panda", "persona", "hook", "maturity", "pay", "schedule"],
     },
   ])("starts only enabled modules when disabling $disabled", async ({ disabled, enabled }) => {
     if (disabled !== undefined) vi.stubEnv("DISABLED_MODULES", disabled);
@@ -100,7 +157,7 @@ describe("server", () => {
     const handle = await created;
 
     await expect(handle.ready).resolves.toHaveLength(
-      9 + enabled.filter((name) => name in { ...hooks, ...workers }).length,
+      10 + enabled.filter((name) => name in { ...hooks, ...workers }).length,
     );
     expect(mocks.api.mock.calls.map(([{ business }]) => business)).toStrictEqual(enabled.includes("api") ? [true] : []);
     expect(mocks.listen).toHaveBeenCalledTimes(enabled.includes("api") ? 1 : 0);

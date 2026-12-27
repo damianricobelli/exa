@@ -23,6 +23,7 @@ import kyc from "./kyc";
 import passkey from "./passkey";
 import paxRoute from "./pax";
 import ramp from "./ramp";
+import schedules from "./schedule";
 import webhook from "./webhook";
 import createAuth from "../middleware/auth";
 import createOrg from "../middleware/org";
@@ -43,6 +44,7 @@ import type createSegment from "../utils/segment";
 import type createWalletExtension from "../utils/walletExtension";
 import type createCredit from "../workers/credit/queue";
 import type createPay from "../workers/pay/queue";
+import type createSchedule from "../workers/schedule/queue";
 import type createSubscribe from "../workers/subscribe/queue";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Env, Schema } from "hono";
@@ -63,6 +65,7 @@ export default function api({
   pay,
   redis,
   sardine,
+  schedule,
   segment,
   subscribe,
   walletExtension,
@@ -80,6 +83,7 @@ export default function api({
   persona: ReturnType<typeof createPersona>;
   redis: Redis;
   sardine: ReturnType<typeof createSardine>;
+  schedule: ReturnType<typeof createSchedule>;
   segment: ReturnType<typeof createSegment>;
   subscribe: ReturnType<typeof createSubscribe>;
   walletExtension: ReturnType<typeof createWalletExtension>;
@@ -126,6 +130,7 @@ export default function api({
     .route("/passkey", passkey({ auth, database })) // eslint-disable-line @typescript-eslint/no-deprecated -- // TODO remove
     .route("/pax", paxRoute({ auth, database, pax }))
     .route("/ramp", ramp({ auth, bridge, database, manteca, persona, pay, redis, sardine, segment }))
+    .route("/schedule", schedules({ auth, database, schedule }))
     .route("/webhook", webhook({ betterAuth, database, org }))
     .on(["POST", "GET"], "/auth/*", describeRoute({ hide: true }), (c) => betterAuth.handler(c.req.raw));
   return { app, ready: Promise.resolve() };

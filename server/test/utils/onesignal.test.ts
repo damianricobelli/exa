@@ -65,6 +65,20 @@ describe("onesignal", () => {
     expect(mocks.createNotification.mock.lastCall?.[0]).not.toHaveProperty("ttl");
   });
 
+  it("carries the path to open", async () => {
+    const onesignal = createOnesignal("secret");
+
+    await onesignal.sendPushNotification({
+      userId: "user",
+      headings: { en: "heading" },
+      contents: { en: "content" },
+      idempotencyKey: "idempotency",
+      path: "/scheduled?id=1",
+    });
+
+    expect(mocks.createNotification.mock.lastCall?.[0].data).toStrictEqual({ path: "/scheduled?id=1" });
+  });
+
   it("stacks notifications without a topic", async () => {
     const onesignal = createOnesignal("secret");
 

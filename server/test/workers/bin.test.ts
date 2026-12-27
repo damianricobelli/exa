@@ -30,6 +30,7 @@ const mocks = {
   onesignal: vi.fn<(key: string) => object>(),
   panda: vi.fn<(config: { key: string; url: string }) => object>(),
   pay: vi.fn<(config: { bullmq: object; manteca: object }) => Handle>(),
+  schedule: vi.fn<(config: { bullmq: object; database: object; onesignal: object; schedule: object }) => Handle>(),
   quit: vi.fn<() => Promise<void>>(),
   poke: vi.fn<
     (config: { bullmq: object; onesignal: object; poker: typeof poker; segment: typeof segment }) => Handle
@@ -59,6 +60,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const schedule = { close: vi.fn<() => Promise<void>>().mockResolvedValue(), enqueue: vi.fn() };
+
 beforeEach(() => {
   vi.resetModules();
   mocks.alchemy.mockReset().mockReturnValue(alchemy);
@@ -77,6 +80,7 @@ beforeEach(() => {
   mocks.chat.mockReset().mockReturnValue({ close: mocks.close, ready: Promise.resolve() });
   mocks.refund.mockReset().mockReturnValue({ close: mocks.close, ready: Promise.resolve() });
   mocks.sardine.mockReset().mockReturnValue(sardine);
+  mocks.schedule.mockReset().mockReturnValue({ close: mocks.close, ready: Promise.resolve() });
   mocks.secret.mockReset().mockImplementation((name) => Promise.resolve(name));
   mocks.segment.mockReset().mockReturnValue(segment);
   mocks.signer
@@ -123,6 +127,8 @@ beforeEach(() => {
   vi.doMock("../../workers/pay/worker", () => ({ default: mocks.pay }));
   vi.doMock("../../workers/poke/worker", () => ({ default: mocks.poke }));
   vi.doMock("../../workers/refund/worker", () => ({ default: mocks.refund }));
+  vi.doMock("../../workers/schedule/queue", () => ({ default: () => schedule }));
+  vi.doMock("../../workers/schedule/worker", () => ({ default: mocks.schedule }));
   vi.doMock("../../workers/subscribe/worker", () => ({ default: mocks.subscribe }));
 });
 
@@ -327,6 +333,31 @@ describe("bin", () => {
 
     await expect(created).rejects.toBe(error);
     expect(mocks.hook).not.toHaveBeenCalled();
+  });
+
+  it("resolves schedule private config before constructing and supervising its worker", async () => {
+    await import("../../workers/schedule/bin");
+
+    const created = mocks.supervise.mock.calls[0]?.[1];
+    if (!created) throw new Error("missing worker");
+    expect(mocks.supervise).toHaveBeenCalledExactlyOnceWith("schedule", created);
+    const handle = await created;
+    expect(new Set(mocks.secret.mock.calls.map(([secret]) => secret))).toStrictEqual(
+      new Set(modules.workers.schedule.secrets.filter((secret) => secret !== "sentry-dsn")),
+    );
+    expect(mocks.onesignal).toHaveBeenCalledExactlyOnceWith("schedule-onesignal-api-key");
+    expect(mocks.schedule).toHaveBeenCalledExactlyOnceWith({
+      bullmq: expect.objectContaining({ redisUrl: "redis-url", options: { maxRetriesPerRequest: null } }) as object,
+      database,
+      onesignal,
+      schedule,
+    });
+
+    await handle.close();
+
+    expect(schedule.close).toHaveBeenCalledOnce();
+    expect(mocks.quit).toHaveBeenCalledOnce();
+    expect(mocks.closeSecrets).toHaveBeenCalledOnce();
   });
 
   it("resolves pay private config before constructing and supervising its worker", async () => {

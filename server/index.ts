@@ -34,6 +34,8 @@ import createPay from "./workers/pay/queue";
 import createPayWorker from "./workers/pay/worker";
 import createPoke from "./workers/poke/queue";
 import createRefund from "./workers/refund/queue";
+import createSchedule from "./workers/schedule/queue";
+import createScheduleWorker from "./workers/schedule/worker";
 import createSubscribe from "./workers/subscribe/queue";
 
 const alchemy = createAlchemy(parse(pipe(string("alchemy"), nonEmpty("alchemy")), env.ALCHEMY_WEBHOOKS_KEY));
@@ -61,6 +63,7 @@ const credit = createCredit(redis);
 const poke = createPoke(redis);
 const pay = createPay(redis);
 const refund = createRefund(redis);
+const schedule = createSchedule(redis);
 const webhook = createHook(redis);
 const sardine = createSardine(
   parse(pipe(string("sardine key"), nonEmpty("sardine key")), env.SARDINE_API_KEY),
@@ -135,6 +138,7 @@ const workers = {
   hook: () => createHookWorker({ bullmq, database, panda }),
   maturity: () => createMaturity(onesignal),
   pay: () => createPayWorker({ bullmq, manteca }),
+  schedule: () => createScheduleWorker({ bullmq, database, onesignal, schedule }),
 };
 const disabled = new Set<string>(
   parse(
@@ -171,6 +175,7 @@ const api = disabled.has("api")
       pay,
       redis,
       sardine,
+      schedule,
       segment,
       subscribe,
       walletExtension: createWalletExtension(
@@ -210,6 +215,7 @@ export const close = supervise(
             poke.ready(),
             pay.ready(),
             refund.ready(),
+            schedule.ready(),
             subscribe.ready(),
             webhook.ready(),
             ...enabledHooks.map(([, { ready }]) => ready),
@@ -223,6 +229,7 @@ export const close = supervise(
         () => poke.close(),
         () => pay.close(),
         () => refund.close(),
+        () => schedule.close(),
         () => segment.close(),
         () => subscribe.close(),
         () => webhook.close(),

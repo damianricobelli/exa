@@ -19,6 +19,7 @@ import createSegment from "../utils/segment";
 import createWalletExtension from "../utils/walletExtension";
 import createCredit from "../workers/credit/queue";
 import createPay from "../workers/pay/queue";
+import createSchedule from "../workers/schedule/queue";
 import createSubscribe from "../workers/subscribe/queue";
 
 const secrets = new SecretManagerServiceClient();
@@ -28,7 +29,7 @@ supervise(
   Promise.all([
     secret("redis-url", secrets).then((url) => {
       const redis = new Redis(url);
-      return [redis, createCredit(redis), createPay(redis), createSubscribe(redis)] as const;
+      return [redis, createCredit(redis), createPay(redis), createSchedule(redis), createSubscribe(redis)] as const;
     }),
     secret("api-auth-secret", secrets),
     secret("api-events-redis-urls", secrets).then(listen),
@@ -61,7 +62,7 @@ supervise(
     secret("api-wallet-extension-secret", secrets).then((value) => createWalletExtension(value)),
   ]).then(
     ([
-      [redis, credit, pay, subscribe],
+      [redis, credit, pay, schedule, subscribe],
       authSecret,
       events,
       bridge,
@@ -90,6 +91,7 @@ supervise(
         pay,
         redis,
         sardine,
+        schedule,
         segment,
         subscribe,
         walletExtension,
@@ -98,13 +100,14 @@ supervise(
         {
           app: web(new Hono().route("/api", app)),
           drain,
-          ready: Promise.all([ready, events.ready, credit.ready(), pay.ready(), subscribe.ready()]),
+          ready: Promise.all([ready, events.ready, credit.ready(), pay.ready(), schedule.ready(), subscribe.ready()]),
         },
         () => events.close(),
         () => database.$client.end(),
         () => secrets.close(),
         () => segment.close(),
-        () => Promise.all([credit.close(), pay.close(), subscribe.close()]).finally(() => redis.quit()),
+        () =>
+          Promise.all([credit.close(), pay.close(), schedule.close(), subscribe.close()]).finally(() => redis.quit()),
       );
     },
   ),
