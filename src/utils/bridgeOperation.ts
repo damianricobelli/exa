@@ -41,7 +41,7 @@ export default function bridgeOperation(
           state: "active",
         };
       case "refunded":
-        return { arrival: t("Back in your account"), detail: t("Refunded to you"), state: "failed" };
+        return { arrival: t("Refunded to you"), detail: t("Refunded to you"), state: "failed" };
       case "refunding":
         return { arrival: t("Back in your account"), detail: t("Coming back to you"), state: "active" };
       case "unknown":
@@ -51,7 +51,12 @@ export default function bridgeOperation(
   })();
   const moving = bridge.state === "pending";
   return {
-    action: recipient ? t("Sending {{amount}}", { amount }) : t("Moving {{amount}} to {{to}}", { amount, to }),
+    action:
+      state === "failed"
+        ? arrival
+        : recipient
+          ? t("Sending {{amount}}", { amount })
+          : t("Moving {{amount}} to {{to}}", { amount, to }),
     amount,
     detail,
     icon: recipient ? ArrowUpRight : ArrowLeftRight,

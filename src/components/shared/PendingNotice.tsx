@@ -91,7 +91,7 @@ function Notice({
             {title}
           </Text>
           <Text footnote className="text-muted tabular-nums" numberOfLines={2}>
-            {[subject, detail].filter(Boolean).join(", ")}
+            {[subject, detail].filter(Boolean).join(". ")}
           </Text>
         </View>
         <ChevronRight size={18} className="text-subtle" />
