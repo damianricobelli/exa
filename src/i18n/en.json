@@ -3,8 +3,6 @@
   "{{amount}} shares_other": "{{amount}} shares",
   "{{count}} installments of_one": "{{count}} installment of",
   "{{count}} installments of_other": "{{count}} installments of",
-  "{{count}} more supported networks_one": "{{count}} more supported network",
-  "{{count}} more supported networks_other": "{{count}} more supported networks",
   "Installments selected_one": "{{count}} installment selected",
   "Installments selected_other": "{{count}} installments selected",
   "{{count}} installments of {{amount}}_one": "{{count}} installment of {{amount}}",
