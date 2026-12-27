@@ -32,7 +32,7 @@ export default function Button({
       className={cn(base, fills[variant], loading && "opacity-100", idle && "bg-surface opacity-100", className)}
       {...properties}
     >
-      {loading && <Spinner className={labels[variant]} />}
+      {loading && <Spinner size="md" className={labels[variant]} />}
       <IdleContext value={idle}>{children}</IdleContext>
     </HeroButton>
   );

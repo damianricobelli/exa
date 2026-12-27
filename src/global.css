@@ -12,7 +12,6 @@
 @import "@heroui/styles/components/sheet.css" layer(components) supports(selector(div > div));
 @import "@heroui/styles/components/skeleton.css" layer(components) supports(selector(div > div));
 @import "@heroui/styles/components/slider.css" layer(components) supports(selector(div > div));
-@import "@heroui/styles/components/spinner.css" layer(components) supports(selector(div > div));
 @import "@heroui/styles/components/switch.css" layer(components) supports(selector(div > div));
 @import "@heroui/styles/components/toast.css" layer(components) supports(selector(div > div));
 

@@ -23,7 +23,7 @@ export default function Steps({
           <View className="size-6 items-center justify-center">
             {state === "done" && <Check size={20} className="text-link" />}
             {state === "failed" && <X size={20} className="text-danger" />}
-            {state === "active" && <Spinner className="size-4" />}
+            {state === "active" && <Spinner className="text-foreground" />}
             {state === "todo" && <View className="size-2 rounded-full bg-surface-secondary" />}
           </View>
           <View className="flex-1">

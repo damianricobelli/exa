@@ -45,7 +45,7 @@ export default function StatusView({
             ) : state === "failed" ? (
               <X size={32} className="text-danger" />
             ) : (
-              <Spinner size="lg" className="text-accent" />
+              <Spinner size="lg" />
             )}
           </View>
           <Text title emphasized role="heading" aria-live="polite" className="text-center">

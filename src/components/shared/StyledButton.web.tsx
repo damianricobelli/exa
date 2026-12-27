@@ -33,7 +33,7 @@ export default function Button({
       aria-label={label}
       className={cn(
         base,
-        "w-auto [&_svg]:m-0! [&_svg:not([data-slot=spinner-icon])]:size-5! tracking-normal transition-transform active:scale-[0.97]",
+        "w-auto [&_svg]:m-0! [&_svg]:size-5! tracking-normal transition-transform active:scale-[0.97]",
         labelStyle,
         labels[variant],
         fills[variant],
@@ -43,7 +43,7 @@ export default function Button({
         className,
       )}
     >
-      {loading && <Spinner className={cn("size-5", labels[variant])} />}
+      {loading && <Spinner size="md" className={labels[variant]} />}
       {children}
     </HeroButton>
   );
