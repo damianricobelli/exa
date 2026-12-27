@@ -14,6 +14,7 @@ import { titleCase } from "title-case";
 import chain, { chains } from "@exactly/common/generated/chain";
 import shortenHex from "@exactly/common/shortenHex";
 
+import Note from "./Note";
 import payState from "./payState";
 import runtimeKey from "../../i18n/runtimeKey";
 import cn from "../../utils/cn";
@@ -71,9 +72,20 @@ export default function ActivitySheet() {
           {item.type === "pay" && <QRPayment item={item} />}
           {item.type === "received" && <Received activity={activity} item={item} />}
           {(item.type === "sent" || item.type === "repay") && <Transfer item={item} />}
+          <Note key={item.id} id={item.id} />
+          {item.type === "panda" && item.status === "declined" && item.reason === "insufficient funds" && (
+            <Button
+              className="mt-2"
+              onPress={() => {
+                router.setParams({ activity: undefined });
+                router.push("/add-funds");
+              }}
+            >
+              <Button.Label>{t("Add money to your account")}</Button.Label>
+            </Button>
+          )}
           <Button
             variant="secondary"
-            className="mt-2"
             onPress={() => {
               present().catch(reportError);
             }}
