@@ -174,6 +174,13 @@ describe("/schedule", () => {
     await expect(list(headers)).resolves.toStrictEqual([]);
   });
 
+  it("rejects a malformed id", async () => {
+    const response = await appClient[":id"].$delete({ param: { id: "1" } }, headers);
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toStrictEqual({ code: "bad request" });
+  });
+
   it("hides the sends of other users", async () => {
     const id = await create();
     enqueue.mockClear();

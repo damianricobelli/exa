@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import appId from "@exactly/common/onesignalAppId.web";
 
+import appOrigin from "../../utils/appOrigin";
 import createOnesignal from "../../utils/onesignal";
 
 import type { Notification } from "@onesignal/node-onesignal";
@@ -76,7 +77,10 @@ describe("onesignal", () => {
       path: "/scheduled?id=1",
     });
 
-    expect(mocks.createNotification.mock.lastCall?.[0].data).toStrictEqual({ path: "/scheduled?id=1" });
+    expect(mocks.createNotification.mock.lastCall?.[0]).toMatchObject({
+      app_url: "exactly://scheduled?id=1",
+      web_url: `${appOrigin}/scheduled?id=1`,
+    });
   });
 
   it("stacks notifications without a topic", async () => {

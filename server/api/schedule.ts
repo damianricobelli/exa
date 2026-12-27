@@ -15,7 +15,6 @@ import {
   picklist,
   pipe,
   record,
-  regex,
   string,
   transform,
   uuid,
@@ -48,6 +47,7 @@ export default function route({
         summary: "List scheduled sends",
         description: "Lists the sends the user scheduled, ordered by date.",
         tags: ["Schedule"],
+        security: [{ credentialAuth: [] }],
         responses: {
           200: {
             description: "Scheduled sends",
@@ -70,6 +70,7 @@ export default function route({
         summary: "Schedule a send",
         description: "Reminds the user to confirm a send on the given date. Nothing moves without their passkey.",
         tags: ["Schedule"],
+        security: [{ credentialAuth: [] }],
         responses: {
           201: {
             description: "Send scheduled",
@@ -110,6 +111,7 @@ export default function route({
         summary: "Change a scheduled send",
         description: "Replaces the send and its date. The previous reminder no longer fires.",
         tags: ["Schedule"],
+        security: [{ credentialAuth: [] }],
         responses: {
           200: {
             description: "Scheduled send changed",
@@ -119,7 +121,7 @@ export default function route({
           404: { description: "Scheduled send not found", content: { "application/json": { schema: missing } } },
         },
       }),
-      validator("param", Parameter),
+      validator("param", Parameter, validatorHook()),
       validator("json", Send, validatorHook()),
       async (c) => {
         const { nextAt, ...send } = c.req.valid("json");
@@ -143,6 +145,7 @@ export default function route({
         summary: "Complete a scheduled send",
         description: "Marks the pending occurrence as sent. A send that doesn't repeat is removed.",
         tags: ["Schedule"],
+        security: [{ credentialAuth: [] }],
         responses: {
           200: {
             description: "Occurrence completed",
@@ -152,7 +155,7 @@ export default function route({
           404: { description: "Scheduled send not found", content: { "application/json": { schema: missing } } },
         },
       }),
-      validator("param", Parameter),
+      validator("param", Parameter, validatorHook()),
       async (c) => {
         const where = owned(c.req.valid("param").id, c.req.valid("cookie").credentialId);
         const found = await database.query.schedules.findFirst({ where, columns: { frequency: true } });
@@ -170,6 +173,7 @@ export default function route({
         summary: "Cancel a scheduled send",
         description: "Removes the scheduled send and its reminders.",
         tags: ["Schedule"],
+        security: [{ credentialAuth: [] }],
         responses: {
           200: {
             description: "Scheduled send canceled",
@@ -179,7 +183,7 @@ export default function route({
           404: { description: "Scheduled send not found", content: { "application/json": { schema: missing } } },
         },
       }),
-      validator("param", Parameter),
+      validator("param", Parameter, validatorHook()),
       async (c) => {
         const deleted = await database
           .delete(schedules)
@@ -203,7 +207,7 @@ const fields = {
     decimal(),
     check((amount) => Number(amount) > 0, "bad amount"),
   ),
-  currency: pipe(string(), regex(/^[\w.]{2,16}$/)),
+  currency: pipe(string(), nonEmpty(), maxLength(16)),
   recipient: pipe(string(), nonEmpty(), maxLength(100)),
   params: pipe(record(pipe(string(), maxLength(40)), pipe(string(), maxLength(200))), maxEntries(20)),
   frequency: nullable(picklist(["weekly", "monthly"])),

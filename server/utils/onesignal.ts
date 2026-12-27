@@ -4,6 +4,8 @@ import { v5 } from "uuid";
 
 import appId from "@exactly/common/onesignalAppId.web";
 
+import appOrigin from "./appOrigin";
+
 export default function onesignal(key: string) {
   const api = new DefaultApi(createConfiguration({ restApiKey: key }));
   return { sendPushNotification };
@@ -33,7 +35,10 @@ export default function onesignal(key: string) {
     notification.headings = headings;
     notification.contents = contents;
     notification.idempotency_key = idempotencyKey;
-    if (path !== undefined) notification.data = { path };
+    if (path !== undefined) {
+      notification.app_url = `exactly:/${path}`;
+      notification.web_url = `${appOrigin}${path}`;
+    }
     if (ttl !== undefined) notification.ttl = ttl;
     if (topic === undefined) {
       notification.web_push_topic = randomUUID();
