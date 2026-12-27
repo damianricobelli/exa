@@ -73,7 +73,7 @@ export default function NextPurchases() {
         topic="installments"
         onBack={() => {
           if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(home)");
+          else router.dismissTo("/(main)/(tabs)");
         }}
       />
       <ScrollView

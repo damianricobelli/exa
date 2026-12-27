@@ -105,7 +105,7 @@ export default function AddFunds() {
         topic="deposits"
         onBack={() => {
           if (type === "fiat" && router.canGoBack()) router.back();
-          else router.dismissTo(fundingExit("/(main)/(home)"));
+          else router.dismissTo(fundingExit("/(main)/(tabs)"));
         }}
       />
       <ScrollView

@@ -8,7 +8,7 @@ import useIsBusiness from "../../../utils/useIsBusiness";
 export default function PaymentLayout() {
   useBackgroundColor();
   const business = useIsBusiness();
-  if (business) return <Redirect href="/(main)/(home)" />;
+  if (business) return <Redirect href="/(main)/(tabs)" />;
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />

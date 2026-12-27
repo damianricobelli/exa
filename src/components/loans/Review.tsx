@@ -288,7 +288,7 @@ export default function Review() {
       note={error ? t("Nothing was borrowed.") : t("You receive {{amount}}", { amount: money(amount) })}
       onClose={() => {
         if (error && router.canGoBack()) router.back();
-        else router.dismissTo("/(main)/(home)");
+        else router.dismissTo("/(main)/(tabs)");
       }}
       footer={
         !processing && (
@@ -296,7 +296,7 @@ export default function Review() {
             onPress={() => {
               if (success) router.navigate("/pending-proposals");
               else if (router.canGoBack()) router.back();
-              else router.dismissTo("/(main)/(home)");
+              else router.dismissTo("/(main)/(tabs)");
             }}
           >
             <Button.Label>{success ? t("Follow the loan") : t("Try again")}</Button.Label>

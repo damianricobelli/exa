@@ -156,7 +156,7 @@ export default function Setup() {
               aria-label={t("Back")}
               onBack={() => {
                 if (router.canGoBack()) router.back();
-                else router.replace("/(main)/(home)");
+                else router.replace("/(main)/(tabs)");
               }}
             />
           </View>

@@ -54,7 +54,7 @@ export default function Setup() {
 
   function close() {
     if (router.canGoBack()) router.back();
-    else router.replace("/(main)/(home)");
+    else router.replace("/(main)/(tabs)");
   }
 
   const { mutate: addTaxId, isPending: adding } = useMutation({
@@ -96,7 +96,7 @@ export default function Setup() {
   });
 
   if (pay?.available) return resuming ? null : <Redirect href="/qr" />;
-  if (pay && !pay.step) return <Redirect href="/(main)/(home)" />;
+  if (pay && !pay.step) return <Redirect href="/(main)/(tabs)" />;
   if (!pay) {
     return (
       <SafeView className="size-full">

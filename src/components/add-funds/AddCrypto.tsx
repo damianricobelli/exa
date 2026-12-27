@@ -154,7 +154,7 @@ export default function AddCrypto() {
                 icon={X}
                 aria-label={t("Close")}
                 onPress={() => {
-                  router.dismissTo(fundingExit("/(main)/(home)"));
+                  router.dismissTo(fundingExit("/(main)/(tabs)"));
                 }}
               />
             </View>

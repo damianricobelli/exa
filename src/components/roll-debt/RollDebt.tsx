@@ -63,7 +63,7 @@ export default function RollDebt() {
     query: { enabled: !!exaUSDC && !!borrow && !!address && !!borrowMaturity },
   });
 
-  if (!success) return <Redirect href="/(main)/(home)" />;
+  if (!success) return <Redirect href="/(main)/(tabs)" />;
   if (!address || !exaUSDC || (!borrow && isFetching)) {
     return (
       <SafeView className="size-full justify-center items-center">
@@ -71,7 +71,7 @@ export default function RollDebt() {
       </SafeView>
     );
   }
-  if (!borrow) return <Redirect href="/(main)/(home)" />;
+  if (!borrow) return <Redirect href="/(main)/(tabs)" />;
 
   const previewValue = (borrow.previewValue * exaUSDC.usdPrice) / 10n ** BigInt(exaUSDC.decimals);
   const existingDebtPreviewValue =
@@ -86,7 +86,7 @@ export default function RollDebt() {
         title={t("Move your installment")}
         onBack={() => {
           if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(home)");
+          else router.dismissTo("/(main)/(tabs)");
         }}
       />
       <ScrollView

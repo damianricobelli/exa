@@ -57,7 +57,7 @@ export default function NotFound() {
         <Pressable
           onPress={() => {
             queryClient.removeQueries({ queryKey: ["deeplink"] });
-            router.replace(credential ? "/(main)/(home)" : "/(auth)");
+            router.replace(credential ? "/(main)/(tabs)" : "/(auth)");
           }}
         >
           <Text emphasized footnote className="text-center text-link">

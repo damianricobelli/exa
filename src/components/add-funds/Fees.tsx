@@ -88,7 +88,7 @@ export default function Fees({ direction }: { direction: "offramp" | "onramp" })
               if (router.canGoBack()) {
                 router.back();
               } else {
-                router.dismissTo("/(main)/(home)");
+                router.dismissTo("/(main)/(tabs)");
               }
             }}
           />

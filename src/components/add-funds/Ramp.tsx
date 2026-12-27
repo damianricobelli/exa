@@ -260,7 +260,7 @@ export default function Ramp() {
             if (router.canGoBack()) {
               router.back();
             } else {
-              router.replace("/(main)/add-funds");
+              router.replace("/add-funds");
             }
           }}
         />

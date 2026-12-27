@@ -593,7 +593,7 @@ export default function Pay() {
   if (!code) return <Redirect href="/qr" />;
 
   function close() {
-    router.dismissTo("/(main)/(home)");
+    router.dismissTo("/(main)/(tabs)");
   }
 
   function scanAgain() {
@@ -704,7 +704,7 @@ export default function Pay() {
                 onSuccess(result) {
                   if (result.status === "cancel") return;
                   if (result.status === "blocked") {
-                    router.push("/(main)/getting-started");
+                    router.push("/identity");
                     return;
                   }
                   refresh().catch(reportError);

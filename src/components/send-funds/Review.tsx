@@ -193,7 +193,7 @@ export default function Review() {
                   emphasized
                   footnote
                   onPress={() => {
-                    router.dismissTo("/(main)/(home)");
+                    router.dismissTo("/(main)/(tabs)");
                   }}
                 >
                   {t("Close")}
@@ -213,7 +213,7 @@ export default function Review() {
                   emphasized
                   footnote
                   onPress={() => {
-                    router.dismissTo("/(main)/(home)");
+                    router.dismissTo("/(main)/(tabs)");
                   }}
                 >
                   {t("Close")}

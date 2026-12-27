@@ -46,7 +46,7 @@ export default function PendingProposals() {
         title={t("In progress")}
         onBack={() => {
           if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(home)");
+          else router.dismissTo("/(main)/(tabs)");
         }}
       />
       <ScrollView

@@ -123,7 +123,7 @@ export default function SendFunds() {
         onBack={() => {
           if (router.canGoBack()) router.back();
           else if (fresh) router.replace("/send-funds");
-          else router.dismissTo("/(main)/(home)");
+          else router.dismissTo("/(main)/(tabs)");
         }}
       />
       <ScrollView

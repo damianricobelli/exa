@@ -79,7 +79,7 @@ export default function Settings() {
         title={t("Settings")}
         onBack={() => {
           if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(home)");
+          else router.dismissTo("/(main)/(tabs)");
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="px-5 pb-12" showsVerticalScrollIndicator={false}>

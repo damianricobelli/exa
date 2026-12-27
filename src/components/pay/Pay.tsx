@@ -40,7 +40,7 @@ export default function Pay() {
         title={t("Statement and payments")}
         onBack={() => {
           if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(home)");
+          else router.dismissTo("/(main)/(tabs)");
         }}
       />
       <ScrollView

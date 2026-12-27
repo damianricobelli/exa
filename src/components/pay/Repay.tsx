@@ -747,10 +747,10 @@ export default function Repay() {
     ? formatDate(Number(maturity) * 1000, language, { month: "long", day: "numeric" })
     : "";
 
-  if (!maturity) return <Redirect href="/(main)/(home)" />;
+  if (!maturity) return <Redirect href="/(main)/(tabs)" />;
   const leaveScreen = () => {
     if (router.canGoBack()) router.back();
-    else router.dismissTo("/(main)/(home)");
+    else router.dismissTo("/(main)/(tabs)");
   };
   if (!isPending && !isSuccess && !writeError) {
     const debt = Number(positionValue) / 1e6;

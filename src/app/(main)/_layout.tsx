@@ -14,6 +14,8 @@ import useIsBusiness from "../../utils/useIsBusiness";
 
 import type { KYCStatus } from "../../utils/server";
 
+export const unstable_settings = { anchor: "(tabs)" };
+
 export default function AppLayout() {
   const business = useIsBusiness();
   useBackgroundColor();

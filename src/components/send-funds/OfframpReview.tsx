@@ -402,13 +402,13 @@ export default function OfframpReview() {
               : t("{{name}} receives {{amount}}", { name: nameString, amount: sum })
         }
         onClose={() => {
-          router.dismissTo("/(main)/(home)");
+          router.dismissTo("/(main)/(tabs)");
         }}
         footer={
           accepted && (
             <Button
               onPress={() => {
-                router.dismissTo("/(main)/(home)");
+                router.dismissTo("/(main)/(tabs)");
               }}
             >
               <Button.Label>{t("Back to home")}</Button.Label>

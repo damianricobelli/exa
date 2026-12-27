@@ -34,7 +34,7 @@ export default function RampWelcome({ direction }: { direction: "offramp" | "onr
           title=""
           onBack={() => {
             if (router.canGoBack()) router.back();
-            else router.dismissTo("/(main)/(home)");
+            else router.dismissTo("/(main)/(tabs)");
           }}
         />
         <ScrollView className="flex-1">
@@ -79,7 +79,7 @@ export default function RampWelcome({ direction }: { direction: "offramp" | "onr
               onSuccess(result) {
                 if (result.status === "cancel") return;
                 if (result.status === "blocked") {
-                  router.push("/(main)/getting-started");
+                  router.push("/identity");
                   return;
                 }
                 if ("code" in result.kyc && (result.kyc.code === "ok" || result.kyc.code === "legacy kyc")) {
@@ -89,7 +89,7 @@ export default function RampWelcome({ direction }: { direction: "offramp" | "onr
                     params: { type: "fiat" },
                   });
                 } else {
-                  router.dismissTo("/(main)/(home)");
+                  router.dismissTo("/(main)/(tabs)");
                 }
               },
               onError(error) {

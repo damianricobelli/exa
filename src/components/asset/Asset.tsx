@@ -98,7 +98,7 @@ export default function Asset() {
   const [info, setInfo] = useState<(typeof stats)[number]>();
   const [unsupported, setUnsupported] = useState(false);
   const [setup, setSetup] = useState(false);
-  if (!params.success) return <Redirect href="/(main)/(home)" />;
+  if (!params.success) return <Redirect href="/(main)/(tabs)" />;
   const { chainId, address } = params.output;
   const token = tokens?.find(
     (candidate) =>
@@ -128,7 +128,7 @@ export default function Asset() {
     !protocol &&
     !external
   ) {
-    return <Redirect href="/(main)/(home)" />;
+    return <Redirect href="/(main)/(tabs)" />;
   }
   const entry = token ?? external;
   const amount = (protocol?.floatingDepositAssets ?? 0n) + (external?.amount ?? 0n);
@@ -160,7 +160,7 @@ export default function Asset() {
           if (router.canGoBack()) {
             router.back();
           } else {
-            router.dismissTo("/(main)/(home)");
+            router.dismissTo("/(main)/(tabs)");
           }
         }}
       />

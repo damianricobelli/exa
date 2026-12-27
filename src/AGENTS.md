@@ -57,9 +57,10 @@
 
 - **file-based routing**: all routes are defined by the file structure in `src/app`. adhere strictly.
 - **typed routes**: expo-router's `typedRoutes` is enabled. string literals like `router.push("/send-funds")` ARE type-checked at compile time - this is not a code smell. do not construct routes via concatenation or template literals.
-- **going home**: route to `/(main)/(home)`, or `/(auth)` when signed out, never to `/`: outside the `(main)` group (e.g. `+not-found`) it resolves to the auth index, and `Stack.Protected` silently drops navigation to a guarded screen.
+- **going home**: route to `/(main)/(tabs)`, or `/(auth)` when signed out, never to `/`: outside the `(main)` group (e.g. `+not-found`) it resolves to the auth index, and `Stack.Protected` silently drops navigation to a guarded screen.
 - **ending a flow**: the screen that ends a flow closes in one tap, with an x and no back arrow.
 - **layouts**: use `_layout.tsx` files to define shared ui and logic for a route segment.
+- **route groups**: `src/app` holds routes and layouts only. a screen lives in the group it belongs to: `(tabs)`, `(account)`, `(assets)` or `(payments)`. groups never show in the url, so moving a screen between them keeps every deep link. a multi-step flow gets its own folder with a stack layout. an address that is no longer a screen stays in `(redirects)`.
 - **route files**: public expo router routes use `kebab-case`.
 
 ## prohibited patterns

@@ -34,7 +34,7 @@ export default function Scan() {
         paused={rates}
         onClose={() => {
           if (router.canGoBack()) router.back();
-          else router.replace("/(main)/(home)");
+          else router.replace("/(main)/(tabs)");
         }}
         onScan={(data) => {
           const scanned = scannedReceiver(data);

@@ -172,7 +172,7 @@ export default function KYC() {
               if (router.canGoBack()) {
                 router.back();
               } else {
-                router.dismissTo("/(main)/(home)");
+                router.dismissTo("/(main)/(tabs)");
               }
             }}
           />

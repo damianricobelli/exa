@@ -1175,7 +1175,7 @@ export default function Swaps() {
           title={t("Swap")}
           onBack={() => {
             if (router.canGoBack()) router.back();
-            else router.dismissTo("/(main)/(home)/defi");
+            else router.dismissTo("/");
           }}
         />
         {chain.id === base.id && !isKYCFetched ? (
@@ -1243,8 +1243,8 @@ export default function Swaps() {
               onPress={() => {
                 beginKYC.mutate(undefined, {
                   onSuccess(result) {
-                    if (result.status === "complete") router.dismissTo("/(main)/(home)");
-                    else if (result.status === "blocked") router.push("/(main)/getting-started");
+                    if (result.status === "complete") router.dismissTo("/(main)/(tabs)");
+                    else if (result.status === "blocked") router.push("/identity");
                   },
                   onError(error) {
                     if (error instanceof APIError && error.text === "failed") {
@@ -1638,7 +1638,7 @@ function onClose() {
   if (router.canGoBack()) {
     router.back();
   } else {
-    router.dismissTo("/(main)/(home)");
+    router.dismissTo("/(main)/(tabs)");
   }
 }
 

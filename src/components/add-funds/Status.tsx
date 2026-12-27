@@ -324,7 +324,7 @@ export default function Status() {
 
   function handleClose() {
     queryClient.removeQueries({ queryKey: intentKey });
-    router.dismissTo(fundingExit("/(main)/(home)"));
+    router.dismissTo(fundingExit("/(main)/(tabs)"));
   }
 
   if (verificationURI) {
@@ -364,7 +364,7 @@ export default function Status() {
               onBack={() => {
                 queryClient.removeQueries({ queryKey: intentKey });
                 if (router.canGoBack()) router.back();
-                else router.dismissTo("/(main)/(home)");
+                else router.dismissTo("/(main)/(tabs)");
               }}
             />
           </View>

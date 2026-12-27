@@ -46,7 +46,7 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
             title=""
             onBack={() => {
               if (router.canGoBack()) router.back();
-              else router.dismissTo(offramp ? "/send-funds" : "/(main)/(home)");
+              else router.dismissTo(offramp ? "/send-funds" : "/(main)/(tabs)");
             }}
           />
         </View>

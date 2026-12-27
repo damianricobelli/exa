@@ -216,7 +216,7 @@ export default function Portfolio() {
         title={t("Your money")}
         onBack={() => {
           if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(home)");
+          else router.dismissTo("/(main)/(tabs)");
         }}
         trailing={
           <IconButton

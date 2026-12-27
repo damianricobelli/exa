@@ -34,7 +34,7 @@ export default function Identity() {
         title={t("Identity")}
         onBack={() => {
           if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(home)");
+          else router.dismissTo("/(main)/(tabs)");
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="px-5 pt-4 pb-6" showsVerticalScrollIndicator={false}>
@@ -107,7 +107,7 @@ export default function Identity() {
             onPress={() => {
               beginKYC(undefined, {
                 onSuccess(result) {
-                  if (result.status === "complete") router.dismissTo("/(main)/(home)");
+                  if (result.status === "complete") router.dismissTo("/(main)/(tabs)");
                 },
                 onError(error) {
                   errorToast(error, t("Error verifying identity"), { duration: 1000 });

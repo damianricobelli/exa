@@ -191,7 +191,7 @@ export default function Card() {
             .setStatus({ code: 2, message: isSuccess ? "failed_precondition" : "internal_error" })
             .end();
           if (isSuccess) {
-            router.push("/(main)/getting-started");
+            router.push("/identity");
           } else {
             errorToast(error, t("An error occurred. Please try again later."), { duration: 1000 });
           }
@@ -247,7 +247,7 @@ export default function Card() {
       if (code !== "not started" && code !== "no kyc") {
         root?.setAttribute("card.exit", "kyc").setStatus({ code: 2, message: "failed_precondition" }).end();
         if (code === "bad kyc") setVerificationFailureShown(true);
-        else router.push("/(main)/getting-started");
+        else router.push("/identity");
         return;
       }
       beginKYC.mutate(root, {
@@ -261,7 +261,7 @@ export default function Card() {
           if (result.status === "blocked") {
             root?.setAttribute("card.exit", "kyc").setStatus({ code: 2, message: "failed_precondition" }).end();
             if (after === "bad kyc") setVerificationFailureShown(true);
-            else router.push("/(main)/getting-started");
+            else router.push("/identity");
             return;
           }
           if (after === "ok" || after === "legacy kyc") setDisclaimerShown(true);

@@ -425,8 +425,8 @@ function Navigator() {
     if (Platform.OS !== "android") return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       const [group, child] = segmentsRef.current;
-      if (handlesBack() || router.canGoBack() || group !== "(main)" || child === "(home)") return false;
-      router.dismissTo("/(main)/(home)");
+      if (handlesBack() || router.canGoBack() || group !== "(main)" || child === "(tabs)") return false;
+      router.dismissTo("/(main)/(tabs)");
       return true;
     });
     return () => subscription.remove();
