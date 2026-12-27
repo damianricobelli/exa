@@ -1,7 +1,7 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
 - tapOn: Borrow
-- tapOn: Explore funding options
+- tapOn: Choose an amount
 - runFlow: { file: tapAria.yaml, env: { aria: Amount } }
 - inputText: "0.000001"
 - pressKey: enter

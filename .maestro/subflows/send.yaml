@@ -179,7 +179,7 @@ onFlowComplete:
       - runFlow: dismissSheet.yaml
 - runFlow:
     file: ../subflows/tapWhileAria.yaml
-    env: { aria: Pending operations, tap: Home }
+    env: { aria: "Pending operations.*", tap: Home }
 - runFlow:
     when: { true: "${!!destination}" }
     commands: [{ extendedWaitUntil: { notVisible: ".+ arrived on .+", timeout: 15000 } }]

@@ -68,7 +68,7 @@ appId: ${APP_ID ?? "app.exactly"}
           env: { account: "${output.account}" }
       - runFlow:
           file: ../subflows/tapWhileAria.yaml
-          env: { aria: Pending operations, tap: Home }
+          env: { aria: "Pending operations.*", tap: Home }
 - runFlow: { file: tapAria.yaml, env: { aria: Payments } }
 - runFlow:
     when: { true: "${!amount}" }
