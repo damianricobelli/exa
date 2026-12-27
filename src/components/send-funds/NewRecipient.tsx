@@ -54,7 +54,10 @@ import Text from "../shared/Text";
 import type { ParseKeys } from "i18next";
 
 export default function NewRecipient() {
-  const { t } = useTranslation();
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
   const router = useRouter();
   const { account, contact, currency, provider, scan } = useLocalSearchParams();
   const { link } = useContacts();
@@ -319,7 +322,7 @@ export default function NewRecipient() {
               setOpenSelect(undefined);
             }}
             title={openField.kind === "country" ? t("Select a country") : t(openField.label)}
-            options={optionsFor(openField, currentCountry).map((o) => ({
+            options={optionsFor(openField, currentCountry, language).map((o) => ({
               label: t(runtimeKey(o.label)),
               value: o.value,
             }))}

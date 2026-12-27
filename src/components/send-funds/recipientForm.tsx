@@ -7,7 +7,7 @@ import { check, length, maxLength, minLength, pipe, regex, safeParse, string } f
 
 import { ChevronDown } from "../../generated/icons/ChevronDown";
 import runtimeKey from "../../i18n/runtimeKey";
-import { countryCodes, countryLabels } from "../../utils/countries";
+import countryName, { countryOptions } from "../../utils/countries";
 import queryClient from "../../utils/queryClient";
 import subdivisions, { subdivisionsOptions } from "../../utils/subdivisions";
 import Input from "../shared/Input";
@@ -70,8 +70,6 @@ export const mxnReference = pipe(
   regex(/^[\dA-Z ]+$/i, "Letters, numbers and spaces only"),
 );
 export const brlReference = pipe(string(), maxLength(100, "Must be 100 characters or less"));
-
-export const countryOptions = countryCodes.map((code) => ({ value: code, label: countryLabels[code] ?? code }));
 
 export function addressFields({
   optionalGroup = false,
@@ -153,13 +151,13 @@ export function nest(flat: Record<string, string>): Record<string, unknown> {
   return result;
 }
 
-function labelFor(field: FieldConfig, value: string): string {
-  if (field.kind === "country") return countryLabels[value] ?? value;
+function labelFor(field: FieldConfig, value: string, language: string): string {
+  if (field.kind === "country") return countryName(value, language) ?? value;
   return field.options?.find((o) => o.value === value)?.label ?? value;
 }
 
-export function optionsFor(field: FieldConfig, country: string): { label: string; value: string }[] {
-  if (field.kind === "country") return countryOptions;
+export function optionsFor(field: FieldConfig, country: string, language: string): { label: string; value: string }[] {
+  if (field.kind === "country") return countryOptions(language);
   if (field.kind === "subdivision")
     return subdivisions(queryClient.getQueryData(subdivisionsOptions.queryKey), country);
   return field.options ?? [];
@@ -235,7 +233,10 @@ export function FieldInput({
   onOpen: () => void;
   value: string;
 }) {
-  const { t } = useTranslation();
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
   const { data: states, isError } = useQuery(subdivisionsOptions);
   const label = t(field.label);
   if (field.options && field.options.length < 3) {
@@ -275,7 +276,7 @@ export function FieldInput({
             ? regions.find((option) => option.value === value)?.label
             : t("Select a country first")
           : value
-            ? t(runtimeKey(labelFor(field, value)))
+            ? t(runtimeKey(labelFor(field, value, language)))
             : undefined
       }
       onPress={onOpen}

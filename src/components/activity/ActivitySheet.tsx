@@ -5,10 +5,6 @@ import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
-import { getName, registerLocale } from "i18n-iso-countries/index";
-import en from "i18n-iso-countries/langs/en.json";
-import es from "i18n-iso-countries/langs/es.json";
-import pt from "i18n-iso-countries/langs/pt.json";
 import { titleCase } from "title-case";
 
 import chain, { chains } from "@exactly/common/generated/chain";
@@ -20,6 +16,7 @@ import { CircleAlert } from "../../generated/icons/CircleAlert";
 import runtimeKey from "../../i18n/runtimeKey";
 import { payeeDetails } from "../../utils/bankDetails";
 import cn from "../../utils/cn";
+import countryName from "../../utils/countries";
 import formatMoment from "../../utils/formatMoment";
 import { present } from "../../utils/intercom";
 import isProcessing from "../../utils/isProcessing";
@@ -42,10 +39,6 @@ import Text from "../shared/Text";
 import type { Payee } from "../../utils/offramp";
 import type { Activity } from "../../utils/server";
 import type { CreditActivity, DebitActivity, InstallmentsActivity } from "@exactly/server/api/activity";
-
-registerLocale(en);
-registerLocale(es);
-registerLocale(pt);
 
 export default function ActivitySheet({ fallback }: { fallback?: string }) {
   const { t } = useTranslation();
@@ -140,11 +133,7 @@ function Purchase({ item }: { item: Extract<ActivityItem, { type: "card" | "pand
       ? overcharge(item.usdAmount, item.markup, language)
       : undefined;
   const place = titleCase(
-    [
-      item.merchant.city,
-      item.merchant.state,
-      item.merchant.country && getName(item.merchant.country, language.split("-")[0] ?? "en"),
-    ]
+    [item.merchant.city, item.merchant.state, item.merchant.country && countryName(item.merchant.country, language)]
       .filter((field) => field && field !== "null")
       .join(", ")
       .toLowerCase(),

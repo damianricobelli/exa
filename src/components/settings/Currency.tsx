@@ -6,10 +6,10 @@ import { useRouter } from "expo-router";
 
 import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
-import { getName } from "i18n-iso-countries/index";
 
 import { Check } from "../../generated/icons/Check";
 import { Search } from "../../generated/icons/Search";
+import countryName from "../../utils/countries";
 import currencyName from "../../utils/currencyName";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
@@ -41,7 +41,7 @@ export default function Currency() {
       Object.keys(rates ?? {})
         .filter((currency) => currency !== "USD")
         .map((currency) => {
-          const country = getName(currency.slice(0, 2), language.split("-")[0] ?? "en") ?? "";
+          const country = countryName(currency.slice(0, 2), language) ?? "";
           const name = currencyName(currency, language);
           return { country, currency, name, text: searchText(country, currency, name) };
         })

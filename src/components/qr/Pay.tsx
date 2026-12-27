@@ -11,7 +11,6 @@ import { timestampInSeconds } from "@sentry/core";
 import { startInactiveSpan, type Span } from "@sentry/react-native";
 import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
 import { readContract } from "@wagmi/core/actions";
-import { getName } from "i18n-iso-countries/index";
 import {
   BaseError,
   encodeFunctionData,
@@ -34,6 +33,7 @@ import RateSheet, { availabilityOptions, format, quotesOptions } from "./RateShe
 import { CircleAlert } from "../../generated/icons/CircleAlert";
 import { Store } from "../../generated/icons/Store";
 import { baseFeeOptions, isSponsored, isUsable } from "../../utils/accountClient";
+import countryName from "../../utils/countries";
 import { getSymbol } from "../../utils/currencies";
 import errorToast from "../../utils/errorToast";
 import { returnAfterFunding } from "../../utils/fundingExit";
@@ -336,9 +336,8 @@ export default function Pay() {
   const origin =
     (merchant &&
     (currency?.startsWith(merchant) || (pay !== undefined && !pay.currencies.some((live) => live.startsWith(merchant))))
-      ? getName(merchant, language.split("-")[0] ?? "en")
-      : undefined) ??
-    (currency && currency !== "USD" ? getName(currency.slice(0, 2), language.split("-")[0] ?? "en") : undefined);
+      ? countryName(merchant, language)
+      : undefined) ?? (currency && currency !== "USD" ? countryName(currency.slice(0, 2), language) : undefined);
   const symbol = currency ? getSymbol(currency) : "$";
   const prefix = currency ? fiatPrefix(currency, language) : `${symbol}\u00A0`;
   const rate = valid
