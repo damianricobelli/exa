@@ -13,6 +13,7 @@ import parseAmount from "../../utils/parseAmount";
 import reportError from "../../utils/reportError";
 import { getPayAvailability, getPayQuotes } from "../../utils/server";
 import useTimeZone from "../../utils/useTimeZone";
+import CurrencyLogo from "../shared/CurrencyLogo";
 import InfoSheet from "../shared/InfoSheet";
 import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
@@ -51,6 +52,7 @@ export default function RateSheet({ onClose, open }: { onClose: () => void; open
           return (
             <Term
               key={currency}
+              leading={<CurrencyLogo currency={currency} size={20} />}
               label={getName(currency.slice(0, 2), language.split("-")[0] ?? "en") ?? currency}
               loading={isPending}
               value={rate && Number(rate) > 0 ? format(rate, currency, language) : "—"}
@@ -80,10 +82,6 @@ export default function RateSheet({ onClose, open }: { onClose: () => void; open
       )}
     </InfoSheet>
   );
-}
-
-export function flag(currency: string) {
-  return String.fromCodePoint(0x1_f1_a5 + (currency.codePointAt(0) ?? 0), 0x1_f1_a5 + (currency.codePointAt(1) ?? 0));
 }
 
 export function availabilityOptions(timeZone: null | string) {
