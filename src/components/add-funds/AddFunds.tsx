@@ -12,10 +12,11 @@ import { useEnsName } from "wagmi";
 import chain from "@exactly/common/generated/chain";
 import shortenHex from "@exactly/common/shortenHex";
 
-import { Landmark } from "../../generated/icons/Landmark";
+import { ShieldCheck } from "../../generated/icons/ShieldCheck";
 import { Wallet } from "../../generated/icons/Wallet";
+import { currencies } from "../../utils/currencies";
 import fundingExit from "../../utils/fundingExit";
-import { newMessage, presentArticle } from "../../utils/intercom";
+import { newMessage } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
 import useBusiness from "../../utils/useBusiness";
 import useInsets from "../../utils/useInsets";
@@ -28,10 +29,9 @@ import CryptoRow from "../shared/CryptoRow";
 import Header from "../shared/Header";
 import InfoAlert from "../shared/InfoAlert";
 import Row from "../shared/Row";
+import RowSkeleton from "../shared/RowSkeleton";
 import SafeView from "../shared/SafeView";
 import Section from "../shared/Section";
-import Skeleton from "../shared/Skeleton";
-import Text from "../shared/Text";
 
 import type { AuthMethod } from "../../utils/queryClient";
 import type { Credential } from "@exactly/common/validation";
@@ -72,31 +72,36 @@ export default function AddFunds() {
   });
 
   const { data: method } = useQuery<AuthMethod>({ queryKey: ["method"] });
-  const { isKYCApproved, countryCode, hasFiat, isPending, providers } = useRampProviders("onramp");
+  const { isKYCApproved, hasFiat, isPending, providers } = useRampProviders("onramp");
   const { transfers: step, locked, profile } = useBusiness();
   const transfers = locked ? profile : step;
-  if (type === "crypto") return <Redirect href="/add-funds/assets" />;
-  const banks = (["manteca", "bridge"] as const).flatMap((key) => {
-    const provider = providers?.[key];
-    if (!provider || provider.status === "NOT_AVAILABLE" || provider.status === "CONTACT_SUPPORT") return [];
-    return [
-      ...provider.on.currencies
-        .filter((currency) => typeof currency === "string")
-        .map((currency) => ({ currency, key, status: provider.status, verification: undefined })),
-      ...("kycCurrencies" in provider ? (provider.kycCurrencies?.on ?? []) : []).map((currency) => ({
-        currency,
-        key,
-        status: "ONBOARDING" as const,
-        verification: "needed" as const,
-      })),
-      ...("reviewCurrencies" in provider ? (provider.reviewCurrencies?.on ?? []) : []).map((currency) => ({
-        currency,
-        key,
-        status: "ONBOARDING" as const,
-        verification: "review" as const,
-      })),
-    ];
-  });
+  if (type === "crypto") return <Redirect href="/add-funds/add-crypto" />;
+  const banks = (["manteca", "bridge"] as const)
+    .flatMap((key) => {
+      const provider = providers?.[key];
+      if (!provider || provider.status === "NOT_AVAILABLE" || provider.status === "CONTACT_SUPPORT") return [];
+      return [
+        ...provider.on.currencies
+          .filter((currency) => typeof currency === "string")
+          .map((currency) => ({ currency, key, status: provider.status, verification: undefined })),
+        ...("kycCurrencies" in provider ? (provider.kycCurrencies?.on ?? []) : []).map((currency) => ({
+          currency,
+          key,
+          status: "ONBOARDING" as const,
+          verification: "needed" as const,
+        })),
+        ...("reviewCurrencies" in provider ? (provider.reviewCurrencies?.on ?? []) : []).map((currency) => ({
+          currency,
+          key,
+          status: "ONBOARDING" as const,
+          verification: "review" as const,
+        })),
+      ];
+    })
+    .filter(
+      ({ currency, key }, _, all) =>
+        key === "bridge" || !all.some((other) => other.key === "bridge" && other.currency === currency),
+    );
 
   return (
     <SafeView className="size-full bg-background pb-0">
@@ -128,17 +133,17 @@ export default function AddFunds() {
             <Section title={t("From a bank")}>
               {!business && !isKYCApproved ? (
                 <Row
-                  icon={Landmark}
-                  title={t("Verify your identity to deposit from a bank")}
+                  icon={ShieldCheck}
+                  title={t("Verify your identity")}
+                  subtitle={t("To have accounts in your name in {{total}} currencies", {
+                    total: Object.keys(currencies).length,
+                  })}
                   onPress={() => {
-                    router.push("/add-funds/welcome");
+                    router.push("/identity");
                   }}
                 />
               ) : isPending ? (
-                <View className="gap-3 px-5 py-2">
-                  <Skeleton width="100%" height={44} radius={16} />
-                  <Skeleton width="100%" height={44} radius={16} />
-                </View>
+                Array.from({ length: 4 }, (_, index) => <RowSkeleton key={index} trailing={false} />)
               ) : (
                 <>
                   {banks.map(({ currency, key, status, verification }) => (
@@ -151,13 +156,6 @@ export default function AddFunds() {
                       verification={verification}
                     />
                   ))}
-                  {banks.some(({ key }) => key === "manteca") && (
-                    <Text footnote className="px-5 pt-2 text-muted">
-                      {countryCode === "AR"
-                        ? t("Pesos have to come from an Argentine account in your name.")
-                        : t("The money has to come from an account in your name.")}
-                    </Text>
-                  )}
                   {providers?.bridge.status === "CONTACT_SUPPORT" && (
                     <View className="px-5 pt-3">
                       <InfoAlert
@@ -187,25 +185,9 @@ export default function AddFunds() {
           )}
           <CryptoRow
             onPress={() => {
-              router.push("/add-funds/assets");
+              router.push("/add-funds/add-crypto");
             }}
           />
-          <Text footnote className="px-5 pt-2 text-muted">
-            {t("Only collateral assets on {{chain}} earn yield and increase your credit limit.", {
-              chain: chain.name,
-            })}
-            <Text
-              role="link"
-              className="text-link"
-              emphasized
-              footnote
-              onPress={() => {
-                presentArticle(business ? "18925786" : "8950805").catch(reportError);
-              }}
-            >
-              &nbsp;{t("Learn more about collateral.")}
-            </Text>
-          </Text>
         </Section>
       </ScrollView>
     </SafeView>

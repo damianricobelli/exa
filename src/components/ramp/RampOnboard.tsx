@@ -1,129 +1,125 @@
 import React from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import AssetHero from "./AssetHero";
-import { bridgeMethods, isValidCurrency } from "../../utils/currencies";
-import { presentArticle } from "../../utils/intercom";
+import { currencies, isValidCurrency } from "../../utils/currencies";
+import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
+import { toast } from "../../utils/toast";
+import useRampOnboarding from "../../utils/useRampOnboarding";
+import RampWebView from "../add-funds/RampWebView";
+import Footer from "../shared/Footer";
 import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
 
 export default function RampOnboard({ direction }: { direction: "offramp" | "onramp" }) {
-  const { t } = useTranslation();
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
   const router = useRouter();
   const offramp = direction === "offramp";
+  const parameters = useLocalSearchParams();
+  const currency = typeof parameters.currency === "string" ? parameters.currency : "";
+  const network = typeof parameters.network === "string" ? parameters.network : "";
+  const { provider } = parameters;
+  const { closeTOS, handleContinue, handleTOSRedirect, isPending, providerTOSLink, redirectURL, tosLink } =
+    useRampOnboarding(direction);
+  const bridge = provider === "bridge";
+  const info = isValidCurrency(currency) ? currencies[currency] : undefined;
 
-  const {
-    currency: currencyParameter,
-    network: networkParameter,
-    provider: providerParameter,
-  } = useLocalSearchParams();
-  const currency = typeof currencyParameter === "string" ? currencyParameter : "";
-  const network = typeof networkParameter === "string" ? networkParameter : "";
-  const provider = typeof providerParameter === "string" ? providerParameter : "";
-  const validCurrency = isValidCurrency(currency);
-  const isCrypto = !!network;
-  const validProvider = provider === "bridge" || provider === "manteca";
-  const validSelection = offramp ? validCurrency && !isCrypto : validCurrency || (!!currency && isCrypto);
-
-  if (!validProvider || !validSelection) {
+  if ((!bridge && provider !== "manteca") || (!info && (offramp || !currency || !network))) {
     return <Redirect href={offramp ? "/send-funds" : "/add-funds"} />;
   }
 
-  const method = currency in bridgeMethods ? bridgeMethods[currency as keyof typeof bridgeMethods] : undefined;
+  if (tosLink) {
+    return (
+      <SafeView className="size-full bg-background">
+        <Header
+          title=""
+          onBack={() => {
+            closeTOS();
+          }}
+        />
+        <RampWebView
+          uri={tosLink}
+          redirectURL={redirectURL}
+          onRedirect={handleTOSRedirect}
+          onError={() => {
+            closeTOS(true);
+            toast.error(t("Something went wrong. Please try again."), { duration: 1000 });
+          }}
+        />
+      </SafeView>
+    );
+  }
 
+  const name = info ? t(info.shortName) : currency;
+  const money = info ? name.toLocaleLowerCase(language) : currency;
   return (
-    <SafeView className="size-full">
-      <View className="gap-5 size-full px-5 py-4">
-        <View className="gap-5">
-          <Header
-            className="-mt-2 px-0 py-0"
-            title=""
-            onBack={() => {
-              if (router.canGoBack()) router.back();
-              else router.dismissTo(offramp ? "/send-funds" : "/(main)/(tabs)");
+    <SafeView className="size-full bg-background">
+      <Header
+        title={name}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.dismissTo(offramp ? "/send-funds" : "/add-funds");
+        }}
+      />
+      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-5 pb-4">
+        <View className="gap-3">
+          <Text title emphasized role="heading">
+            {offramp
+              ? t("Send {{currency}} to any bank account", { currency: money })
+              : network
+                ? t("Receive {{currency}} on {{network}}", { currency: money, network })
+                : t("Receive {{currency}} with details in your name", { currency: money })}
+          </Text>
+          <Text footnote className="text-muted">
+            {offramp ? t("You pay with your USDC.") : t("Everything you're sent arrives as USDC.")}
+          </Text>
+        </View>
+        <View>
+          <Term label={t("Open the account")} value={t("Free")} />
+          <Term label={t("Per month")} value={t("Free")} />
+          <Term label={offramp ? t("For each transfer") : t("For each deposit")} value={t("Free")} />
+        </View>
+        <Text footnote className="text-muted">
+          <Trans
+            i18nKey="The account is provided by {{provider}}. By opening it you accept its <terms>terms</terms>. Exa Labs SAS does not custody fiat funds."
+            values={{ provider: bridge ? "Bridge" : "Manteca (Sixalime SAS)" }}
+            components={{
+              terms: (
+                <Text
+                  footnote
+                  role="link"
+                  className="text-link"
+                  onPress={() => {
+                    openBrowser(
+                      `https://help.exactly.app/${language.split("-")[0] ?? "en"}/articles/${bridge ? "13862897-bridge-terms-and-conditions" : "13616694-fiat-on-ramp-terms-and-conditions"}`,
+                    ).catch(reportError);
+                  }}
+                />
+              ),
             }}
           />
-        </View>
-        <View className="flex-1 gap-5">
-          <View className="flex-1 px-5 py-4 gap-8">
-            <View className="flex-1 justify-center">
-              <AssetHero direction={direction} currency={currency || undefined} network={network || undefined} />
-              <ScrollView className="grow-0 shrink-0 max-h-full">
-                <View className="gap-4 self-center">
-                  <Text title emphasized className="text-center text-link">
-                    {offramp
-                      ? isCrypto
-                        ? t("Send {{crypto}} to {{network}}", { crypto: currency, network })
-                        : t("Send {{currency}} using your USDC", { currency })
-                      : isCrypto
-                        ? t("Deposit {{crypto}} via {{network}}", { crypto: currency, network })
-                        : currency === "EUR"
-                          ? t("Receive USDC from euro transfers")
-                          : t("Turn {{currency}} transfers to onchain USDC", { currency })}
-                  </Text>
-                  <Text className="text-subtle text-center" footnote>
-                    {offramp
-                      ? isCrypto
-                        ? t("Send USDC from your Exa account and receive {{crypto}} on {{network}}.", {
-                            crypto: currency,
-                            network,
-                          })
-                        : method
-                          ? t(
-                              "Transfer USDC to a bank account via {{method}}. Add the beneficiary's bank details to start.",
-                              { method: t(method) },
-                            )
-                          : t("Transfer USDC to a bank account. Add the beneficiary's bank details to start.")
-                      : isCrypto
-                        ? t("Send {{crypto}} on {{network}} and receive funds in your Exa account.", {
-                            crypto: currency,
-                            network,
-                          })
-                        : currency === "EUR"
-                          ? t(
-                              "Get paid in euros by any company, or transfer from a bank account in your name. Everything arrives as USDC.",
-                            )
-                          : t(
-                              "Transfer from accounts in your name and automatically receive USDC in your Exa account.",
-                            )}
-                  </Text>
-                </View>
-              </ScrollView>
-            </View>
-          </View>
-        </View>
-
-        <View className="gap-5">
-          <Button
-            onPress={() => {
-              router.push({
-                pathname: offramp ? "/send-funds/fees" : "/add-funds/fees",
-                params: { currency, provider, ...(network && { network }) },
-              });
-            }}
-          >
-            <Button.Label>{t("Continue")}</Button.Label>
-          </Button>
-          {offramp && (
-            <Text
-              className="text-link text-center"
-              emphasized
-              footnote
-              onPress={() => {
-                presentArticle("8950801").catch(reportError);
-              }}
-            >
-              {t("Learn more about transfer times")}
-            </Text>
-          )}
-        </View>
-      </View>
+        </Text>
+      </ScrollView>
+      <Footer>
+        <Button
+          disabled={bridge && !providerTOSLink}
+          loading={isPending}
+          onPress={() => {
+            handleContinue().catch(reportError);
+          }}
+        >
+          <Button.Label>{isPending ? t("Opening") : t("Accept and open account")}</Button.Label>
+        </Button>
+      </Footer>
     </SafeView>
   );
 }

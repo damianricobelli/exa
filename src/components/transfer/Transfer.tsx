@@ -173,7 +173,7 @@ export default function Transfer() {
                 )}
                 <CryptoRow
                   onPress={() => {
-                    router.push("/add-funds/assets");
+                    router.push("/add-funds/add-crypto");
                   }}
                 />
               </Section>

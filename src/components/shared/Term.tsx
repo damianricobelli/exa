@@ -15,6 +15,7 @@ export default function Term({
   copy,
   emphasized,
   label,
+  leading,
   loading = false,
   onPress,
   sensitive,
@@ -23,6 +24,7 @@ export default function Term({
   copy?: string;
   emphasized?: boolean;
   label: string;
+  leading?: React.ReactNode;
   loading?: boolean;
   onPress?: () => void;
   sensitive?: boolean;
@@ -56,11 +58,14 @@ export default function Term({
         {loading ? (
           <Skeleton width={96} height={18} />
         ) : (
-          <Text subHeadline emphasized={emphasized} sensitive={sensitive} className="shrink text-right tabular-nums">
-            {value}
-          </Text>
+          <>
+            {leading}
+            <Text subHeadline emphasized={emphasized} sensitive={sensitive} className="shrink text-right tabular-nums">
+              {value}
+            </Text>
+          </>
         )}
-        {press && !loading && <Icon size={18} className="text-subtle" />}
+        {press && !loading && <Icon size={18} />}
       </View>
     </Pressable>
   );

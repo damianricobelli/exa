@@ -1,388 +1,235 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
-import { setStringAsync } from "expo-clipboard";
-import { selectionAsync } from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 
-import chain, { alchemyChains, chains } from "@exactly/common/generated/chain";
+import chain from "@exactly/common/generated/chain";
 
-import BridgeDisclaimer from "./BridgeDisclaimer";
-import EducationSheet from "./EducationSheet";
 import QR from "./QR";
-import { Copy } from "../../generated/icons/Copy";
-import { Info } from "../../generated/icons/Info";
-import { X } from "../../generated/icons/X";
-import cn from "../../utils/cn";
-import fundingExit from "../../utils/fundingExit";
-import { lifiChainsOptions } from "../../utils/lifi";
 import networkLogos from "../../utils/networkLogos";
-import openShare from "../../utils/openShare";
 import reportError from "../../utils/reportError";
 import { getRampQuote } from "../../utils/server";
-import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
-import useIsBusiness from "../../utils/useIsBusiness";
-import useMarkets from "../../utils/useMarkets";
-import { cardNetworks } from "../../utils/useReceiveNetworks";
+import useInsets from "../../utils/useInsets";
+import useOpenRamp from "../../utils/useOpenRamp";
+import useReceiveAssets from "../../utils/useReceiveAssets";
+import useReceiveOptions, { type ReceiveOption } from "../../utils/useReceiveOptions";
+import Retry from "../send-funds/Retry";
 import AssetLogo from "../shared/AssetLogo";
-import Callout from "../shared/Callout";
 import ChainLogo from "../shared/ChainLogo";
-import CopyAddressSheet from "../shared/CopyAddressSheet";
-import IconButton from "../shared/IconButton";
+import CopyRow from "../shared/CopyRow";
+import CurrencyLogo from "../shared/CurrencyLogo";
+import Header from "../shared/Header";
 import Image from "../shared/Image";
 import SafeView from "../shared/SafeView";
+import SelectSheet from "../shared/SelectSheet";
 import ShareButton from "../shared/ShareButton";
 import Skeleton from "../shared/Skeleton";
-import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
+import Warning from "../shared/Warning";
 
 export default function AddCrypto() {
-  const business = useIsBusiness();
-  const router = useRouter();
-  const { address: accountAddress } = useAccount();
-  const { supportedAssets, isPending } = useMarkets();
   const { t } = useTranslation();
-  const {
-    provider,
-    currency: currencyParameter,
-    network: networkParameter,
-    asset: assetParameter,
-    chainId: chainIdParameter,
-    symbol: symbolParameter,
-    target: targetParameter,
-  } = useLocalSearchParams();
-  const currency = typeof currencyParameter === "string" ? currencyParameter : "";
-  const network = typeof networkParameter === "string" ? networkParameter : "";
-  const asset = typeof assetParameter === "string" ? assetParameter : "";
-  const symbol = typeof symbolParameter === "string" && symbolParameter ? symbolParameter : asset;
-  const target = typeof targetParameter === "string" ? targetParameter : "";
-  const parsed = Number(chainIdParameter);
-  const receiveChainId =
-    typeof chainIdParameter === "string" && Number.isInteger(parsed) && parsed > 0 && parsed !== chain.id
-      ? parsed
-      : undefined;
-  const card = !!receiveChainId && chains.has(receiveChainId) && cardNetworks.has(receiveChainId);
-  const { supportedAssets: cardAssets, isPending: cardPending } = useMarkets({ enabled: card }, receiveChainId);
-  const isBridge = provider === "bridge" && !!currency && !!network;
+  const router = useRouter();
+  const insets = useInsets();
+  const { address: account } = useAccount();
+  const parameters = useLocalSearchParams();
+  const [asset = "USDC"] = [parameters.asset ?? parameters.currency].flat();
+  const [requested] = [parameters.network ?? parameters.chainId].flat();
+  const [sheet, setSheet] = useState<"asset" | "network">();
+  const { collateral, others } = useReceiveAssets();
+  const { convertible, discovering, options, target } = useReceiveOptions(asset);
+  const openRamp = useOpenRamp("onramp");
+  const selected =
+    options.find(({ key }) => key === requested) ??
+    (requested && (discovering || requested in networkLogos) ? undefined : options[0]);
+  const partner = selected?.network;
 
   const { data, isError, isFetching, refetch } = useQuery({
-    queryKey: ["ramp", "quote", "bridge", currency, network],
+    queryKey: ["ramp", "quote", "bridge", asset, partner],
     queryFn: () =>
-      getRampQuote({ provider: "bridge", currency, network, direction: "on" } as Parameters<typeof getRampQuote>[0]),
-    enabled: isBridge,
+      getRampQuote({ provider: "bridge", currency: asset, network: partner, direction: "on" } as Parameters<
+        typeof getRampQuote
+      >[0]),
+    enabled: !!partner && selected.status === "ACTIVE",
     retry: false,
     staleTime: 10_000,
   });
-  const deposit = data?.depositInfo.at(0);
-  const depositAddress = deposit && "address" in deposit ? deposit.address : undefined;
+  const deposit = data?.depositInfo[0];
+  const address = partner ? (deposit && "address" in deposit ? deposit.address : undefined) : selected && account;
   const memo = deposit && "memo" in deposit ? deposit.memo : undefined;
-
-  const { data: receiveChain } = useQuery({
-    ...lifiChainsOptions,
-    enabled: !!receiveChainId,
-    select: (list) => list.find((c) => c.id === receiveChainId),
-  });
-
-  const address = isBridge ? depositAddress : accountAddress;
-  const networkName = isBridge
-    ? network
-    : receiveChainId
-      ? (receiveChain?.name ?? alchemyChains.get(receiveChainId)?.name ?? `#${receiveChainId}`)
-      : chain.name;
-  const assets = isBridge ? [currency] : asset ? [symbol] : supportedAssets;
-  const other = !!asset && !isPending && !supportedAssets.includes(asset);
-  const bridgeLogoURI = isBridge && network in networkLogos ? networkLogos[network] : undefined;
-
-  const [copyAddressShown, setCopyAddressShown] = useState(false);
-  const [supportedAssetsShown, setSupportedAssetsShown] = useState(false);
-
-  function copy() {
-    if (!address) return;
-    selectionAsync().catch(reportError);
-    setStringAsync(address)
-      .then(() => {
-        setCopyAddressShown(true);
-      })
-      .catch(async (error: unknown) => {
-        reportError(error);
-        await share();
-      })
-      .catch(reportError);
-  }
-
-  async function share() {
-    if (!address) return;
-    await openShare({
-      message: [
-        assets.length === 1
-          ? t("Here are my {{currency}} account details 👇", { currency: assets[0] })
-          : t("Here are my crypto account details 👇"),
-        "",
-        `${t("Address")}: ${address}`,
-        `${t("Network")}: ${networkName}`,
-        ...(assets.length > 0
-          ? [`${assets.length === 1 ? t("Asset") : t("Supported assets")}: ${assets.join(", ")}`]
-          : []),
-        ...(memo ? [`${t("Memo")}: ${memo}`] : []),
-        "",
-        isBridge || asset
-          ? t(
-              "Only send {{crypto}} on {{network}}. Sending other assets or using other networks may cause permanent loss.",
-              { crypto: isBridge ? currency : symbol, network: networkName },
-            )
-          : t("Only send assets on {{chain}}. Sending funds from other networks may cause permanent loss.", {
-              chain: networkName,
-            }),
-        "",
-        t("Powered by Exa (https://www.exactly.app)"),
-      ].join("\n"),
-      title: t("Share {{chain}} address", { chain: networkName }),
-    });
-  }
+  const memoRequired = partner === "STELLAR";
+  const network = selected?.name ?? chain.name;
+  const symbol = selected?.symbol ?? asset;
+  const close = () => {
+    setSheet(undefined);
+  };
 
   return (
-    <SafeView className="size-full">
-      <View className="gap-3 size-full px-5 py-4">
-        <View className="gap-6 pb-2">
-          <View className="flex-row gap-2 justify-around items-center">
-            <View className="absolute left-0">
-              <IconButton
-                icon={X}
-                aria-label={t("Close")}
-                onPress={() => {
-                  router.dismissTo(fundingExit("/(main)/(tabs)"));
-                }}
-              />
-            </View>
-            <View className="flex-row items-center self-center">
-              <Text emphasized subHeadline>
-                {t("Deposit")}
-              </Text>
-            </View>
-          </View>
+    <SafeView className="size-full bg-background pb-0">
+      <Header
+        title={t("Receive crypto")}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace("/add-funds");
+        }}
+      />
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="pt-4"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="px-5">
+          <Term
+            label={t("Asset")}
+            leading={<Logo symbol={asset} size={24} />}
+            value={asset}
+            onPress={() => {
+              setSheet("asset");
+            }}
+          />
+          <Term
+            label={t("Network")}
+            leading={selected && <NetworkLogo option={selected} size={24} />}
+            loading={!selected}
+            value={network}
+            onPress={() => {
+              setSheet("network");
+            }}
+          />
         </View>
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="grow">
-          <View className="gap-6 grow">
-            <View className="gap-1">
-              <View className="flex-row gap-1">
-                <AssetChip
-                  assets={assets}
-                  isPending={!isBridge && !asset && isPending}
-                  onPress={isBridge || asset ? undefined : () => setSupportedAssetsShown(true)}
-                />
-                <NetworkChip
-                  name={networkName}
-                  logo={
-                    bridgeLogoURI ? (
-                      <Image source={{ uri: bridgeLogoURI }} className="w-6 h-6 rounded-full overflow-hidden" />
-                    ) : (
-                      <ChainLogo chainId={receiveChainId} size={24} />
-                    )
-                  }
-                />
-              </View>
-              <View className="bg-background rounded-tl-sm rounded-tr-sm rounded-bl-2xl rounded-br-2xl p-5 gap-4">
-                <Text footnote className="text-muted text-center">
-                  {t("Wallet address")}
-                </Text>
-                {address && !memo ? (
-                  <QR data={address} size={228}>
-                    {(size) =>
-                      bridgeLogoURI ? (
-                        <Image
-                          source={{ uri: bridgeLogoURI }}
-                          className="rounded-full overflow-hidden"
-                          style={{ width: size, height: size }}
-                        />
-                      ) : (
-                        <ChainLogo chainId={receiveChainId} size={size} />
-                      )
-                    }
-                  </QR>
-                ) : null}
-                <Pressable hitSlop={15} onPress={copy} disabled={!address}>
-                  {address ? (
-                    <Text className="font-mono text-center" title3>
-                      {address}
-                    </Text>
-                  ) : isBridge && isError && !isFetching ? (
-                    <Text className="text-danger text-center">{t("Failed to load deposit address.")}</Text>
-                  ) : (
-                    <Skeleton width="100%" height={54} />
-                  )}
-                </Pressable>
-              </View>
-            </View>
-            {!!memo && (
-              <View className="gap-4 bg-surface p-5 rounded-xl">
-                <Text emphasized className="text-muted text-subtle" caption>
-                  {t("Memo")}
-                </Text>
-                <View className="flex-row gap-2 items-center justify-between">
-                  <Text emphasized className="text-muted font-mono" footnote>
-                    {memo}
-                  </Text>
-                  <IconButton
-                    icon={Copy}
-                    className="text-link"
-                    aria-label={t("Copy memo")}
-                    onPress={() => {
-                      if (!memo) return;
-                      setStringAsync(memo)
-                        .then(() => {
-                          toast.success(t("Memo copied!"), { duration: 1000 });
-                        })
-                        .catch(async (error: unknown) => {
-                          reportError(error);
-                          await share();
-                        })
-                        .catch(reportError);
-                    }}
-                  />
-                </View>
-                <Text caption2 className="text-subtle">
-                  {t("The memo is required. Deposits sent without it may be permanently lost.")}
-                </Text>
-              </View>
-            )}
-            <View className="grow" />
-            <View className="gap-3">
-              {isBridge && <BridgeDisclaimer />}
-              {!!asset && (receiveChainId ? !(card && (cardPending || cardAssets.includes(symbol))) : other) && (
-                <Callout className="bg-info-soft" icon={<Info size={16} className="text-info" />}>
-                  <Text caption2 className="text-info">
-                    {target
-                      ? t("Once received, you'll need to bridge to {{asset}} on {{chain}}.", { asset, chain: target })
-                      : other
-                        ? receiveChainId
-                          ? t(
-                              "Once received, you'll need to bridge and swap {{asset}} to a supported asset on {{chain}}.",
-                              { asset, chain: chain.name },
-                            )
-                          : t("Once received, you'll need to swap {{asset}} to a supported asset.", { asset })
-                        : t("Once received, you'll need to bridge to {{asset}} on {{chain}}.", {
-                            asset,
-                            chain: chain.name,
-                          })}
-                  </Text>
-                </Callout>
-              )}
-            </View>
-            <CopyAddressSheet
-              open={copyAddressShown}
-              onClose={() => {
-                setCopyAddressShown(false);
-              }}
-              address={isBridge ? depositAddress : undefined}
-              network={isBridge ? network : receiveChainId ? networkName : undefined}
-              asset={isBridge ? currency : symbol || undefined}
-            />
-            {!isBridge && !asset && (
-              <EducationSheet
-                open={supportedAssetsShown}
-                onClose={() => {
-                  setSupportedAssetsShown(false);
-                }}
-                title={t("Supported assets")}
-                article={business ? "18925786" : "8950805"}
-              >
-                <View className="flex-row bg-surface rounded-xl p-5 justify-center flex-wrap gap-3">
-                  {isPending
-                    ? Array.from({ length: 5 }, (_, index) => (
-                        <Skeleton key={index} height={40} width={40} radius="round" />
-                      ))
-                    : supportedAssets.map((collateral) => (
-                        <AssetLogo key={collateral} symbol={collateral} width={40} height={40} />
-                      ))}
-                </View>
-                <Text subHeadline className="text-muted">
-                  {t(
-                    "Only {{assets}} on {{chain}} serve as collateral, earn yield while held, and increase your Exa Card credit limit.",
-                    { assets: supportedAssets.join(", "), chain: chain.name },
-                  )}
-                </Text>
-              </EducationSheet>
-            )}
-          </View>
-        </ScrollView>
-        <View className="gap-3">
-          {isBridge && isError && !isFetching ? (
-            <Button
-              variant="secondary"
-              onPress={() => {
+        {partner && isError && !isFetching ? (
+          <View className="px-5 pt-6">
+            <Retry
+              message={t("We couldn't load the address.")}
+              onRetry={() => {
                 refetch().catch(reportError);
               }}
-            >
-              <Button.Label>{t("Retry")}</Button.Label>
-            </Button>
-          ) : (
-            <View className="flex-row items-center gap-2">
-              <ShareButton disabled={!address} onPress={share} />
-              <Button className="flex-1" onPress={copy} disabled={!address}>
-                <Button.Label>{t("Copy")}</Button.Label>
-              </Button>
+            />
+          </View>
+        ) : (
+          <>
+            {!memoRequired && (
+              <View className="items-center py-2.5">
+                {address ? <QR data={address} size={250} /> : <Skeleton width={250} height={250} radius={16} />}
+              </View>
+            )}
+            <CopyRow label={t("Address")} value={address} />
+            {memoRequired && <CopyRow label={t("Memo")} value={memo} />}
+            <View className="gap-2 px-5 pt-3">
+              {memoRequired ? (
+                <Warning>{t("Copy the address and the memo. Without the memo, the money doesn't arrive.")}</Warning>
+              ) : (
+                <Text footnote className="text-muted">
+                  {t("Only send {{asset}} on {{network}}. Another asset or network can be lost.", {
+                    asset: symbol,
+                    network,
+                  })}
+                </Text>
+              )}
+              <Text footnote className="text-muted">
+                {partner
+                  ? t("It arrives as USDC on {{network}}.", { network: chain.name })
+                  : selected?.card
+                    ? t("It earns yield and backs your card as soon as it arrives.")
+                    : convertible
+                      ? t("To spend it with your card, convert it later from Your money.")
+                      : t("To spend it with your card, move it to {{network}} later from Your money.", {
+                          network: target,
+                        })}
+              </Text>
+              <View className="pt-3">
+                <ShareButton
+                  disabled={!address || (memoRequired && !memo)}
+                  label={t("Share address")}
+                  message={[
+                    `${t("Address")}: ${address ?? ""}`,
+                    ...(memo ? [`${t("Memo")}: ${memo}`] : []),
+                    `${t("Asset")}: ${symbol}`,
+                    `${t("Network")}: ${network}`,
+                    t("Only send {{asset}} on {{network}}. Another asset or network can be lost.", {
+                      asset: symbol,
+                      network,
+                    }),
+                  ].join("\n")}
+                />
+              </View>
             </View>
-          )}
-        </View>
-      </View>
+          </>
+        )}
+      </ScrollView>
+      <SelectSheet
+        open={sheet === "asset"}
+        title={t("What you'll receive")}
+        placeholder={t("Search asset")}
+        heightPercent={90}
+        options={[...collateral, ...others].map((item) => ({
+          detail: item.symbol,
+          icon: <Logo symbol={item.symbol} uri={item.logo} size={40} />,
+          label: item.symbol === "USDC" ? t("Dollars (USDC)") : item.name.charAt(0).toUpperCase() + item.name.slice(1),
+          value: item.symbol,
+        }))}
+        value={asset}
+        onChange={(next) => {
+          router.setParams({ asset: next, currency: undefined });
+        }}
+        onClose={close}
+      />
+      <SelectSheet
+        open={sheet === "network"}
+        title={t("Network they send from")}
+        placeholder={t("Search network")}
+        heightPercent={options.length > 7 ? 90 : undefined}
+        note={t("It has to be the same network you pick in the app you send from.")}
+        options={options.map((option) => ({
+          detail: option.card
+            ? t("The one your card uses")
+            : option.network === "STELLAR"
+              ? t("Asks for a memo")
+              : undefined,
+          icon: <NetworkLogo option={option} size={40} />,
+          label: option.name,
+          value: option.key,
+        }))}
+        value={selected?.key ?? ""}
+        onChange={(next) => {
+          const option = options.find(({ key }) => key === next);
+          if (option?.network && option.status && option.status !== "ACTIVE") {
+            openRamp({ currency: asset, network: option.network, provider: "bridge", status: option.status });
+            return;
+          }
+          router.setParams({
+            chainId: option?.chainId ? String(option.chainId) : undefined,
+            network: option?.network,
+          });
+        }}
+        onClose={close}
+      />
     </SafeView>
   );
 }
 
-function AssetChip({ assets, isPending, onPress }: { assets: string[]; isPending: boolean; onPress?: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <Pressable
-      className="flex-1 bg-background rounded-tl-2xl rounded-tr-sm rounded-bl-sm rounded-br-sm p-5 gap-4"
-      role={onPress ? "button" : undefined}
-      onPress={onPress}
-    >
-      <Text footnote className="text-muted text-center">
-        {t("Asset")}
-      </Text>
-      <View className="flex-row items-center justify-center gap-1">
-        {isPending ? (
-          <Skeleton width={24} height={24} radius="round" />
-        ) : assets.length === 1 ? (
-          <>
-            <AssetLogo symbol={assets[0]} width={24} height={24} />
-            <Text emphasized title3 numberOfLines={1}>
-              {assets[0]}
-            </Text>
-          </>
-        ) : (
-          assets.map((symbol, index) => (
-            <View
-              key={symbol}
-              className={cn("flex-row", index < assets.length - 1 ? "-mr-3" : "mr-0")}
-              style={{ zIndex: index }}
-            >
-              <AssetLogo symbol={symbol} width={24} height={24} />
-            </View>
-          ))
-        )}
-      </View>
-    </Pressable>
+function Logo({ size, symbol, uri }: { size: number; symbol: string; uri?: string }) {
+  return symbol === "USDC" ? (
+    <CurrencyLogo currency="USDC" size={size} />
+  ) : (
+    <AssetLogo symbol={symbol} uri={uri} width={size} height={size} />
   );
 }
 
-function NetworkChip({ logo, name }: { logo: React.ReactElement; name: string }) {
-  const { t } = useTranslation();
-  return (
-    <View className="flex-1 bg-background rounded-tl-sm rounded-tr-2xl rounded-bl-sm rounded-br-sm p-5 gap-4">
-      <Text footnote className="text-muted text-center">
-        {t("Network")}
-      </Text>
-      <View className="flex-row items-center justify-center gap-1">
-        {logo}
-        <Text emphasized title3 numberOfLines={1}>
-          {name}
-        </Text>
-      </View>
-    </View>
+function NetworkLogo({ option, size }: { option: ReceiveOption; size: number }) {
+  return option.network && option.network in networkLogos ? (
+    <Image
+      source={{ uri: networkLogos[option.network] }}
+      className="overflow-hidden rounded-full bg-surface-secondary"
+      style={{ width: size, height: size }}
+    />
+  ) : (
+    <ChainLogo chainId={option.chainId} size={size} />
   );
 }

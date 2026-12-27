@@ -11,7 +11,6 @@ export default function SendFundsLayout() {
       <Stack.Screen name="index" />
       <Stack.Screen name="contact" />
       <Stack.Screen name="onboard" />
-      <Stack.Screen name="welcome" />
       <Stack.Screen name="kyc" />
       <Stack.Screen name="status" />
       <Stack.Screen name="new-recipient" />

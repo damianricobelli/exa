@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, ScrollView, View } from "react-native";
+import { Platform, ScrollView } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -8,30 +8,23 @@ import { spanToJSON, startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, type Span } from "@sentry/react-native";
 import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
 
-import BridgeDisclaimer from "./BridgeDisclaimer";
-import MantecaDisclaimer from "./MantecaDisclaimer";
 import RampWebView from "./RampWebView";
-import denied from "../../assets/images/denied.svg";
-import documents from "../../assets/images/documents.webp";
-import faceId from "../../assets/images/face-id.svg";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import cn from "../../utils/cn";
+import { Camera } from "../../generated/icons/Camera";
+import { CircleAlert } from "../../generated/icons/CircleAlert";
+import { FileText } from "../../generated/icons/FileText";
+import { Hourglass } from "../../generated/icons/Hourglass";
 import completeOnboarding, { livenessResult, onboardingIntentKey } from "../../utils/completeOnboarding";
-import { isValidCurrency } from "../../utils/currencies";
-import fundingExit from "../../utils/fundingExit";
+import { currencies, isValidCurrency } from "../../utils/currencies";
 import { newMessage } from "../../utils/intercom";
 import openBrowser from "../../utils/openBrowser";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { getBridgeLink, getRampProviders, origin, startRampOnboarding, type RampProviders } from "../../utils/server";
 import { toast } from "../../utils/toast";
-import IconButton from "../shared/IconButton";
-import Image from "../shared/Image";
+import Header from "../shared/Header";
+import Prompt from "../shared/Prompt";
 import SafeView from "../shared/SafeView";
-import Spinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
-import Text from "../shared/Text";
-import ThemedSvg from "../shared/ThemedSvg";
 
 export default function Status() {
   const { t } = useTranslation();
@@ -322,17 +315,20 @@ export default function Status() {
 
   if (!validCurrency && !isCrypto) return <Redirect href={offramp ? "/send-funds" : "/add-funds"} />;
 
-  function handleClose() {
+  function leave() {
     queryClient.removeQueries({ queryKey: intentKey });
-    router.dismissTo(fundingExit("/(main)/(tabs)"));
+    router.dismissTo(offramp ? "/send-funds" : "/add-funds");
   }
 
   if (verificationURI) {
     return (
-      <SafeView className="size-full">
-        <View className="px-5 py-4 self-start">
-          <IconButton icon={ArrowLeft} aria-label={t("Back")} onClose={() => setVerificationURI(undefined)} />
-        </View>
+      <SafeView className="size-full bg-background">
+        <Header
+          title=""
+          onBack={() => {
+            setVerificationURI(undefined);
+          }}
+        />
         <RampWebView
           uri={verificationURI}
           redirectURL={redirectURL}
@@ -353,117 +349,93 @@ export default function Status() {
     );
   }
 
+  const partner = typedProvider === "bridge" ? "Bridge" : "Manteca";
+  const other = (
+    <Button variant="secondary" onPress={leave}>
+      <Button.Label>{offramp ? t("Send another way") : t("Deposit another way")}</Button.Label>
+    </Button>
+  );
   return (
-    <SafeView className="size-full">
-      <View className="gap-5 size-full px-5 py-4">
-        {needsMoreInfo || needsLiveness ? (
-          <View className="items-start">
-            <IconButton
-              icon={ArrowLeft}
-              aria-label={t("Back")}
-              onBack={() => {
-                queryClient.removeQueries({ queryKey: intentKey });
-                if (router.canGoBack()) router.back();
-                else router.dismissTo("/(main)/(tabs)");
-              }}
-            />
-          </View>
-        ) : null}
-        <ScrollView className="flex-1">
-          <View className="flex-1 gap-5">
-            <View className="flex-1 px-5 py-4 gap-8">
-              <View className="flex-1 justify-center">
-                <View className="w-full aspect-square justify-center items-center">
-                  {needsMoreInfo ? (
-                    <Image source={documents} contentFit="contain" className="size-full px-10" />
-                  ) : isOnboarding || needsSupport ? (
-                    <ThemedSvg xml={faceId} width="100%" height="100%" />
-                  ) : (
-                    <ThemedSvg xml={denied} width="100%" height="100%" />
-                  )}
-                </View>
-                <View className="gap-4 self-center">
-                  <Text title emphasized className="text-center text-link">
-                    {needsMoreInfo
-                      ? t("Bridge needs more information")
-                      : needsLiveness
-                        ? t("Verify your identity")
-                        : inReview
-                          ? t("Verification in review")
-                          : needsSupport
-                            ? t("We couldn’t complete your verification")
-                            : isOnboarding
-                              ? t("Almost there!")
-                              : t("Verification failed")}
-                  </Text>
-                  <Text
-                    className={cn("text-center", needsSupport || needsMoreInfo ? "text-muted" : "text-subtle")}
-                    footnote
-                  >
-                    {needsMoreInfo
-                      ? providerStatus === "ACTIVE" && currency
-                        ? t("Bridge needs a few more details to enable {{currency}}.", { currency })
-                        : t("Bridge needs a few more details before creating your account.")
-                      : needsLiveness
-                        ? liveness === "pending"
-                          ? Platform.OS === "web"
-                            ? t("Your selfie check is almost ready.")
-                            : t("Your selfie check is almost ready. It opens in a few seconds.")
-                          : linkOpened
-                            ? t("We’re checking your selfie. If you didn’t finish it, continue your verification.")
-                            : currency === "BRL"
-                              ? t("Take a quick selfie so we can open an account in your name.")
-                              : offramp
-                                ? t("Complete your verification to send funds.")
-                                : t("Complete your verification to add funds.")
-                        : inReview
-                          ? t("Bridge is reviewing your details. {{currency}} will be available soon.", { currency })
-                          : needsSupport
-                            ? t("Reach out to our support team and we’ll get you back on track.")
-                            : isOnboarding
-                              ? opening && !!liveness
-                                ? offramp
-                                  ? t("We’re opening your account in your name. You’ll be able to send funds soon.")
-                                  : t("We’re opening your account in your name. You’ll be able to add funds soon.")
-                                : offramp
-                                  ? t("We’re verifying your information. You’ll be able to send funds soon.")
-                                  : t("We’re verifying your information. You’ll be able to add funds soon.")
-                              : t("There was an error verifying your information.")}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
-        </ScrollView>
-        {!needsSupport && (typedProvider === "bridge" ? <BridgeDisclaimer /> : <MantecaDisclaimer offramp={offramp} />)}
+    <SafeView className="size-full bg-background">
+      <Header title={isValidCurrency(currency) ? t(currencies[currency].shortName) : (currency ?? "")} onBack={leave} />
+      <ScrollView className="flex-1" contentContainerClassName="pb-6">
         {ready ? (
-          needsLiveness ? (
-            <Button
-              onPress={() => {
-                if (link && liveness === "required" && Date.now() - linkUpdatedAt < 60_000) {
-                  if (Platform.OS !== "web" || isMiniApp) launch(link);
-                  else if (openTab(link)) setLinkOpened();
-                  else toast.error(t("Allow pop-ups for this site, then tap again."));
-                  return;
-                }
-                verify(Platform.OS === "web" ? (isMiniApp ? "browser" : window.open("", "_blank")) : undefined);
-              }}
-              loading={verifying || launching || (fetchingLink && !livenessLink)}
-              disabled={verifying || launching || liveness === "pending" || (fetchingLink && !livenessLink)}
+          needsMoreInfo ? (
+            <Prompt
+              icon={FileText}
+              title={t("Some details are missing")}
+              description={
+                providerStatus === "ACTIVE" && currency
+                  ? t("Bridge needs a few more details to enable {{currency}}.", { currency })
+                  : t("Bridge needs a few more details before creating your account.")
+              }
             >
-              <Button.Label>{t("Continue verification")}</Button.Label>
-            </Button>
-          ) : needsMoreInfo ? (
-            <Button
-              onPress={() => {
-                openKYC();
-              }}
-              loading={openingKYC}
+              <Button
+                loading={openingKYC}
+                onPress={() => {
+                  openKYC();
+                }}
+              >
+                <Button.Label>{t("Complete details")}</Button.Label>
+              </Button>
+            </Prompt>
+          ) : needsLiveness ? (
+            <Prompt
+              icon={Camera}
+              title={t("We need a selfie")}
+              description={
+                liveness === "pending"
+                  ? Platform.OS === "web"
+                    ? t("Your selfie check is almost ready.")
+                    : t("Your selfie check is almost ready. It opens in a few seconds.")
+                  : linkOpened
+                    ? t("We’re checking your selfie. If you didn’t finish it, continue your verification.")
+                    : t("The account provider asks for it to confirm it's you.")
+              }
             >
-              <Button.Label>{t("Continue")}</Button.Label>
-            </Button>
-          ) : needsSupport ? (
-            <View className="gap-4 items-center">
+              <Button
+                loading={verifying || launching || (fetchingLink && !livenessLink)}
+                disabled={verifying || launching || liveness === "pending" || (fetchingLink && !livenessLink)}
+                onPress={() => {
+                  if (link && liveness === "required" && Date.now() - linkUpdatedAt < 60_000) {
+                    if (Platform.OS !== "web" || isMiniApp) launch(link);
+                    else if (openTab(link)) setLinkOpened();
+                    else toast.error(t("Allow pop-ups for this site, then tap again."));
+                    return;
+                  }
+                  verify(Platform.OS === "web" ? (isMiniApp ? "browser" : window.open("", "_blank")) : undefined);
+                }}
+              >
+                <Button.Label>{linkOpened ? t("Continue verification") : t("Take the selfie")}</Button.Label>
+              </Button>
+            </Prompt>
+          ) : inReview ? (
+            <Prompt
+              icon={Hourglass}
+              title={t("We're reviewing your details")}
+              description={t("Bridge is reviewing your details. {{currency}} will be available soon.", { currency })}
+            >
+              {other}
+            </Prompt>
+          ) : isOnboarding && !needsSupport ? (
+            <Prompt
+              title={t("We're opening your account")}
+              description={
+                typedProvider === "bridge"
+                  ? t("It takes a moment. You can close this screen and we'll let you know.")
+                  : t("It takes a moment. You can close this screen and come back later.")
+              }
+            >
+              {other}
+            </Prompt>
+          ) : (
+            <Prompt
+              icon={CircleAlert}
+              title={t("We couldn't open the account")}
+              description={t("{{provider}} couldn't verify your details. Support can tell you what happened.", {
+                provider: partner,
+              })}
+            >
               <Button
                 onPress={() => {
                   newMessage(t("I need help completing my verification")).catch(reportError);
@@ -471,24 +443,13 @@ export default function Status() {
               >
                 <Button.Label>{t("Contact support")}</Button.Label>
               </Button>
-              <Pressable onPress={handleClose}>
-                <Text emphasized footnote className="text-link">
-                  {t("Close")}
-                </Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Button onPress={handleClose}>
-              <Button.Label>{t("Close")}</Button.Label>
-            </Button>
+              {other}
+            </Prompt>
           )
         ) : (
-          <Button disabled>
-            <Button.Label>{t("Verifying...")}</Button.Label>
-            <Spinner className="text-subtle" />
-          </Button>
+          <Prompt title={t("We're reviewing your details")} description={t("This takes a moment.")} />
         )}
-      </View>
+      </ScrollView>
     </SafeView>
   );
 }

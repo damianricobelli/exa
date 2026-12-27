@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { ScrollView } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -8,19 +8,18 @@ import { spanToJSON, startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, type Span } from "@sentry/react-native";
 import { useMutation } from "@tanstack/react-query";
 
-import BridgeDisclaimer from "./BridgeDisclaimer";
-import MantecaDisclaimer from "./MantecaDisclaimer";
-import faceId from "../../assets/images/face-id.svg";
+import { FileText } from "../../generated/icons/FileText";
+import { IdCard } from "../../generated/icons/IdCard";
+import { MapPin } from "../../generated/icons/MapPin";
 import completeOnboarding, { onboardingIntentKey } from "../../utils/completeOnboarding";
-import { isValidCurrency } from "../../utils/currencies";
+import { currencies, isValidCurrency } from "../../utils/currencies";
 import { startAddressKYC, startMantecaKYC } from "../../utils/persona";
 import queryClient, { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import Header from "../shared/Header";
+import Prompt from "../shared/Prompt";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
-import Text from "../shared/Text";
-import ThemedSvg from "../shared/ThemedSvg";
 
 export default function KYC() {
   const { t } = useTranslation();
@@ -160,65 +159,43 @@ export default function KYC() {
   }
 
   return (
-    <SafeView className="size-full">
-      <View className="gap-5 size-full px-5 py-4">
-        <View className="gap-5">
-          <Header
-            className="-mt-2 px-0 py-0"
-            title=""
-            onBack={() => {
-              queryClient.removeQueries({ queryKey: ["ramp", "kyc-tokens", provider, directionKey] });
-              queryClient.removeQueries({ queryKey: intentKey });
-              if (router.canGoBack()) {
-                router.back();
-              } else {
-                router.dismissTo("/(main)/(tabs)");
-              }
-            }}
-          />
-        </View>
-        <ScrollView className="flex-1">
-          <View className="flex-1 gap-5">
-            <View className="flex-1 px-5 py-4 gap-8">
-              <View className="flex-1 justify-center">
-                <View className="w-full aspect-square justify-center items-center">
-                  <ThemedSvg xml={faceId} width="100%" height="100%" />
-                </View>
-                <View className="gap-4 self-center">
-                  <Text title emphasized className="text-center text-link">
-                    {update
-                      ? isAddress
-                        ? t("Your address needs to be verified")
-                        : undocumented
-                          ? t("Verify your identity")
-                          : t("Your ID needs to be updated")
-                      : t("We need more information about you")}
-                  </Text>
-                  <Text className="text-subtle text-center" footnote>
-                    {update
-                      ? isAddress
-                        ? t("There was an issue with your address. Please update your information to continue.")
-                        : undocumented
-                          ? t("We need a passport, national ID or driver’s license. Please verify one to continue.")
-                          : t("There was an issue with your tax ID. Please update your information to continue.")
-                      : t("You’ll be able to add funds soon.")}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
-        </ScrollView>
-        {isBridge ? <BridgeDisclaimer /> : <MantecaDisclaimer />}
-        <Button onPress={handlePress} disabled={isPending} loading={isPending}>
-          <Button.Label>
-            {isPending
-              ? t("Starting...")
-              : update && !undocumented
-                ? t("Update information")
-                : t("Continue verification")}
-          </Button.Label>
-        </Button>
-      </View>
+    <SafeView className="size-full bg-background">
+      <Header
+        title={isValidCurrency(currency) ? t(currencies[currency].shortName) : ""}
+        onBack={() => {
+          queryClient.removeQueries({ queryKey: ["ramp", "kyc-tokens", provider, directionKey] });
+          queryClient.removeQueries({ queryKey: intentKey });
+          if (router.canGoBack()) router.back();
+          else router.dismissTo("/(main)/(tabs)");
+        }}
+      />
+      <ScrollView className="flex-1" contentContainerClassName="pb-6">
+        <Prompt
+          icon={isAddress ? MapPin : update ? IdCard : FileText}
+          title={
+            update
+              ? isAddress
+                ? t("Your address needs to be verified")
+                : undocumented
+                  ? t("Verify your identity")
+                  : t("Your ID needs to be updated")
+              : t("Some details are missing")
+          }
+          description={
+            update
+              ? isAddress
+                ? t("There was an issue with your address. Please update your information to continue.")
+                : undocumented
+                  ? t("We need a passport, national ID or driver’s license. Please verify one to continue.")
+                  : t("There was an issue with your tax ID. Please update your information to continue.")
+              : t("The account provider asks for them to open the account in your name.")
+          }
+        >
+          <Button loading={isPending} onPress={handlePress}>
+            <Button.Label>{update && !undocumented ? t("Update information") : t("Complete details")}</Button.Label>
+          </Button>
+        </Prompt>
+      </ScrollView>
     </SafeView>
   );
 }

@@ -395,5 +395,22 @@
   "Use the name exactly as the bank has it. If it doesn't match, the bank can reject the transfer.": "Usá el nombre igual que en el banco. Si no coincide, puede rechazar la transferencia.",
   "You already sent this amount today. Check that it isn't a duplicate.": "Ya le enviaste este monto hoy. Revisá que no esté repetido.",
   "The bank didn't confirm the holder's name. Check the details before you send.": "El banco no confirmó el nombre del titular. Revisá los datos antes de enviar.",
-  "Review your transfer": "Revisá el envío"
+  "Review your transfer": "Revisá el envío",
+  "Send {{currency}} to any bank account": "Enviá {{currency}} a cualquier cuenta bancaria",
+  "Receive {{currency}} on {{network}}": "Recibí {{currency}} por {{network}}",
+  "Receive {{currency}} with details in your name": "Recibí {{currency}} con datos a tu nombre",
+  "You pay with your USDC.": "Pagás con tus USDC.",
+  "The account is provided by {{provider}}. By opening it you accept its <terms>terms</terms>. Exa Labs SAS does not custody fiat funds.": "La cuenta la abre {{provider}}. Al abrirla aceptás sus <terms>términos</terms>. Exa Labs SAS no custodia fondos fiat.",
+  "Copy the address and the memo. Without the memo, the money doesn't arrive.": "Copiá la dirección y el memo. Sin el memo, el dinero no llega.",
+  "Only send {{asset}} on {{network}}. Another asset or network can be lost.": "Enviá solo {{asset}} por {{network}}. Otro activo u otra red se puede perder.",
+  "To spend it with your card, convert it later from Your money.": "Para gastarlo con la tarjeta, después convertilo desde Tu dinero.",
+  "To spend it with your card, move it to {{network}} later from Your money.": "Para gastarlo con la tarjeta, después pasalo a {{network}} desde Tu dinero.",
+  "It has to be the same network you pick in the app you send from.": "Tiene que ser la misma red que elegís en la app desde donde enviás.",
+  "It takes a moment. You can close this screen and come back later.": "Tarda un momento. Podés cerrar esta pantalla y volver después.",
+  "Transfer from an account in your name. If it comes from someone else, it's returned.": "Transferí desde una cuenta a tu nombre. Si viene de otra persona, se devuelve.",
+  "You can receive from your own account, a relative with your last name or a company. From other people, up to {{amount}} at a time.": "Podés recibir de tu cuenta, de un familiar con tu apellido o de una empresa. De otras personas, hasta {{amount}} por vez.",
+  "You can receive from your own account, a relative with your last name or a company. Money from other people is returned.": "Podés recibir de tu cuenta, de un familiar con tu apellido o de una empresa. Lo de otras personas se devuelve.",
+  "You can receive from your own account or a company.": "Podés recibir de tu cuenta o de una empresa.",
+  "The account provider asks for it to confirm it's you.": "El proveedor de la cuenta la pide para confirmar que sos vos.",
+  "It takes a moment. You can close this screen and we'll let you know.": "Tarda un momento. Podés cerrar esta pantalla y te avisamos."
 }

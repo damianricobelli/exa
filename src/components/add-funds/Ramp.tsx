@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
-import { LinearTransition } from "react-native-reanimated";
+import { ScrollView, View } from "react-native";
 
-import { setStringAsync } from "expo-clipboard";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
 import { getPixKeyType, staticPixSchema, toStaticPix } from "@pix.js/qrcode";
@@ -14,20 +12,13 @@ import { parseISO } from "date-fns";
 
 import { WAD } from "@exactly/lib";
 
-import BridgeDisclaimer from "./BridgeDisclaimer";
-import MantecaDisclaimer from "./MantecaDisclaimer";
 import QR from "./QR";
 import RampWebView from "./RampWebView";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { Banknote } from "../../generated/icons/Banknote";
-import { Clock } from "../../generated/icons/Clock";
-import { Copy } from "../../generated/icons/Copy";
-import { RefreshCw } from "../../generated/icons/RefreshCw";
+import { CircleAlert } from "../../generated/icons/CircleAlert";
 import runtimeKey from "../../i18n/runtimeKey";
-import cn from "../../utils/cn";
-import { currencies, isValidCurrency } from "../../utils/currencies";
+import { currencies, isValidCurrency, type Currency } from "../../utils/currencies";
 import { newMessage } from "../../utils/intercom";
-import openShare from "../../utils/openShare";
+import { fiatPrefix } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
 import queryClient, { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
@@ -35,16 +26,18 @@ import { getBridgeLink, getRampProviders, getRampQuote, origin } from "../../uti
 import { toast } from "../../utils/toast";
 import useInsets from "../../utils/useInsets";
 import useIsBusiness from "../../utils/useIsBusiness";
-import AnimatedView from "../shared/AnimatedView";
-import Countdown from "../shared/Countdown";
-import IconButton from "../shared/IconButton";
+import useOpenRamp from "../../utils/useOpenRamp";
+import CopyRow from "../shared/CopyRow";
+import Header from "../shared/Header";
 import InfoAlert from "../shared/InfoAlert";
+import Prompt from "../shared/Prompt";
 import SafeView from "../shared/SafeView";
-import Separator from "../shared/Separator";
-import ShareButton, { supported as shareSupported } from "../shared/ShareButton";
-import Skeleton from "../shared/Skeleton";
-import Spinner from "../shared/Spinner";
+import Segments from "../shared/Segments";
+import ShareButton from "../shared/ShareButton";
+import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
+import TextButton from "../shared/TextButton";
 
 export default function Ramp() {
   const business = useIsBusiness();
@@ -54,8 +47,9 @@ export default function Ramp() {
   } = useTranslation();
   const router = useRouter();
   const insets = useInsets();
+  const openRamp = useOpenRamp("onramp");
+  const [detailed, setDetailed] = useState(false);
   const [requirementURI, setRequirementURI] = useState<string>();
-  const [mounted] = useState(Date.now);
   const { currency, provider } = useLocalSearchParams();
 
   const typedCurrency = isValidCurrency(currency) ? currency : undefined;
@@ -88,8 +82,6 @@ export default function Ramp() {
     isPending,
     isError,
     error: quoteError,
-    dataUpdatedAt,
-    errorUpdatedAt,
     isFetching,
     refetch,
     // eslint-disable-next-line @tanstack/query/exhaustive-deps -- the trace only observes the quote
@@ -194,10 +186,13 @@ export default function Ramp() {
 
   if (requirementURI) {
     return (
-      <SafeView className="size-full">
-        <View className="px-5 py-4 self-start">
-          <IconButton icon={ArrowLeft} aria-label={t("Back")} onClose={() => setRequirementURI(undefined)} />
-        </View>
+      <SafeView className="size-full bg-background">
+        <Header
+          title=""
+          onBack={() => {
+            setRequirementURI(undefined);
+          }}
+        />
         <RampWebView
           uri={requirementURI}
           redirectURL={redirectURL}
@@ -213,265 +208,179 @@ export default function Ramp() {
 
   const mantecaOnramp = providers?.manteca.on;
   const limits = mantecaOnramp && "limits" in mantecaOnramp ? mantecaOnramp.limits : undefined;
-  const limitCurrency = limits?.monthly.symbol;
-  const maxAmount = limits?.monthly.available ? Number(limits.monthly.available) : undefined;
-  const shown = Math.round((typedCurrency === "USD" ? 1 / rate : rate) * 100) / 100;
-  const amount = shown.toLocaleString(language, {
-    minimumFractionDigits: Number.isInteger(shown) ? 0 : 2,
-    maximumFractionDigits: 2,
+  const fiat = (value: number, maximumFractionDigits = 2) =>
+    `${fiatPrefix(typedCurrency, language)}${value.toLocaleString(language, {
+      minimumFractionDigits: Number.isInteger(value) ? 0 : maximumFractionDigits,
+      maximumFractionDigits,
+    })}`;
+  const times = deposits
+    .map(({ displayName, estimatedProcessingTime }) => {
+      const minutes = Math.round(Number(estimatedProcessingTime) / 60);
+      const time = Number.isFinite(minutes)
+        ? t("In minutes, once it's verified")
+        : t(runtimeKey(estimatedProcessingTime));
+      return deposits.length > 1 ? `${displayName}: ${time}` : time;
+    })
+    .join("\n");
+  const rows = deposit ? depositRows(deposit) : undefined;
+  const regions = (["bridge", "manteca"] as const).flatMap((key) => {
+    const available = providers?.[key];
+    if (!available || available.status === "NOT_AVAILABLE" || available.status === "CONTACT_SUPPORT") return [];
+    if (available.on.currencies.every((item) => item !== typedCurrency)) return [];
+    return [{ key, label: key === "bridge" ? t("United States") : t("Argentina"), status: available.status }];
   });
-  const names = deposits.map((d) => d.displayName).join(` ${t("or")} `);
-  const times = deposits.filter((d) => d.estimatedProcessingTime);
-  const banks = times.some((d) => !Number.isFinite(Number(d.estimatedProcessingTime)));
-
-  function formatAmount(value: number) {
-    return value.toLocaleString(language, { style: "decimal", minimumFractionDigits: 0, maximumFractionDigits: 0 });
-  }
-
-  function message(account: NonNullable<typeof deposit>) {
-    return [
-      ...(typedProvider === "manteca"
-        ? []
-        : [t("Here are my {{currency}} account details 👇", { currency: typedCurrency }), ""]),
-      t("{{currency}} via {{methods}}", { currency: typedCurrency, methods: names }),
-      depositRows(account)
-        .map(({ label, value }) => `${t(runtimeKey(label))}: ${value}`)
-        .join("\n"),
-      "",
-      t("Powered by Exa (https://www.exactly.app)"),
-    ].join("\n");
-  }
-
-  function copyToClipboard(text: string) {
-    setStringAsync(text)
-      .then(() => {
-        toast.success(t("Copied!"), { duration: 1000 });
-      })
-      .catch(reportError);
-  }
 
   return (
-    <SafeView className="size-full pb-0">
-      <View className="px-5 py-4 flex-row gap-3 justify-between items-center">
-        <IconButton
-          icon={ArrowLeft}
-          aria-label={t("Back")}
-          onBack={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace("/add-funds");
-            }
-          }}
-        />
-        <Text emphasized subHeadline>
-          <Text emphasized subHeadline className="text-muted">{`${t("Deposit")} / `}</Text>
-          {typedCurrency}
-        </Text>
-        <View className="w-6" />
-      </View>
+    <SafeView className="size-full bg-background pb-0">
+      <Header
+        title={t(currencies[typedCurrency].shortName)}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace("/add-funds");
+        }}
+      />
       <ScrollView
         className="flex-1"
+        contentContainerClassName="pt-4"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         showsVerticalScrollIndicator={false}
-        contentContainerClassName="grow"
-        contentContainerStyle={{ paddingBottom: insets.bottom }}
       >
-        <View className="flex-1 px-5 py-6 gap-6">
-          {typedProvider === "bridge" && requirement && (
-            <InfoAlert
-              title={t("We need more information to keep your account active after {{date}}.", { date })}
-              actionText={t("Get started")}
-              loading={openingRequirement}
+        {regions.length > 1 && (
+          <Segments
+            className="mx-5 mb-3"
+            items={regions}
+            value={typedProvider}
+            onChange={(next) => {
+              const region = regions.find(({ key }) => key === next);
+              if (region?.status === "ACTIVE") router.setParams({ provider: next });
+              else if (region) openRamp({ currency: typedCurrency, provider: next, status: region.status });
+            }}
+          />
+        )}
+        {unavailable ? (
+          <Prompt
+            icon={CircleAlert}
+            title={t("Bank deposits aren’t available for your account.")}
+            description={t("Support can tell you what happened.")}
+          >
+            <Button
               onPress={() => {
-                openRequirement();
+                newMessage(t("Bank deposits aren’t available for my account.")).catch(reportError);
               }}
+            >
+              <Button.Label>{t("Contact support")}</Button.Label>
+            </Button>
+          </Prompt>
+        ) : isError && !data ? (
+          opening(quoteError) ? (
+            <Prompt
+              title={t("We're opening your account")}
+              description={t("It takes a moment. You can close this screen and come back later.")}
             />
-          )}
-          <AnimatedView layout={LinearTransition} className="gap-6">
-            <View className="gap-3 px-2">
-              <Text emphasized title3>
-                {`${currencies[typedCurrency].emoji} ${t("{{currency}} account details", { currency: typedCurrency })}`}
-              </Text>
-              <Text className="text-muted" subHeadline>
-                {typedProvider === "manteca"
-                  ? t(
-                      "Receive {{currency}} from a bank account or wallet in your name and get USDC in your Exa account.",
-                      { currency: typedCurrency },
-                    )
-                  : t("Receive {{currency}} from any bank account or wallet and get USDC in your Exa account.", {
-                      currency: typedCurrency,
-                    })}
-              </Text>
-            </View>
-            {deposit && (
-              <View className="gap-3">
-                <View className="gap-6 bg-surface p-5 rounded-xl">
-                  {typedProvider === "bridge" && (
-                    <Text emphasized callout>
-                      {t("{{methods}} details", { methods: names })}
-                    </Text>
-                  )}
-                  {qrCode && <QR data={qrCode} size={160} />}
-                  {depositRows(deposit).map(({ label, value }) => (
-                    <View key={label} className="flex-row gap-3 items-center">
-                      <View className="flex-1 min-w-0 gap-1">
-                        <Text className="text-muted" footnote>
-                          {t(runtimeKey(label))}
-                        </Text>
-                        <Text headline>{value || <Skeleton width={100} height={16} />}</Text>
-                      </View>
-                      <IconButton
-                        icon={Copy}
-                        className={cn("shrink-0", value ? "text-link" : "text-subtle")}
-                        disabled={!value}
-                        aria-label={t("Copy")}
-                        onPress={() => {
-                          if (value) copyToClipboard(value);
-                        }}
-                      />
-                    </View>
-                  ))}
-                  <View className="flex-row items-center">
-                    <ShareButton
-                      link
-                      onPress={() => openShare({ message: message(deposit), title: t("Share account details") })}
-                    />
-                    {(typedProvider === "bridge" || !shareSupported) && (
-                      <>
-                        {shareSupported && <Separator vertical className="self-stretch border-border" />}
-                        <Pressable
-                          role="button"
-                          hitSlop={12}
-                          style={{ flex: 1 }}
-                          onPress={() => {
-                            copyToClipboard(message(deposit));
-                          }}
-                        >
-                          <Text emphasized footnote className="text-link text-center">
-                            {t("Copy all")}
-                          </Text>
-                        </Pressable>
-                      </>
-                    )}
-                  </View>
-                </View>
-                {Number.isFinite(rate) && rate > 0 ? (
-                  <View className="flex-row flex-wrap items-center justify-between gap-y-3 gap-x-3 bg-surface px-5 py-4 rounded-xl">
-                    <Text emphasized subHeadline>
-                      {typedCurrency === "USD" ? `USD 1 = USDC ${amount}` : `${typedCurrency} ${amount} = USDC 1`}
-                    </Text>
-                    {!blocked(quoteError) && (
-                      <View className="flex-row gap-1 items-center">
-                        <Clock size={12} className="text-muted" />
-                        <Countdown until={Math.max(dataUpdatedAt, errorUpdatedAt, mounted) + refresh} />
-                      </View>
-                    )}
-                  </View>
-                ) : (
-                  <View className="flex-row gap-3 items-center bg-surface px-5 py-4 rounded-xl">
-                    <View className="flex-row flex-1 flex-wrap items-center gap-y-3 gap-x-3">
-                      <Text className="grow shrink basis-0 min-w-30" emphasized subHeadline aria-live="polite">
-                        {t("Exchange rate unavailable")}
-                      </Text>
-                      <View className="flex-row gap-1 items-center">
-                        <Clock size={12} className="text-muted" />
-                        <Countdown until={Math.max(dataUpdatedAt, errorUpdatedAt, mounted) + refresh} />
-                      </View>
-                    </View>
-                    {isFetching ? (
-                      <Spinner className="text-link" />
-                    ) : (
-                      <IconButton
-                        icon={RefreshCw}
-                        className="text-link shrink-0"
-                        aria-label={t("Refresh exchange rate")}
-                        onPress={() => {
-                          refetch().catch(reportError);
-                        }}
-                      />
-                    )}
-                  </View>
-                )}
-              </View>
-            )}
-            {isPending && !deposit && !unavailable && (
-              <View className="gap-4 bg-surface p-5 rounded-xl">
-                <Skeleton width="100%" height={40} />
-                <Skeleton width="100%" height={40} />
-              </View>
-            )}
-            {unavailable && (
-              <InfoAlert
-                exiting={null}
-                title={t("Bank deposits aren’t available for your account.")}
-                actionText={t("Contact support")}
+          ) : (
+            <Prompt icon={CircleAlert} title={t("We couldn't load the account details")}>
+              <Button
+                variant="secondary"
+                loading={isFetching}
                 onPress={() => {
-                  newMessage(t("Bank deposits aren’t available for my account.")).catch(reportError);
+                  refetch().catch(reportError);
                 }}
-              />
-            )}
-            {!unavailable && isError && !data && (
-              <InfoAlert
-                exiting={null}
-                title={
-                  opening(quoteError)
-                    ? t("We’re opening your account in your name. Your deposit details will show here soon.")
-                    : t("Error loading account details. Please try again later.")
-                }
-              />
-            )}
-          </AnimatedView>
-        </View>
-        <View className="gap-5 px-5 pb-4">
-          <Separator className="h-px border-border" />
-          <View className="gap-3">
-            {typedProvider === "manteca" && deposit && (
-              <View className="flex-row gap-4 items-center">
-                <Banknote size={16} className="text-foreground" />
-                <View className="flex-row flex-1 flex-wrap items-center">
-                  <Text caption2 className="text-subtle">{`${t("Amounts")} `}</Text>
-                  {typedCurrency === limitCurrency && !!minimum && (
-                    <Text className="text-muted" caption2>
-                      {`${t("Min")} ${limitCurrency} ${formatAmount(Number(minimum))} - `}
-                    </Text>
-                  )}
-                  {maxAmount !== undefined && limitCurrency ? (
-                    <Text className="text-muted" caption2>
-                      {`${t("Max")} ${limitCurrency} ${formatAmount(maxAmount)}`}
-                    </Text>
-                  ) : (
-                    <Skeleton width={80} height={16} />
-                  )}
-                </View>
+              >
+                <Button.Label>{t("Retry")}</Button.Label>
+              </Button>
+            </Prompt>
+          )
+        ) : (
+          <>
+            {typedProvider === "bridge" && requirement && (
+              <View className="px-5 pb-3">
+                <InfoAlert
+                  title={t("We need more information to keep your account active after {{date}}.", { date })}
+                  actionText={t("Get started")}
+                  loading={openingRequirement}
+                  onPress={() => {
+                    openRequirement();
+                  }}
+                />
               </View>
             )}
-            {times.length > 0 && (
-              <View className="flex-row gap-4 items-center">
-                <Clock size={16} className="text-foreground" />
-                <Text caption2 className="text-subtle flex-1">
-                  {`${t("Delivery time")} `}
-                  <Text className="text-muted" caption2>
-                    {[
-                      ...times.map((d) => {
-                        const min = Math.round(Number(d.estimatedProcessingTime) / 60);
-                        const time = Number.isFinite(min)
-                          ? t("{{min}}-{{max}} minutes", { min, max: min + 5 })
-                          : t(runtimeKey(d.estimatedProcessingTime));
-                        return times.length > 1 || banks ? `${d.displayName} ${time}` : time;
-                      }),
-                      ...(banks ? [t("Banks don’t process transfers on weekends or holidays.")] : []),
-                    ].join(". ")}
-                  </Text>
-                </Text>
+            {qrCode && (
+              <View className="items-center py-2.5">
+                <QR data={qrCode} size={250} />
               </View>
             )}
-            {typedProvider === "bridge" ? <BridgeDisclaimer brief /> : <MantecaDisclaimer brief />}
-          </View>
-        </View>
+            {(rows?.slice(0, detailed ? undefined : main) ?? placeholders[typedCurrency] ?? []).map(
+              ({ label, value }) => (
+                <CopyRow key={label} label={t(runtimeKey(label))} value={value} />
+              ),
+            )}
+            {!!rows && rows.length > main && !detailed && (
+              <TextButton
+                footnote
+                className="leading-11"
+                onPress={() => {
+                  setDetailed(true);
+                }}
+              >
+                {t("See the bank's details")}
+              </TextButton>
+            )}
+            <View className="px-5 pt-3">
+              {typedCurrency !== "USD" && (
+                <Term
+                  label={t("Exchange rate")}
+                  loading={isPending}
+                  value={Number.isFinite(rate) && rate > 0 ? `US$ 1 = ${fiat(rate)}` : "—"}
+                />
+              )}
+              {!!minimum && <Term label={t("Minimum")} value={fiat(Number(minimum), 0)} />}
+              {typedProvider === "manteca" &&
+                limits?.monthly.symbol === typedCurrency &&
+                !!limits.monthly.available && (
+                  <Term
+                    label={t("You can still deposit this month")}
+                    value={fiat(Number(limits.monthly.available), 0)}
+                  />
+                )}
+              <Term label={t("Cost")} loading={isPending} value={t("Free")} />
+              <Term label={t("Arrives")} loading={isPending} value={times} />
+              <Text footnote className="pt-3 text-muted">
+                {typedProvider === "manteca"
+                  ? t("Transfer from an account in your name. If it comes from someone else, it's returned.")
+                  : typedCurrency === "USD"
+                    ? t(
+                        "You can receive from your own account, a relative with your last name or a company. From other people, up to {{amount}} at a time.",
+                        { amount: `US$ ${(4000).toLocaleString(language)}` },
+                      )
+                    : typedCurrency === "EUR"
+                      ? t(
+                          "You can receive from your own account, a relative with your last name or a company. Money from other people is returned.",
+                        )
+                      : t("You can receive from your own account or a company.")}
+              </Text>
+              <View className="pt-5">
+                <ShareButton
+                  disabled={!rows}
+                  label={t("Share details")}
+                  message={(rows ?? []).map(({ label, value }) => `${t(runtimeKey(label))}: ${value}`).join("\n")}
+                />
+              </View>
+            </View>
+          </>
+        )}
       </ScrollView>
     </SafeView>
   );
 }
+
+const placeholders: Partial<Record<Currency, { label: string; value?: string }[]>> = {
+  ARS: [{ label: "Alias" }, { label: "CVU" }, { label: "Account holder" }],
+  BRL: [{ label: "PIX key" }, { label: "Account holder" }],
+  EUR: [{ label: "IBAN" }, { label: "Account holder" }],
+  GBP: [{ label: "Sort code" }, { label: "Account number" }, { label: "Account holder" }],
+  MXN: [{ label: "CLABE" }, { label: "Account holder" }],
+  USD: [{ label: "Routing number" }, { label: "Account number" }, { label: "Account holder" }],
+};
 
 function depositRows(
   deposit: NonNullable<Awaited<ReturnType<typeof getRampQuote>>["depositInfo"][number]>,
@@ -481,43 +390,43 @@ function depositRows(
       return [
         ...("depositAlias" in deposit && deposit.depositAlias ? [{ label: "Alias", value: deposit.depositAlias }] : []),
         { label: deposit.displayName, value: deposit.cbu },
-        ...("beneficiaryName" in deposit ? [{ label: "Beneficiary name", value: deposit.beneficiaryName }] : []),
+        ...("beneficiaryName" in deposit ? [{ label: "Account holder", value: deposit.beneficiaryName }] : []),
       ];
     case "PIX":
       return [
         { label: "PIX key", value: deposit.pixKey },
-        { label: "Beneficiary name", value: deposit.beneficiaryName },
+        { label: "Account holder", value: deposit.beneficiaryName },
       ];
     case "PIX-BR":
       return [
         { label: "BR Code", value: deposit.brCode },
-        { label: "Beneficiary name", value: deposit.beneficiaryName },
+        { label: "Account holder", value: deposit.beneficiaryName },
       ];
     case "ACH":
     case "WIRE":
       return [
-        { label: "Beneficiary name", value: deposit.beneficiaryName },
-        { label: "Account number", value: deposit.accountNumber },
         { label: "Routing number", value: deposit.routingNumber },
+        { label: "Account number", value: deposit.accountNumber },
+        { label: "Account holder", value: deposit.beneficiaryName },
         { label: "Beneficiary address", value: deposit.beneficiaryAddress },
         { label: "Bank name", value: deposit.bankName },
         { label: "Bank address", value: deposit.bankAddress },
       ];
     case "SEPA": // cspell:ignore sepa
       return [
-        { label: "Beneficiary name", value: deposit.beneficiaryName },
         { label: "IBAN", value: deposit.iban },
+        { label: "Account holder", value: deposit.beneficiaryName },
       ];
     case "SPEI": // cspell:ignore spei
       return [
-        { label: "Beneficiary name", value: deposit.beneficiaryName },
         { label: "CLABE", value: deposit.clabe },
+        { label: "Account holder", value: deposit.beneficiaryName },
       ];
     case "FASTER_PAYMENTS":
       return [
-        { label: "Account holder", value: deposit.accountHolderName },
-        { label: "Account number", value: deposit.accountNumber },
         { label: "Sort code", value: deposit.sortCode },
+        { label: "Account number", value: deposit.accountNumber },
+        { label: "Account holder", value: deposit.accountHolderName },
         { label: "Bank name", value: deposit.bankName },
         { label: "Bank address", value: deposit.bankAddress },
       ];
@@ -537,3 +446,4 @@ function opening(error: unknown) {
 }
 
 const refresh = 30_000;
+const main = 3;

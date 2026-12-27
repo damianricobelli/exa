@@ -21,7 +21,7 @@ export default function CryptoRow({ onPress }: { onPress: () => void }) {
         </View>
       }
       title={t("Digital assets")}
-      subtitle={t("USDC, ETH, stocks, and more")}
+      subtitle={t("USDC, ETH and more, on several networks")}
       onPress={onPress}
     />
   );

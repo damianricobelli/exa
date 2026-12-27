@@ -455,27 +455,6 @@ queryClient.setQueryDefaults<string[]>(["settings", "arrivals"], {
   gcTime: Infinity,
   queryFn: ({ queryKey }) => queryClient.getQueryData<string[]>(queryKey) ?? [],
 });
-queryClient.setQueryDefaults(["settings", "bridge-needed-shown"], {
-  initialData: false,
-  retry: false,
-  staleTime: Infinity,
-  gcTime: Infinity,
-  queryFn: () => queryClient.getQueryData(["settings", "bridge-needed-shown"]),
-});
-queryClient.setQueryDefaults(["settings", "bridge-swap-needed-shown"], {
-  initialData: false,
-  retry: false,
-  staleTime: Infinity,
-  gcTime: Infinity,
-  queryFn: () => queryClient.getQueryData(["settings", "bridge-swap-needed-shown"]),
-});
-queryClient.setQueryDefaults(["settings", "swap-needed-shown"], {
-  initialData: false,
-  retry: false,
-  staleTime: Infinity,
-  gcTime: Infinity,
-  queryFn: () => queryClient.getQueryData(["settings", "swap-needed-shown"]),
-});
 queryClient.setQueryDefaults(["ramp", "quote"], {
   retry: (count, error) =>
     !(error instanceof APIError && error.code === 400) &&

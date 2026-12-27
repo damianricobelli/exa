@@ -41,7 +41,6 @@ import useIsBusiness from "../../utils/useIsBusiness";
 import useLocalCurrency from "../../utils/useLocalCurrency";
 import { businessOrigin } from "../auth/SignInDialog";
 import { isBaseTheme } from "../context/ThemeProvider";
-import CopyAddressSheet from "../shared/CopyAddressSheet";
 import Group, { GroupRow } from "../shared/Group";
 import Header from "../shared/Header";
 import InfoSheet from "../shared/InfoSheet";
@@ -69,7 +68,7 @@ export default function Settings() {
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   const { data: theme = "system" } = useQuery<"dark" | "light" | "system">({ queryKey: ["settings", "theme"] });
   const { mutate: submitCoverage, isSuccess: submitted } = useSubmitCoverage();
-  const [sheet, setSheet] = useState<"address" | "logout">();
+  const [sheet, setSheet] = useState<"logout">();
   const close = () => {
     setSheet(undefined);
   };
@@ -101,7 +100,7 @@ export default function Settings() {
           }
           trailing={<QrCode size={22} className="text-subtle" />}
           onPress={() => {
-            setSheet("address");
+            router.push("/add-funds/add-crypto");
           }}
         />
         <Group title={t("Account")}>
@@ -255,7 +254,6 @@ export default function Settings() {
           </Text>
         </Pressable>
       </ScrollView>
-      <CopyAddressSheet open={sheet === "address"} onClose={close} />
       <InfoSheet open={sheet === "logout"} title={t("Log out?")} onClose={close}>
         <Text subHeadline className="text-muted">
           {t("You'll need your passkey to come back.")}

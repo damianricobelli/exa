@@ -191,7 +191,7 @@ export default function Destinations({ search }: { search: string }) {
               icon={Landmark}
               title={t("Verify your identity to send to a bank")}
               onPress={() => {
-                router.push("/send-funds/welcome");
+                router.push("/identity");
               }}
             />
           )}
