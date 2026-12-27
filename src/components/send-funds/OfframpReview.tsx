@@ -232,7 +232,7 @@ export default function OfframpReview() {
       }
       reportError(error);
       if (queryClient.getQueryData(queryKey) || isStuck(error)) return;
-      toast.error(t("Transfer failed"), { duration: 3000 });
+      toast.error(t("Transfer failed"));
     },
   });
 
@@ -351,7 +351,7 @@ export default function OfframpReview() {
       ? code === "offramp open"
         ? openUntil === undefined
           ? t("A transfer you started before is still open. You can start another one in up to 30 minutes.")
-          : t("A transfer you started before is still open. You can start another one at {{time}}.", {
+          : t("A transfer you started before is still open. After {{time}} you can start another one.", {
               time: timeOf(openUntil, language),
             })
         : code === "offramp pending"
@@ -509,7 +509,7 @@ export default function OfframpReview() {
         )}
         {!!shownRate && meetsMinimum && insufficient && held && (
           <Warning danger>
-            {t("You don't have enough USDC for this quote. You can change the amount after {{time}}.", {
+            {t("You don't have enough USDC for this quote. After {{time}} you can change the amount.", {
               time: timeOf(held.expireAt - reach, language),
             })}
           </Warning>
@@ -521,6 +521,12 @@ export default function OfframpReview() {
             onRetry={changeAmount}
           />
         )}
+        {repeated && !startError && (
+          <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>
+        )}
+        {startError && <Warning danger>{startError}</Warning>}
+      </ScrollView>
+      <Footer>
         {!!dryRunError && queued && !startError && (
           <View className="gap-2">
             <Text footnote role="status" className="text-muted">
@@ -529,12 +535,6 @@ export default function OfframpReview() {
             <PendingNotice />
           </View>
         )}
-        {repeated && !startError && (
-          <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>
-        )}
-        {startError && <Warning danger>{startError}</Warning>}
-      </ScrollView>
-      <Footer>
         {alreadySent ? (
           <Button
             onPress={() => {
@@ -547,7 +547,7 @@ export default function OfframpReview() {
           <>
             <Text footnote className="text-muted">
               {t(
-                "Your transfer of {{amount}} to {{name}} is waiting for your passkey. Finish it now, or start another one at {{time}}.",
+                "Your transfer of {{amount}} to {{name}} is waiting for your passkey. Finish it now. After {{time}} you can start another one.",
                 {
                   amount: formatFiat(parseAmount(waiting.amount), language, waiting.currency),
                   name: waiting.name,

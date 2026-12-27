@@ -1732,5 +1732,14 @@
   "It wasn't approved. Contact support to continue.": "Não foi aprovado. Fale com o suporte para continuar.",
   "Not available for your business yet. Contact support to continue.": "Ainda não está disponível para a sua empresa. Fale com o suporte para continuar.",
   "Verify my business": "Verificar minha empresa",
-  "Ready": "Pronta"
+  "Ready": "Pronta",
+  "Argentine Pesos": "Pesos argentinos",
+  "Brazilian Real": "Real brasileiro",
+  "Colombian Pesos": "Pesos colombianos",
+  "British Pounds": "Libras esterlinas",
+  "Mexican Pesos": "Pesos mexicanos",
+  "US Dollars": "Dólares",
+  "A transfer you started before is still open. After {{time}} you can start another one.": "Uma transferência que você começou antes ainda está aberta. Depois das {{time}} você pode iniciar outra.",
+  "Your transfer of {{amount}} to {{name}} is waiting for your passkey. Finish it now. After {{time}} you can start another one.": "Sua transferência de {{amount}} para {{name}} aguarda sua passkey. Conclua agora. Depois das {{time}} você pode iniciar outra.",
+  "You don't have enough USDC for this quote. After {{time}} you can change the amount.": "Você não tem USDC suficiente para esta cotação. Depois das {{time}} você pode mudar o valor."
 }

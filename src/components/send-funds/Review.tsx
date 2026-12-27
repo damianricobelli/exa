@@ -108,7 +108,7 @@ export default function Review() {
     onError: (error) => {
       reportError(error);
       if (queryClient.getQueryData(queryKey) || isStuck(error)) return;
-      toast.error(t("Transfer failed"), { duration: 3000 });
+      toast.error(t("Transfer failed"));
     },
   });
 
@@ -296,6 +296,8 @@ export default function Review() {
         )}
         {repeated && <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>}
         {problem && <Warning danger>{problem}</Warning>}
+      </ScrollView>
+      <Footer>
         {!!simulationError && queued && (
           <View className="gap-2">
             <Text footnote role="status" className="text-muted">
@@ -304,8 +306,6 @@ export default function Review() {
             <PendingNotice />
           </View>
         )}
-      </ScrollView>
-      <Footer>
         <Button
           disabled={
             !recipient ||

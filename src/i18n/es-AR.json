@@ -439,5 +439,8 @@
   "We got your message and will reply soon. Your card is still being set up, keep the app open.": "Recibimos tu mensaje y te respondemos pronto. Tu tarjeta se está preparando, dejá la app abierta.",
   "Your card is still being set up. Keep the app open a little longer or write to us.": "Tu tarjeta se está preparando. Dejá la app abierta un poco más o escribinos.",
   "It wasn't approved. Contact support to continue.": "No se aprobó. Contactá a soporte para continuar.",
-  "Not available for your business yet. Contact support to continue.": "Todavía no está disponible para tu empresa. Contactá a soporte para continuar."
+  "Not available for your business yet. Contact support to continue.": "Todavía no está disponible para tu empresa. Contactá a soporte para continuar.",
+  "A transfer you started before is still open. After {{time}} you can start another one.": "Una transferencia que empezaste antes sigue abierta. Después de las {{time}} podés iniciar otra.",
+  "Your transfer of {{amount}} to {{name}} is waiting for your passkey. Finish it now. After {{time}} you can start another one.": "Tu transferencia de {{amount}} a {{name}} espera tu passkey. Terminala ahora. Después de las {{time}} podés iniciar otra.",
+  "You don't have enough USDC for this quote. After {{time}} you can change the amount.": "No tenés suficiente USDC para esta cotización. Después de las {{time}} podés cambiar el monto."
 }
