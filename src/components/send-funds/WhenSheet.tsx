@@ -37,7 +37,7 @@ export default function WhenSheet({
   }
   const options = [undefined, ...new Set([...days(), ...(when ? [when.nextAt] : [])])];
   return (
-    <InfoSheet open={open} title={t("When to send")} onClose={onClose}>
+    <InfoSheet popover open={open} title={t("When to send")} onClose={onClose}>
       <View className="-mx-5">
         {options.map((option) => (
           <Row

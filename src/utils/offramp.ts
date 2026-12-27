@@ -228,3 +228,31 @@ export function format(amount: bigint, language: string, decimals = 6) {
     maximumFractionDigits: 2,
   });
 }
+
+export function attemptKey(currency: string | undefined, destination: string, fiat: bigint) {
+  return ["offramp", "attempt", currency, destination, String(fiat)];
+}
+
+export function useOfframpAttempt({
+  currency,
+  destination,
+  fiat,
+  restored,
+}: {
+  currency?: string;
+  destination: string;
+  fiat: bigint;
+  restored?: { amount: string; attempt?: OfframpAttempt; currency: string; destination: string };
+}) {
+  const open = useOpenOfframp();
+  function matches(saved?: { amount: string; currency: string; destination: string }) {
+    return saved?.destination === destination && saved.currency === currency && parseAmount(saved.amount) === fiat;
+  }
+  const { data } = useQuery<OfframpAttempt>({
+    queryKey: attemptKey(currency, destination, fiat),
+    initialData: () =>
+      (matches(restored) ? restored?.attempt : undefined) ??
+      (open && matches(open) ? { id: open.id, order: open.order } : { id: crypto.randomUUID() }),
+  });
+  return data;
+}

@@ -14,7 +14,9 @@ import shortenHex from "@exactly/common/shortenHex";
 import { Address } from "@exactly/common/validation";
 import { withdrawLimit } from "@exactly/lib";
 
+import Confirm from "./Confirm";
 import PaySheet from "./PaySheet";
+import PayWith from "./PayWith";
 import Retry from "./Retry";
 import { ArrowUpDown } from "../../generated/icons/ArrowUpDown";
 import { ChevronDown } from "../../generated/icons/ChevronDown";
@@ -39,11 +41,18 @@ import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
 import { useWithdrawableDeposits } from "../../utils/useDeposits";
+import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
 import usePortfolio, { type PortfolioAsset } from "../../utils/usePortfolio";
+import useSettled from "../../utils/useSettled";
+import MoneyField from "../desktop/MoneyField";
+import Recipient from "../desktop/Recipient";
+import { Fields } from "../desktop/SendPage";
+import TokenPill from "../desktop/TokenPill";
 import { assetTitle } from "../home/AssetRow";
 import AmountDisplay from "../shared/AmountDisplay";
 import AssetLogo from "../shared/AssetLogo";
+import Avatar from "../shared/Avatar";
 import Footer from "../shared/Footer";
 import Header from "../shared/Header";
 import Keypad from "../shared/Keypad";
@@ -52,6 +61,7 @@ import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 
 export default function Amount() {
+  const desktop = useDesktop();
   const router = useRouter();
   const {
     t,
@@ -67,6 +77,7 @@ export default function Amount() {
     chainType,
     network,
     mode: display,
+    entry: scheduledEntry,
   } = useLocalSearchParams();
   const payParse = safeParse(Address, assetParameter);
   const payOverride = payParse.success ? payParse.output : undefined;
@@ -75,7 +86,7 @@ export default function Amount() {
   const destinationChain = typeof requestedChain === "string" ? Number(requestedChain) : chain.id;
 
   const restored = useDraft("send-funds/amount", (): Entry => entry);
-  const [entry, setEntry] = useState(restored ?? empty);
+  const [entry, setEntry] = useState(restored ?? parseEntry(scheduledEntry) ?? empty);
   const [payOpen, setPayOpen] = useState(false);
   const [priceErrors] = useState<PriceErrors>(() => new WeakMap());
 
@@ -273,6 +284,25 @@ export default function Amount() {
   const failed = isTokensError || priceFailed;
   const waiting = (typeof toToken === "string" && isTokensPending) || expired.length > 0;
 
+  const send = pay &&
+    destination && {
+      receiver: typeof receiver === "string" ? receiver : "",
+      ens: typeof ens === "string" ? ens : undefined,
+      chainType: typeof chainType === "string" ? chainType : undefined,
+      network: typeof network === "string" ? network : undefined,
+      asset: pay.type === "external" ? pay.address : pay.market,
+      fromChain: String(payChain),
+      toChain: String(destinationChain),
+      toToken: destination.address,
+      toSymbol: destination.symbol,
+      amount: String(destinationAmount),
+      entry: max ? "max" : token ? `token:${String(amount)}:${destinationDecimals}` : `usd:${String(amount)}`,
+      fromAmount: String(fromAmount),
+      display: mode,
+      ...(max && !routed && payMarket && available >= payMarket.floatingDepositAssets && { max: "true" }),
+    };
+  const settled = useSettled(send && JSON.stringify(send));
+
   if (typeof receiver !== "string" || !receiver) return <Redirect href="/send-funds" />;
   if (!payOverride && typeof toToken !== "string" && !pay && !isPending && !isBalancesPending) {
     return <Redirect href={{ pathname: "/send-funds/asset", params: { receiver, ens, chainType, network } }} />;
@@ -298,30 +328,148 @@ export default function Amount() {
   }
 
   function proceed() {
-    if (!pay || !destination || expired.length > 0) return;
-    router.push({
-      pathname: "/send-funds/confirm",
-      params: {
-        receiver,
-        ens,
-        chainType,
-        network,
-        asset: pay.type === "external" ? pay.address : pay.market,
-        fromChain: String(payChain),
-        toChain: String(destinationChain),
-        toToken: destination.address,
-        toSymbol: destination.symbol,
-        amount: String(destinationAmount),
-        entry: max ? "max" : token ? `token:${String(amount)}:${destinationDecimals}` : `usd:${String(amount)}`,
-        fromAmount: String(fromAmount),
-        display: mode,
-        ...(max && !routed && payMarket && available >= payMarket.floatingDepositAssets && { max: "true" }),
-      },
-    });
+    if (!send || expired.length > 0) return;
+    router.push({ pathname: "/send-funds/confirm", params: send });
   }
 
   const recipient = typeof ens === "string" && ens ? ens : shortenHex(receiver, 6, 4);
   const lookingUp = priceFailed ? expired.some(({ isFetching }) => isFetching) : isTokensError && isTokensFetching;
+  const problem = blocked ? (
+    <Retry
+      message={
+        failed
+          ? t("Couldn't load asset details. Please try again.")
+          : t("This asset is no longer available on {{network}}. Choose another asset to send.", {
+              network: networkName,
+            })
+      }
+      action={failed ? (lookingUp ? t("Loading") : t("Try again")) : t("Change asset")}
+      onRetry={() => {
+        if (priceFailed) for (const { refetch } of expired) refetch().catch(reportError);
+        else if (isTokensError) refetchTokens().catch(reportError);
+        else changeAsset();
+      }}
+    />
+  ) : exceeds || unpriced || unpricedPay || coarse ? (
+    <Text role="alert" footnote className={cn(!desktop && "text-center", coarse ? "text-warning" : "text-danger")}>
+      {exceeds
+        ? t("Insufficient balance. Try a different amount.")
+        : unpriced
+          ? t("Price unavailable for {{symbol}}. Choose another asset to send.", { symbol: destination.symbol })
+          : unpricedPay
+            ? t("Price unavailable for {{symbol}}. Choose another asset to pay with.", { symbol: paySymbol })
+            : t("{{symbol}} can’t represent this amount. ${{amount}} will be sent.", {
+                symbol: destination?.symbol,
+                amount: Number(formatUnits(sentUSD, 18)).toLocaleString(language, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                }),
+              })}
+    </Text>
+  ) : undefined;
+  const paySheet = (
+    <PaySheet
+      open={payOpen}
+      assets={candidates}
+      selected={pay}
+      onClose={() => {
+        setPayOpen(false);
+      }}
+      onSelect={(asset, chainId) => {
+        router.setParams({
+          asset,
+          fromChain: String(chainId),
+          toChain: String(destinationChain),
+          ...(destination && { toToken: destination.address }),
+        });
+      }}
+    />
+  );
+  const payName = pay
+    ? paySymbol === "USDC" && payChain === chain.id
+      ? t("Your balance")
+      : assetTitle(pay, t("Dollars (USDC)"))
+    : t("Select an asset");
+  const spendAll = () => {
+    setEntry({ mode: "max", pick, text: "" });
+  };
+  if (desktop) {
+    const receives = ens ? t("{{name}} receives", { name: recipient }) : t("They receive");
+    const shown = (kind: "token" | "usd") =>
+      !max && entry.mode === kind
+        ? entry.text
+        : destinationAmount > 0n || usdAmount > 0n
+          ? kind === "usd"
+            ? plainAmount(usdAmount, 18, 2)
+            : plainAmount(destinationAmount, destinationDecimals, dollars ? 2 : Math.min(8, destinationDecimals))
+          : "";
+    return (
+      <>
+        <Confirm
+          params={settled ? (JSON.parse(settled) as NonNullable<typeof send>) : { receiver }}
+          settling={waiting || settled !== (send && JSON.stringify(send))}
+          blocked={exceeds || unpriced || unpricedPay || blocked}
+          form={
+            <>
+              <Recipient
+                leading={<Avatar name={recipient} currency="USDC" size={48} />}
+                name={recipient}
+                detail={ens ? shortenHex(receiver, 6, 6) : undefined}
+                onChange={() => {
+                  router.dismissTo("/send-funds");
+                }}
+              />
+              <Fields message={problem}>
+                {!dollars && (
+                  <MoneyField
+                    label={t("You send")}
+                    prefix={fiatPrefix("USD", language).trim()}
+                    decimals={2}
+                    danger={exceeds}
+                    value={shown("usd")}
+                    onChange={(text) => {
+                      setEntry({ mode: "usd", pick: text ? pick : undefined, text });
+                    }}
+                  />
+                )}
+                <MoneyField
+                  focused
+                  label={receives}
+                  prefix={dollars ? fiatPrefix("USD", language).trim() : undefined}
+                  decimals={dollars ? 2 : Math.min(8, destinationDecimals)}
+                  danger={exceeds}
+                  value={shown("token")}
+                  trailing={
+                    <TokenPill
+                      label={t("Change what they receive")}
+                      chainId={destinationChain}
+                      symbol={destination?.symbol}
+                      uri={destination?.logoURI}
+                      onPress={changeAsset}
+                    />
+                  }
+                  onChange={(text) => {
+                    setEntry({ mode: "token", pick: text ? pick : undefined, text });
+                  }}
+                />
+              </Fields>
+              <PayWith
+                available={floorCents(payUSD)}
+                decimals={18}
+                name={payName}
+                disabled={available === 0n || !destination}
+                onAll={spendAll}
+                onPress={() => {
+                  setPayOpen(true);
+                }}
+              />
+            </>
+          }
+        />
+        {paySheet}
+      </>
+    );
+  }
   return (
     <SafeView className="size-full bg-background">
       <Header
@@ -363,40 +511,8 @@ export default function Amount() {
           </Pressable>
         )}
         <View className="min-h-11 justify-center">
-          {blocked ? (
-            <Retry
-              message={
-                failed
-                  ? t("Couldn't load asset details. Please try again.")
-                  : t("This asset is no longer available on {{network}}. Choose another asset to send.", {
-                      network: networkName,
-                    })
-              }
-              action={failed ? (lookingUp ? t("Loading") : t("Try again")) : t("Change asset")}
-              onRetry={() => {
-                if (priceFailed) for (const { refetch } of expired) refetch().catch(reportError);
-                else if (isTokensError) refetchTokens().catch(reportError);
-                else changeAsset();
-              }}
-            />
-          ) : exceeds || unpriced || unpricedPay || coarse ? (
-            <Text role="alert" footnote className={cn("text-center", coarse ? "text-warning" : "text-danger")}>
-              {exceeds
-                ? t("Insufficient balance. Try a different amount.")
-                : unpriced
-                  ? t("Price unavailable for {{symbol}}. Choose another asset to send.", { symbol: destination.symbol })
-                  : unpricedPay
-                    ? t("Price unavailable for {{symbol}}. Choose another asset to pay with.", { symbol: paySymbol })
-                    : t("{{symbol}} can’t represent this amount. ${{amount}} will be sent.", {
-                        symbol: destination?.symbol,
-                        amount: Number(formatUnits(sentUSD, 18)).toLocaleString(language, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        }),
-                      })}
-            </Text>
-          ) : (
-            destination && (
+          {problem ??
+            (destination && (
               <Pressable
                 role="button"
                 aria-label={t("Change what they receive")}
@@ -408,8 +524,7 @@ export default function Amount() {
                 </Text>
                 <ChevronRight size={16} className="text-subtle" />
               </Pressable>
-            )
-          )}
+            ))}
         </View>
       </View>
       <View className="flex-row gap-2 px-5 pb-2">
@@ -431,11 +546,7 @@ export default function Amount() {
           />
           <View className="flex-1">
             <Text subHeadline numberOfLines={1}>
-              {pay
-                ? paySymbol === "USDC" && payChain === chain.id
-                  ? t("Your balance")
-                  : assetTitle(pay, t("Dollars (USDC)"))
-                : t("Select an asset")}
+              {payName}
             </Text>
             <Text footnote sensitive className="text-muted tabular-nums">
               {pay ? usd(Number(formatUnits(floorCents(payUSD), 18)), language) : " "}
@@ -443,13 +554,7 @@ export default function Amount() {
           </View>
           <ChevronDown size={18} className="text-subtle" />
         </Pressable>
-        <Button
-          variant="secondary"
-          disabled={available === 0n || !destination}
-          onPress={() => {
-            setEntry({ mode: "max", pick, text: "" });
-          }}
-        >
+        <Button variant="secondary" disabled={available === 0n || !destination} onPress={spendAll}>
           <Button.Label>{t("Use all")}</Button.Label>
         </Button>
       </View>
@@ -477,22 +582,7 @@ export default function Amount() {
           <Button.Label>{t("Review transfer")}</Button.Label>
         </Button>
       </Footer>
-      <PaySheet
-        open={payOpen}
-        assets={candidates}
-        selected={pay}
-        onClose={() => {
-          setPayOpen(false);
-        }}
-        onSelect={(asset, chainId) => {
-          router.setParams({
-            asset,
-            fromChain: String(chainId),
-            toChain: String(destinationChain),
-            ...(destination && { toToken: destination.address }),
-          });
-        }}
-      />
+      {paySheet}
     </SafeView>
   );
 }
@@ -500,6 +590,13 @@ export default function Amount() {
 function deliveredToken(item: PortfolioAsset) {
   if (item.type === "external") return item.address;
   return item.market === marketWETH(item.chainId) ? zeroAddress : item.asset;
+}
+
+function parseEntry(value: unknown): Entry | undefined {
+  if (value === "max") return { mode: "max", text: "" };
+  const [kind, units, places = "18"] = typeof value === "string" ? value.split(":") : [];
+  if ((kind !== "usd" && kind !== "token") || !units || !/^\d+$/.test(units) || !/^\d+$/.test(places)) return;
+  return { mode: kind, text: formatUnits(BigInt(units), kind === "usd" ? 18 : Number(places)) };
 }
 
 const empty: Entry = { mode: "token", text: "" };

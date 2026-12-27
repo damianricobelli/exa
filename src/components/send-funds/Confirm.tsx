@@ -73,6 +73,7 @@ import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import useEstimateContractGas from "../../utils/wagmi/useEstimateContractGas";
+import SendPage from "../desktop/SendPage";
 import AmountDisplay from "../shared/AmountDisplay";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
@@ -97,7 +98,17 @@ import Warning from "../shared/Warning";
 import type { ExtendedTransactionInfo } from "@lifi/sdk";
 import type { Hex, Log } from "viem";
 
-export default function Confirm() {
+export default function Confirm({
+  blocked: refused = false,
+  form,
+  params,
+  settling = false,
+}: {
+  blocked?: boolean;
+  form?: React.ReactNode;
+  params?: Record<string, string | undefined>;
+  settling?: boolean;
+}) {
   const router = useRouter();
   const { address } = useAccount();
   const {
@@ -119,7 +130,7 @@ export default function Confirm() {
     chainType,
     network,
     display,
-  } = useLocalSearchParams();
+  } = { ...useLocalSearchParams(), ...params };
   const payParse = safeParse(Address, assetParameter);
   const pay = payParse.success ? payParse.output : undefined;
   const zeroAddress = parse(Address, viemZeroAddress);
@@ -1008,7 +1019,7 @@ export default function Confirm() {
   useCover(focused && (pending || success || sendError));
 
   const invalidReceiver = !receiver || receiverHex === zeroAddress || (!routed && !receiverHex);
-  if (invalidReceiver || !pay) {
+  if (invalidReceiver || (!pay && !form)) {
     return (
       <SafeView className="size-full">
         <View className="gap-6 size-full px-5 py-4 justify-center items-center">
@@ -1138,51 +1149,343 @@ export default function Confirm() {
   }
 
   if (!pending && !sendError && !success) {
-    if (failure && failure !== "queued" && (!when || failure === "asset" || failure === "ens" || failure === "route")) {
-      const [title, description, action] = {
-        asset: [t("This asset can’t be sent"), t("Try sending a different asset"), t("Change asset")],
-        balance: [t("Insufficient balance"), t("Your balance is now lower than this amount"), t("Change asset")],
-        ens: [
-          t("We couldn’t confirm {{name}} on {{network}}", { name, network: networkName }),
-          isResolveError ? t("Try again in a moment") : t("Check the recipient and try again"),
-          isResolveError ? t("Try again") : t("Change recipient"),
-        ],
-        liquidity: [
-          t("Not enough liquidity for this amount currently"),
-          t("Try sending a smaller amount"),
-          t("Change amount"),
-        ],
-        prepare: [t("We couldn’t prepare this transfer"), t("Try again in a moment"), t("Try again")],
-        quote: [t("We can’t get a quote right now"), t("Try again in a moment"), t("Try again")],
-        route: [
-          t("No route available for this transfer."),
-          t("Try sending a different asset or network"),
-          t("Change asset"),
-        ],
-      }[failure];
+    const broken =
+      failure && failure !== "queued" && (!when || failure === "asset" || failure === "ens" || failure === "route")
+        ? failure
+        : undefined;
+    const [title = "", description = "", action = ""] = broken
+      ? {
+          asset: [t("This asset can’t be sent"), t("Try sending a different asset"), t("Change asset")],
+          balance: [t("Insufficient balance"), t("Your balance is now lower than this amount"), t("Change asset")],
+          ens: [
+            t("We couldn’t confirm {{name}} on {{network}}", { name, network: networkName }),
+            isResolveError ? t("Try again in a moment") : t("Check the recipient and try again"),
+            isResolveError ? t("Try again") : t("Change recipient"),
+          ],
+          liquidity: [
+            t("Not enough liquidity for this amount currently"),
+            t("Try sending a smaller amount"),
+            t("Change amount"),
+          ],
+          prepare: [t("We couldn’t prepare this transfer"), t("Try again in a moment"), t("Try again")],
+          quote: [t("We can’t get a quote right now"), t("Try again in a moment"), t("Try again")],
+          route: [
+            t("No route available for this transfer."),
+            t("Try sending a different asset or network"),
+            t("Change asset"),
+          ],
+        }[broken]
+      : [];
+    const recovery = (
+      <Button
+        loading={
+          broken === "ens"
+            ? isResolveFetching
+            : (broken === "prepare" || broken === "quote") &&
+              (isRouteFetching ||
+                isTokensFetching ||
+                isErc20TransferSimulating ||
+                isWrapFetching ||
+                isTransferEstimating)
+        }
+        onPress={recover}
+      >
+        <Button.Label>{action}</Button.Label>
+      </Button>
+    );
+    if (broken && !form) {
       return (
         <SafeView className="size-full bg-background">
           <Header title={t("Review your transfer")} onBack={changeAmount} />
-          <Prompt icon={CircleAlert} title={title ?? ""} description={description}>
-            <Button
-              loading={
-                failure === "ens"
-                  ? isResolveFetching
-                  : (failure === "prepare" || failure === "quote") &&
-                    (isRouteFetching ||
-                      isTokensFetching ||
-                      isErc20TransferSimulating ||
-                      isWrapFetching ||
-                      isTransferEstimating)
-              }
-              onPress={recover}
-            >
-              <Button.Label>{action}</Button.Label>
-            </Button>
+          <Prompt icon={CircleAlert} title={title} description={description}>
+            {recovery}
           </Prompt>
         </SafeView>
       );
     }
+    const footer = (
+      <>
+        {failure === "queued" && !when && (
+          <View className="gap-2">
+            <Text footnote role="status" className="text-muted">
+              {t("You can send this as soon as your previous operation finishes.")}
+            </Text>
+            <PendingNotice />
+          </View>
+        )}
+        {when ? (
+          <Button
+            disabled={!destination || blocked || unverified || isGateLoading || isResolving}
+            loading={saving}
+            onPress={() => {
+              if (!destination) return;
+              save({
+                amount: formatUnits(received?.amount ?? destinationAmount, destination.decimals),
+                currency: destination.symbol,
+                kind: "crypto",
+                params: {
+                  amount,
+                  asset: assetParameter,
+                  chainType,
+                  display,
+                  ens: ensParameter,
+                  entry,
+                  fromAmount: fromAmountParameter,
+                  fromChain,
+                  network,
+                  receiver,
+                  toChain,
+                  toToken,
+                },
+                recipient,
+              });
+            }}
+          >
+            <Button.Label>{editing ? t("Save changes") : t("Schedule transfer")}</Button.Label>
+          </Button>
+        ) : (
+          <Button
+            disabled={!sendable}
+            loading={
+              isGateLoading ||
+              isResolving ||
+              (routed
+                ? route
+                  ? !market && !transferEstimate && isTransferEstimating
+                  : isRouteFetching || (!destination && isTokensFetching)
+                : market
+                  ? !proposeSimulation && !proposeError && isProposePending
+                  : isErc20TransferSimulating || isWrapFetching || isTransferEstimating)
+            }
+            onPress={() => {
+              send(false);
+            }}
+          >
+            <Button.Label>{t("Send {{amount}}", { amount: receivedText ?? "" })}</Button.Label>
+          </Button>
+        )}
+      </>
+    );
+    const sheets = (
+      <>
+        <InfoSheet open={sheet === "address"} title={t("Address")} onClose={closeSheet}>
+          <Text className="font-mono">
+            {(receiverHex ? receiver.slice(2) : receiver)
+              .match(/.{1,4}/g)
+              ?.reduce((text, group) => `${text} ${group}`, receiverHex ? "0x" : "")}
+          </Text>
+          <Button
+            variant="secondary"
+            onPress={() => {
+              setStringAsync(receiver)
+                .then(() => {
+                  toast.success(t("Address copied!"));
+                })
+                .catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Copy address")}</Button.Label>
+          </Button>
+        </InfoSheet>
+        <InfoSheet open={sheet === "cost"} title={t("Cost")} onClose={closeSheet}>
+          <View>
+            <Term
+              label={t("Network fee")}
+              loading={networkFeeUSD === undefined}
+              value={ownerPays ? t("Paid by your wallet") : networkFeeUSD ? usd(networkFeeUSD, language) : t("Free")}
+            />
+            <Term
+              label={t("Conversion")}
+              loading={feePercent === undefined}
+              value={`${(feePercent ?? 0).toLocaleString(language, { maximumFractionDigits: 2 })}%`}
+            />
+            <Term
+              label={t("Minimum received")}
+              loading={!route || !received}
+              value={
+                route && received
+                  ? `${Number(formatUnits(BigInt(route.estimate.toAmountMin), received.decimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${received.symbol}`
+                  : ""
+              }
+            />
+            <Term label={t("Provider")} loading={!route} value={route?.tool ?? ""} />
+          </View>
+          <Text footnote role="timer" className="text-muted tabular-nums">
+            {quoteSeconds === undefined ? " " : t("The quote refreshes in {{seconds}} s.", { seconds: quoteSeconds })}
+          </Text>
+        </InfoSheet>
+        <SelectSheet
+          open={sheet === "network"}
+          title={t("Destination network")}
+          placeholder={t("Search network")}
+          heightPercent={networks.length > 7 ? 90 : undefined}
+          note={t(
+            "If it's an exchange account, pick the network it shows. If it asks for a memo, you can't send to it from here.",
+          )}
+          options={networks.map(({ id, name: label }) => ({
+            detail: id === payChain && paySymbol === destination?.symbol ? t("No conversion") : undefined,
+            icon: <ChainLogo chainId={id} size={40} />,
+            label,
+            value: String(id),
+          }))}
+          value={String(destinationChain)}
+          onChange={(id) => {
+            const token = networks.find((item) => String(item.id) === id)?.token;
+            if (!token || !destination) return;
+            router.setParams({
+              toChain: id,
+              toToken: token.address,
+              fromAmount: String(fromAmount),
+              amount: String((destinationAmount * 10n ** BigInt(token.decimals)) / 10n ** BigInt(destination.decimals)),
+            });
+          }}
+          onClose={closeSheet}
+        />
+      </>
+    );
+    const options = (
+      <>
+        <Term
+          label={t("Network")}
+          leading={<ChainLogo chainId={destinationChain} size={24} />}
+          value={networkName}
+          onPress={
+            networks.length > 1
+              ? () => {
+                  setSheet("network");
+                }
+              : undefined
+          }
+        />
+        <WhenTerm when={when} onChange={setWhen} />
+      </>
+    );
+    const note = (
+      <Text footnote className="text-muted">
+        {t(
+          "Check that the destination accepts {{symbol}} on {{network}}. A transfer to another network can't be recovered.",
+          {
+            symbol: destination?.symbol ?? "",
+            network: networkName,
+          },
+        )}
+      </Text>
+    );
+    const warnings = (
+      <>
+        {repeated && !when && (
+          <Warning>
+            {t("You recently sent this amount to this address. Check your activity before sending it again.")}
+          </Warning>
+        )}
+        {when ? null : shortfall ? (
+          reducible && !whole ? (
+            <Retry
+              message={shortfall}
+              action={t("Use all")}
+              onRetry={() => {
+                setFit(true);
+              }}
+            />
+          ) : (
+            <Warning danger>{shortfall}</Warning>
+          )
+        ) : highFee && !transient ? (
+          <Warning>
+            {t("High swap fee of {{percent}}%. Proceed with caution.", {
+              percent: feePercent.toLocaleString(language, { maximumFractionDigits: 2 }),
+            })}
+          </Warning>
+        ) : (
+          !!retrying && (
+            <Text footnote role="status" className="text-muted">
+              {retrying}
+            </Text>
+          )
+        )}
+      </>
+    );
+    if (form) {
+      const empty = destinationAmount <= 0n || refused;
+      const busy = settling || (routed && !route && !broken);
+      return (
+        <>
+          <SendPage
+            form={form}
+            options={options}
+            footer={
+              empty || settling ? (
+                <Button disabled>
+                  <Button.Label>{empty ? t("Send", { context: "home" }) : t("Getting your quote")}</Button.Label>
+                </Button>
+              ) : broken ? (
+                recovery
+              ) : (
+                footer
+              )
+            }
+          >
+            <View>
+              <Term
+                label={t("You pay")}
+                dimmed={empty}
+                loading={!empty && (busy || !paySymbol)}
+                value={empty ? usd(0, language) : paidText}
+              />
+              <Term
+                label={t("Conversion")}
+                value={
+                  empty || !routed || !destination
+                    ? t("Not needed")
+                    : paySymbol === destination.symbol
+                      ? t("{{symbol}} from {{network}}", {
+                          symbol: destination.symbol,
+                          network: payNetwork?.name ?? String(payChain),
+                        })
+                      : t("{{from}} to {{to}}", { from: paySymbol ?? "", to: destination.symbol })
+                }
+              />
+              <Term
+                label={t("Cost")}
+                loading={!empty && !broken && !ownerPays && (busy || cost === undefined)}
+                value={ownerPays ? t("Paid by your wallet") : !empty && cost ? usd(cost, language) : t("Free")}
+                onPress={
+                  routed && !empty
+                    ? () => {
+                        setSheet("cost");
+                      }
+                    : undefined
+                }
+              />
+              <Term
+                label={t("Arrives")}
+                loading={!empty && !broken && !arrivalEstimate && !when && failure !== "queued"}
+                value={
+                  when ? t("The same day") : t("In about {{count}} minutes", { count: arrivalEstimate?.minutes ?? 1 })
+                }
+              />
+              <Term
+                emphasized
+                dimmed={empty}
+                loading={!empty && busy}
+                label={ens ? t("{{name}} receives", { name: ens }) : t("They receive")}
+                value={empty ? usd(0, language) : (receivedText ?? "")}
+              />
+            </View>
+            {!empty && !settling && broken ? (
+              <Warning danger>{`${title}. ${description}.`}</Warning>
+            ) : (
+              <>
+                {!empty && !settling && warnings}
+                {note}
+              </>
+            )}
+          </SendPage>
+          {sheets}
+        </>
+      );
+    }
+
     return (
       <SafeView className="size-full bg-background">
         <Header title={t("Review your transfer")} onBack={changeAmount} />
@@ -1262,194 +1565,13 @@ export default function Confirm() {
                 when ? t("The same day") : t("In about {{count}} minutes", { count: arrivalEstimate?.minutes ?? 1 })
               }
             />
-            <Term
-              label={t("Network")}
-              leading={<ChainLogo chainId={destinationChain} size={24} />}
-              value={networkName}
-              onPress={
-                networks.length > 1
-                  ? () => {
-                      setSheet("network");
-                    }
-                  : undefined
-              }
-            />
-            <WhenTerm when={when} onChange={setWhen} />
+            {options}
           </View>
-          <Text footnote className="text-muted">
-            {t(
-              "Check that the destination accepts {{symbol}} on {{network}}. A transfer to another network can't be recovered.",
-              {
-                symbol: destination?.symbol ?? "",
-                network: networkName,
-              },
-            )}
-          </Text>
-          {repeated && !when && (
-            <Warning>
-              {t("You recently sent this amount to this address. Check your activity before sending it again.")}
-            </Warning>
-          )}
-          {when ? null : shortfall ? (
-            reducible && !whole ? (
-              <Retry
-                message={shortfall}
-                action={t("Use all")}
-                onRetry={() => {
-                  setFit(true);
-                }}
-              />
-            ) : (
-              <Warning danger>{shortfall}</Warning>
-            )
-          ) : highFee && !transient ? (
-            <Warning>
-              {t("High swap fee of {{percent}}%. Proceed with caution.", {
-                percent: feePercent.toLocaleString(language, { maximumFractionDigits: 2 }),
-              })}
-            </Warning>
-          ) : (
-            !!retrying && (
-              <Text footnote role="status" className="text-muted">
-                {retrying}
-              </Text>
-            )
-          )}
+          {note}
+          {warnings}
         </ScrollView>
-        <Footer>
-          {failure === "queued" && !when && (
-            <View className="gap-2">
-              <Text footnote role="status" className="text-muted">
-                {t("You can send this as soon as your previous operation finishes.")}
-              </Text>
-              <PendingNotice />
-            </View>
-          )}
-          {when ? (
-            <Button
-              disabled={!destination || blocked || unverified || isGateLoading || isResolving}
-              loading={saving}
-              onPress={() => {
-                if (!destination) return;
-                save({
-                  amount: formatUnits(received?.amount ?? destinationAmount, destination.decimals),
-                  currency: destination.symbol,
-                  kind: "crypto",
-                  params: {
-                    amount,
-                    asset: assetParameter,
-                    chainType,
-                    display,
-                    ens: ensParameter,
-                    entry,
-                    fromAmount: fromAmountParameter,
-                    fromChain,
-                    network,
-                    receiver,
-                    toChain,
-                    toToken,
-                  },
-                  recipient,
-                });
-              }}
-            >
-              <Button.Label>{editing ? t("Save changes") : t("Schedule transfer")}</Button.Label>
-            </Button>
-          ) : (
-            <Button
-              disabled={!sendable}
-              loading={
-                isGateLoading ||
-                isResolving ||
-                (routed
-                  ? route
-                    ? !market && !transferEstimate && isTransferEstimating
-                    : isRouteFetching || (!destination && isTokensFetching)
-                  : market
-                    ? !proposeSimulation && !proposeError && isProposePending
-                    : isErc20TransferSimulating || isWrapFetching || isTransferEstimating)
-              }
-              onPress={() => {
-                send(false);
-              }}
-            >
-              <Button.Label>{t("Send {{amount}}", { amount: receivedText ?? "" })}</Button.Label>
-            </Button>
-          )}
-        </Footer>
-        <InfoSheet open={sheet === "address"} title={t("Address")} onClose={closeSheet}>
-          <Text className="font-mono">
-            {(receiverHex ? receiver.slice(2) : receiver)
-              .match(/.{1,4}/g)
-              ?.reduce((text, group) => `${text} ${group}`, receiverHex ? "0x" : "")}
-          </Text>
-          <Button
-            variant="secondary"
-            onPress={() => {
-              setStringAsync(receiver)
-                .then(() => {
-                  toast.success(t("Address copied!"));
-                })
-                .catch(reportError);
-            }}
-          >
-            <Button.Label>{t("Copy address")}</Button.Label>
-          </Button>
-        </InfoSheet>
-        <InfoSheet open={sheet === "cost"} title={t("Cost")} onClose={closeSheet}>
-          <View>
-            <Term
-              label={t("Network fee")}
-              loading={networkFeeUSD === undefined}
-              value={ownerPays ? t("Paid by your wallet") : networkFeeUSD ? usd(networkFeeUSD, language) : t("Free")}
-            />
-            <Term
-              label={t("Conversion")}
-              loading={feePercent === undefined}
-              value={`${(feePercent ?? 0).toLocaleString(language, { maximumFractionDigits: 2 })}%`}
-            />
-            <Term
-              label={t("Minimum received")}
-              loading={!route || !received}
-              value={
-                route && received
-                  ? `${Number(formatUnits(BigInt(route.estimate.toAmountMin), received.decimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${received.symbol}`
-                  : ""
-              }
-            />
-            <Term label={t("Provider")} loading={!route} value={route?.tool ?? ""} />
-          </View>
-          <Text footnote role="timer" className="text-muted tabular-nums">
-            {quoteSeconds === undefined ? " " : t("The quote refreshes in {{seconds}} s.", { seconds: quoteSeconds })}
-          </Text>
-        </InfoSheet>
-        <SelectSheet
-          open={sheet === "network"}
-          title={t("Destination network")}
-          placeholder={t("Search network")}
-          heightPercent={networks.length > 7 ? 90 : undefined}
-          note={t(
-            "If it's an exchange account, pick the network it shows. If it asks for a memo, you can't send to it from here.",
-          )}
-          options={networks.map(({ id, name: label }) => ({
-            detail: id === payChain && paySymbol === destination?.symbol ? t("No conversion") : undefined,
-            icon: <ChainLogo chainId={id} size={40} />,
-            label,
-            value: String(id),
-          }))}
-          value={String(destinationChain)}
-          onChange={(id) => {
-            const token = networks.find((item) => String(item.id) === id)?.token;
-            if (!token || !destination) return;
-            router.setParams({
-              toChain: id,
-              toToken: token.address,
-              fromAmount: String(fromAmount),
-              amount: String((destinationAmount * 10n ** BigInt(token.decimals)) / 10n ** BigInt(destination.decimals)),
-            });
-          }}
-          onClose={closeSheet}
-        />
+        <Footer>{footer}</Footer>
+        {sheets}
       </SafeView>
     );
   }

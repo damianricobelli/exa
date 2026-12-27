@@ -1534,5 +1534,12 @@
   "billion": "bilhões",
   "million": "milhões",
   "thousand": "mil",
-  "Earns": "Rende"
+  "Earns": "Rende",
+  "Not needed": "Não precisa",
+  "See contact": "Ver contato",
+  "Stop showing first": "Não mostrar primeiro",
+  "Options for {{name}}": "Opções de {{name}}",
+  "Shows up first": "Aparece primeiro",
+  "You send": "Você envia",
+  "Change": "Trocar"
 }

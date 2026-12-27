@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import AccountRow from "./AccountRow";
 import ContactSheet from "./ContactSheet";
+import DeleteContactSheet from "./DeleteContactSheet";
 import NewAccountSheet from "./NewAccountSheet";
 import { ArrowUpRight } from "../../generated/icons/ArrowUpRight";
 import { Copy } from "../../generated/icons/Copy";
@@ -265,23 +266,15 @@ export default function Contact() {
           )}
         </View>
       </InfoSheet>
-      <InfoSheet open={sheet === "delete"} title={t("Delete {{name}}?", { name: contact.name })} onClose={close}>
-        <Text subHeadline>{t("Your past sends stay in your activity.")}</Text>
-        <View className="gap-2">
-          <Button
-            variant="danger"
-            onPress={() => {
-              close();
-              forget();
-            }}
-          >
-            <Button.Label>{t("Delete contact")}</Button.Label>
-          </Button>
-          <Button variant="secondary" onPress={close}>
-            <Button.Label>{t("Keep it")}</Button.Label>
-          </Button>
-        </View>
-      </InfoSheet>
+      <DeleteContactSheet
+        contact={contact}
+        open={sheet === "delete"}
+        onClose={close}
+        onDelete={() => {
+          close();
+          forget();
+        }}
+      />
       <ActivitySheet />
     </SafeView>
   );

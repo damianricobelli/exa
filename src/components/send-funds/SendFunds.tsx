@@ -13,6 +13,7 @@ import { QrCode } from "../../generated/icons/QrCode";
 import { Users } from "../../generated/icons/Users";
 import reportError from "../../utils/reportError";
 import useContacts, { type Contact } from "../../utils/useContacts";
+import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
 import useInsets from "../../utils/useInsets";
 import EmptyState from "../shared/EmptyState";
@@ -26,8 +27,10 @@ import Section from "../shared/Section";
 import TextButton from "../shared/TextButton";
 import ContactRow from "../transfer/ContactRow";
 import Destinations from "../transfer/Destinations";
+import TransferPage from "../transfer/TransferPage";
 
 export default function SendFunds() {
+  const desktop = useDesktop();
   const { receiver, type } = useLocalSearchParams();
   const router = useRouter();
   const insets = useInsets();
@@ -49,6 +52,8 @@ export default function SendFunds() {
   function close() {
     setSheet(undefined);
   }
+
+  if (desktop) return <TransferPage />;
 
   return (
     <SafeView className="size-full bg-background pb-0">

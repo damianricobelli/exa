@@ -16,6 +16,7 @@ import Retry from "./Retry";
 import WhenTerm from "./WhenTerm";
 import decodeProposal from "../../utils/decodeProposal";
 import {
+  attemptKey,
   fiatFor,
   fiatPrefix,
   format,
@@ -26,6 +27,7 @@ import {
   openOfframpKey,
   sentOfframpsKey,
   usdcFor,
+  useOfframpAttempt,
   useOfframpDestination,
   useOfframpHolder,
   useOfframpQuote,
@@ -54,6 +56,7 @@ import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import MantecaDisclaimer from "../add-funds/MantecaDisclaimer";
+import SendPage from "../desktop/SendPage";
 import AmountDisplay from "../shared/AmountDisplay";
 import Avatar from "../shared/Avatar";
 import Footer from "../shared/Footer";
@@ -69,7 +72,17 @@ import Text from "../shared/Text";
 import TransferSteps from "../shared/TransferSteps";
 import Warning from "../shared/Warning";
 
-export default function OfframpReview() {
+export default function OfframpReview({
+  amount: typedAmount,
+  blocked: refusedAmount = false,
+  form,
+  settling = false,
+}: {
+  amount?: string;
+  blocked?: boolean;
+  form?: React.ReactNode;
+  settling?: boolean;
+}) {
   const {
     t,
     i18n: { language },
@@ -77,12 +90,12 @@ export default function OfframpReview() {
   const router = useRouter();
   const { currency: currencyParameter, amount: amountParameter } = useLocalSearchParams();
   const currency = offrampCurrency(currencyParameter);
-  const amountString = typeof amountParameter === "string" ? amountParameter : "0";
+  const amountString = typedAmount ?? (typeof amountParameter === "string" ? amountParameter : "0");
   const restored = useDraft("send-funds/offramp-review", (): ReviewDraft => ({
     currency: currency ?? "",
     destination: destinationString,
     amount: amountString,
-    attempt: queryClient.getQueryData<OfframpAttempt>(attemptKey),
+    attempt: queryClient.getQueryData<OfframpAttempt>(key),
   }));
   const { complete, destination: scheduledDestination, editing, save, saving, setWhen, when } = useSchedule();
   const typedDestination = useOfframpDestination(restored?.destination);
@@ -109,19 +122,8 @@ export default function OfframpReview() {
   const { address: userAddress } = useAccount({ config: exa });
   const openKey = openOfframpKey(userAddress);
   const open = useOpenOfframp();
-  const attemptKey = ["offramp", "attempt", currency, destinationString, String(fiat)];
-  const { data: attempt } = useQuery<OfframpAttempt>({
-    queryKey: attemptKey,
-    initialData: () =>
-      (restored?.destination === destinationString &&
-      restored.currency === currency &&
-      parseAmount(restored.amount) === fiat
-        ? restored.attempt
-        : undefined) ??
-      (open?.destination === destinationString && open.currency === currency && parseAmount(open.amount) === fiat
-        ? { id: open.id, order: open.order }
-        : { id: crypto.randomUUID() }),
-  });
+  const key = attemptKey(currency, destinationString, fiat);
+  const attempt = useOfframpAttempt({ currency, destination: destinationString, fiat, restored });
   const { id } = attempt;
   const waiting = open && open.id !== id ? open : undefined;
   const stored = attempt.order && { ...attempt.order, amount: BigInt(attempt.order.amount) };
@@ -130,6 +132,13 @@ export default function OfframpReview() {
   const [live, setLive] = useState(false);
   const [changed, setChanged] = useState(false);
   const [stalled, setStalled] = useState(false);
+  const [reviewed, setReviewed] = useState(amountString);
+  if (reviewed !== amountString) {
+    setReviewed(amountString);
+    setLive(false);
+    setChanged(false);
+    setStalled(false);
+  }
   const order = live ? stored : undefined;
   const held = live || !retained ? undefined : { ...retained, amount: BigInt(retained.amount) };
   const sentRef = useRef(false);
@@ -169,14 +178,14 @@ export default function OfframpReview() {
           price: offramp.price,
         },
       };
-      queryClient.setQueryData<OfframpAttempt>(attemptKey, started);
+      queryClient.setQueryData<OfframpAttempt>(key, started);
       queryClient.setQueryData<null | OpenOfframp>(openKey, (current) => current && { ...current, ...started });
       setLive(ordered === amount);
       setChanged(ordered !== amount);
     },
     onError: (error) => {
       if (error instanceof APIError && error.text === "offramp expired") {
-        queryClient.setQueryData<OfframpAttempt>(attemptKey, { id: crypto.randomUUID() });
+        queryClient.setQueryData<OfframpAttempt>(key, { id: crypto.randomUUID() });
       }
       if (error instanceof APIError && error.code < 500 && error.text !== "offramp open" && !open) {
         queryClient.setQueryData<null | OpenOfframp>(openKey, null);
@@ -226,7 +235,7 @@ export default function OfframpReview() {
           ].slice(0, 50),
         );
       }
-      queryClient.setQueryData<OfframpAttempt>(attemptKey, { id: crypto.randomUUID() });
+      queryClient.setQueryData<OfframpAttempt>(key, { id: crypto.randomUUID() });
       if (order && currency && holderName) {
         queryClient.setQueryData<SentOfframp[]>(sentOfframpsKey(userAddress), (sent) =>
           [{ address: order.address, amount: amountString, currency, name: holderName }, ...(sent ?? [])].slice(0, 20),
@@ -246,6 +255,14 @@ export default function OfframpReview() {
       toast.error(t("Transfer failed"));
     },
   });
+
+  const { reset: resetStart } = start;
+  const { reset: resetTransfer } = transfer;
+  useEffect(() => {
+    if (typedAmount === undefined) return;
+    resetStart();
+    resetTransfer();
+  }, [typedAmount, resetStart, resetTransfer]);
 
   const alreadySent = transfer.error?.message === "already sent";
   const expiredOrder = transfer.error?.message === "order expired";
@@ -295,7 +312,7 @@ export default function OfframpReview() {
   function confirm() {
     const expired = expiredOrder || (!!attempt.order && !retained);
     const attemptId = expired ? crypto.randomUUID() : id;
-    if (attemptId !== id) queryClient.setQueryData<OfframpAttempt>(attemptKey, { id: attemptId });
+    if (attemptId !== id) queryClient.setQueryData<OfframpAttempt>(key, { id: attemptId });
     start.mutate({ id: attemptId, amount: (expired ? undefined : (order ?? held))?.amount ?? usdc });
   }
   useEffect(() => {
@@ -347,7 +364,7 @@ export default function OfframpReview() {
   if (
     !currency ||
     !isDestination(destinationString, currency) ||
-    fiat <= 0n ||
+    (fiat <= 0n && !form) ||
     (refused && !order && !held && !submitted)
   )
     return <Redirect href="/send-funds" />;
@@ -474,6 +491,151 @@ export default function OfframpReview() {
     );
   }
 
+  const footer = (
+    <>
+      {!!dryRunError && queued && !startError && !when && (
+        <View className="gap-2">
+          <Text footnote role="status" className="text-muted">
+            {t("You can send this as soon as your previous operation finishes.")}
+          </Text>
+          <PendingNotice />
+        </View>
+      )}
+      {when ? (
+        <Button
+          disabled={!holderName || !meetsMinimum}
+          loading={saving}
+          onPress={() => {
+            const total = formatUnits(fiat, 6);
+            save({
+              amount: total,
+              currency,
+              kind: "bank",
+              params: { amount: total, currency, destination: destinationString },
+              recipient: nameString,
+            });
+          }}
+        >
+          <Button.Label>{editing ? t("Save changes") : t("Schedule transfer")}</Button.Label>
+        </Button>
+      ) : alreadySent ? (
+        <Button
+          onPress={() => {
+            router.dismissTo("/activity");
+          }}
+        >
+          <Button.Label>{t("View activity")}</Button.Label>
+        </Button>
+      ) : !kept && !!quoteError ? (
+        <Button loading={isRefetchingQuote} onPress={retryQuote}>
+          <Button.Label>{t("Get a new quote")}</Button.Label>
+        </Button>
+      ) : waiting?.order ? (
+        <>
+          <Text footnote className="text-muted">
+            {t(
+              "Your transfer of {{amount}} to {{name}} is waiting for your passkey. Finish it now. After {{time}} you can start another one.",
+              {
+                amount: formatFiat(parseAmount(waiting.amount), language, waiting.currency),
+                name: waiting.name,
+                time: timeOf(waiting.order.expireAt - reach, language),
+              },
+            )}
+          </Text>
+          <Button
+            onPress={() => {
+              queryClient.setQueryData(["offramp", "destination"], waiting.destination);
+              router.replace({
+                pathname: "/send-funds/offramp-review",
+                params: { currency: waiting.currency, amount: waiting.amount },
+              });
+            }}
+          >
+            <Button.Label>{t("Finish that transfer")}</Button.Label>
+          </Button>
+        </>
+      ) : (
+        <Button
+          disabled={blocked || locked || (!dryRun && (!dryRunError || queued))}
+          onPress={() => {
+            if (dryRun) {
+              confirm();
+              return;
+            }
+            retryRef.current = true;
+            refetchDryRun().then(
+              (results) => {
+                if (errored(results)) retryRef.current = false;
+              },
+              (error: unknown) => {
+                retryRef.current = false;
+                reportError(error);
+              },
+            );
+          }}
+        >
+          <Button.Label>{t("Send {{amount}}", { amount: sum })}</Button.Label>
+        </Button>
+      )}
+    </>
+  );
+  const empty = fiat <= 0n || refusedAmount;
+  if (form) {
+    return (
+      <SendPage
+        form={form}
+        options={<WhenTerm when={when} onChange={setWhen} />}
+        footer={
+          empty || settling ? (
+            <Button disabled>
+              <Button.Label>{empty ? t("Send", { context: "home" }) : t("Getting your quote")}</Button.Label>
+            </Button>
+          ) : (
+            footer
+          )
+        }
+      >
+        <View>
+          <Term
+            label={t("You pay")}
+            dimmed={empty}
+            loading={settling || (!empty && !shownRate && !quoteError)}
+            value={`${format(empty ? 0n : (kept?.amount ?? usdc), language)} USDC`}
+          />
+          <Term label={t("Conversion")} value={t("Not needed")} />
+          <Term
+            label={t("Exchange rate")}
+            loading={!shownRate && !quoteError}
+            value={shownRate ? `1 USDC = ${formatFiat(shownRate, language, currency, 18)}` : "—"}
+          />
+          <Term label={t("Cost")} value={t("Included in the rate")} />
+          <Term label={t("Arrives")} value={when ? t("The same day") : t("In about 1 minute")} />
+          <Term
+            emphasized
+            dimmed={empty}
+            loading={settling}
+            label={t("{{name}} receives", { name: nameString.split(" ")[0] })}
+            value={formatFiat(empty ? 0n : fiat, language, currency)}
+          />
+        </View>
+        {!kept && !!quoteError && <Warning danger>{t("We can't get a quote right now. Nothing was sent.")}</Warning>}
+        {startError && !when ? (
+          <Warning danger>{startError}</Warning>
+        ) : repeated && !when && !settling ? (
+          <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>
+        ) : (
+          <Text footnote className="text-muted">
+            {t(
+              "Exa holds it for about 1 minute, then the bank is paid. The final amount in {{currency}} depends on the market price at that moment.",
+              { currency },
+            )}
+          </Text>
+        )}
+        <MantecaDisclaimer brief />
+      </SendPage>
+    );
+  }
+
   return (
     <SafeView className="size-full bg-background">
       <Header
@@ -538,92 +700,7 @@ export default function OfframpReview() {
         )}
         {startError && !when && <Warning danger>{startError}</Warning>}
       </ScrollView>
-      <Footer>
-        {!!dryRunError && queued && !startError && !when && (
-          <View className="gap-2">
-            <Text footnote role="status" className="text-muted">
-              {t("You can send this as soon as your previous operation finishes.")}
-            </Text>
-            <PendingNotice />
-          </View>
-        )}
-        {when ? (
-          <Button
-            disabled={!holderName || !meetsMinimum}
-            loading={saving}
-            onPress={() => {
-              const total = formatUnits(fiat, 6);
-              save({
-                amount: total,
-                currency,
-                kind: "bank",
-                params: { amount: total, currency, destination: destinationString },
-                recipient: nameString,
-              });
-            }}
-          >
-            <Button.Label>{editing ? t("Save changes") : t("Schedule transfer")}</Button.Label>
-          </Button>
-        ) : alreadySent ? (
-          <Button
-            onPress={() => {
-              router.dismissTo("/activity");
-            }}
-          >
-            <Button.Label>{t("View activity")}</Button.Label>
-          </Button>
-        ) : !kept && !!quoteError ? (
-          <Button loading={isRefetchingQuote} onPress={retryQuote}>
-            <Button.Label>{t("Get a new quote")}</Button.Label>
-          </Button>
-        ) : waiting?.order ? (
-          <>
-            <Text footnote className="text-muted">
-              {t(
-                "Your transfer of {{amount}} to {{name}} is waiting for your passkey. Finish it now. After {{time}} you can start another one.",
-                {
-                  amount: formatFiat(parseAmount(waiting.amount), language, waiting.currency),
-                  name: waiting.name,
-                  time: timeOf(waiting.order.expireAt - reach, language),
-                },
-              )}
-            </Text>
-            <Button
-              onPress={() => {
-                queryClient.setQueryData(["offramp", "destination"], waiting.destination);
-                router.replace({
-                  pathname: "/send-funds/offramp-review",
-                  params: { currency: waiting.currency, amount: waiting.amount },
-                });
-              }}
-            >
-              <Button.Label>{t("Finish that transfer")}</Button.Label>
-            </Button>
-          </>
-        ) : (
-          <Button
-            disabled={blocked || locked || (!dryRun && (!dryRunError || queued))}
-            onPress={() => {
-              if (dryRun) {
-                confirm();
-                return;
-              }
-              retryRef.current = true;
-              refetchDryRun().then(
-                (results) => {
-                  if (errored(results)) retryRef.current = false;
-                },
-                (error: unknown) => {
-                  retryRef.current = false;
-                  reportError(error);
-                },
-              );
-            }}
-          >
-            <Button.Label>{t("Send {{amount}}", { amount: sum })}</Button.Label>
-          </Button>
-        )}
-      </Footer>
+      <Footer>{footer}</Footer>
     </SafeView>
   );
 }

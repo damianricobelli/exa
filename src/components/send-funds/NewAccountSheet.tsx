@@ -59,7 +59,7 @@ export default function NewAccountSheet({
     })
     .sort((a, b) => byCurrency(a.currency, b.currency));
   return (
-    <InfoSheet open={open} title={t("New account")} onClose={onClose}>
+    <InfoSheet popover open={open} title={t("New account")} onClose={onClose}>
       <View className="-mx-5">
         {business && transfers !== "completed" ? (
           <View className="px-5">

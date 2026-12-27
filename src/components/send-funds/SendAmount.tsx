@@ -11,17 +11,26 @@ import { marketUSDCAddress } from "@exactly/common/generated/chain";
 import { WAD } from "@exactly/lib";
 
 import MissingTransferSheet from "./MissingTransferSheet";
+import PayWith from "./PayWith";
 import Retry from "./Retry";
+import Review from "./Review";
 import { bridgeTime } from "../../utils/currencies";
 import { fiatPrefix } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
+import plainAmount from "../../utils/plainAmount";
 import reportError from "../../utils/reportError";
 import { APIError, listExternalAccounts } from "../../utils/server";
 import usd from "../../utils/usd";
 import useAsset from "../../utils/useAsset";
+import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
+import useSettled from "../../utils/useSettled";
 import withdrawQuoteOptions, { isBridgeCurrency, minimumWithdraw } from "../../utils/withdrawQuoteOptions";
+import MoneyField from "../desktop/MoneyField";
+import Recipient from "../desktop/Recipient";
+import { Fields } from "../desktop/SendPage";
 import AmountDisplay from "../shared/AmountDisplay";
+import Avatar from "../shared/Avatar";
 import CurrencyLogo from "../shared/CurrencyLogo";
 import Footer from "../shared/Footer";
 import Header from "../shared/Header";
@@ -31,6 +40,7 @@ import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 
 export default function SendAmount() {
+  const desktop = useDesktop();
   const {
     t,
     i18n: { language },
@@ -49,6 +59,8 @@ export default function SendAmount() {
 
   const restored = useDraft(`send-funds/send-amount/${contact}`, (): string => amount);
   const [amount, setAmount] = useState(restored ?? (typeof scanned === "string" ? scanned : ""));
+  const [dollars, setDollars] = useState<string>();
+  const settled = useSettled(amount);
   const fiat = parseAmount(amount);
   const usdc = rate ? (fiat * WAD + rate - 1n) / rate : 0n;
   const insufficient = usdc > available;
@@ -56,10 +68,88 @@ export default function SendAmount() {
 
   if (!currency || !contact || provider !== "bridge") return <Redirect href="/send-funds" />;
 
+  const name = recipient?.verifiedName ?? recipient?.ownerName;
+  const problem = insufficient
+    ? t("You don't have enough USDC for this amount.")
+    : t("Minimum amount is {{minimum}}.", { minimum: usd(Number(formatUnits(minimumWithdraw, 6)), language) });
+  function spendAll() {
+    setDollars(undefined);
+    if (rate) setAmount(formatUnits((available * rate) / WAD / 10_000n, 2));
+  }
+  if (desktop) {
+    const first = name?.split(" ")[0];
+    return (
+      <Review
+        amount={settled}
+        settling={settled !== amount}
+        blocked={insufficient || low}
+        form={
+          <>
+            <Recipient
+              leading={<Avatar name={name ?? ""} currency={currency} size={48} />}
+              name={name ?? ""}
+              detail={recipient?.verifiedBank ?? recipient?.bankName ?? t("Bank account")}
+              onChange={() => {
+                router.dismissTo("/send-funds");
+              }}
+            />
+            <Fields
+              message={
+                error && !missing ? (
+                  <Retry
+                    message={t("Couldn't load the exchange rate.")}
+                    onRetry={() => {
+                      refetch().catch(reportError);
+                    }}
+                  />
+                ) : (
+                  (insufficient || low) && (
+                    <Text role="alert" footnote className="text-danger">
+                      {problem}
+                    </Text>
+                  )
+                )
+              }
+            >
+              {currency !== "USD" && (
+                <MoneyField
+                  label={t("You send")}
+                  prefix={fiatPrefix("USD", language).trim()}
+                  decimals={2}
+                  danger={insufficient || low}
+                  disabled={!rate}
+                  value={dollars ?? (usdc > 0n ? plainAmount(usdc, 6, 2) : "")}
+                  onChange={(value) => {
+                    setDollars(value);
+                    setAmount(value && rate ? plainAmount((parseAmount(value) * rate) / WAD, 6, 2) : "");
+                  }}
+                />
+              )}
+              <MoneyField
+                focused
+                label={first ? t("{{name}} receives", { name: first }) : t("They receive")}
+                prefix={fiatPrefix(currency, language).trim()}
+                decimals={2}
+                danger={insufficient || low}
+                value={amount}
+                trailing={<CurrencyLogo currency={currency} size={32} />}
+                onChange={(value) => {
+                  setDollars(undefined);
+                  setAmount(value);
+                }}
+              />
+            </Fields>
+            <PayWith available={available} disabled={!rate || available === 0n} onAll={spendAll} />
+          </>
+        }
+      />
+    );
+  }
+
   return (
     <SafeView className="size-full bg-background">
       <Header
-        title={recipient?.verifiedName ?? recipient?.ownerName ?? t("Send", { context: "home" })}
+        title={name ?? t("Send", { context: "home" })}
         onBack={() => {
           if (router.canGoBack()) router.back();
           else router.replace("/send-funds");
@@ -85,11 +175,7 @@ export default function SendAmount() {
             />
           ) : insufficient || low ? (
             <Text role="alert" footnote className="text-center text-danger">
-              {insufficient
-                ? t("You don't have enough USDC for this amount.")
-                : t("Minimum amount is {{minimum}}.", {
-                    minimum: usd(Number(formatUnits(minimumWithdraw, 6)), language),
-                  })}
+              {problem}
             </Text>
           ) : (
             <Text footnote className="text-center text-muted">
@@ -110,13 +196,7 @@ export default function SendAmount() {
             </Text>
           </View>
         </View>
-        <Button
-          variant="secondary"
-          disabled={!rate || available === 0n}
-          onPress={() => {
-            if (rate) setAmount(formatUnits((available * rate) / WAD / 10_000n, 2));
-          }}
-        >
+        <Button variant="secondary" disabled={!rate || available === 0n} onPress={spendAll}>
           <Button.Label>{t("Use all")}</Button.Label>
         </Button>
       </View>

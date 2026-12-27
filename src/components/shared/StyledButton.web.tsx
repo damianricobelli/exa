@@ -33,7 +33,7 @@ export default function Button({
       aria-label={label}
       className={cn(
         base,
-        "w-auto tracking-normal transition-transform active:scale-[0.97]",
+        "w-auto [&_svg]:m-0! [&_svg]:size-5! tracking-normal transition-transform active:scale-[0.97]",
         labelStyle,
         labels[variant],
         fills[variant],

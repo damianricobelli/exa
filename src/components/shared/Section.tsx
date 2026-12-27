@@ -5,16 +5,20 @@ import Text from "./Text";
 import TextButton from "./TextButton";
 import cn from "../../utils/cn";
 
+import type icon from "./icon";
+
 export default function Section({
   action,
   children,
   className,
+  icon: Icon,
   onPress,
   title,
 }: {
   action?: string;
   children: React.ReactNode;
   className?: string;
+  icon?: ReturnType<typeof icon>;
   onPress?: () => void;
   title: string;
 }) {
@@ -25,7 +29,7 @@ export default function Section({
           {title}
         </Text>
         {action && onPress && (
-          <TextButton footnote aria-label={`${title}, ${action}`} onPress={onPress}>
+          <TextButton footnote icon={Icon} aria-label={`${title}, ${action}`} onPress={onPress}>
             {action}
           </TextButton>
         )}

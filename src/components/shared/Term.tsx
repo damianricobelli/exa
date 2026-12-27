@@ -6,6 +6,7 @@ import { setStringAsync } from "expo-clipboard";
 
 import Skeleton from "./Skeleton";
 import Text from "./Text";
+import { ChevronDown } from "../../generated/icons/ChevronDown";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { Copy } from "../../generated/icons/Copy";
 import { Info } from "../../generated/icons/Info";
@@ -17,6 +18,7 @@ import SheetContext from "../context/SheetContext";
 
 export default function Term({
   copy,
+  dimmed = false,
   emphasized,
   info,
   label,
@@ -28,6 +30,7 @@ export default function Term({
   value,
 }: {
   copy?: string;
+  dimmed?: boolean;
   emphasized?: boolean;
   info?: string;
   label: string;
@@ -40,8 +43,10 @@ export default function Term({
 }) {
   const { t } = useTranslation();
   const sheet = use(SheetContext);
-  const inner = use(PaneContext) === "inner" && !sheet;
-  const Icon = copy ? Copy : ChevronRight;
+  const pane = use(PaneContext);
+  const inner = pane === "inner" && !sheet;
+  const form = pane === "form" && !sheet;
+  const Icon = copy ? Copy : form ? ChevronDown : ChevronRight;
   const press =
     onPress ??
     (copy
@@ -62,6 +67,7 @@ export default function Term({
         "-mx-3 min-h-12 flex-row items-center justify-between gap-4 rounded-2xl px-3 active:bg-surface",
         press && "web:hover:bg-surface",
         inner && "min-h-10.5",
+        form && "min-h-13.5 rounded-[14px]",
       )}
       onPress={press}
     >
@@ -81,12 +87,17 @@ export default function Term({
         ) : (
           <>
             {leading}
-            <Text subHeadline emphasized={emphasized} sensitive={sensitive} className="shrink text-right tabular-nums">
+            <Text
+              subHeadline
+              emphasized={emphasized}
+              sensitive={sensitive}
+              className={cn("shrink text-right tabular-nums", dimmed && "text-subtle")}
+            >
               {value}
             </Text>
           </>
         )}
-        {press && !loading && <Icon size={18} />}
+        {press && !loading && <Icon size={18} className={form ? "text-subtle" : undefined} />}
       </View>
     </Pressable>
   );

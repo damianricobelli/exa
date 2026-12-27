@@ -18,7 +18,7 @@ export default function ContactSheet({
 }) {
   const { t } = useTranslation();
   return (
-    <InfoSheet open={open} title={t("Choose the account")} onClose={onClose}>
+    <InfoSheet popover open={open} title={t("Choose the account")} onClose={onClose}>
       <View className="-mx-5">
         {contact?.accounts.map((account) => (
           <AccountRow

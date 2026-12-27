@@ -4,32 +4,27 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { useQuery } from "@tanstack/react-query";
-
 import Destinations from "./Destinations";
+import LatestTransfers from "./LatestTransfers";
+import Receive from "./Receive";
 import Scheduled from "./Scheduled";
+import TransferPage from "./TransferPage";
+import Unfinished from "./Unfinished";
 import Welcome from "./Welcome";
-import { Clock } from "../../generated/icons/Clock";
 import { Plus } from "../../generated/icons/Plus";
-import { formatFiat, useOpenOfframp } from "../../utils/offramp";
-import parseAmount from "../../utils/parseAmount";
-import queryClient, { type ActivityItem } from "../../utils/queryClient";
+import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { schedulesOptions } from "../../utils/schedules";
 import useContacts, { type Contact } from "../../utils/useContacts";
-import useKYC from "../../utils/useKYC";
-import useRampProviders from "../../utils/useRampProviders";
+import useDesktop from "../../utils/useDesktop";
+import useNewcomer from "../../utils/useNewcomer";
 import useScrolled from "../../utils/useScrolled";
 import useTabPress from "../../utils/useTabPress";
 import TabBarContext from "../context/TabBarContext";
-import RampButton from "../ramp/RampButton";
 import ContactSheet from "../send-funds/ContactSheet";
 import NewAccountSheet from "../send-funds/NewAccountSheet";
 import Avatar from "../shared/Avatar";
-import CryptoRow from "../shared/CryptoRow";
-import LatestActivity from "../shared/LatestActivity";
 import RefreshControl from "../shared/RefreshControl";
-import Row from "../shared/Row";
 import SafeView from "../shared/SafeView";
 import SearchInput from "../shared/SearchInput";
 import Section from "../shared/Section";
@@ -37,19 +32,15 @@ import Text from "../shared/Text";
 import TitleBar, { LargeTitle } from "../shared/TitleBar";
 
 export default function Transfer() {
-  const {
-    t,
-    i18n: { language },
-  } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
-  const unfinished = useOpenOfframp();
+  const desktop = useDesktop();
   const { contacts } = useContacts();
   const [chosen, setChosen] = useState<Contact>();
   const [sheet, setSheet] = useState<"account" | "new">();
   function close() {
     setSheet(undefined);
   }
-  const { providers } = useRampProviders("onramp");
   const { scheduled } = useLocalSearchParams();
   const [search, setSearch] = useState("");
   const [saved, setSaved] = useState(scheduled);
@@ -58,23 +49,14 @@ export default function Transfer() {
     setSearch("");
   }
   const { onScroll, scrolled } = useScrolled();
-  const { data: activity, isPending } = useQuery<ActivityItem[]>({ queryKey: ["activity"] });
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useTabPress("transfer", () => {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
     refresh().catch(reportError);
   });
-  const { isFetched: known, status: kyc } = useKYC();
-  const fresh = known && activity?.length === 0 && contacts.length === 0 && !unfinished;
+  const { fresh, kyc } = useNewcomer();
   const text = search.trim();
-  const banks = (["manteca", "bridge"] as const)
-    .flatMap((provider) =>
-      (providers?.[provider].on.currencies ?? []).flatMap((currency) =>
-        typeof currency === "string" ? [{ currency, provider, status: providers?.[provider].status }] : [],
-      ),
-    )
-    .filter(({ currency }, index, all) => all.findIndex((other) => other.currency === currency) === index)
-    .slice(0, 3);
+  if (desktop) return <TransferPage />;
 
   return (
     <SafeView className="size-full bg-background pb-0">
@@ -154,55 +136,10 @@ export default function Transfer() {
                   </ScrollView>
                 </Section>
               )}
-              {unfinished && (
-                <Row
-                  icon={Clock}
-                  title={t("Finish sending {{amount}}", {
-                    amount: formatFiat(parseAmount(unfinished.amount), language, unfinished.currency),
-                  })}
-                  subtitle={t("to {{name}}", { name: unfinished.name })}
-                  onPress={() => {
-                    queryClient.setQueryData(["offramp", "destination"], unfinished.destination);
-                    router.push({
-                      pathname: "/send-funds/offramp-review",
-                      params: { currency: unfinished.currency, amount: unfinished.amount },
-                    });
-                  }}
-                />
-              )}
+              <Unfinished />
               <Scheduled />
-              <Section
-                title={fresh ? t("You can already receive") : t("Receive")}
-                action={fresh ? undefined : t("View all", { context: "items" })}
-                onPress={() => {
-                  router.push("/add-funds");
-                }}
-              >
-                {banks.map(
-                  ({ currency, provider, status }) =>
-                    status && (
-                      <RampButton
-                        key={currency}
-                        currency={currency}
-                        direction="onramp"
-                        provider={provider}
-                        status={status}
-                      />
-                    ),
-                )}
-                <CryptoRow
-                  onPress={() => {
-                    router.push("/add-funds/add-crypto");
-                  }}
-                />
-              </Section>
-              {!fresh && (
-                <LatestActivity
-                  title={t("Latest transfers")}
-                  loading={isPending}
-                  activity={activity?.filter(({ type }) => type === "sent" || type === "received")}
-                />
-              )}
+              <Receive fresh={fresh} />
+              {!fresh && <LatestTransfers />}
             </>
           )}
         </View>

@@ -1,0 +1,42 @@
+import React from "react";
+import { Pressable } from "react-native";
+
+import { ChevronDown } from "../../generated/icons/ChevronDown";
+import AssetLogo from "../shared/AssetLogo";
+import Skeleton from "../shared/Skeleton";
+import Text from "../shared/Text";
+
+export default function TokenPill({
+  chainId,
+  label,
+  onPress,
+  symbol,
+  uri,
+}: {
+  chainId?: number;
+  label: string;
+  onPress: () => void;
+  symbol?: string;
+  uri?: string;
+}) {
+  return (
+    <Pressable
+      role="button"
+      aria-label={`${label}, ${symbol ?? ""}`}
+      className="h-10.5 flex-row items-center gap-2 rounded-full bg-background pr-3 pl-1.5 active:scale-97 web:transition-transform"
+      onPress={onPress}
+    >
+      {symbol ? (
+        <>
+          <AssetLogo chainId={chainId} symbol={symbol} uri={uri} width={28} height={28} />
+          <Text subHeadline emphasized numberOfLines={1} className="max-w-24">
+            {symbol}
+          </Text>
+        </>
+      ) : (
+        <Skeleton width={72} height={20} />
+      )}
+      <ChevronDown size={18} className="text-subtle" />
+    </Pressable>
+  );
+}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
@@ -34,6 +34,7 @@ import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import withdrawQuoteOptions, { isBridgeCurrency, minimumWithdraw } from "../../utils/withdrawQuoteOptions";
+import SendPage from "../desktop/SendPage";
 import AmountDisplay from "../shared/AmountDisplay";
 import Avatar from "../shared/Avatar";
 import Footer from "../shared/Footer";
@@ -50,7 +51,17 @@ import Text from "../shared/Text";
 import TransferSteps from "../shared/TransferSteps";
 import Warning from "../shared/Warning";
 
-export default function Review() {
+export default function Review({
+  amount: typedAmount,
+  blocked = false,
+  form,
+  settling = false,
+}: {
+  amount?: string;
+  blocked?: boolean;
+  form?: React.ReactNode;
+  settling?: boolean;
+}) {
   const {
     t,
     i18n: { language },
@@ -59,7 +70,7 @@ export default function Review() {
   const { currency: currencyParameter, provider, contactId, amount: amountParameter } = useLocalSearchParams();
   const currency = isBridgeCurrency(currencyParameter) ? currencyParameter : undefined;
   const contact = typeof contactId === "string" ? contactId : "";
-  const amount = typeof amountParameter === "string" ? amountParameter : "";
+  const amount = typedAmount ?? (typeof amountParameter === "string" ? amountParameter : "");
   const fiat = parseAmount(amount);
   const [referring, setReferring] = useState(false);
   const { complete, editing, save, saving, setWhen, when } = useSchedule();
@@ -121,6 +132,11 @@ export default function Review() {
     },
   });
 
+  const { reset } = transfer;
+  useEffect(() => {
+    if (typedAmount !== undefined) reset();
+  }, [typedAmount, reset]);
+
   const sending = transfer.isPending || status.isFetching;
   const accepted = transfer.isSuccess || status.data?.status === "success";
   const focused = useIsFocused();
@@ -138,7 +154,7 @@ export default function Review() {
         Date.parse(item.timestamp) >= Number(requested.unlock) * 1000,
     );
 
-  if (!currency || !contact || fiat <= 0n || provider !== "bridge") return <Redirect href="/send-funds" />;
+  if (!currency || !contact || (fiat <= 0n && !form) || provider !== "bridge") return <Redirect href="/send-funds" />;
 
   const name = recipient?.verifiedName ?? recipient?.ownerName ?? "";
   const sum = formatFiat(fiat, language, currency);
@@ -153,13 +169,30 @@ export default function Review() {
         parseAmount(String(item.amount)) === usdc &&
         new Date(item.timestamp).toDateString() === new Date().toDateString(),
     );
+  const options = (
+    <>
+      {!!reference && (
+        <Term
+          label={t("Reference")}
+          value={reference}
+          onPress={() => {
+            setReferring(true);
+          }}
+        />
+      )}
+      <WhenTerm when={when} onChange={setWhen} />
+    </>
+  );
+  const empty = fiat <= 0n || blocked;
   const terms = (
     <View>
       <Term
         label={t("You pay")}
-        loading={usdc === undefined && !quoteError}
-        value={`${format(usdc ?? 0n, language)} USDC`}
+        dimmed={empty}
+        loading={settling || (usdc === undefined && !quoteError)}
+        value={`${format(empty ? 0n : (usdc ?? 0n), language)} USDC`}
       />
+      {!!form && <Term label={t("Conversion")} value={t("Not needed")} />}
       {currency !== "USD" && (
         <Term
           label={t("Exchange rate")}
@@ -179,16 +212,17 @@ export default function Review() {
             : arrival
         }
       />
-      {!!reference && (
+      {form ? (
         <Term
-          label={t("Reference")}
-          value={reference}
-          onPress={() => {
-            setReferring(true);
-          }}
+          emphasized
+          dimmed={empty}
+          loading={settling}
+          label={t("{{name}} receives", { name: name.split(" ")[0] })}
+          value={empty ? formatFiat(0n, language, currency) : sum}
         />
+      ) : (
+        options
       )}
-      <WhenTerm when={when} onChange={setWhen} />
     </View>
   );
 
@@ -270,6 +304,122 @@ export default function Review() {
     else router.replace({ pathname: "/send-funds/send-amount", params: { currency, provider, contactId, amount } });
   }
 
+  const footer = (
+    <>
+      {!!simulationError && queued && !when && (
+        <View className="gap-2">
+          <Text footnote role="status" className="text-muted">
+            {t("You can send this as soon as your previous operation finishes.")}
+          </Text>
+          <PendingNotice />
+        </View>
+      )}
+      {when ? (
+        <Button
+          disabled={!recipient || recipient.addressValid === false || missing || low}
+          loading={saving}
+          onPress={() => {
+            const total = formatUnits(fiat, 6);
+            save({
+              amount: total,
+              currency,
+              kind: "bank",
+              params: { amount: total, contactId: contact, currency, provider },
+              recipient: name,
+            });
+          }}
+        >
+          <Button.Label>{editing ? t("Save changes") : t("Schedule transfer")}</Button.Label>
+        </Button>
+      ) : quoteError && !missing ? (
+        <Button
+          loading={isRefetchingQuote}
+          onPress={() => {
+            refetchQuote().catch(reportError);
+          }}
+        >
+          <Button.Label>{t("Get a new quote")}</Button.Label>
+        </Button>
+      ) : (
+        <Button
+          disabled={
+            !recipient ||
+            recipient.addressValid === false ||
+            missing ||
+            insufficient ||
+            low ||
+            (!request && (!simulationError || queued))
+          }
+          onPress={() => {
+            if (request) transfer.mutate();
+            else refetchSimulation().catch(reportError);
+          }}
+        >
+          <Button.Label>
+            {request || !simulationError ? t("Send {{amount}}", { amount: sum }) : t("Try again")}
+          </Button.Label>
+        </Button>
+      )}
+    </>
+  );
+  const warnings = (
+    <>
+      {quoteError && !missing && <Warning danger>{t("We can't get a quote right now. Nothing was sent.")}</Warning>}
+      {!!recipient?.verifiedName && !sameName(recipient.verifiedName, recipient.ownerName) && (
+        <Warning>
+          {t("The bank says this account belongs to {{name}}. You saved it as {{saved}}.", {
+            name: recipient.verifiedName,
+            saved: recipient.ownerName,
+          })}
+        </Warning>
+      )}
+      {unnamed && (
+        <Warning>{t("The bank didn't confirm the holder's name. Check the details before you send.")}</Warning>
+      )}
+      {repeated && !when && (
+        <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>
+      )}
+      {problem && <Warning danger>{problem}</Warning>}
+    </>
+  );
+  const reason = (
+    <InfoSheet
+      open={referring}
+      title={t("Reference")}
+      onClose={() => {
+        setReferring(false);
+      }}
+    >
+      <Text subHeadline>{reference}</Text>
+      <Text footnote className="text-muted">
+        {t("The reference is saved with this contact. To use a different one, delete the contact and add it again.")}
+      </Text>
+    </InfoSheet>
+  );
+  if (form) {
+    return (
+      <>
+        <SendPage
+          form={form}
+          options={options}
+          footer={
+            empty || settling ? (
+              <Button disabled>
+                <Button.Label>{empty ? t("Send", { context: "home" }) : t("Getting your quote")}</Button.Label>
+              </Button>
+            ) : (
+              footer
+            )
+          }
+        >
+          {terms}
+          {!empty && !settling && warnings}
+        </SendPage>
+        {reason}
+      </>
+    );
+  }
+
   return (
     <SafeView className="size-full bg-background">
       <Header title={t("Review your transfer")} onBack={changeAmount} />
@@ -285,7 +435,6 @@ export default function Review() {
           </Text>
         </View>
         {terms}
-        {quoteError && !missing && <Warning danger>{t("We can't get a quote right now. Nothing was sent.")}</Warning>}
         {((insufficient && !when) || low) && (
           <Retry
             message={low ? t("This amount is below the minimum.") : t("You don't have enough USDC for this amount.")}
@@ -293,90 +442,10 @@ export default function Review() {
             onRetry={changeAmount}
           />
         )}
-        {!!recipient?.verifiedName && !sameName(recipient.verifiedName, recipient.ownerName) && (
-          <Warning>
-            {t("The bank says this account belongs to {{name}}. You saved it as {{saved}}.", {
-              name: recipient.verifiedName,
-              saved: recipient.ownerName,
-            })}
-          </Warning>
-        )}
-        {unnamed && (
-          <Warning>{t("The bank didn't confirm the holder's name. Check the details before you send.")}</Warning>
-        )}
-        {repeated && !when && (
-          <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>
-        )}
-        {problem && <Warning danger>{problem}</Warning>}
+        {warnings}
       </ScrollView>
-      <Footer>
-        {!!simulationError && queued && !when && (
-          <View className="gap-2">
-            <Text footnote role="status" className="text-muted">
-              {t("You can send this as soon as your previous operation finishes.")}
-            </Text>
-            <PendingNotice />
-          </View>
-        )}
-        {when ? (
-          <Button
-            disabled={!recipient || recipient.addressValid === false || missing || low}
-            loading={saving}
-            onPress={() => {
-              const total = formatUnits(fiat, 6);
-              save({
-                amount: total,
-                currency,
-                kind: "bank",
-                params: { amount: total, contactId: contact, currency, provider },
-                recipient: name,
-              });
-            }}
-          >
-            <Button.Label>{editing ? t("Save changes") : t("Schedule transfer")}</Button.Label>
-          </Button>
-        ) : quoteError && !missing ? (
-          <Button
-            loading={isRefetchingQuote}
-            onPress={() => {
-              refetchQuote().catch(reportError);
-            }}
-          >
-            <Button.Label>{t("Get a new quote")}</Button.Label>
-          </Button>
-        ) : (
-          <Button
-            disabled={
-              !recipient ||
-              recipient.addressValid === false ||
-              missing ||
-              insufficient ||
-              low ||
-              (!request && (!simulationError || queued))
-            }
-            onPress={() => {
-              if (request) transfer.mutate();
-              else refetchSimulation().catch(reportError);
-            }}
-          >
-            <Button.Label>
-              {request || !simulationError ? t("Send {{amount}}", { amount: sum }) : t("Try again")}
-            </Button.Label>
-          </Button>
-        )}
-      </Footer>
-      <InfoSheet
-        open={referring}
-        title={t("Reference")}
-        onClose={() => {
-          setReferring(false);
-        }}
-      >
-        <Text subHeadline>{reference}</Text>
-        <Text footnote className="text-muted">
-          {t("The reference is saved with this contact. To use a different one, delete the contact and add it again.")}
-        </Text>
-      </InfoSheet>
+      <Footer>{footer}</Footer>
+      {reason}
     </SafeView>
   );
 }
