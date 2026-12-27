@@ -27,7 +27,7 @@ export default function CardFreezeSheet({
             {t("Your card will be temporarily paused. You can unfreeze it anytime.")}
           </Text>
         </View>
-        <View className="gap-4 px-4">
+        <View className="gap-4 px-5">
           <Button onPress={onConfirm}>
             <Button.Label>{t("Freeze card")}</Button.Label>
           </Button>

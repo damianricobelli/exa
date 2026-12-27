@@ -24,17 +24,14 @@ import revertReason from "@exactly/common/revertReason";
 import { Address } from "@exactly/common/validation";
 import { healthFactor, max, WAD } from "@exactly/lib";
 
-import Failure from "./Failure";
 import Pair from "./Pair";
-import Pending from "./Pending";
 import TokenSelectModal from "./SelectorModal";
-import Success from "./Success";
 import SwapDetails from "./SwapDetails";
+import SwapStatus from "./SwapStatus";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { IdCard } from "../../generated/icons/IdCard";
 import { TriangleAlert } from "../../generated/icons/TriangleAlert";
 import { estimateCalls } from "../../utils/accountClient";
-import cn from "../../utils/cn";
 import decodeProposal from "../../utils/decodeProposal";
 import deployedOptions, { deploymentMessage, stakedOptions } from "../../utils/deployedOptions";
 import errorToast from "../../utils/errorToast";
@@ -62,15 +59,15 @@ import networkOptions from "../../utils/networkOptions";
 import openBrowser from "../../utils/openBrowser";
 import parseAmount from "../../utils/parseAmount";
 import { display, format, trim } from "../../utils/precision";
-import { useFeed } from "../../utils/prices";
 import queryClient, { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists, { chains as allowedChains } from "../../utils/useAllowlists";
 import useBeginKYC from "../../utils/useBeginKYC";
 import { bundleId, fail, track } from "../../utils/useBridges";
 import useCover from "../../utils/useCover";
-import useDeposits, { useNetworkMarkets } from "../../utils/useDeposits";
+import useDeposits from "../../utils/useDeposits";
 import useDraft from "../../utils/useDraft";
 import useKYC from "../../utils/useKYC";
 import useMarkets from "../../utils/useMarkets";
@@ -83,11 +80,11 @@ import exaConfig from "../../utils/wagmi/exa";
 import useEstimateContractGas from "../../utils/wagmi/useEstimateContractGas";
 import Checkbox from "../shared/Checkbox";
 import Chip from "../shared/Chip";
+import Footer from "../shared/Footer";
 import Header from "../shared/Header";
 import InfoSheet from "../shared/InfoSheet";
 import Keypad from "../shared/Keypad";
 import MarketClosedBanner from "../shared/MarketClosedBanner";
-import { PriceSummary } from "../shared/PriceChart";
 import SafeView from "../shared/SafeView";
 import Spinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
@@ -136,7 +133,6 @@ export default function Swaps() {
   } = useTranslation();
   const { address: account } = useAccount();
   const { data: deposits } = useDeposits();
-  const { markets: networkMarkets } = useNetworkMarkets();
   const { allAssets, externalAssets, crossChainAssets, isExternal, isBalancesPending } = usePortfolio({
     deposits,
   });
@@ -594,10 +590,6 @@ export default function Swaps() {
   const fromUSD = Number(route?.estimate.fromAmountUSD);
   const toUSD = Number(route?.estimate.toAmountUSD);
   const impact = fromUSD > 0 && toUSD > 0 ? 1 - toUSD / fromUSD : 0;
-  const feeds = [useFeed(toToken?.token), useFeed(fromToken?.token)];
-  const priced = [toToken, fromToken].find(
-    (side, index) => !!side && !feeds.includes(undefined) && !feeds[index]?.stablecoin,
-  );
 
   const isInsufficientBalance = !!fromToken && fromAmount > available;
 
@@ -1127,16 +1119,18 @@ export default function Swaps() {
     !!failure ||
     isInsufficientBalance ||
     insufficientGas;
-  const buttonLabel = useMemo(() => {
-    if (failure === "account") return t("Setting up your account");
-    if (isInsufficientBalance) return t("Insufficient balance");
-    if (insufficientGas) return t("Not enough for network fees");
-    if (failure) return t("Cannot proceed");
-    if (fromToken && toToken) {
-      return t("Swap {{from}} for {{to}}", { from: fromToken.token.symbol, to: toToken.token.symbol });
-    }
-    return t("Swap");
-  }, [isInsufficientBalance, insufficientGas, failure, fromToken, toToken, t]);
+  const buttonLabel =
+    failure === "account"
+      ? t("Setting up your account")
+      : fromToken && fromAmount > 0n && !isInsufficientBalance
+        ? t("Swap {{amount}}", {
+            amount: `${display(fromAmount, fromToken.token.decimals, language)} ${fromToken.token.symbol}`,
+          })
+        : t("Swap");
+  const cost =
+    (quotedUSD(route?.estimate, "from") ?? 0) *
+      (route?.estimate.feeCosts?.reduce((sum, { percentage }) => sum + Number(percentage), 0) ?? 0) +
+    (networkFeeUSD ?? 0);
 
   const leave = useEffectEvent(() => {
     const root = traceRef.current;
@@ -1179,18 +1173,17 @@ export default function Swaps() {
       <SafeView className="size-full bg-background">
         <Header
           title={t("Swap")}
-          article="11757863"
           onBack={() => {
             if (router.canGoBack()) router.back();
             else router.dismissTo("/(main)/(home)/defi");
           }}
         />
         {chain.id === base.id && !isKYCFetched ? (
-          <View className="flex-1 justify-center items-center p-4">
+          <View className="flex-1 justify-center items-center px-5 py-4">
             <Spinner size="lg" className="text-link" />
           </View>
         ) : processing ? (
-          <View className="flex-1 justify-center items-center gap-2 p-4">
+          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
             <IdCard size={48} className="text-link" />
             <Text emphasized className="text-center" headline>
               {t("Verification in review")}
@@ -1200,7 +1193,7 @@ export default function Swaps() {
             </Text>
           </View>
         ) : failed ? (
-          <View className="flex-1 justify-center items-center gap-2 p-4">
+          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
             <IdCard size={48} className="text-link" />
             <Text emphasized className="text-center" headline>
               {t("We couldn’t verify your identity")}
@@ -1218,7 +1211,7 @@ export default function Swaps() {
             </Button>
           </View>
         ) : unavailable ? (
-          <View className="flex-1 justify-center items-center gap-2 p-4">
+          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
             <TriangleAlert size={48} className="text-muted" />
             <Text emphasized className="text-center" headline>
               {t("An error occurred. Please try again later.")}
@@ -1235,7 +1228,7 @@ export default function Swaps() {
             </Button>
           </View>
         ) : unverified ? (
-          <View className="flex-1 justify-center items-center gap-2 p-4">
+          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
             <IdCard size={48} className="text-link" />
             <Text emphasized className="text-center" headline>
               {t("Verify your identity")}
@@ -1268,7 +1261,7 @@ export default function Swaps() {
             </Button>
           </View>
         ) : balancesUnavailable || chainsUnavailable ? (
-          <View className="flex-1 justify-center items-center gap-2 p-4">
+          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
             <TriangleAlert size={48} className="text-muted" />
             <Text emphasized className="text-center" headline>
               {t("An error occurred. Please try again later.")}
@@ -1285,7 +1278,7 @@ export default function Swaps() {
             </Button>
           </View>
         ) : empty ? (
-          <View className="flex-1 justify-center items-center gap-2 p-4">
+          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
             <TriangleAlert size={48} className="text-muted" />
             <Text emphasized className="text-center" headline>
               {t("Nothing to swap yet")}
@@ -1300,7 +1293,7 @@ export default function Swaps() {
               ref={swapsScrollReference}
               showsVerticalScrollIndicator={false}
               className="flex-1"
-              contentContainerClassName="gap-4 px-4 pb-4"
+              contentContainerClassName="gap-3 px-5 pb-2"
             >
               {tabs && (
                 <View role="tablist" className="flex-row gap-2">
@@ -1325,24 +1318,16 @@ export default function Swaps() {
               <Pair
                 invalid={isInsufficientBalance || showWarning === true}
                 pay={{
-                  balance: available,
                   input:
                     whole && fromToken
                       ? formatUnits(trim(fromAmount, fromToken.token.decimals), fromToken.token.decimals)
                       : input,
                   token: fromToken?.token,
-                  usd: settling ? undefined : quotedUSD(route?.estimate, "from"),
                 }}
                 receive={{
                   amount: settling ? 0n : toAmount,
-                  balance:
-                    getBalance(toToken) +
-                    (toToken?.external && toChain !== chain.id
-                      ? (findDeposit(toToken.token)?.floatingDepositAssets ?? 0n)
-                      : 0n),
                   loading: isRouteLoading || (settling && !!input),
                   token: toToken?.token,
-                  usd: settling ? undefined : quotedUSD(route?.estimate, "to"),
                 }}
                 onFlip={
                   locked
@@ -1371,7 +1356,7 @@ export default function Swaps() {
                 <Pressable
                   role="button"
                   aria-label={t("Swap details")}
-                  className="min-h-11 flex-row items-center justify-between gap-3 px-4 active:opacity-70"
+                  className="-mx-3 min-h-11 flex-row items-center justify-between gap-3 rounded-2xl px-3 active:bg-surface"
                   onPress={() => {
                     setDetailsOpen(true);
                   }}
@@ -1380,22 +1365,19 @@ export default function Swaps() {
                     {`1 ${fromToken.token.symbol} = ${getExchangeRate(fromToken.token, toToken.token, fromAmount, toAmount).toLocaleString(language, { maximumSignificantDigits: 6 })} ${toToken.token.symbol}`}
                   </Text>
                   <View className="flex-row items-center gap-1">
-                    <Text footnote>{t("Details")}</Text>
+                    <Text footnote className="text-muted tabular-nums">
+                      {t("Cost {{amount}}", { amount: usd(cost, language) })}
+                    </Text>
                     <ChevronRight size={16} className="text-subtle" />
                   </View>
                 </Pressable>
               )}
-              {(!!failure || insufficientGas || rerouting || transient || !!kept) && (
-                <View
-                  className={cn(
-                    "flex-row items-center gap-3 rounded-2xl p-4",
-                    severe ? "bg-danger-soft" : "bg-info-soft",
-                  )}
-                >
+              {(!!failure || insufficientGas || isInsufficientBalance || rerouting || transient || !!kept) && (
+                <View className="gap-1">
                   <Text
-                    role={severe ? "alert" : undefined}
+                    role={severe ? "alert" : "status"}
                     footnote
-                    className={cn("flex-1", severe ? "text-danger" : "text-info")}
+                    className={severe || isInsufficientBalance ? "text-danger" : "text-muted"}
                   >
                     {failure === "collateral"
                       ? t("This swap would leave your collateral below what your debt requires. Try a smaller amount.")
@@ -1409,34 +1391,38 @@ export default function Swaps() {
                                 { network: alchemyChains.get(fromChain)?.name ?? fromNetworkName ?? String(fromChain) },
                               )
                             : failure === "queued"
-                              ? t("You have a pending request. Wait for it to be processed before swapping again.")
+                              ? t("Another operation is still in progress. You can swap as soon as it finishes.")
                               : failure === "balance"
                                 ? t("Your balance changed. Check the amount and try again.")
                                 : failure
                                   ? t("We can’t get a quote right now. Try again in a moment.")
                                   : (shortfall ??
-                                    (rerouting
-                                      ? t("Trying another route...")
-                                      : transient
-                                        ? t("Retrying quote...")
-                                        : kept))}
+                                    (isInsufficientBalance
+                                      ? t("You have {{amount}}", {
+                                          amount: `${display(available, fromToken.token.decimals, language)} ${fromToken.token.symbol}`,
+                                        })
+                                      : rerouting
+                                        ? t("Trying another route...")
+                                        : transient
+                                          ? t("Retrying quote...")
+                                          : kept))}
                   </Text>
                   {!failure && reducible && !gasReserve && (
-                    <TextButton footnote className="text-danger" onPress={maximize}>
+                    <TextButton footnote onPress={maximize}>
                       {t("Use max")}
                     </TextButton>
                   )}
                 </View>
               )}
               {impact >= 0.02 && (
-                <Text footnote role="alert" className="px-4 text-warning">
+                <Text footnote role="alert" className="text-warning">
                   {t("High price impact: you receive {{percent}}% less value than you pay.", {
                     percent: (impact * 100).toFixed(1),
                   })}
                 </Text>
               )}
               {showWarning && (
-                <View className="gap-3 px-4">
+                <View className="gap-3">
                   {danger && (
                     <Text footnote role="alert" className="text-danger">
                       {t("Swapping this much of your collateral could instantly trigger liquidation.")}
@@ -1458,10 +1444,11 @@ export default function Swaps() {
                 </View>
               )}
             </ScrollView>
-            <View className="gap-2 px-4 pb-4">
-              <View className="flex-row justify-between gap-2">
+            <View>
+              <View className="mb-2 flex-row gap-2 px-5">
                 {[25, 50, 75].map((percent) => (
                   <Chip
+                    fill
                     key={percent}
                     label={`${percent}%`}
                     disabled={!fromToken || available === 0n}
@@ -1473,7 +1460,13 @@ export default function Swaps() {
                     }}
                   />
                 ))}
-                <Chip label={t("Max")} selected={whole} disabled={!fromToken || available === 0n} onPress={maximize} />
+                <Chip
+                  fill
+                  label={t("Max")}
+                  selected={whole}
+                  disabled={!fromToken || available === 0n}
+                  onPress={maximize}
+                />
               </View>
               <Keypad
                 decimals={fromToken?.token.decimals ?? 18}
@@ -1487,32 +1480,34 @@ export default function Swaps() {
                   handleAmountChange(value);
                 }}
               />
-              <Button
-                variant={caution && acknowledged ? "danger-soft" : "primary"}
-                disabled={settling || disabled || (caution && !acknowledged)}
-                loading={
-                  !failure &&
-                  !isInsufficientBalance &&
-                  !insufficientGas &&
-                  fromAmount > 0n &&
-                  (settling || quoteExpired || (route ? isSimulating : isRouteFetching || transient))
-                }
-                onPress={() => {
-                  swap();
-                }}
-              >
-                <Button.Label>{buttonLabel}</Button.Label>
-              </Button>
-              {failure === "account" && account && (
+              <Footer>
                 <Button
-                  variant="ghost"
+                  variant={caution && acknowledged ? "danger-soft" : "primary"}
+                  disabled={settling || disabled || (caution && !acknowledged)}
+                  loading={
+                    !failure &&
+                    !isInsufficientBalance &&
+                    !insufficientGas &&
+                    fromAmount > 0n &&
+                    (settling || quoteExpired || (route ? isSimulating : isRouteFetching || transient))
+                  }
                   onPress={() => {
-                    newMessage(deploymentMessage(t, account, fromChain)).catch(reportError);
+                    swap();
                   }}
                 >
-                  <Button.Label>{t("Contact support")}</Button.Label>
+                  <Button.Label>{buttonLabel}</Button.Label>
                 </Button>
-              )}
+                {failure === "account" && account && (
+                  <Button
+                    variant="ghost"
+                    onPress={() => {
+                      newMessage(deploymentMessage(t, account, fromChain)).catch(reportError);
+                    }}
+                  >
+                    <Button.Label>{t("Contact support")}</Button.Label>
+                  </Button>
+                )}
+              </Footer>
             </View>
             <InfoSheet
               open={detailsOpen}
@@ -1521,29 +1516,11 @@ export default function Swaps() {
                 setDetailsOpen(false);
               }}
             >
-              {priced && (
-                <PriceSummary
-                  key={`${priced.token.chainId}:${priced.token.address}`}
-                  token={priced.token}
-                  onPress={() => {
-                    setDetailsOpen(false);
-                    router.push({
-                      pathname: "/asset",
-                      params: {
-                        chainId: String(priced.token.chainId),
-                        address: priced.token.address,
-                        market: priced.external
-                          ? undefined
-                          : networkMarkets
-                              .get(priced.token.chainId as number)
-                              ?.find(({ asset }) => asset === priced.token.address)?.market,
-                      },
-                    });
-                  }}
-                />
-              )}
               {fromToken && toToken && route && (
                 <SwapDetails
+                  pay={`${display(fromAmount, fromToken.token.decimals, language)} ${fromToken.token.symbol}`}
+                  receive={`${display(toAmount, toToken.token.decimals, language)} ${toToken.token.symbol}`}
+                  minimum={`${display(BigInt(route.estimate.toAmountMin), toToken.token.decimals, language)} ${toToken.token.symbol}`}
                   exchange={tool}
                   fee={route.estimate.feeCosts?.reduce((sum, { percentage }) => sum + Number(percentage), 0)}
                   slippage={crossChain || routed ? BigInt(bridgeSlippage * 1000) : SLIPPAGE_PERCENT}
@@ -1556,6 +1533,9 @@ export default function Swaps() {
                   }
                 />
               )}
+              <Text footnote className="text-muted">
+                {t("The price moves. If you'd get less than the minimum when you confirm, the swap is canceled.")}
+              </Text>
               <Text caption className="text-muted">
                 <Trans
                   i18nKey="Swaps are provided via <provider>LI.FI</provider> on decentralized networks. Some assets may not be available in every country, so please check your local regulations before swapping."
@@ -1573,6 +1553,14 @@ export default function Swaps() {
                   }}
                 />
               </Text>
+              <Button
+                variant="secondary"
+                onPress={() => {
+                  setDetailsOpen(false);
+                }}
+              >
+                <Button.Label>{t("Got it")}</Button.Label>
+              </Button>
             </InfoSheet>
             <TokenSelectModal
               key={tokenSelectionType}
@@ -1593,10 +1581,10 @@ export default function Swaps() {
               isLoading={isLifiLoading || (tokenSelectionType === "to" && !toToken)}
               title={
                 tokenSelectionType === "from"
-                  ? t("Select token to pay")
+                  ? t("Choose what you pay")
                   : stocks
-                    ? t("Select stock to receive")
-                    : t("Select token to receive")
+                    ? t("Choose what you receive")
+                    : t("Choose what you receive")
               }
             />
           </>
@@ -1610,52 +1598,37 @@ export default function Swaps() {
     const received = settled?.token && settled.amount ? settled.token : resultRef.current.toToken;
     if (!paid || !received) return null;
     const resultToAmount = settled?.token && settled.amount ? BigInt(settled.amount) : resultRef.current.toAmount;
-    const properties = {
-      fromUsdAmount: Number(formatUnits((resultFromAmount * parseAmount(paid.priceUSD, 18)) / WAD, paid.decimals)),
-      fromAmount: resultFromAmount,
-      fromToken: paid,
-      toUsdAmount: Number(formatUnits((resultToAmount * parseAmount(received.priceUSD, 18)) / WAD, received.decimals)),
-      toAmount: resultToAmount,
-      toToken: received,
-    };
-    if (isSwapping || (isSwapSuccess && !delivered && !undelivered))
-      return (
-        <Pending
-          {...properties}
-          network={crossChain ? networkName : undefined}
-          duration={resultRef.current.duration}
-          onClose={() => {
-            onClose();
-          }}
-        />
-      );
-    if (isSwapSuccess && !undelivered)
-      return (
-        <Success
-          {...properties}
-          chainId={fromChain}
-          completed={!!fromToken?.external || crossChain}
-          fee={
-            ownerSent
-              ? t("Paid by your wallet")
-              : resultRef.current.ownerPays
-                ? "—"
-                : resultRef.current.networkFeeUSD
-                  ? `$${resultRef.current.networkFeeUSD.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                  : undefined
-          }
-          hash={executionHash ?? receipt?.transactionHash}
-          onClose={() => {
-            onClose();
-          }}
-        />
-      );
     return (
-      <Failure
-        {...properties}
-        onClose={() => {
-          onClose();
-        }}
+      <SwapStatus
+        chainId={fromChain}
+        duration={resultRef.current.duration}
+        fee={
+          ownerSent
+            ? t("Paid by your wallet")
+            : resultRef.current.ownerPays
+              ? "—"
+              : resultRef.current.networkFeeUSD
+                ? usd(resultRef.current.networkFeeUSD, language)
+                : undefined
+        }
+        fromAmount={resultFromAmount}
+        fromToken={paid}
+        hash={executionHash ?? receipt?.transactionHash}
+        network={crossChain ? networkName : undefined}
+        onClose={onClose}
+        state={
+          isSwapping
+            ? "signing"
+            : isSwapSuccess && !undelivered
+              ? delivered
+                ? fromToken?.external || crossChain
+                  ? "done"
+                  : "queued"
+                : "crossing"
+              : "failed"
+        }
+        toAmount={resultToAmount}
+        toToken={received}
       />
     );
   }

@@ -16,6 +16,7 @@ import parseAmount from "../../utils/parseAmount";
 import { getPromoMonths, isPromoActive, isPromoted } from "../../utils/promo";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import formatUsd, { dollar } from "../../utils/usd";
 import useCardMode from "../../utils/useCardMode";
 import useDraft from "../../utils/useDraft";
 import useInsets from "../../utils/useInsets";
@@ -50,8 +51,7 @@ export default function NextPurchases() {
   const exceeds = limit !== undefined && amount > limit;
   const { promoEnd } = getPromoMonths(language);
 
-  const usd = (value: bigint) =>
-    `$${Number(formatUnits(value, 6)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const usd = (value: bigint) => formatUsd(Number(formatUnits(value, 6)), language);
   const due = (count: number) =>
     rates &&
     new Date((rates.firstMaturity + (count - 1) * MATURITY_INTERVAL) * 1000).toLocaleDateString(language, {
@@ -70,7 +70,7 @@ export default function NextPurchases() {
     <SafeView className="size-full bg-background pb-0" keyboard>
       <Header
         title={t("Next purchases")}
-        article="9465994"
+        topic="installments"
         onBack={() => {
           if (router.canGoBack()) router.back();
           else router.dismissTo("/(main)/(home)");
@@ -82,7 +82,7 @@ export default function NextPurchases() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View className="items-center gap-1 px-4 py-6">
+        <View className="items-center gap-1 px-5 py-6">
           <Text footnote className="text-muted">
             {t("Example with a purchase of")}
           </Text>
@@ -91,7 +91,7 @@ export default function NextPurchases() {
             aria-label={t("Purchase amount")}
             className={exceeds ? "text-danger font-semibold" : "font-semibold"}
             decimals={2}
-            symbol="$"
+            symbol={dollar(language)}
             value={input}
             selectTextOnFocus
             onChangeText={setInput}
@@ -175,7 +175,7 @@ export default function NextPurchases() {
         onClose={() => {
           setConfirming(undefined);
         }}
-        onActionPress={() => {
+        onAccept={() => {
           queryClient.setQueryData(["manual-repayment-acknowledged"], true);
           if (confirming !== undefined) select(confirming);
           setConfirming(undefined);

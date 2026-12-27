@@ -36,7 +36,7 @@ export default function CardPIN({
       <SafeView className="pt-0 size-full">
         <ScrollView className="web:max-h-screen">
           <View className="size-full flex-1">
-            <View className="flex-1 p-4 pb-0">
+            <View className="flex-1 px-5 py-4 pb-0">
               <View className="gap-5">
                 <View className="gap-4">
                   <Text emphasized headline>

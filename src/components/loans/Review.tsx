@@ -14,10 +14,10 @@ import ProposalType from "@exactly/common/ProposalType";
 import shortenHex from "@exactly/common/shortenHex";
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
-import { X } from "../../generated/icons/X";
 import formatDate from "../../utils/formatDate";
 import Loan from "../../utils/Loan";
 import reportError from "../../utils/reportError";
+import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
 import useCover from "../../utils/useCover";
@@ -27,15 +27,15 @@ import useProposalManager from "../../utils/useProposalManager";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import waitForCalls from "../../utils/waitForCalls";
-import AmountDisplay from "../shared/AmountDisplay";
+import AssetLogo from "../shared/AssetLogo";
+import Footer from "../shared/Footer";
 import Header from "../shared/Header";
-import IconButton from "../shared/IconButton";
 import PaymentScheduleSheet from "../shared/PaymentScheduleSheet";
-import Row from "../shared/Row";
 import SafeView from "../shared/SafeView";
-import Skeleton from "../shared/Skeleton";
+import StatusView from "../shared/StatusView";
 import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
 
 export default function Review() {
@@ -63,7 +63,6 @@ export default function Review() {
 
   const {
     borrow,
-    fee,
     installment,
     pending: isTermsPending,
     rate,
@@ -135,10 +134,21 @@ export default function Review() {
   const disabled = pending || unavailable || !address || !receiver || !assetMarket || !bytecode;
 
   function money(value: bigint | undefined) {
-    return value === undefined
-      ? "—"
-      : `${Number(formatUnits(value, assetMarket?.decimals ?? 6)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
+    if (value === undefined) return "—";
+    const units = Number(formatUnits(value, assetMarket?.decimals ?? 6));
+    return symbol === "USDC"
+      ? usd(units, language)
+      : `${units.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
   }
+  function due(timestamp: number) {
+    return formatDate(timestamp * 1000, language, { month: "long", day: "numeric" });
+  }
+  const late = assetMarket
+    ? (Number(assetMarket.penaltyRate * 86_400n) / 1e18).toLocaleString(language, {
+        style: "percent",
+        maximumFractionDigits: 2,
+      })
+    : "—";
 
   const proposalManager = useProposalManager(chain.id);
 
@@ -160,7 +170,6 @@ export default function Review() {
       <SafeView className="size-full bg-background">
         <Header
           title={t("Review loan")}
-          article="11541409"
           onBack={() => {
             if (router.canGoBack()) router.back();
             else
@@ -172,55 +181,52 @@ export default function Review() {
         />
         <ScrollView
           className="flex-1"
-          contentContainerClassName="grow gap-6 px-4 pb-4"
+          contentContainerClassName="gap-4 px-5 pt-7 pb-4"
           showsVerticalScrollIndicator={false}
         >
-          <View className="items-center gap-1 py-6">
-            <AmountDisplay value={formatUnits(amount, assetMarket?.decimals ?? 6)} suffix={` ${symbol}`} />
-            <Text subHeadline className="text-muted">
-              {receiver === address
-                ? t("to your Exa account")
-                : t("to {{address}}", { address: shortenHex(receiver ?? "", 6, 8) })}
+          <View className="items-center gap-1 pb-4">
+            <AssetLogo symbol={symbol} width={56} height={56} />
+            <Text subHeadline className="pt-2">
+              {t("You receive")}
+            </Text>
+            <Text emphasized className="tabular-nums" style={{ fontSize: 40, lineHeight: 46, letterSpacing: -0.8 }}>
+              {money(amount)}
             </Text>
           </View>
-          <View className="gap-4 rounded-3xl bg-surface p-5">
+          <View>
             <Term
-              label={t("Interest")}
-              value={money(fee)}
-              detail={
-                rate === undefined
-                  ? undefined
-                  : t("Fixed {{rate}} APR", {
-                      rate: rate.toLocaleString(language, {
-                        style: "percent",
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      }),
-                    })
-              }
+              label={t("You repay")}
               loading={pending}
+              value={t("{{count}} installments of {{amount}}", {
+                count,
+                amount: money(singleInstallment ? total : installment),
+              })}
+              onPress={
+                singleInstallment
+                  ? undefined
+                  : () => {
+                      setPaymentScheduleShown(true);
+                    }
+              }
             />
-            <Term label={t("You repay in total")} value={money(total)} loading={pending} />
+            <Term label={t("Total")} value={money(total)} loading={pending} />
+            <Term
+              label={t("Fixed annual rate")}
+              loading={pending}
+              value={
+                rate?.toLocaleString(language, {
+                  style: "percent",
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                }) ?? "—"
+              }
+            />
+            <Term label={singleInstallment ? t("Due") : t("First installment")} value={due(Number(maturity))} />
             {!singleInstallment && (
-              <Term
-                label={t("{{count}} installments of", { count })}
-                value={money(installment)}
-                detail={t("Every 28 days")}
-                loading={pending}
-              />
+              <Term label={t("Last installment")} value={due(Number(maturity) + (count - 1) * MATURITY_INTERVAL)} />
             )}
             <Term
-              label={singleInstallment ? t("Installment due") : t("First installment due")}
-              value={formatDate(Number(maturity) * 1000, language, {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              })}
-            />
-          </View>
-          <View className="-mx-4">
-            <Row
-              title={t("Receive in")}
+              label={t("Receive in")}
               value={receiver === address ? t("Your Exa account") : shortenHex(receiver ?? "", 4, 4)}
               onPress={() => {
                 router.push({
@@ -235,22 +241,24 @@ export default function Review() {
                 });
               }}
             />
-            {!singleInstallment && (
-              <Row
-                title={t("Payment schedule")}
-                onPress={() => {
-                  setPaymentScheduleShown(true);
-                }}
-              />
-            )}
           </View>
+          <Text footnote className="text-muted">
+            {singleInstallment
+              ? t("Paying late adds {{rate}} per day.", { rate: late })
+              : t("One installment is due every 28 days. Paying late adds {{rate}} per day.", { rate: late })}
+          </Text>
+          <Text footnote className="text-muted">
+            {t(
+              "Your assets are the collateral. If they lose a lot of value, part of them can be sold to cover the debt.",
+            )}
+          </Text>
           {unavailable && !pending && (
             <Text role="alert" footnote className="text-center text-danger">
               {t("These terms aren't available right now. Try again in a moment.")}
             </Text>
           )}
         </ScrollView>
-        <View className="px-4 pb-4">
+        <Footer>
           <Button
             loading={pending}
             disabled={disabled}
@@ -260,7 +268,7 @@ export default function Review() {
           >
             <Button.Label>{t("Borrow {{amount}}", { amount: money(amount) })}</Button.Label>
           </Button>
-        </View>
+        </Footer>
         {singleInstallment ? null : (
           <PaymentScheduleSheet
             installmentsAmount={installment ?? 0n}
@@ -274,87 +282,41 @@ export default function Review() {
     );
   }
   return (
-    <SafeView className="size-full bg-background">
-      <View className="flex-row px-4 py-2">
-        <IconButton
-          icon={X}
-          aria-label={t("Close")}
-          onPress={() => {
-            if (error && router.canGoBack()) router.back();
-            else router.dismissTo("/activity");
-          }}
-        />
-      </View>
-      <View className="flex-1 gap-8 px-4">
-        <View className="items-center gap-1 py-6">
-          <AmountDisplay value={formatUnits(amount, assetMarket?.decimals ?? 6)} suffix={` ${symbol}`} />
-          <Text subHeadline role="status" className="text-center text-muted">
-            {error ? t("Funding failed") : success ? t("Funding request sent") : t("Funding request processing")}
-          </Text>
-        </View>
-        <Steps
-          steps={[
-            {
-              state: error ? "failed" : success ? "done" : "active",
-              title: t("Confirm with your passkey"),
-              detail: error ? t("Nothing was borrowed.") : undefined,
-            },
-            {
-              state: success ? "active" : "todo",
-              title: t("Exa's required wait"),
-              detail: success && proposalManager ? t("You can close the app.") : undefined,
-            },
-            { state: "todo", title: t("{{symbol}} in the account you chose", { symbol }) },
-          ]}
-        />
-      </View>
-      {!processing && (
-        <View className="px-4 pb-4">
+    <StatusView
+      state={error ? "failed" : "active"}
+      title={error ? t("The loan wasn't requested") : t("Requesting your loan")}
+      note={error ? t("Nothing was borrowed.") : t("You receive {{amount}}", { amount: money(amount) })}
+      onClose={() => {
+        if (error && router.canGoBack()) router.back();
+        else router.dismissTo("/(main)/(home)");
+      }}
+      footer={
+        !processing && (
           <Button
             onPress={() => {
               if (success) router.navigate("/pending-proposals");
               else if (router.canGoBack()) router.back();
-              else router.dismissTo("/activity");
+              else router.dismissTo("/(main)/(home)");
             }}
           >
-            <Button.Label>{success ? t("Go to Requests") : t("Go back")}</Button.Label>
+            <Button.Label>{success ? t("Follow the loan") : t("Try again")}</Button.Label>
           </Button>
-        </View>
+        )
+      }
+    >
+      {!error && (
+        <Steps
+          steps={[
+            { state: success ? "done" : "active", title: t("Confirm with your passkey") },
+            {
+              state: success ? "active" : "todo",
+              title: t("Security wait"),
+              detail: success && proposalManager ? t("About 1 minute. You can close the app.") : undefined,
+            },
+            { state: "todo", title: t("{{symbol}} in the account you chose", { symbol }) },
+          ]}
+        />
       )}
-    </SafeView>
-  );
-}
-
-function Term({
-  detail,
-  label,
-  loading = false,
-  value,
-}: {
-  detail?: string;
-  label: string;
-  loading?: boolean;
-  value: string;
-}) {
-  return (
-    <View className="flex-row items-start justify-between gap-4">
-      <Text subHeadline className="text-muted">
-        {label}
-      </Text>
-      {loading ? (
-        <Skeleton width={96} height={20} />
-      ) : (
-        <View className="shrink items-end gap-0.5">
-          <Text subHeadline className="tabular-nums">
-            {value}
-          </Text>
-          {!!detail && (
-            <Text footnote className="text-muted tabular-nums">
-              {detail}
-            </Text>
-          )}
-        </View>
-      )}
-    </View>
+    </StatusView>
   );
 }

@@ -1,64 +1,60 @@
-import React, { useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { ScrollView } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import HistorySheet from "./HistorySheet";
-import PaymentList from "./PaymentList";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
+import { Check } from "../../generated/icons/Check";
+import { History as Clock } from "../../generated/icons/History";
+import formatDate from "../../utils/formatDate";
 import { refreshNetworks } from "../../utils/networkOptions";
 import queryClient from "../../utils/queryClient";
 import useStatements from "../../utils/useStatements";
-import IconButton from "../shared/IconButton";
+import EmptyState from "../shared/EmptyState";
+import Header from "../shared/Header";
 import RefreshControl from "../shared/RefreshControl";
+import Row from "../shared/Row";
+import RowSkeleton from "../shared/RowSkeleton";
 import SafeView from "../shared/SafeView";
-import Text from "../shared/Text";
 
 export default function History() {
-  const { t } = useTranslation();
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
   const router = useRouter();
   const past = useStatements();
-  const [selected, setSelected] = useState<number>();
-
   return (
     <SafeView className="size-full bg-background">
-      <View className="p-4 flex-row gap-3 pb-4 items-center bg-background">
-        <IconButton
-          icon={ArrowLeft}
-          aria-label={t("Back")}
-          onBack={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.dismissTo("/pay-mode");
-            }
-          }}
-        />
-      </View>
+      <Header
+        title={t("Past payments")}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.dismissTo("/pay-mode");
+        }}
+      />
       <ScrollView
-        className="bg-background flex-1"
+        className="flex-1"
+        contentContainerClassName="grow py-3"
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl onRefresh={refresh} />}
       >
-        <View className="flex-row px-6 pb-6 items-center">
-          <Text emphasized title3>
-            {t("Payment history")}
-          </Text>
-        </View>
-        {past?.length === 0 ? (
-          <View className="items-center justify-center py-10">
-            <Text emphasized headline className="text-muted">
-              {t("No payments yet")}
-            </Text>
-          </View>
-        ) : (
-          <View className="px-2 pb-6">
-            <PaymentList past={past} onSelect={setSelected} />
-          </View>
-        )}
+        {past?.length === 0 && <EmptyState icon={Clock} title={t("No payments yet")} />}
+        {past
+          ? past.map((maturity) => (
+              <Row
+                key={maturity}
+                icon={Check}
+                title={t("Installment due {{date}}", {
+                  date: formatDate(maturity * 1000, language, { year: "numeric", month: "long", day: "numeric" }),
+                })}
+                onPress={() => {
+                  router.push({ pathname: "/statement", params: { maturity: String(maturity) } });
+                }}
+              />
+            ))
+          : Array.from({ length: 3 }, (_, index) => <RowSkeleton key={index} />)}
       </ScrollView>
-      <HistorySheet maturity={selected} onClose={() => setSelected(undefined)} />
     </SafeView>
   );
 }

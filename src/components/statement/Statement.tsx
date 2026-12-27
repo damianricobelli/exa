@@ -1,27 +1,35 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import chain from "@exactly/common/generated/chain";
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
 import ExportSheet from "./ExportSheet";
-import { CircleCheck } from "../../generated/icons/CircleCheck";
-import { Coins } from "../../generated/icons/Coins";
-import { CreditCard } from "../../generated/icons/CreditCard";
-import { FileText } from "../../generated/icons/FileText";
-import { Upload } from "../../generated/icons/Upload";
-import cn from "../../utils/cn";
+import { CalendarCheck } from "../../generated/icons/CalendarCheck";
+import { Check } from "../../generated/icons/Check";
+import { Share } from "../../generated/icons/Share";
+import { ShoppingBag } from "../../generated/icons/ShoppingBag";
+import formatDate from "../../utils/formatDate";
 import reportError from "../../utils/reportError";
 import statement from "../../utils/statement";
-import useInsets from "../../utils/useInsets";
+import usd from "../../utils/usd";
+import useDebts from "../../utils/useDebts";
 import useStatement from "../../utils/useStatement";
+import useStatements from "../../utils/useStatements";
+import Chip from "../shared/Chip";
+import EmptyState from "../shared/EmptyState";
 import Header from "../shared/Header";
+import IconButton from "../shared/IconButton";
 import InfoAlert from "../shared/InfoAlert";
+import Row from "../shared/Row";
+import RowSkeleton from "../shared/RowSkeleton";
 import SafeView from "../shared/SafeView";
-import Separator from "../shared/Separator";
+import Segments from "../shared/Segments";
 import Skeleton from "../shared/Skeleton";
+import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 
 export default function Statement() {
@@ -30,14 +38,12 @@ export default function Statement() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
-  const insets = useInsets();
   const parameter = useLocalSearchParams().maturity;
   const raw = Array.isArray(parameter) ? parameter[0] : parameter;
   const maturity = raw && /^\d+$/.test(raw) ? Number(raw) : undefined;
   const { data, isLoading, isError, isFetching, refetch } = useStatement(maturity);
   const [exportOpen, setExportOpen] = useState(false);
 
-  const money = (value: number) => value.toLocaleString(language, { style: "currency", currency: "USD" });
   const percent = (value: number) =>
     value.toLocaleString(language, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const day = (value: number | string) =>
@@ -56,60 +62,83 @@ export default function Statement() {
   const { cards, payments, paid, due } = summary;
   const empty = cards.length === 0 && payments.length === 0;
   const ready = !isLoading && !empty;
-  const lastCard = cards.length - 1;
+
+  const { debts } = useDebts();
+  const past = useStatements();
+  const debt = debts.find((item) => item.chainId === chain.id && Number(item.maturity) === maturity);
+  const periods = [
+    ...new Set([
+      ...debts.filter(({ chainId }) => chainId === chain.id).map((item) => Number(item.maturity)),
+      ...(past ?? []),
+      ...(maturity === undefined ? [] : [maturity]),
+    ]),
+  ].sort((a, b) => b - a);
+  const paidAt = due < 0.005 ? payments.at(-1)?.timestamp : undefined;
+  const short = (value: number | string) =>
+    formatDate(typeof value === "number" ? value * 1000 : value, language, { month: "long", day: "numeric" });
 
   return (
-    <SafeView className="size-full pb-0 bg-background">
+    <SafeView className="size-full bg-background">
       <Header
         title={t("Statement")}
-        article="10245778"
         onBack={() => {
-          if (router.canGoBack()) {
-            router.back();
-          } else {
-            router.dismissTo("/pay-mode");
-          }
+          if (router.canGoBack()) router.back();
+          else router.dismissTo("/pay-mode");
         }}
+        trailing={
+          ready ? (
+            <IconButton
+              icon={Share}
+              aria-label={t("Export")}
+              onPress={() => {
+                setExportOpen(true);
+              }}
+            />
+          ) : undefined
+        }
       />
-      <ScrollView className="bg-background flex-1" showsVerticalScrollIndicator={false}>
-        <View className="bg-background px-6 pb-6 gap-1">
-          <View className="flex-row gap-2 items-center">
-            <FileText size={20} className="text-foreground" />
-            <Text emphasized title3 className="flex-1">
-              {t("Statement")}
-            </Text>
-            {ready && (
-              <Pressable
-                className="flex-row gap-1 items-center"
-                role="button"
-                aria-label={t("Export")}
-                onPress={() => {
-                  setExportOpen(true);
-                }}
-              >
-                <Text emphasized footnote className="text-link">
-                  {t("Export")}
-                </Text>
-                <Upload size={16} className="text-link" />
-              </Pressable>
-            )}
-          </View>
-          {period && (
-            <Text footnote className="text-muted">
-              {period}
-            </Text>
-          )}
-        </View>
-
+      <ScrollView className="flex-1" contentContainerClassName="grow pt-4 pb-6" showsVerticalScrollIndicator={false}>
+        {maturity !== undefined &&
+          (periods.length <= 3 ? (
+            periods.length > 1 && (
+              <Segments
+                className="mx-5"
+                items={periods.map((item) => ({ key: String(item), label: short(item) }))}
+                value={String(maturity)}
+                onChange={select}
+              />
+            )
+          ) : (
+            <ScrollView
+              horizontal
+              className="grow-0"
+              contentContainerClassName="gap-2 px-5"
+              showsHorizontalScrollIndicator={false}
+            >
+              {periods.map((item) => (
+                <Chip
+                  key={item}
+                  role="tab"
+                  label={short(item)}
+                  selected={item === maturity}
+                  onPress={() => {
+                    select(String(item));
+                  }}
+                />
+              ))}
+            </ScrollView>
+          ))}
         {isLoading ? (
-          <View className="p-6 gap-2">
-            <Skeleton height={48} width="100%" radius={12} />
-            <Skeleton height={48} width="100%" radius={12} />
-            <Skeleton height={48} width="100%" radius={12} />
-            <Skeleton height={48} width="100%" radius={12} />
+          <View>
+            <View className="items-center gap-3 py-8">
+              <Skeleton width={140} height={18} />
+              <Skeleton width={190} height={42} radius={12} />
+            </View>
+            <RowSkeleton />
+            <RowSkeleton />
           </View>
         ) : isError && !data ? (
-          <View className="px-6">
+          <View className="px-5 pt-5">
             <InfoAlert
               variant="error"
               exiting={null}
@@ -121,130 +150,93 @@ export default function Statement() {
               }}
             />
           </View>
-        ) : empty ? (
-          <View className="flex-1 items-center justify-center gap-4 py-10">
-            <Text emphasized headline className="text-muted">
-              {t("No statement for this period")}
-            </Text>
-          </View>
+        ) : empty || maturity === undefined ? (
+          <EmptyState icon={CalendarCheck} title={t("No statement for this period")} />
         ) : (
-          <View className="px-6 pt-2">
-            {cards.map((card, index) => (
-              <React.Fragment key={card.id}>
-                <TimelineRow node={<CreditCard size={16} className="text-foreground" />} first={index === 0}>
-                  <SectionTitle>{t("Card **** {{lastFour}} installments", { lastFour: card.lastFour })}</SectionTitle>
-                </TimelineRow>
-                {card.dates.map((dates) => (
-                  <React.Fragment key={dates.key}>
-                    <TimelineRow bullet>
-                      <Text emphasized caption2 className="text-muted">
-                        {day(dates.label)}
-                      </Text>
-                    </TimelineRow>
-                    {dates.rows.map((row) => (
-                      <TimelineRow key={row.id}>
-                        <View className="flex-row gap-2 items-center">
-                          <View className="flex-1 gap-0.5">
-                            <Text subHeadline>{row.merchant}</Text>
-                            {row.total > 1 && (
-                              <Text footnote className="text-muted">
-                                {t("Installment {{current}} of {{total}}", {
-                                  current: row.current,
-                                  total: row.total,
-                                })}
-                              </Text>
-                            )}
-                          </View>
-                          <Text sensitive subHeadline className="text-muted">
-                            {money(row.amount)}
-                          </Text>
-                        </View>
-                      </TimelineRow>
-                    ))}
-                  </React.Fragment>
-                ))}
-                <TimelineRow
-                  node={<CircleCheck size={16} className="text-link" />}
-                  last={payments.length === 0 && index === lastCard}
-                >
-                  <View className="flex-row gap-2 items-center">
-                    <View className="flex-1">
-                      <Text emphasized subHeadline>
-                        {t("Total installments")}
-                      </Text>
-                      <Text footnote className="text-muted">
-                        {t("Card **** {{lastFour}}", { lastFour: card.lastFour })}
-                      </Text>
-                    </View>
-                    <Text sensitive emphasized headline>
-                      {money(card.total)}
-                    </Text>
-                  </View>
-                </TimelineRow>
-              </React.Fragment>
+          <>
+            <View className="items-center gap-1 px-5 pt-7 pb-8">
+              <Text subHeadline>
+                {paidAt
+                  ? t("Paid on {{date}}", { date: short(paidAt) })
+                  : debt?.overdue
+                    ? t("Overdue since {{date}}", { date: short(maturity) })
+                    : t("Due {{date}}", { date: short(maturity) })}
+              </Text>
+              <Text
+                sensitive
+                emphasized
+                adjustsFontSizeToFit
+                numberOfLines={1}
+                className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums"
+              >
+                {usd(paidAt ? paid : due, language)}
+              </Text>
+            </View>
+            {cards.map((card) => (
+              <View key={card.id}>
+                {cards.length > 1 && (
+                  <Text footnote className="px-5 pt-2 text-muted">
+                    {t("Card ending in {{lastFour}}", { lastFour: card.lastFour })}
+                  </Text>
+                )}
+                {card.dates.flatMap(({ rows }) =>
+                  rows.map((row) => (
+                    <Row
+                      key={row.id}
+                      icon={ShoppingBag}
+                      title={row.merchant}
+                      subtitle={
+                        row.total > 1
+                          ? t("Installment {{current}} of {{total}}", { current: row.current, total: row.total })
+                          : undefined
+                      }
+                      sensitive
+                      value={usd(row.amount, language)}
+                      trailing={null}
+                    />
+                  )),
+                )}
+              </View>
             ))}
-
-            {payments.length > 0 && (
-              <>
-                <TimelineRow node={<Coins size={16} className="text-muted" />}>
-                  <SectionTitle>{t("Payments")}</SectionTitle>
-                </TimelineRow>
-                {payments.map((payment) => {
-                  const off =
-                    payment.positionAmount > 0 ? (payment.positionAmount - payment.amount) / payment.positionAmount : 0;
-                  return (
-                    <TimelineRow key={payment.id} bullet>
-                      <View className="flex-row gap-2 items-center">
-                        <View className="flex-1 gap-0.5">
-                          <Text emphasized caption2 className="text-muted">
-                            {day(payment.timestamp)}
-                          </Text>
-                          {off >= 0.0001 ? (
-                            <Text sensitive footnote className="text-success">
-                              {t("{{percent}} OFF", { percent: percent(off) })}
-                            </Text>
-                          ) : off <= -0.0001 ? (
-                            <Text sensitive footnote className="text-danger">
-                              {t("{{percent}} late fee", { percent: percent(-off) })}
-                            </Text>
-                          ) : null}
-                        </View>
-                        <Text sensitive subHeadline className="text-muted">
-                          {money(-payment.positionAmount)}
-                        </Text>
-                      </View>
-                    </TimelineRow>
-                  );
-                })}
-                <TimelineRow node={<CircleCheck size={16} className="text-link" />} last>
-                  <View className="flex-row gap-2 items-center">
-                    <Text className="flex-1" emphasized subHeadline>
-                      {t("Total payments")}
-                    </Text>
-                    <Text sensitive emphasized headline>
-                      {money(-paid)}
-                    </Text>
-                  </View>
-                </TimelineRow>
-              </>
+            {payments.map((payment) => {
+              const off =
+                payment.positionAmount > 0 ? (payment.positionAmount - payment.amount) / payment.positionAmount : 0;
+              return (
+                <Row
+                  key={payment.id}
+                  icon={Check}
+                  title={t("Payment")}
+                  subtitle={short(payment.timestamp)}
+                  sensitive
+                  value={`− ${usd(payment.positionAmount, language)}`}
+                  detail={
+                    off >= 0.0001
+                      ? t("{{percent}} OFF", { percent: percent(off) })
+                      : off <= -0.0001
+                        ? t("{{percent}} late fee", { percent: percent(-off) })
+                        : undefined
+                  }
+                  trailing={null}
+                />
+              );
+            })}
+            {debt && (
+              <View className="px-5 pt-5">
+                <Button
+                  onPress={() => {
+                    router.push({
+                      pathname: "/pay",
+                      params: { maturity: String(debt.maturity), chainId: String(debt.chainId) },
+                    });
+                  }}
+                >
+                  <Button.Label>{t("Pay this installment")}</Button.Label>
+                </Button>
+              </View>
             )}
-          </View>
+          </>
         )}
       </ScrollView>
-
-      <View className={ready ? "bg-surface-secondary" : "bg-background"} style={{ paddingBottom: insets.bottom }}>
-        {ready && (
-          <View className="flex-row px-6 py-4 gap-2 items-center">
-            <FileText size={20} className="text-foreground" />
-            <Text className="flex-1" emphasized headline>
-              {t("Total due")}
-            </Text>
-            <Text sensitive emphasized title3>
-              {money(due)}
-            </Text>
-          </View>
-        )}
-      </View>
       {maturity !== undefined && period && (
         <ExportSheet
           open={exportOpen}
@@ -258,51 +250,8 @@ export default function Statement() {
       )}
     </SafeView>
   );
-}
 
-function TimelineRow({
-  node,
-  bullet,
-  first,
-  last,
-  children,
-}: {
-  bullet?: boolean;
-  children: React.ReactNode;
-  first?: boolean;
-  last?: boolean;
-  node?: React.ReactNode;
-}) {
-  return (
-    <View className="flex-row gap-2">
-      <View className="w-6 items-center">
-        <View
-          className={cn(
-            "absolute left-[11.25px] w-[1.5px]",
-            first ? "top-[11px]" : "top-0",
-            last ? "h-[11px]" : "bottom-0",
-          )}
-        />
-        {node ? (
-          <View className="w-6 h-6 rounded-xl bg-surface items-center justify-center">{node}</View>
-        ) : bullet ? (
-          <View className="h-5.5 justify-center">
-            <View className="w-[7px] h-[7px] rounded-sm bg-muted" />
-          </View>
-        ) : null}
-      </View>
-      <View className="flex-1 pb-4">{children}</View>
-    </View>
-  );
-}
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <View className="flex-row items-center gap-2 h-6">
-      <Text emphasized subHeadline>
-        {children}
-      </Text>
-      <Separator className="flex-1 border-border" />
-    </View>
-  );
+  function select(value: string) {
+    router.setParams({ maturity: value });
+  }
 }

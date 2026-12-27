@@ -3,22 +3,28 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import estimate from "../../utils/estimate";
-import Skeleton from "../shared/Skeleton";
-import Text from "../shared/Text";
+import usd from "../../utils/usd";
+import Term from "../shared/Term";
 
 export default function SwapDetails({
+  duration,
   exchange,
   fee,
-  slippage,
+  minimum,
   networkFeeUSD,
   ownerPays,
-  duration,
+  pay,
+  receive,
+  slippage,
 }: {
   duration?: null | number;
   exchange: string;
   fee?: number;
+  minimum: string;
   networkFeeUSD?: number;
   ownerPays?: boolean;
+  pay: string;
+  receive: string;
   slippage: bigint;
 }) {
   const {
@@ -26,69 +32,33 @@ export default function SwapDetails({
     i18n: { language },
   } = useTranslation();
   return (
-    <View className="gap-4">
-      <View className="gap-3">
-        <View className="flex-row justify-between">
-          <Text subHeadline className="text-muted">
-            {t("Network fee")}
-          </Text>
-          {ownerPays ? (
-            <Text subHeadline>{t("Paid by your wallet")}</Text>
-          ) : networkFeeUSD === undefined ? (
-            <Skeleton width={60} height={17} />
-          ) : networkFeeUSD ? (
-            <Text subHeadline>
-              {`$${networkFeeUSD.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-            </Text>
-          ) : (
-            <Text subHeadline className="text-success">
-              {t("FREE")}
-            </Text>
-          )}
-        </View>
-        {duration === undefined ? null : (
-          <View className="flex-row justify-between">
-            <Text subHeadline className="text-muted">
-              {t("Estimated time")}
-            </Text>
-            {duration === null ? (
-              <Skeleton width={60} height={17} />
-            ) : (
-              <Text subHeadline className={estimate(duration).slow ? "text-warning" : "text-foreground"}>
-                {t("~{{minutes}} min", { minutes: estimate(duration).minutes })}
-              </Text>
-            )}
-          </View>
-        )}
-        <View className="flex-row justify-between">
-          <Text subHeadline className="text-muted">
-            {t("Swap via")}
-          </Text>
-          <Text subHeadline>{exchange}</Text>
-        </View>
-        {fee === undefined ? null : (
-          <View className="flex-row justify-between">
-            <Text subHeadline className="text-muted">
-              {t("Swap fee")}
-            </Text>
-            <Text subHeadline>
-              {fee.toLocaleString(language, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 3 })}
-            </Text>
-          </View>
-        )}
-        <View className="flex-row justify-between">
-          <Text subHeadline className="text-muted">
-            {t("Max slippage")}
-          </Text>
-          <Text subHeadline>
-            {(Number(slippage) / 1000).toLocaleString(language, {
-              style: "percent",
-              minimumFractionDigits: 1,
-              maximumFractionDigits: 2,
-            })}
-          </Text>
-        </View>
-      </View>
+    <View>
+      <Term label={t("You pay")} value={pay} />
+      <Term label={t("You receive")} value={receive} />
+      <Term label={t("Minimum you receive")} value={minimum} />
+      {fee !== undefined && (
+        <Term
+          label={t("Swap fee")}
+          value={fee.toLocaleString(language, { style: "percent", maximumFractionDigits: 3 })}
+        />
+      )}
+      <Term
+        label={t("Network fee")}
+        loading={!ownerPays && networkFeeUSD === undefined}
+        value={ownerPays ? t("Paid by your wallet") : networkFeeUSD ? usd(networkFeeUSD, language) : t("Free")}
+      />
+      {duration !== undefined && (
+        <Term
+          label={t("Arrives")}
+          loading={duration === null}
+          value={duration === null ? "" : t("In about {{count}} minutes", { count: estimate(duration).minutes })}
+        />
+      )}
+      <Term
+        label={t("Max slippage")}
+        value={(Number(slippage) / 1000).toLocaleString(language, { style: "percent", maximumFractionDigits: 2 })}
+      />
+      <Term label={t("Swap via")} value={exchange} />
     </View>
   );
 }

@@ -1,32 +1,23 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View, type ViewProps } from "react-native";
+import { View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
-import { formatDistanceStrict, isAfter } from "date-fns";
-import { digits, pipe, safeParse, string } from "valibot";
 
-import chain from "@exactly/common/generated/chain";
-import { WAD } from "@exactly/lib";
+import chain, { alchemyChains } from "@exactly/common/generated/chain";
 
-import Breakdown from "./Breakdown";
-import StatementActions from "./StatementActions";
-import { Info } from "../../generated/icons/Info";
-import date from "../../i18n/date";
-import cn from "../../utils/cn";
-import { presentArticle } from "../../utils/intercom";
-import { network } from "../../utils/networkOptions";
+import formatDate from "../../utils/formatDate";
 import reportError from "../../utils/reportError";
-import useAsset from "../../utils/useAsset";
+import usd from "../../utils/usd";
+import useDebts from "../../utils/useDebts";
 import useNetwork from "../../utils/useNetwork";
+import usePendingOperations from "../../utils/usePendingOperations";
 import useRolloverCheck from "../../utils/useRolloverCheck";
-import Amount from "../shared/Amount";
-import IconButton from "../shared/IconButton";
 import InfoSheet from "../shared/InfoSheet";
-import ModalSheet from "../shared/ModalSheet";
 import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
 
 export default function PaymentSheet({
@@ -34,295 +25,123 @@ export default function PaymentSheet({
 }: {
   onRolloverIntro?: (payment: { chainId: number; maturity: string }) => void;
 }) {
-  const parameters = useLocalSearchParams();
-  const router = useRouter();
-  const maturity = Array.isArray(parameters.maturity) ? parameters.maturity[0] : parameters.maturity;
-  const chainId = useNetwork();
-  const [displayChain, setDisplayChain] = useState(chainId);
-  const { checking: checkingRollover, check: checkRollover, cancel: cancelRollover } = useRolloverCheck(displayChain);
-  const { market: USDCMarket, timestamp } = useAsset(network(displayChain).marketUSDC, displayChain);
-  const [infoOpen, setInfoOpen] = useState(false);
-  const [open, setOpen] = useState(() => !!maturity);
-  const [breakdownOpen, setBreakdownOpen] = useState(false);
-  const [displayMaturity, setDisplayMaturity] = useState(maturity);
-  const { data: rolloverIntroShown } = useQuery<boolean>({ queryKey: ["settings", "rollover-intro-shown"] });
   const {
     t,
     i18n: { language },
   } = useTranslation();
-  if (maturity) {
-    if (maturity !== displayMaturity || chainId !== displayChain) {
-      setDisplayMaturity(maturity);
-      setDisplayChain(chainId);
-      setBreakdownOpen(false);
-      setInfoOpen(false);
-    }
-    if (!open) setOpen(true);
-  }
+  const router = useRouter();
+  const parameters = useLocalSearchParams();
+  const maturity = Array.isArray(parameters.maturity) ? parameters.maturity[0] : parameters.maturity;
+  const chainId = useNetwork();
+  const [shown, setShown] = useState({ chainId, maturity });
+  if (maturity && (maturity !== shown.maturity || chainId !== shown.chainId)) setShown({ chainId, maturity });
+  const { checking, check, cancel } = useRolloverCheck(shown.chainId);
+  const { data: introduced } = useQuery<boolean>({ queryKey: ["settings", "rollover-intro-shown"] });
+  const { isProcessing } = usePendingOperations();
+  const { debts, penalty } = useDebts();
+  const debt = debts.find((item) => item.chainId === shown.chainId && String(item.maturity) === shown.maturity);
 
-  const borrow = useMemo<
-    | undefined
-    | {
-        discount: number;
-        dueDate: Date;
-        dueStatus: string;
-        isUpcoming: boolean;
-        positionValue: bigint;
-        previewValue: bigint;
-      }
-  >(() => {
-    if (!USDCMarket) return;
-    const { success, output: maturityValue } = safeParse(pipe(string(), digits()), displayMaturity);
-    if (!success) return;
-    const { fixedBorrowPositions, usdPrice, decimals } = USDCMarket;
-    const position = fixedBorrowPositions.find((b) => b.maturity === BigInt(maturityValue));
-    if (!position || position.previewValue === 0n || position.position.principal + position.position.fee === 0n) return;
-    const previewValue = (position.previewValue * usdPrice) / 10n ** BigInt(decimals);
-    const positionValue = ((position.position.principal + position.position.fee) * usdPrice) / 10n ** BigInt(decimals);
-    const discount = Number(WAD - (previewValue * WAD) / positionValue) / 1e18;
-    const dueDate = new Date(Number(displayMaturity) * 1000);
-    const now = new Date(Number(timestamp) * 1000);
-    const isUpcoming = isAfter(dueDate, now);
-    const timeDistance = formatDistanceStrict(isUpcoming ? now : dueDate, isUpcoming ? dueDate : now, {
-      locale: date(),
-    });
-    const dueStatus = isUpcoming
-      ? t("Due in {{time}}", { time: timeDistance })
-      : t("{{time}} past due", { time: timeDistance });
-    return { discount, dueDate, dueStatus, isUpcoming, positionValue, previewValue };
-  }, [displayMaturity, USDCMarket, timestamp, t]);
+  useEffect(() => cancel, [cancel, shown]);
 
   const close = useCallback(() => {
-    cancelRollover();
-    setInfoOpen(false);
-    setBreakdownOpen(false);
-    setOpen(false);
+    cancel();
     router.setParams({ ...parameters, maturity: undefined, chainId: undefined });
-  }, [cancelRollover, parameters, router]);
+  }, [cancel, parameters, router]);
 
-  useEffect(() => cancelRollover, [cancelRollover, displayMaturity, displayChain]);
-
-  const navigateToRepay = useCallback(() => {
-    close();
-    router.navigate({ pathname: "/pay", params: { maturity: displayMaturity, chainId: String(displayChain) } });
-  }, [close, router, displayMaturity, displayChain]);
-
-  const navigateToRollover = useCallback(() => {
-    if (!rolloverIntroShown && onRolloverIntro && displayMaturity) {
-      close();
-      onRolloverIntro({ chainId: displayChain, maturity: displayMaturity });
-      return;
-    }
-    checkRollover()
-      .then((ok) => {
-        if (!ok) return;
-        close();
-        router.navigate({
-          pathname: "/roll-debt",
-          params: { maturity: displayMaturity, chainId: String(displayChain) },
-        });
-      })
-      .catch(reportError);
-  }, [rolloverIntroShown, onRolloverIntro, displayMaturity, displayChain, close, router, checkRollover]);
-
-  const renderContent = () => {
-    if (!displayMaturity || !USDCMarket || !borrow) return <NotAvailableView onClose={close} />;
-    if (breakdownOpen)
-      return (
-        <Frame>
-          <Breakdown maturity={Number(displayMaturity)} onBack={() => setBreakdownOpen(false)} onClose={close} />
-        </Frame>
-      );
-    return (
-      <DetailsView
-        borrow={borrow}
-        language={language}
-        maturity={Number(displayMaturity)}
-        onBreakdown={() => setBreakdownOpen(true)}
-        onClose={close}
-        onInfoPress={() => setInfoOpen(true)}
-        onRepayPress={navigateToRepay}
-        onRolloverPress={navigateToRollover}
-        checkingRollover={checkingRollover}
-        statement={displayChain === chain.id}
-      />
-    );
-  };
-
+  const date = shown.maturity
+    ? formatDate(Number(shown.maturity) * 1000, language, { month: "long", day: "numeric" })
+    : "";
+  const params = { maturity: shown.maturity, chainId: String(shown.chainId) };
+  const owed = debt ? Number(debt.position) / 10 ** debt.decimals : 0;
+  const total = debt ? Number(debt.previewValue) / 10 ** debt.decimals : 0;
+  const processing = !!debt && isProcessing(debt.maturity, debt.chainId);
+  const difference = Math.abs(owed - total);
   return (
-    <>
-      <ModalSheet open={open} onClose={close}>
-        {renderContent()}
-      </ModalSheet>
-      {open && borrow && (
-        <InfoSheet
-          open={infoOpen}
-          onClose={() => setInfoOpen(false)}
-          title={borrow.isUpcoming ? t("Early repayment discount") : t("Late payment fees")}
-        >
-          {borrow.isUpcoming ? (
-            <Text body className="text-muted">
-              {t(
-                "You can repay early and save on interest. The final amount updates automatically before you confirm.",
-              )}
-            </Text>
-          ) : (
-            <>
-              <Text body className="text-muted">
-                {t(
-                  "Late fees are charged daily after the due date. The rate applies to your full balance (principal + interest) and keeps adding up until you pay.",
-                )}
-              </Text>
-              <Text emphasized body className="text-muted">
-                {t("Example: On a $100 balance, a 0.45% daily fee adds $0.45 per day.")}
-              </Text>
-            </>
-          )}
-          <Button
-            onPress={() => {
-              presentArticle("10245778").catch(reportError);
-            }}
-          >
-            <Button.Label>{t("Learn more")}</Button.Label>
-          </Button>
-          <Text footnote emphasized className="text-link text-center" onPress={() => setInfoOpen(false)}>
-            {t("Close")}
-          </Text>
-        </InfoSheet>
-      )}
-    </>
-  );
-}
-
-function Frame({ children, ...properties }: ViewProps) {
-  return (
-    <View className="bg-background pt-6 px-6" {...properties}>
-      {children}
-    </View>
-  );
-}
-
-function NotAvailableView({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <Frame>
-      <View className="flex-1 justify-center items-center gap-4">
-        <Text className="text-muted text-center" body>
-          {t("This payment is no longer available")}
-        </Text>
-        <Button variant="secondary" onPress={onClose}>
-          <Button.Label>{t("Close")}</Button.Label>
-        </Button>
-      </View>
-    </Frame>
-  );
-}
-
-function DetailsView({
-  borrow,
-  checkingRollover,
-  language,
-  maturity,
-  onBreakdown,
-  onClose,
-  onInfoPress,
-  onRepayPress,
-  onRolloverPress,
-  statement,
-}: {
-  borrow: {
-    discount: number;
-    dueDate: Date;
-    dueStatus: string;
-    isUpcoming: boolean;
-    positionValue: bigint;
-    previewValue: bigint;
-  };
-  checkingRollover: boolean;
-  language: string;
-  maturity: number;
-  onBreakdown: () => void;
-  onClose: () => void;
-  onInfoPress: () => void;
-  onRepayPress: () => void;
-  onRolloverPress: () => void;
-  statement: boolean;
-}) {
-  const { t } = useTranslation();
-  const { previewValue, positionValue, discount, dueDate, isUpcoming, dueStatus } = borrow;
-
-  const penaltyPercent = Math.abs(discount);
-  const originalAmount = Number(positionValue) / 1e18;
-
-  return (
-    <Frame>
-      <View className="bg-background gap-6">
-        <View className="gap-0.5">
-          <View className="flex-row gap-1 items-center">
-            <Text emphasized headline className={cn("shrink", isUpcoming ? "text-foreground" : "text-danger")}>
-              {dueStatus}
-            </Text>
-          </View>
-          <Text caption className="text-muted">
-            {dueDate.toLocaleDateString(language, { year: "numeric", month: "short", day: "numeric" })}
-            {` - ${dueDate.toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit", timeZoneName: "short" })}`}
-          </Text>
-        </View>
-        <View className="flex-row gap-3 items-center">
-          <Amount amount={Number(previewValue) / 1e18} status={isUpcoming ? "success" : "danger"} className="flex-1" />
-          <View className="items-end gap-2">
-            {isUpcoming ? (
-              discount >= 0.001 ? (
-                <>
-                  <Text sensitive body className="line-through text-muted">
-                    {`$${originalAmount.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                  </Text>
-                  <Text emphasized subHeadline className="text-success">
-                    {t("{{percent}} OFF", {
-                      percent: discount.toLocaleString(language, {
-                        style: "percent",
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      }),
-                    })}
-                  </Text>
-                </>
-              ) : null
+    <InfoSheet open={!!maturity} onClose={close} title={t("Installment due {{date}}", { date })}>
+      {debt ? (
+        <>
+          <View>
+            <Term label={t("Installment")} sensitive value={usd(owed, language)} />
+            {difference >= 0.005 && (
+              <Term
+                label={debt.overdue ? t("Late payment fee") : t("Discount for paying early")}
+                sensitive
+                value={`${debt.overdue ? "+" : "−"} ${usd(difference, language)}`}
+              />
+            )}
+            <Term emphasized label={t("You pay today")} sensitive value={usd(total, language)} />
+            {debt.chainId === chain.id ? (
+              <Term
+                label={t("Statement")}
+                value={t("View")}
+                onPress={() => {
+                  close();
+                  router.navigate({ pathname: "/statement", params: { maturity: shown.maturity } });
+                }}
+              />
             ) : (
-              <>
-                <Text sensitive body className="text-danger">
-                  {penaltyPercent.toLocaleString(language, {
-                    style: "percent",
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </Text>
-                <Text emphasized subHeadline className="text-danger">
-                  {t("Late payment fee")}
-                </Text>
-              </>
+              <Term label={t("Network")} value={alchemyChains.get(debt.chainId)?.name ?? ""} />
             )}
           </View>
-          <IconButton
-            icon={Info}
-            size={16}
-            className="text-link"
-            aria-label={t("Payment info")}
-            onPress={onInfoPress}
-          />
-        </View>
-        <View>
-          <View className="flex-row gap-2">
-            <Button className="flex-1" onPress={onRepayPress}>
-              <Button.Label>{t("Pay")}</Button.Label>
-            </Button>
-            <Button variant="secondary" className="flex-1" loading={checkingRollover} onPress={onRolloverPress}>
-              <Button.Label>{t("Rollover")}</Button.Label>
-            </Button>
-          </View>
-        </View>
-        {statement && <StatementActions maturity={maturity} onBreakdown={onBreakdown} onClose={onClose} />}
-      </View>
-    </Frame>
+          <Text footnote className={debt.overdue ? "text-danger" : "text-muted"}>
+            {processing
+              ? t("Your payment is on its way. You don't need to do anything.")
+              : debt.overdue
+                ? t("It's overdue. {{rate}} is added every day until you pay.", {
+                    rate: penalty.toLocaleString(language, { style: "percent", maximumFractionDigits: 2 }),
+                  })
+                : t("If you don't pay before {{date}}, {{rate}} is added per day.", {
+                    date,
+                    rate: penalty.toLocaleString(language, { style: "percent", maximumFractionDigits: 2 }),
+                  })}
+          </Text>
+          {!processing && (
+            <View className="gap-2 pt-1">
+              <Button
+                onPress={() => {
+                  close();
+                  router.navigate({ pathname: "/pay", params });
+                }}
+              >
+                <Button.Label>{t("Pay {{amount}}", { amount: usd(total, language) })}</Button.Label>
+              </Button>
+              <Button
+                variant="secondary"
+                onPress={() => {
+                  close();
+                  router.navigate({ pathname: "/pay", params: { ...params, partial: "true" } });
+                }}
+              >
+                <Button.Label>{t("Pay a part")}</Button.Label>
+              </Button>
+              <Button
+                variant="secondary"
+                loading={checking}
+                onPress={() => {
+                  if (!introduced && onRolloverIntro && shown.maturity) {
+                    close();
+                    onRolloverIntro({ chainId: shown.chainId, maturity: shown.maturity });
+                    return;
+                  }
+                  check()
+                    .then((ok) => {
+                      if (!ok) return;
+                      close();
+                      router.navigate({ pathname: "/roll-debt", params });
+                    })
+                    .catch(reportError);
+                }}
+              >
+                <Button.Label>{t("Move to the next date")}</Button.Label>
+              </Button>
+            </View>
+          )}
+        </>
+      ) : (
+        <Text subHeadline className="text-muted">
+          {t("This payment is no longer available")}
+        </Text>
+      )}
+    </InfoSheet>
   );
 }

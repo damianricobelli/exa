@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
@@ -12,34 +12,34 @@ import { useReadPreviewerPreviewBorrowAtMaturity } from "@exactly/common/generat
 import ProposalType from "@exactly/common/ProposalType";
 import { MATURITY_INTERVAL, WAD } from "@exactly/lib";
 
-import IconButton from "../../components/shared/IconButton";
-import SafeView from "../../components/shared/SafeView";
-import Text from "../../components/shared/Text";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
+import formatDate from "../../utils/formatDate";
 import { network } from "../../utils/networkOptions";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
+import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
-import useInsets from "../../utils/useInsets";
 import useNetwork from "../../utils/useNetwork";
 import usePendingOperations from "../../utils/usePendingOperations";
 import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import waitForCalls from "../../utils/waitForCalls";
-import Separator from "../shared/Separator";
+import Footer from "../shared/Footer";
+import Header from "../shared/Header";
+import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import ExaSpinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
+import Text from "../shared/Text";
 
-export default function Pay() {
+export default function RollDebt() {
   const {
     t,
     i18n: { language },
   } = useTranslation();
   const { address } = useAccount();
-  const insets = useInsets();
   const router = useRouter();
   const chainId = useNetwork();
   const { marketUSDC, previewer } = network(chainId);
@@ -51,24 +51,8 @@ export default function Pay() {
 
   const nextMaturity = timestamp - (timestamp % interval) + interval;
   const borrowMaturity = !success || repayMaturity < timestamp ? nextMaturity : repayMaturity + interval;
-  const repayLabel = useMemo(
-    () =>
-      new Date(Number(repayMaturity) * 1000).toLocaleDateString(language, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      }),
-    [repayMaturity, language],
-  );
-  const borrowLabel = useMemo(
-    () =>
-      new Date(Number(borrowMaturity) * 1000).toLocaleDateString(language, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      }),
-    [borrowMaturity, language],
-  );
+  const repayLabel = formatDate(Number(repayMaturity) * 1000, language, { month: "long", day: "numeric" });
+  const borrowLabel = formatDate(Number(borrowMaturity) * 1000, language, { month: "long", day: "numeric" });
   const borrow = exaUSDC?.fixedBorrowPositions.find((b) => b.maturity === repayMaturity);
   const rolloverMaturityBorrow = exaUSDC?.fixedBorrowPositions.find((b) => b.maturity === borrowMaturity);
 
@@ -95,123 +79,62 @@ export default function Pay() {
   const rolloverPreviewValue = borrowPreview
     ? (borrowPreview.assets * exaUSDC.usdPrice) / 10n ** BigInt(exaUSDC.decimals)
     : 0n;
+  const money = (value: bigint) => usd(Number(value) / 1e18, language);
   return (
-    <SafeView className="size-full bg-background pb-0">
-      <View className="size-full gap-6 pt-5">
-        <View className="flex-row gap-3 justify-around items-center">
-          <View className="p-4 absolute left-0">
-            <IconButton
-              icon={ArrowLeft}
-              aria-label={t("Back")}
-              onBack={() => {
-                if (router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.dismissTo("/(main)/(home)");
-                }
-              }}
-            />
-          </View>
-        </View>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="flex-1 justify-between">
-          <View className="p-4">
-            <Text emphasized title3 className="text-left">
-              {t("Review rollover")}
+    <SafeView className="size-full bg-background">
+      <Header
+        title={t("Move your installment")}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.dismissTo("/(main)/(home)");
+        }}
+      />
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-4 px-5 pt-7 pb-4"
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="items-center gap-1 pb-4">
+          <Text subHeadline>{t("New total")}</Text>
+          {borrowPreview ? (
+            <Text sensitive emphasized className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums">
+              {money(existingDebtPreviewValue + rolloverPreviewValue)}
             </Text>
-            <View className="gap-4 pt-6">
-              <View className="flex-row justify-between gap-2 items-center">
-                <View>
-                  <Text headline className="text-left">
-                    {t("Debt to rollover")}
-                  </Text>
-                  <Text className="text-muted text-left" footnote>
-                    {t("due {{date}}", { date: repayLabel })}
-                  </Text>
-                </View>
-                <Text className="text-right" title3>
-                  {`$${(Number(previewValue) / 1e18).toLocaleString(language, {
-                    style: "decimal",
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`}
-                </Text>
-              </View>
-              {borrowPreview ? (
-                <View className="flex-row justify-between gap-2 items-center">
-                  <View>
-                    <Text headline className="text-left">
-                      {t("Rollover interest")}
-                    </Text>
-                    <Text className="text-muted text-left" footnote>
-                      {t("{{rate}} APR", {
-                        rate: (
-                          Number(
-                            ((borrowPreview.assets - borrow.previewValue) * WAD * 31_536_000n) /
-                              (borrow.previewValue * (borrowPreview.maturity - timestamp)),
-                          ) /
-                          1e18 /
-                          100
-                        ).toLocaleString(language, {
-                          style: "percent",
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        }),
-                      })}
-                    </Text>
-                  </View>
-                  <Text className="text-right" title3>
-                    {`$${(Number(rolloverPreviewValue - previewValue) / 1e18).toLocaleString(language, {
-                      style: "decimal",
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}`}
-                  </Text>
-                </View>
-              ) : (
-                <Skeleton width="100%" height={40} />
-              )}
-              <View className="flex-row justify-between gap-2 items-center">
-                <View>
-                  <Text headline className="text-left">
-                    {t("Current debt")}
-                  </Text>
-                  <Text className="text-muted text-left" footnote>
-                    {t("due {{date}}", { date: borrowLabel })}
-                  </Text>
-                </View>
-                <Text className="text-right" title3>
-                  {`$${(Number(existingDebtPreviewValue) / 1e18).toLocaleString(language, {
-                    style: "decimal",
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`}
-                </Text>
-              </View>
-              <Separator className="h-px border-border py-1" />
-              <View className="flex-row justify-between gap-2 items-center">
-                <View className="flex-1">
-                  <Text headline className="text-link text-left">
-                    {t("Total after rollover")}
-                  </Text>
-                  <Text className="text-muted text-left" footnote>
-                    {borrowLabel}
-                  </Text>
-                </View>
-                <Text title className="text-link text-right">
-                  {`$${(Number(existingDebtPreviewValue + rolloverPreviewValue) / 1e18).toLocaleString(language, {
-                    style: "decimal",
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </ScrollView>
-        <View className="p-4 mb-4" style={{ paddingBottom: insets.bottom }}>
-          <RolloverButton repayMaturity={repayMaturity} borrowMaturity={borrowMaturity} borrow={borrow} />
+          ) : (
+            <Skeleton width={190} height={46} radius={12} />
+          )}
+          <Text footnote className="text-muted">
+            {t("Due {{date}}", { date: borrowLabel })}
+          </Text>
         </View>
-      </View>
+        <View>
+          <Term label={t("Installment due {{date}}", { date: repayLabel })} sensitive value={money(previewValue)} />
+          <Term
+            label={t("Interest, {{rate}} yearly", {
+              rate: borrowPreview
+                ? (
+                    Number(
+                      ((borrowPreview.assets - borrow.previewValue) * WAD * 31_536_000n) /
+                        (borrow.previewValue * (borrowPreview.maturity - timestamp)),
+                    ) / 1e18
+                  ).toLocaleString(language, { style: "percent", maximumFractionDigits: 2 })
+                : "—",
+            })}
+            loading={!borrowPreview}
+            sensitive
+            value={money(rolloverPreviewValue - previewValue)}
+          />
+          {existingDebtPreviewValue > 0n && (
+            <Term label={t("You already owed that day")} sensitive value={money(existingDebtPreviewValue)} />
+          )}
+        </View>
+        <Text footnote className="text-muted">
+          {t("You get 4 more weeks and avoid the late payment fee.")}
+        </Text>
+      </ScrollView>
+      <Footer>
+        <RolloverButton repayMaturity={repayMaturity} borrowMaturity={borrowMaturity} borrow={borrow} />
+      </Footer>
     </SafeView>
   );
 }
@@ -302,13 +225,8 @@ function RolloverButton({
     !proposeSimulation ||
     hasProposed;
   return (
-    <Button
-      variant="secondary"
-      disabled={disabled}
-      loading={isProposeRollDebtPending}
-      onPress={() => proposeRollDebt()}
-    >
-      <Button.Label>{t("Confirm rollover")}</Button.Label>
+    <Button disabled={disabled} loading={isProposeRollDebtPending} onPress={() => proposeRollDebt()}>
+      <Button.Label>{t("Move installment")}</Button.Label>
     </Button>
   );
 }

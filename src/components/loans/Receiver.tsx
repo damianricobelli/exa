@@ -77,7 +77,6 @@ export default function Receiver() {
     <SafeView className="size-full bg-background" keyboard>
       <Header
         title={t("Receive in")}
-        article="11541409"
         onBack={() => {
           if (router.canGoBack()) router.back();
           else
@@ -109,7 +108,7 @@ export default function Receiver() {
           ))}
         </View>
         {external && (
-          <View className="gap-3 px-4">
+          <View className="gap-3 px-5">
             <form.Field name="receiver" validators={{ onChange: Address }}>
               {({ state: { value }, handleBlur, handleChange }) => (
                 <View className="flex-row items-center gap-2">
@@ -157,7 +156,7 @@ export default function Receiver() {
           </View>
         )}
       </ScrollView>
-      <View className="px-4 pb-4">
+      <View className="px-5 pb-4">
         <Button
           disabled={external ? !receiver || !isValid : !address}
           onPress={() => {

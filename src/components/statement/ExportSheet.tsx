@@ -1,24 +1,20 @@
 import React from "react";
-import { Trans, useTranslation } from "react-i18next";
-import { Platform, Pressable, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Platform, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 
 import { format } from "date-fns";
 
-import { ChevronRight } from "../../generated/icons/ChevronRight";
+import { Copy } from "../../generated/icons/Copy";
 import { Download } from "../../generated/icons/Download";
-import { LetterText } from "../../generated/icons/LetterText";
 import { Table } from "../../generated/icons/Table";
-import { Upload } from "../../generated/icons/Upload";
 import errorToast from "../../utils/errorToast";
 import reportError from "../../utils/reportError";
 import { downloadStatement } from "../../utils/statement";
 import { toast } from "../../utils/toast";
-import ModalSheet from "../shared/ModalSheet";
-import SafeView from "../shared/SafeView";
-import Separator from "../shared/Separator";
-import Text from "../shared/Text";
+import InfoSheet from "../shared/InfoSheet";
+import Row from "../shared/Row";
 
 import type statement from "../../utils/statement";
 
@@ -131,76 +127,27 @@ export default function ExportSheet({
   }
 
   return (
-    <ModalSheet open={open} onClose={onClose}>
-      <SafeView className="pt-0 bg-background">
-        <View className="flex-row gap-4 items-center pt-8 pb-5 px-6">
-          <View className="flex-row w-12 h-12 items-center justify-center rounded-xl bg-surface-secondary">
-            <Upload size={32} className="text-success" />
-          </View>
-          <View className="flex-1 gap-1">
-            <Text body className="text-muted">
-              <Trans i18nKey="Export <strong>statement</strong>" components={{ strong: <Text body emphasized /> }} />
-            </Text>
-            <Text caption className="text-muted">
-              {period}
-            </Text>
-          </View>
-        </View>
-        <Separator className="border-border" />
-        <View className="gap-5 pt-5 px-6">
-          <Option
-            icon={LetterText}
-            label={t("Copy as plain text")}
-            description={t("Paste as text in a chat, mail or notes")}
-            onPress={() => {
-              copy(text());
-            }}
-          />
-          <Separator className="border-border" />
-          <Option
-            icon={Table}
-            label={t("Copy as a table")}
-            description={t("Paste on Excel or Google Sheets")}
-            onPress={() => {
-              copy(table());
-            }}
-          />
-          {Platform.OS === "web" && (
-            <>
-              <Separator className="border-border" />
-              <Option icon={Download} label={t("Download PDF")} onPress={download} />
-            </>
-          )}
-        </View>
-      </SafeView>
-    </ModalSheet>
-  );
-}
-
-function Option({
-  icon: Icon,
-  label,
-  description,
-  onPress,
-}: {
-  description?: string;
-  icon: typeof Download;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable className="flex-row gap-2 items-center" role="button" aria-label={label} onPress={onPress}>
-      <Icon size={20} />
-      <View className="flex-1">
-        <Text subHeadline>{label}</Text>
-        {description && (
-          <Text footnote className="text-muted">
-            {description}
-          </Text>
-        )}
+    <InfoSheet open={open} onClose={onClose} title={t("Share statement")}>
+      <View className="-mx-5">
+        <Row
+          icon={Copy}
+          title={t("Copy as plain text")}
+          subtitle={t("Paste as text in a chat, mail or notes")}
+          onPress={() => {
+            copy(text());
+          }}
+        />
+        <Row
+          icon={Table}
+          title={t("Copy as a table")}
+          subtitle={t("Paste on Excel or Google Sheets")}
+          onPress={() => {
+            copy(table());
+          }}
+        />
+        {Platform.OS === "web" && <Row icon={Download} title={t("Download PDF")} onPress={download} />}
       </View>
-      <ChevronRight size={20} className="text-link" />
-    </Pressable>
+    </InfoSheet>
   );
 }
 

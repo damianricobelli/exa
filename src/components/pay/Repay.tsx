@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -8,7 +8,13 @@ import { startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, startSpan, withActiveSpan, type Span } from "@sentry/react-native";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { digits, nonEmpty, parse, pipe, safeParse, string, transform } from "valibot";
-import { ContractFunctionExecutionError, ContractFunctionRevertedError, encodeFunctionData, erc20Abi } from "viem";
+import {
+  ContractFunctionExecutionError,
+  ContractFunctionRevertedError,
+  encodeFunctionData,
+  erc20Abi,
+  formatUnits,
+} from "viem";
 import { useBytecode, useReadContract, useSendCalls } from "wagmi";
 
 import { alchemyChains } from "@exactly/common/generated/chain";
@@ -17,29 +23,25 @@ import ProposalType from "@exactly/common/ProposalType";
 import { Address } from "@exactly/common/validation";
 import { divWad, fixedRepayAssets, fixedRepayPosition, min, WAD } from "@exactly/lib";
 
-import AssetSelectionSheet from "./AssetSelectionSheet";
-import RepayAmountSelector from "./RepayAmountSelector";
-import SafeView from "../../components/shared/SafeView";
-import Button from "../../components/shared/StyledButton";
-import Text from "../../components/shared/Text";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ChevronRight } from "../../generated/icons/ChevronRight";
+import RepaymentStatus from "./RepaymentStatus";
 import { estimateCalls } from "../../utils/accountClient";
 import cn from "../../utils/cn";
 import decodeProposal from "../../utils/decodeProposal";
 import executionOptions from "../../utils/executionOptions";
+import formatDate from "../../utils/formatDate";
 import { balancesOptions, getRoute, getRouteFrom, quoteValidity } from "../../utils/lifi";
 import { network } from "../../utils/networkOptions";
 import paidFee from "../../utils/paidFee";
+import parseAmount from "../../utils/parseAmount";
 import { format } from "../../utils/precision";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
+import usd, { dollar } from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
 import useCover from "../../utils/useCover";
 import useDraft from "../../utils/useDraft";
-import useInsets from "../../utils/useInsets";
 import useNetwork from "../../utils/useNetwork";
 import usePortfolio from "../../utils/usePortfolio";
 import useProposalManager from "../../utils/useProposalManager";
@@ -47,16 +49,20 @@ import useSimulateProposal, { useProposalPreview } from "../../utils/useSimulate
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import waitForCalls from "../../utils/waitForCalls";
-import AssetLogo from "../shared/AssetLogo";
-import Failure from "../shared/Failure";
-import IconButton from "../shared/IconButton";
-import Pending from "../shared/Pending";
-import Separator from "../shared/Separator";
+import AmountDisplay from "../shared/AmountDisplay";
+import AssetSelector from "../shared/AssetSelector";
+import Chip from "../shared/Chip";
+import Footer from "../shared/Footer";
+import Header from "../shared/Header";
+import InfoSheet from "../shared/InfoSheet";
+import Keypad from "../shared/Keypad";
+import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
-import Success from "../shared/Success";
+import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
+import Text from "../shared/Text";
 
 export default function Repay() {
-  const insets = useInsets();
   const {
     t,
     i18n: { language },
@@ -75,7 +81,12 @@ export default function Repay() {
     (state: Record<string, boolean>, tool: string) => (state[tool] ? state : { ...state, [tool]: true }),
     {},
   );
-  const { maturity: maturityQuery, asset: assetQuery, external: externalQuery } = useLocalSearchParams();
+  const {
+    maturity: maturityQuery,
+    asset: assetQuery,
+    external: externalQuery,
+    partial: partialQuery,
+  } = useLocalSearchParams();
   const manuallySelectedAsset = useMemo<{ address?: Address; external: boolean }>(() => {
     const parsed = safeParse(Address, assetQuery);
     return parsed.success ? { address: parsed.output, external: externalQuery === "true" } : { external: true };
@@ -91,6 +102,8 @@ export default function Repay() {
   }, [manuallySelectedAsset, assets]);
   const restored = useDraft(`pay/${String(maturityQuery)}`, (): bigint | undefined => selectedRepayAssets);
   const [selectedRepayAssets, setSelectedRepayAssets] = useState(restored);
+  const [partial, setPartial] = useState(partialQuery === "true");
+  const [input, setInput] = useState(() => (restored === undefined ? "" : formatUnits(restored, 6)));
   const {
     markets,
     externalAsset,
@@ -628,13 +641,6 @@ export default function Repay() {
   const focused = useIsFocused();
   useCover(focused && (isPending || isSuccess || !!writeError));
 
-  const handleAssetSelect = useCallback(
-    (address: Address, external: boolean) => {
-      router.setParams({ asset: address, external: String(external) });
-    },
-    [router],
-  );
-
   const needsRoute = mode === "crossRepay" || mode === "external";
   const disabled =
     mode === "none" ||
@@ -737,389 +743,211 @@ export default function Repay() {
     if (reason) root.setAttribute("repay.failure", reason);
     root.setStatus(status).end();
   });
-  const dueDateFormatted = useMemo(
-    () =>
-      maturity
-        ? new Date(Number(maturity) * 1000).toLocaleDateString(language, {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-          })
-        : "",
-    [maturity, language],
-  );
-
-  const handleButtonText = () => {
-    if (repayAssets === 0n) return t("Enter amount");
-    if (queued) return t("Pending request...");
-    if (simulationError || shortfall) return t("Cannot proceed");
-    if (loading) return t("Please wait...");
-    return t("Confirm payment");
-  };
+  const dueDateFormatted = maturity
+    ? formatDate(Number(maturity) * 1000, language, { month: "long", day: "numeric" })
+    : "";
 
   if (!maturity) return <Redirect href="/(main)/(home)" />;
-  if (!isPending && !isSuccess && !writeError)
+  const leaveScreen = () => {
+    if (router.canGoBack()) router.back();
+    else router.dismissTo("/(main)/(home)");
+  };
+  if (!isPending && !isSuccess && !writeError) {
+    const debt = Number(positionValue) / 1e6;
+    const difference = Number(positionAssets - repayAssets) / 1e6;
+    const full = !!repayAssetsForFullDebt && repayAssets >= repayAssetsForFullDebt;
     return (
-      <SafeView className="size-full bg-background pb-0">
-        <View className="size-full gap-6 pt-5">
-          <View className="flex-row gap-3 justify-around items-center">
-            <View className="p-4 absolute left-0">
-              <IconButton
-                icon={ArrowLeft}
-                aria-label={t("Back")}
-                onBack={() => {
-                  if (router.canGoBack()) {
-                    router.back();
-                  } else {
-                    router.dismissTo("/(main)/(home)");
-                  }
-                }}
-              />
-            </View>
-            <Text className="text-center" emphasized subHeadline>
-              {t("Pay due {{date}}", { date: dueDateFormatted })}
+      <SafeView className="size-full bg-background">
+        <Header title={t("Pay installment due {{date}}", { date: dueDateFormatted })} onBack={leaveScreen} />
+        {proposalPreviewFailed ? (
+          <View className="flex-1 items-center justify-center gap-4 px-5">
+            <Text subHeadline className="text-center text-muted">
+              {t("An error occurred. Please try again later.")}
             </Text>
+            <Button
+              variant="secondary"
+              loading={retryingProposalPreview}
+              onPress={() => {
+                proposalPreviewToastedRef.current = false;
+                setRetryingProposalPreview(true);
+                proposalPreview
+                  .refetch()
+                  .catch(reportError)
+                  .finally(() => setRetryingProposalPreview(false));
+              }}
+            >
+              <Button.Label>{t("Try again")}</Button.Label>
+            </Button>
           </View>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="grow justify-between">
-            <View className="p-4">
-              <View className="gap-4 pt-6">
-                <View className="flex-row justify-between gap-2 items-center">
-                  <Text className="text-muted text-left" footnote>
-                    {t("Debt")}
-                  </Text>
-                  <View className="flex-row items-center gap-1">
-                    <AssetLogo symbol="USDC" width={24} height={24} />
-                    <Text className="text-right" title3>
-                      {(Number(positionValue) / 1e6).toLocaleString(language, {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 6,
-                      })}
-                    </Text>
-                  </View>
-                </View>
-                <View className="flex-row justify-between gap-2 items-center">
-                  <Text className="text-muted text-left" footnote>
-                    {t("Enter amount")}
-                  </Text>
-                </View>
-
-                {proposalPreviewFailed ? (
-                  <View className="items-center gap-4 p-4">
-                    <Text className="text-muted text-center" footnote>
-                      {t("An error occurred. Please try again later.")}
-                    </Text>
-                    <Button
-                      loading={retryingProposalPreview}
-                      disabled={retryingProposalPreview}
+        ) : (
+          <>
+            <Pressable
+              className="flex-1 items-center justify-center gap-1 px-5"
+              role="button"
+              aria-label={t("Repay amount")}
+              disabled={partial}
+              onPress={() => {
+                setPartial(true);
+              }}
+            >
+              {proposalPreview.delay === undefined ? (
+                <Skeleton width={200} height={56} radius={12} />
+              ) : (
+                <AmountDisplay
+                  editable={partial}
+                  prefix={dollar(language)}
+                  value={partial ? input : formatUnits(repayAssets, 6).replace(/(\.\d{2})\d+$/, "$1")}
+                />
+              )}
+              <Text footnote sensitive className="text-muted tabular-nums">
+                {t("You owe {{amount}}", { amount: usd(debt, language) })}
+              </Text>
+              {balancerUSDCBalance !== undefined && positionValue > balancerUSDCBalance && (
+                <Text footnote className="text-center text-muted">
+                  {t("Limit {{amount}} per repay. Please split larger amounts into smaller payments.", {
+                    amount: usd(Number(balancerUSDCBalance) / 1e6, language),
+                  })}
+                </Text>
+              )}
+            </Pressable>
+            {partial && (
+              <View className="flex-row gap-2 px-5">
+                {[25, 50, 75, 100].map((percent) => {
+                  const portion = (maxRepayInput * BigInt(percent)) / 100n;
+                  return (
+                    <Chip
+                      fill
+                      key={percent}
+                      label={percent === 100 ? t("Max") : `${percent}%`}
+                      disabled={maxRepayInput === 0n}
+                      selected={repayAssets > 0n && repayAssets === portion}
                       onPress={() => {
-                        proposalPreviewToastedRef.current = false;
-                        setRetryingProposalPreview(true);
-                        proposalPreview
-                          .refetch()
-                          .catch(reportError)
-                          .finally(() => setRetryingProposalPreview(false));
+                        setInput(formatUnits(portion, 6));
+                        setSelectedRepayAssets(percent === 100 ? undefined : portion);
                       }}
-                    >
-                      <Button.Label>{t("Retry")}</Button.Label>
-                    </Button>
-                  </View>
-                ) : proposalPreview.delay === undefined ? (
-                  <Skeleton height={180} width="100%" />
-                ) : (
-                  <RepayAmountSelector
-                    value={repayAssets}
-                    onChange={setSelectedRepayAssets}
-                    maxRepayInput={maxRepayInput}
-                    totalPositionRepay={repayAssetsForFullDebt ?? 0n}
-                    balancerBalance={balancerUSDCBalance}
-                    positionValue={positionValue}
-                  />
-                )}
-                {positionAssets ? (
-                  <View className="flex-row justify-between gap-2 items-center">
-                    <Text className="text-muted text-left" footnote>
-                      {t("Subtotal")}
-                    </Text>
-                    <View className="flex-row items-center gap-2">
-                      <AssetLogo symbol="USDC" width={20} height={20} />
-                      {isRouteFetching ? (
-                        <Skeleton height={25} width={40} />
-                      ) : (
-                        <Text title3 maxFontSizeMultiplier={1} numberOfLines={1} className="text-right">
-                          {(Number(positionAssets) / 1e6).toLocaleString(language, {
-                            minimumFractionDigits: 0,
-                            maximumFractionDigits: 2,
-                            useGrouping: false,
-                          })}
-                        </Text>
-                      )}
-                    </View>
-                  </View>
-                ) : null}
-                {repayAssets ? (
-                  <View className="flex-row justify-between gap-2 items-center">
-                    {discountOrPenaltyPercentage >= 0 ? (
-                      <Text className="text-muted text-left" footnote>
-                        {t("Early repay discount")}{" "}
-                        <Text className="text-success text-left" footnote>
-                          {t("{{discount}} off", {
-                            discount: Math.abs(discountOrPenaltyPercentage)
-                              .toLocaleString(language, {
-                                style: "percent",
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })
-                              .replaceAll(/\s+/g, ""),
-                          })}
-                        </Text>
-                      </Text>
-                    ) : (
-                      <Text className="text-muted text-left" footnote>
-                        {t("Late repay")}{" "}
-                        <Text className="text-danger text-left" footnote>
-                          {t("Penalties {{percent}}", {
-                            percent: Math.abs(discountOrPenaltyPercentage)
-                              .toLocaleString(language, {
-                                style: "percent",
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })
-                              .replaceAll(/\s+/g, ""),
-                          })}
-                        </Text>
-                      </Text>
-                    )}
-                    <View className="flex-row items-center gap-1">
-                      <AssetLogo symbol="USDC" width={20} height={20} />
-                      <Text
-                        className={cn(
-                          "text-right",
-                          discountOrPenaltyPercentage >= 0
-                            ? "text-success-soft-foreground"
-                            : "text-danger-soft-foreground",
-                        )}
-                        title3
-                      >
-                        {Math.abs(Number(positionAssets - repayAssets) / 1e6).toLocaleString(language, {
-                          minimumFractionDigits: 0,
-                          maximumFractionDigits: 2,
-                        })}
-                      </Text>
-                    </View>
-                  </View>
-                ) : null}
-                {repayAssets ? (
-                  <>
-                    <Separator className="h-px border-border" />
-                    <View className="flex-row justify-between gap-2 items-center">
-                      <Text className="text-muted text-left" footnote>
-                        {t("You will pay")}
-                      </Text>
-                      <View className="items-end">
-                        <View className="flex-row items-center gap-2">
-                          <AssetLogo symbol="USDC" width={20} height={20} />
-                          {isRouteFetching ? (
-                            <Skeleton height={25} width={40} />
-                          ) : (
-                            <Text
-                              title3
-                              maxFontSizeMultiplier={1}
-                              numberOfLines={1}
-                              className={cn(
-                                "text-right",
-                                discountOrPenaltyPercentage >= 0 ? "text-success" : "text-danger",
-                              )}
-                            >
-                              {(Number(repayAssets) / 1e6).toLocaleString(language, {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                                useGrouping: false,
-                              })}
-                            </Text>
-                          )}
-                        </View>
-                        {route && (
-                          <View className="flex-row gap-2 items-center justify-end">
-                            <Text
-                              className="text-muted text-right"
-                              footnote
-                              maxFontSizeMultiplier={1}
-                              numberOfLines={1}
-                            >
-                              {`${(
-                                Number(route.fromAmount) /
-                                10 ** (externalAsset ? externalAsset.decimals : (repayMarket?.decimals ?? 18))
-                              ).toLocaleString(language, {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 8,
-                                useGrouping: false,
-                              })} ${symbol}`}
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                    </View>
-                  </>
-                ) : null}
+                    />
+                  );
+                })}
               </View>
-            </View>
-          </ScrollView>
-          <View className="p-4 bg-surface rounded-xl rounded-bl-none rounded-br-none">
-            <View className="gap-4" style={{ paddingBottom: insets.bottom }}>
-              <Pressable
-                className="flex-row justify-between gap-2 items-center"
+            )}
+            <View className="px-5 py-2">
+              <Term
+                label={t("Pay with")}
+                loading={isFetchingAsset && !symbol}
+                value={symbol === "USDC" ? t("Dollars (USDC)") : (symbol ?? "")}
                 onPress={() => {
                   setAssetSelectionOpen(true);
                 }}
-              >
-                <Text className="text-muted text-left" callout>
-                  {t("Pay with")}
-                </Text>
-                <View className="flex-row gap-2 items-center">
-                  <AssetLogo height={16} symbol={symbol} width={16} />
-                  <Text className="text-right" emphasized headline>
-                    {symbol}
-                  </Text>
-                  <ChevronRight size={24} className="text-link" />
-                </View>
-              </Pressable>
-              <View className="flex-row justify-between gap-2">
-                <Text className="text-muted text-left" callout>
-                  {t("Portfolio balance")}
-                </Text>
-                <View className="gap-1">
-                  <View className="flex-row items-center gap-1">
-                    <AssetLogo height={16} symbol={symbol} width={16} />
-                    {isFetchingAsset ? (
-                      <Skeleton height={23} width={100} />
-                    ) : (
-                      <Text className="text-right" emphasized headline>
-                        {(repayMarket
-                          ? Number(repayMarketAvailable) / 10 ** repayMarket.decimals
-                          : Number(externalAssetAvailable) / 10 ** (externalAsset?.decimals ?? 18)
-                        ).toLocaleString(language, {
-                          minimumFractionDigits: 0,
-                          maximumFractionDigits: 8,
-                          useGrouping: false,
-                        })}
-                      </Text>
-                    )}
-                  </View>
-                </View>
-              </View>
-              <View
-                className={cn(
-                  "flex-row justify-between gap-2",
-                  selectedAsset.address === exaUSDC?.market && "opacity-0",
-                )}
-                pointerEvents={selectedAsset.address === exaUSDC?.market ? "none" : "auto"}
-              >
-                <Text className="text-muted text-left" callout>
-                  {t("Available for repayment")}
-                </Text>
-                <View className="gap-1">
-                  <View className="flex-row items-center gap-1">
-                    <AssetLogo symbol="USDC" width={16} height={16} />
-                    {isRouteFromFetching ? (
-                      <Skeleton height={23} width={50} />
-                    ) : (
-                      <Text emphasized headline className="text-right">
-                        {(Number(availableForRepayment) / 1e6).toLocaleString(language, {
-                          minimumFractionDigits: 0,
-                          maximumFractionDigits: 2,
-                        })}
-                      </Text>
-                    )}
-                  </View>
-                </View>
-              </View>
-
-              {shortfall && (
-                <Text caption2 className="text-danger text-center">
-                  {shortfall}
+              />
+              {!!repayAssets && Math.abs(difference) >= 0.005 && (
+                <Term
+                  label={difference >= 0 ? t("Discount for paying early") : t("Late payment fee")}
+                  sensitive
+                  value={`${difference >= 0 ? "−" : "+"} ${usd(Math.abs(difference), language)}`}
+                />
+              )}
+              {route && symbol && (
+                <Term
+                  label={t("You will pay")}
+                  loading={isRouteFetching}
+                  sensitive
+                  value={`${(
+                    Number(route.fromAmount) /
+                    10 ** (externalAsset ? externalAsset.decimals : (repayMarket?.decimals ?? 18))
+                  ).toLocaleString(language, { maximumFractionDigits: 6 })} ${symbol}`}
+                />
+              )}
+              {!!repayAssets && !full && (
+                <Term
+                  label={t("Left to pay")}
+                  sensitive
+                  value={usd(Math.max(0, debt - Number(positionAssets) / 1e6), language)}
+                />
+              )}
+              <Term
+                label={t("Available")}
+                loading={isRouteFromFetching}
+                sensitive
+                value={usd(Number(effectiveAvailable) / 1e6, language)}
+              />
+            </View>
+            {partial && (
+              <Keypad
+                decimals={6}
+                value={input}
+                onChange={(value) => {
+                  setInput(value);
+                  setSelectedRepayAssets(parseAmount(value, 6));
+                }}
+              />
+            )}
+            <Footer>
+              {(!!shortfall || queued || (!!simulationError && repayAssets > 0n)) && (
+                <Text role="alert" footnote className={cn("text-center", queued ? "text-muted" : "text-danger")}>
+                  {queued
+                    ? t("You have another operation in progress. You can pay when it finishes.")
+                    : (shortfall ?? t("You can't pay with this asset right now. Try another one."))}
                 </Text>
               )}
               <Button
-                loading={loading && positionAssets > 0n}
+                loading={loading && positionAssets > 0n && !queued}
                 disabled={disabled}
                 onPress={selectedAsset.external ? () => repayWithExternalAsset() : () => repay(pressed)}
               >
-                <Button.Label>{handleButtonText()}</Button.Label>
+                <Button.Label>
+                  {repayAssets === 0n
+                    ? t("Enter an amount")
+                    : t("Pay {{amount}}", { amount: usd(Number(repayAssets) / 1e6, language) })}
+                </Button.Label>
               </Button>
-            </View>
-          </View>
-          <AssetSelectionSheet
+            </Footer>
+          </>
+        )}
+        <InfoSheet
+          open={assetSelectionOpen}
+          title={t("Pay with")}
+          onClose={() => {
+            setAssetSelectionOpen(false);
+          }}
+        >
+          <AssetSelector
             chainId={chainId}
-            onAssetSelected={handleAssetSelect}
-            open={assetSelectionOpen}
-            onClose={() => {
+            sortBy="usdcFirst"
+            onSubmit={(address, external) => {
               setAssetSelectionOpen(false);
+              router.setParams({ asset: address, external: String(external) });
             }}
           />
-        </View>
+        </InfoSheet>
       </SafeView>
     );
-  if (isPending && displayValues.repayAssets)
-    return (
-      <Pending
-        maturity={maturity}
-        timestamp={timestamp}
-        amount={displayValues.amount}
-        repayAssets={displayValues.repayAssets}
-        currency={displayValues.currency}
-        selectedAsset={displayValues.asset}
-        onClose={() => {
-          if (router.canGoBack()) {
-            router.back();
-          } else {
-            router.dismissTo("/(main)/(home)");
-          }
-        }}
-      />
-    );
-  if (isSuccess && displayValues.repayAssets)
-    return (
-      <Success
-        queued={mode !== "external" && !!proposalManager}
-        chainId={chainId}
-        fee={
-          fee === null
-            ? undefined
-            : fee === undefined
-              ? "—"
-              : fee.price
-                ? `$${(fee.amount * Number(fee.price)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                : `${fee.amount.toLocaleString(language, { maximumSignificantDigits: 4 })} ${fee.symbol}`
-        }
-        maturity={maturity}
-        timestamp={timestamp}
-        amount={displayValues.amount}
-        repayAssets={displayValues.repayAssets}
-        currency={displayValues.currency}
-        selectedAsset={displayValues.asset}
-        onClose={() => {
-          router.dismissTo("/activity");
-        }}
-      />
-    );
-  if (writeError && displayValues.repayAssets)
-    return (
-      <Failure
-        maturity={maturity}
-        timestamp={timestamp}
-        amount={displayValues.amount}
-        repayAssets={displayValues.repayAssets}
-        currency={displayValues.currency}
-        selectedAsset={displayValues.asset}
-        onClose={() => {
-          if (router.canGoBack()) {
-            router.back();
-          } else {
-            router.dismissTo("/(main)/(home)");
-          }
-        }}
-      />
-    );
+  }
+  if (!displayValues.repayAssets) return null;
+  return (
+    <RepaymentStatus
+      amount={displayValues.amount}
+      chainId={chainId}
+      currency={displayValues.currency}
+      fee={
+        fee === null
+          ? undefined
+          : fee === undefined
+            ? "—"
+            : fee.price
+              ? usd(fee.amount * Number(fee.price), language)
+              : `${fee.amount.toLocaleString(language, { maximumSignificantDigits: 4 })} ${fee.symbol}`
+      }
+      maturity={maturity}
+      repayAssets={displayValues.repayAssets}
+      state={
+        isPending ? "signing" : isSuccess ? (mode !== "external" && proposalManager ? "queued" : "done") : "failed"
+      }
+      onClose={() => {
+        if (isSuccess) router.dismissTo("/activity");
+        else leaveScreen();
+      }}
+    />
+  );
 }
 
 const SLIPPAGE_DIVISOR = 1000n; // 10 bps

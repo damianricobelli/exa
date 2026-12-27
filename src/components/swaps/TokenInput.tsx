@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useId, useRef } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { InputAccessoryView, Keyboard, Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { useForm } from "@tanstack/react-form";
 import { nonEmpty, pipe, string } from "valibot";
@@ -11,11 +11,11 @@ import { WAD } from "@exactly/lib";
 import cn from "../../utils/cn";
 import parseAmount from "../../utils/parseAmount";
 import precision, { trim } from "../../utils/precision";
+import usd from "../../utils/usd";
 import AmountInput from "../shared/AmountInput";
 import AssetLogo from "../shared/AssetLogo";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import TextButton from "../shared/TextButton";
 
 import type { Token } from "@lifi/sdk";
 
@@ -55,7 +55,6 @@ export default function TokenInput({
   const { Field, setFieldValue, getFieldValue } = useForm({
     defaultValues: { amountInput: token && amount > 0n ? formatUnits(amount, token.decimals) : "" },
   });
-  const id = useId();
   const {
     t,
     i18n: { language },
@@ -178,7 +177,7 @@ export default function TokenInput({
                     )}
                     placeholder={token ? formatUnits(amount, token.decimals) : String(amount)}
                     enterKeyHint="done"
-                    inputAccessoryViewID={id}
+                    inputAccessoryViewButtonLabel={t("Done")}
                     numberOfLines={1}
                     aria-hidden={loading}
                   />
@@ -186,15 +185,6 @@ export default function TokenInput({
                     <View className="absolute justify-center inset-0">
                       <Skeleton height={28} width="100%" />
                     </View>
-                  )}
-                  {Platform.OS === "ios" && !disabled && (
-                    <InputAccessoryView nativeID={id}>
-                      <View className="flex-row justify-end px-4 py-2 bg-background border-t border-border">
-                        <TextButton callout hitSlop={8} onPress={() => Keyboard.dismiss()}>
-                          {t("Done")}
-                        </TextButton>
-                      </View>
-                    </InputAccessoryView>
                   )}
                 </View>
               )}
@@ -217,7 +207,7 @@ export default function TokenInput({
                 <View className="items-end gap-0.5">
                   <Text footnote className="text-muted" numberOfLines={1}>
                     {t("Balance: {{value}}", {
-                      value: `$${balanceUSD.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                      value: usd(balanceUSD, language),
                     })}
                   </Text>
                   <Text caption className="text-subtle" numberOfLines={1}>

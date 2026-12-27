@@ -1,6 +1,6 @@
 import React, { useDeferredValue, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -12,8 +12,10 @@ import chain from "@exactly/common/generated/chain";
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
 import { Check } from "../../generated/icons/Check";
+import formatDate from "../../utils/formatDate";
 import Loan from "../../utils/Loan";
 import parseAmount from "../../utils/parseAmount";
+import usd, { dollar } from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
 import useDraft from "../../utils/useDraft";
@@ -22,6 +24,7 @@ import useMarkets from "../../utils/useMarkets";
 import AmountDisplay from "../shared/AmountDisplay";
 import Checkbox from "../shared/Checkbox";
 import Chip from "../shared/Chip";
+import Footer from "../shared/Footer";
 import Header from "../shared/Header";
 import InfoSheet from "../shared/InfoSheet";
 import InstallmentSelector from "../shared/InstallmentSelector";
@@ -30,6 +33,7 @@ import Row from "../shared/Row";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
 
 export default function Amount() {
@@ -64,11 +68,9 @@ export default function Amount() {
   const maturity = first && Number(first) >= firstMaturity && Number(first) <= last ? first : BigInt(firstMaturity);
   const quoted = useDeferredValue(amount);
   const {
-    fee,
     installment,
     pending,
     tooSmall,
-    total,
     unavailable: rejected,
   } = useLoan({ amount: quoted, installments, market, maturity });
 
@@ -81,69 +83,84 @@ export default function Amount() {
     setAcknowledged(false);
   }
   function money(value: bigint) {
-    return Number(formatUnits(value, decimals)).toLocaleString(language, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+    const units = Number(formatUnits(value, decimals));
+    return symbol === "USDC"
+      ? usd(units, language)
+      : `${units.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
   }
   function date(value: bigint | number) {
-    return new Date(Number(value) * 1000).toLocaleDateString(language, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+    return formatDate(Number(value) * 1000, language, { month: "long", day: "numeric" });
   }
 
   if (!market || (markets && !asset)) return <Redirect href="/loan" />;
   return (
     <SafeView className="size-full bg-background">
       <Header
-        title={t("Borrow {{symbol}}", { symbol })}
-        article="11541409"
+        title={t("Loan")}
+        topic="loan"
         onBack={() => {
           if (router.canGoBack()) router.back();
           else router.replace("/loan");
         }}
       />
-      <ScrollView className="flex-1" contentContainerClassName="grow pb-2" showsVerticalScrollIndicator={false}>
-        <View className="min-h-28 flex-1 items-center justify-center gap-1 px-4">
-          <AmountDisplay
-            value={input}
-            suffix={` ${symbol}`}
-            className={insufficient || unavailable ? "text-danger" : undefined}
-          />
-          {insufficient ? (
-            <Text role="alert" footnote className="text-center text-danger">
-              {t("Your collateral allows up to {{amount}} {{symbol}}.", { amount: money(borrowAvailable), symbol })}
-            </Text>
-          ) : unavailable ? (
-            <Text role="alert" footnote className="text-center text-danger">
-              {tooSmall
-                ? t("Amount too small for {{count}} installments.", { count: installments })
-                : t("These terms aren't available right now. Try again in a moment.")}
-            </Text>
-          ) : markets ? (
-            <Text footnote sensitive className="text-muted tabular-nums">
-              {t("{{amount}} {{symbol}} available", { amount: money(borrowAvailable), symbol })}
-            </Text>
-          ) : (
-            <Skeleton width={140} height={18} />
-          )}
-        </View>
-        <Row
-          title={t("{{count}} installments", { count: installments })}
-          subtitle={
-            total && !pending
-              ? t("You repay {{total}}, {{fee}} in interest", { total: money(total), fee: money(fee) })
-              : t("Choose how to repay")
+      <View className="flex-1 items-center justify-center gap-1 px-5">
+        <AmountDisplay
+          editable
+          prefix={symbol === "USDC" ? dollar(language) : ""}
+          value={input}
+          suffix={symbol === "USDC" ? "" : ` ${symbol}`}
+          className={insufficient || unavailable ? "text-danger" : undefined}
+        />
+        {insufficient ? (
+          <Text role="alert" footnote className="text-center text-danger">
+            {t("Your assets back up to {{amount}}.", { amount: money(borrowAvailable) })}
+          </Text>
+        ) : unavailable ? (
+          <Text role="alert" footnote className="text-center text-danger">
+            {tooSmall
+              ? t("Amount too small for {{count}} installments.", { count: installments })
+              : t("These terms aren't available right now. Try again in a moment.")}
+          </Text>
+        ) : markets ? (
+          <Text footnote sensitive className="text-muted tabular-nums">
+            {t("{{amount}} available", { amount: money(borrowAvailable) })}
+          </Text>
+        ) : (
+          <Skeleton width={140} height={18} />
+        )}
+      </View>
+      <View className="flex-row gap-2 px-5">
+        {[5, 25, 50, 75].map((percent) => {
+          const portion = (borrowAvailable * BigInt(percent)) / 100n;
+          return (
+            <Chip
+              fill
+              key={percent}
+              label={`${percent}%`}
+              disabled={borrowAvailable === 0n}
+              selected={amount > 0n && amount === portion}
+              onPress={() => {
+                change(formatUnits(portion, decimals));
+              }}
+            />
+          );
+        })}
+      </View>
+      <View className="px-5 pt-2">
+        <Term
+          label={t("You repay")}
+          loading={pending && amount > 0n && !installment}
+          value={
+            installment && amount > 0n
+              ? t("{{count}} installments of {{amount}}", { count: installments, amount: money(installment) })
+              : t("{{count}} installments", { count: installments })
           }
-          value={total && installment && !pending ? money(installment) : undefined}
           onPress={() => {
             setSheet("installments");
           }}
         />
-        <Row
-          title={t("First payment")}
+        <Term
+          label={t("First installment")}
           value={date(maturity)}
           onPress={() => {
             setSheet("maturity");
@@ -153,7 +170,7 @@ export default function Amount() {
           <Pressable
             role="checkbox"
             aria-checked={acknowledged}
-            className="min-h-11 flex-row items-center gap-3 px-4 py-2"
+            className="min-h-12 flex-row items-center gap-3 py-1"
             onPress={() => {
               setAcknowledged(!acknowledged);
             }}
@@ -164,25 +181,9 @@ export default function Amount() {
             </Text>
           </Pressable>
         )}
-      </ScrollView>
-      <View className="gap-2 px-4 pb-4">
-        <View className="flex-row justify-between gap-2">
-          {[5, 25, 50, 75].map((percent) => {
-            const portion = (borrowAvailable * BigInt(percent)) / 100n;
-            return (
-              <Chip
-                key={percent}
-                label={`${percent}%`}
-                disabled={borrowAvailable === 0n}
-                selected={amount > 0n && amount === portion}
-                onPress={() => {
-                  change(formatUnits(portion, decimals));
-                }}
-              />
-            );
-          })}
-        </View>
-        <Keypad decimals={decimals} value={input} onChange={change} />
+      </View>
+      <Keypad decimals={decimals} value={input} onChange={change} />
+      <Footer>
         <Button
           disabled={amount === 0n || insufficient || unavailable || (warning && !acknowledged)}
           onPress={() => {
@@ -197,9 +198,9 @@ export default function Amount() {
             });
           }}
         >
-          <Button.Label>{amount > 0n ? t("Review loan") : t("Enter amount")}</Button.Label>
+          <Button.Label>{t("Review loan")}</Button.Label>
         </Button>
-      </View>
+      </Footer>
       <InfoSheet
         open={sheet === "installments"}
         title={t("Installments")}
@@ -224,7 +225,7 @@ export default function Amount() {
           setSheet(undefined);
         }}
       >
-        <View role="radiogroup" className="-mx-4">
+        <View role="radiogroup" className="-mx-5">
           {Array.from({ length: maxInstallments - installments + 1 }, (_, index) => {
             const option = BigInt(firstMaturity + index * MATURITY_INTERVAL);
             return (

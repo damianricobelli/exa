@@ -1,5 +1,6 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Pressable } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -22,38 +23,23 @@ export default function ExaCard({
   revealing: boolean;
 }) {
   const { data: card } = useQuery<CardDetails>({ queryKey: ["card", "details"] });
-  const corporate = card?.productId === CLASSIC_PRODUCT_ID;
+  const { t } = useTranslation();
   return (
-    <View className="w-full rounded-xl border-0">
-      <Pressable onPress={onPress}>
-        <View
-          className={cn(
-            "z-3 rounded-xl border overflow-hidden",
-            card?.productId === PLATINUM_PRODUCT_ID
-              ? "bg-black"
-              : card?.productId === BASE_PRODUCT_ID
-                ? "bg-base"
-                : corporate
-                  ? "bg-card-business"
-                  : "bg-card",
-            card?.productId === PLATINUM_PRODUCT_ID
-              ? "border-black"
-              : card?.productId === BASE_PRODUCT_ID
-                ? "border-base"
-                : corporate
-                  ? "border-card-business"
-                  : "border-card",
-          )}
-        >
-          <CardContents
-            isCredit={(card && card.mode > 0) ?? false}
-            disabled={disabled}
-            frozen={frozen}
-            revealing={revealing}
-            productId={card?.productId}
-          />
-        </View>
-      </Pressable>
-    </View>
+    <Pressable
+      aria-label={t("Exa Card")}
+      className={cn(
+        "aspect-[1.4375] w-full overflow-hidden rounded-[20px] transition-transform active:scale-[0.99]",
+        card?.productId === PLATINUM_PRODUCT_ID
+          ? "bg-black"
+          : card?.productId === BASE_PRODUCT_ID
+            ? "bg-base"
+            : card?.productId === CLASSIC_PRODUCT_ID
+              ? "bg-card-business"
+              : "bg-card",
+      )}
+      onPress={onPress}
+    >
+      <CardContents disabled={disabled} frozen={frozen} revealing={revealing} productId={card?.productId} />
+    </Pressable>
   );
 }

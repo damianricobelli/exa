@@ -18,7 +18,7 @@ export default function VerificationFailure({ open, onClose }: { onClose: () => 
       <SafeView className="pt-0 size-full">
         <ScrollView className="web:max-h-screen">
           <View className="size-full flex-1">
-            <View className="flex-1 px-4 pt-4">
+            <View className="flex-1 px-5 pt-4">
               <View className="flex-1 justify-center gap-4">
                 <Image source={verifyIdentity} contentFit="contain" className="w-full aspect-square px-12" />
               </View>

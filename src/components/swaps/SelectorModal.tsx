@@ -1,18 +1,16 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { FlashList } from "@shopify/flash-list";
 
 import chain from "@exactly/common/generated/chain";
 
 import { ChartNoAxesCombined } from "../../generated/icons/ChartNoAxesCombined";
+import { Check } from "../../generated/icons/Check";
 import { Ellipsis } from "../../generated/icons/Ellipsis";
-import { Search } from "../../generated/icons/Search";
-import { X } from "../../generated/icons/X";
-import cn from "../../utils/cn";
-import formatTokenAmount from "../../utils/formatTokenAmount";
 import { isStock } from "../../utils/lifi";
+import usd from "../../utils/usd";
 import useAllowlists from "../../utils/useAllowlists";
 import useDeposits from "../../utils/useDeposits";
 import useMarkets from "../../utils/useMarkets";
@@ -20,11 +18,12 @@ import usePortfolio, { type PortfolioAsset } from "../../utils/usePortfolio";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
 import Chip from "../shared/Chip";
-import IconButton from "../shared/IconButton";
 import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
-import NetworkFilter, { NetworkFilterSheet } from "../shared/NetworkFilter";
+import { NetworkFilterSheet } from "../shared/NetworkFilter";
+import Row from "../shared/Row";
 import SafeView from "../shared/SafeView";
 import SearchInput from "../shared/SearchInput";
+import SheetHeader from "../shared/SheetHeader";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
 
@@ -43,61 +42,39 @@ function TokenListItem({
   onPress: () => void;
   token: Token;
 }) {
+  const held = matchingAsset
+    ? matchingAsset.type === "protocol"
+      ? Number((matchingAsset.floatingDepositAssets * matchingAsset.usdPrice) / BigInt(10 ** matchingAsset.decimals)) /
+        1e18
+      : matchingAsset.usdValue
+    : 0;
   return (
-    <Pressable onPress={onPress}>
-      <View
-        className={cn(
-          "flex-row items-center gap-2 py-3 px-2 rounded-xl",
-          isSelected ? "bg-accent-soft" : "bg-transparent",
-        )}
-      >
+    <Row
+      aria-selected={isSelected}
+      leading={
         <AssetLogo
+          recycling
           symbol={token.symbol}
           uri={token.logoURI}
           chainId={token.chainId}
-          recycling
           width={40}
           height={40}
           network
         />
-        <View className="flex-row gap-1 flex-1 justify-between">
-          <View className="flex-1">
-            <Text emphasized subHeadline className="text-left">
-              {token.symbol}
-            </Text>
-            <Text footnote className="text-muted text-left" numberOfLines={1}>
-              {token.name}
-            </Text>
-          </View>
-          <View className="items-end justify-end gap-1">
-            <Text emphasized callout className="text-right">
-              {formatUSDValue(
-                matchingAsset?.type === "protocol"
-                  ? Number(
-                      (matchingAsset.floatingDepositAssets * matchingAsset.usdPrice) /
-                        BigInt(10 ** matchingAsset.decimals),
-                    ) / 1e18
-                  : (matchingAsset?.usdValue ?? 0),
-                language,
-              )}
-            </Text>
-            <Text footnote className="text-muted text-right">
-              {matchingAsset
-                ? matchingAsset.type === "protocol"
-                  ? formatTokenAmount(matchingAsset.floatingDepositAssets, matchingAsset.decimals, language)
-                  : formatTokenAmount(matchingAsset.amount ?? 0n, matchingAsset.decimals, language)
-                : formatTokenAmount(0n, 0, language)}
-            </Text>
-          </View>
-        </View>
-      </View>
-    </Pressable>
+      }
+      title={token.name}
+      subtitle={token.symbol}
+      sensitive={false}
+      value={held > 0 ? usd(held, language) : undefined}
+      trailing={isSelected ? <Check size={20} className="text-link" /> : null}
+      onPress={onPress}
+    />
   );
 }
 
 function TokenSkeletonItem() {
   return (
-    <View className="flex-row items-center gap-2 py-3 px-2">
+    <View className="min-h-15 flex-row items-center gap-3 px-5">
       <Skeleton radius="round" height={40} width={40} />
       <View className="flex-1 gap-1">
         <Skeleton height={16} width={60} />
@@ -207,33 +184,15 @@ export default function TokenSelectModal({
     <>
       <ModalSheet open={open} onClose={close} heightPercent={100} scrollsUnderInset>
         <SafeView className="pt-0 size-full">
-          <View className="pt-8 size-full flex-1 gap-5">
-            <View className="flex-row items-center justify-center mx-4">
-              <Text className="text-[20px] font-semibold text-center px-8">{title ?? t("Select token")}</Text>
-              <IconButton className="absolute right-0" icon={X} aria-label={t("Close")} onPress={close} />
-            </View>
-            <View className="flex-row items-center gap-1 mx-4 pl-3 border border-border rounded-xl overflow-hidden">
-              <Search size={20} className="text-subtle" />
-              <SearchInput
-                className="flex-1 border-0"
-                placeholder={t("Search by token name or address")}
-
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-              />
-              {networks.length > 1 && (
-                <NetworkFilter
-                  chains={networks}
-                  value={typeof filter === "number" ? filter : undefined}
-                  icon={
-                    filter === "stocks" ? (
-                      <ChartNoAxesCombined size={18} className="text-accent-soft-foreground" />
-                    ) : undefined
-                  }
-                  onOpenChange={setPicking}
-                />
-              )}
-            </View>
+          <View className="size-full flex-1 gap-4">
+            <SheetHeader title={title ?? t("Select token")} onClose={close} />
+            <SearchInput
+              className="-mt-3 mx-5"
+              aria-label={t("Name, symbol or address")}
+              placeholder={t("Name, symbol or address")}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
             {chips.length > 0 && (
               <View className="shrink-0">
                 <ScrollView
@@ -242,7 +201,7 @@ export default function TokenSelectModal({
                   showsHorizontalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
                 >
-                  <View className="flex-row gap-2 items-center px-4">
+                  <View className="flex-row gap-2 items-center px-5">
                     {chips.map((item) =>
                       item === "stocks" ? (
                         <Chip
@@ -283,7 +242,7 @@ export default function TokenSelectModal({
                 </ScrollView>
               </View>
             )}
-            <View className="flex-1 px-2">
+            <View className="flex-1">
               {isLoading ? (
                 <SkeletonItems />
               ) : (
@@ -346,7 +305,3 @@ function SkeletonItems() {
 }
 
 const empty: { id: number; name: string }[] = [];
-
-function formatUSDValue(value: number, language: string) {
-  return `$${value.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}

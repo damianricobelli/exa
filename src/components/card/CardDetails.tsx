@@ -62,7 +62,7 @@ export default function CardDetails({
       <SafeView className="pt-0 size-full">
         <ScrollView>
           <View className="size-full flex-1 items-center w-full">
-            <View className="gap-6 flex-1 p-4 pb-0 w-full">
+            <View className="gap-6 flex-1 px-5 py-4 pb-0 w-full">
               {isPending ? (
                 <Skeleton width="100%" height={220} radius={20} />
               ) : card ? (

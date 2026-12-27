@@ -13,7 +13,7 @@ export default function DismissableAlert({ text, onDismiss }: { onDismiss: () =>
       <View className="p-4 bg-info-soft justify-center items-center rounded-tl-xl rounded-bl-xl flex-1">
         <Info size={24} className="text-info-soft-foreground" />
       </View>
-      <View className="flex-6 p-4">
+      <View className="flex-6 px-5 py-4">
         <Text className="text-[15px] text-info-foreground pr-4">{text}</Text>
         <View className="absolute right-2 top-2">
           <Pressable

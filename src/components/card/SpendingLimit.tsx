@@ -1,59 +1,58 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
+import { ChevronRight } from "../../generated/icons/ChevronRight";
+import usd from "../../utils/usd";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
 
-export default function SpendingLimit({ title, limit, spent }: { limit?: number; spent: number; title: string }) {
+export default function SpendingLimit({
+  limit,
+  onPress,
+  spent,
+  title,
+}: {
+  limit?: number;
+  onPress?: () => void;
+  spent: number;
+  title: string;
+}) {
   const {
     t,
     i18n: { language },
   } = useTranslation();
-  const percent =
-    limit !== undefined && Number.isFinite(limit) && limit > 0
-      ? Math.max(0, Math.min(100, (spent / limit) * 100))
-      : undefined;
   return (
-    <View className="justify-start px-2">
-      <View className="flex-row flex-1 h-11.5 items-center justify-between">
-        <View className="flex-row gap-1 items-center">
-          <Text emphasized callout>
-            {title}
-          </Text>
-          <Text callout className="text-muted">
-            →
-          </Text>
-          {limit ? (
-            <Text callout sensitive className="text-muted">
-              {`$${limit.toLocaleString(language, { style: "decimal", maximumFractionDigits: 0 })}`}
-            </Text>
-          ) : (
-            <Skeleton width={100} height={16} />
-          )}
-        </View>
-        <View className="flex-row gap-1 items-center">
-          {limit ? (
-            <Text callout sensitive className="text-link">
-              {t("{{amount}} left", {
-                amount: `$${(limit - spent).toLocaleString(language, {
-                  style: "decimal",
-                  maximumFractionDigits: 0,
-                })}`,
-              })}
-            </Text>
-          ) : (
-            <Skeleton width={100} height={16} />
-          )}
-        </View>
+    <Pressable
+      role={onPress ? "button" : undefined}
+      disabled={!onPress || !limit}
+      className="mx-2 gap-2 rounded-2xl px-3 py-2 active:bg-surface web:hover:bg-surface"
+      onPress={onPress}
+    >
+      <View className="min-h-7 flex-row items-center justify-between gap-4">
+        <Text headline emphasized role="heading">
+          {title}
+        </Text>
+        {onPress && <ChevronRight size={18} />}
       </View>
-      <View className="flex-row flex-1 h-2 items-center justify-between">
-        <View className="flex-row w-full h-2 rounded-full bg-accent-soft">
-          {percent === undefined ? null : (
-            <View className="flex-row h-2 rounded-full bg-accent" style={{ width: `${percent}%` }} />
-          )}
-        </View>
+      <View className="h-1.5 overflow-hidden rounded-full bg-surface-secondary">
+        {limit !== undefined && limit > 0 && (
+          <View
+            className="h-full min-w-3.5 rounded-full bg-accent"
+            style={{ width: `${Math.max(0, Math.min(100, (spent / limit) * 100))}%` }}
+          />
+        )}
       </View>
-    </View>
+      {limit === undefined ? (
+        <Skeleton width={200} height={20} />
+      ) : (
+        <Text footnote sensitive className="text-muted tabular-nums">
+          {t("You have {{left}} left of {{limit}}", {
+            left: usd(Math.max(0, limit - spent), language),
+            limit: usd(limit, language),
+          })}
+        </Text>
+      )}
+    </Pressable>
   );
 }

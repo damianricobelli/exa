@@ -13,26 +13,21 @@ import { useBytecode } from "wagmi";
 
 import chain from "@exactly/common/generated/chain";
 
+import CardActivation from "./CardActivation";
 import CardDetails from "./CardDetails";
-import CardDisclaimer from "./CardDisclaimer";
 import CardFreezeSheet from "./CardFreezeSheet";
 import CardPIN from "./CardPIN";
 import ExaCard from "./exa-card/ExaCard";
-import SpendingLimits from "./SpendingLimits";
+import SpendingLimit from "./SpendingLimit";
 import TimeoutSheet from "./TimeoutSheet";
 import Unavailable from "./Unavailable";
 import VerificationFailure from "./VerificationFailure";
-import { CalendarClock } from "../../generated/icons/CalendarClock";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
-import { ClockAlert } from "../../generated/icons/ClockAlert";
 import { CreditCard } from "../../generated/icons/CreditCard";
 import { Eye } from "../../generated/icons/Eye";
 import { EyeOff } from "../../generated/icons/EyeOff";
-import { Gauge } from "../../generated/icons/Gauge";
 import { Hash } from "../../generated/icons/Hash";
 import { Snowflake } from "../../generated/icons/Snowflake";
 import errorToast from "../../utils/errorToast";
-import { presentArticle } from "../../utils/intercom";
 import { refreshNetworks } from "../../utils/networkOptions";
 import openBrowser from "../../utils/openBrowser";
 import queryClient from "../../utils/queryClient";
@@ -52,10 +47,11 @@ import useAccount from "../../utils/useAccount";
 import useBeginKYC from "../../utils/useBeginKYC";
 import useBusiness from "../../utils/useBusiness";
 import useCardLimit from "../../utils/useCardLimit";
-import useCardMode from "../../utils/useCardMode";
+import useDebts from "../../utils/useDebts";
 import useExaPlugin from "../../utils/useExaPlugin";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useKYC from "../../utils/useKYC";
+import useScrolled from "../../utils/useScrolled";
 import useTabPress from "../../utils/useTabPress";
 import Banner from "../business/Banner";
 import TabBarContext from "../context/TabBarContext";
@@ -63,12 +59,16 @@ import Action from "../shared/Action";
 import AnimatedView from "../shared/AnimatedView";
 import IconButton from "../shared/IconButton";
 import InfoAlert from "../shared/InfoAlert";
+import InstallmentRow from "../shared/InstallmentRow";
 import LatestActivity from "../shared/LatestActivity";
+import NextPurchasesRow from "../shared/NextPurchasesRow";
 import PluginUpgrade from "../shared/PluginUpgrade";
 import RefreshControl from "../shared/RefreshControl";
-import Row from "../shared/Row";
 import SafeView from "../shared/SafeView";
+import Section from "../shared/Section";
+import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
+import TitleBar, { LargeTitle } from "../shared/TitleBar";
 
 import type { Credential } from "@exactly/common/validation";
 
@@ -77,10 +77,7 @@ export default function Card() {
   const [displayPIN, setDisplayPIN] = useState(false);
   const router = useRouter();
   const { activate } = useLocalSearchParams();
-  const {
-    t,
-    i18n: { language },
-  } = useTranslation();
+  const { t } = useTranslation();
   const [disclaimerShown, setDisclaimerShown] = useState(false);
   const [verificationFailureShown, setVerificationFailureShown] = useState(false);
   const [unavailableShown, setUnavailableShown] = useState(false);
@@ -89,7 +86,6 @@ export default function Card() {
   const [signal, setSignal] = useState(0);
 
   const { data: cardDetailsOpen } = useQuery<boolean>({ queryKey: ["card-details-open"] });
-  const [spendingLimitsOpen, setSpendingLimitsOpen] = useState(false);
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   const { data: localCurrencyTipDismissed } = useQuery<boolean>({ queryKey: ["settings", "local-currency-tip"] });
 
@@ -106,7 +102,7 @@ export default function Card() {
     isPending: isCardPending,
   } = useQuery<CardDetailsData>({ queryKey: ["card", "details"], retry: false, gcTime: 0, staleTime: 0 });
 
-  const { increase, limit, spent, pending, processing, period } = useCardLimit(cardDetails, !!cardDetails);
+  const { limit, spent, period } = useCardLimit(cardDetails, !!cardDetails);
 
   const { address } = useAccount();
   const {
@@ -149,7 +145,8 @@ export default function Card() {
     refresh().catch(reportError);
   });
 
-  const { mode } = useCardMode();
+  const { debts } = useDebts();
+  const { onScroll, scrolled } = useScrolled();
   const beginKYC = useBeginKYC();
 
   const {
@@ -371,39 +368,55 @@ export default function Card() {
     },
   });
 
+  const pendingCard =
+    business || !isKYCFetched
+      ? undefined
+      : isKYCInReview
+        ? {
+            title: t("We're reviewing your identity"),
+            description: t("It usually takes a few minutes. We'll let you know when your card is ready."),
+          }
+        : isKYCApproved
+          ? isBytecodeFetched && !bytecode
+            ? {
+                title: t("Add money to get your card"),
+                description: t("It's virtual and has no cost."),
+                action: t("Deposit"),
+                href: "/add-funds" as const,
+              }
+            : undefined
+          : {
+              title: t("Verify your identity to get your card"),
+              description: t("It's virtual and has no cost."),
+              action: t("Verify identity"),
+              href: "/identity" as const,
+            };
   const displayStatus = isSettingCardStatus ? optimisticCardStatus : cardDetails?.status;
   return (
     <SafeView className="size-full pb-0 bg-background">
       <View className="size-full bg-background">
+        <TitleBar title={t("Card")} scrolled={scrolled}>
+          {!!cardDetails && (
+            <IconButton
+              icon={hidden ? EyeOff : Eye}
+              aria-label={hidden ? t("Show sensitive") : t("Hide sensitive")}
+              onPress={() => {
+                queryClient.setQueryData(["settings", "sensitive"], !hidden);
+              }}
+            />
+          )}
+        </TitleBar>
         <ScrollView
           ref={scrollRef}
+          scrollEventThrottle={32}
+          onScroll={onScroll}
           contentContainerStyle={{ paddingBottom: use(TabBarContext) }}
-          contentContainerClassName="gap-6"
+          contentContainerClassName="gap-7"
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl onRefresh={refresh} reloads />}
         >
-          <View className="gap-4 px-4">
-            <View className="h-15 flex-row items-center justify-between gap-3">
-              <Text role="heading" title2 emphasized>
-                {t("Card")}
-              </Text>
-              <View className="flex-row gap-2">
-                <IconButton
-                  icon={hidden ? EyeOff : Eye}
-                  aria-label={hidden ? t("Show sensitive") : t("Hide sensitive")}
-                  onPress={() => {
-                    queryClient.setQueryData(["settings", "sensitive"], !hidden);
-                  }}
-                />
-                <IconButton
-                  icon={CircleHelp}
-                  aria-label={t("Help")}
-                  onPress={() => {
-                    presentArticle(business ? (cardDetails ? "18925769" : "18925766") : "10022626").catch(reportError);
-                  }}
-                />
-              </View>
-            </View>
+          <LargeTitle>{t("Card")}</LargeTitle>
+          <View className="-mt-7 gap-4 px-5">
             {!cardDetails && (application === "pending" || application === "review" || application === "action") && (
               <AnimatedView entering={FadeIn} exiting={FadeOut} className="self-stretch">
                 <Banner
@@ -428,29 +441,10 @@ export default function Card() {
                 />
               </AnimatedView>
             )}
-            {!business && isKYCInReview && !cardDetails && (
-              <InfoAlert
-                variant="warning"
-                icon={ClockAlert}
-                title={t("We’re reviewing your documents. Your card will be ready once your identity is verified.")}
-              />
-            )}
-            {!business &&
-              isKYCFetched &&
-              !isKYCInReview &&
-              !cardDetails &&
-              ((isBytecodeFetched && !bytecode) || !isKYCApproved) && (
-                <InfoAlert
-                  title={t("Your card is awaiting activation. Follow the steps to enable it.")}
-                  actionText={t("Get started")}
-                  onPress={() => {
-                    router.push("/(main)/getting-started");
-                  }}
-                />
-              )}
             <PluginUpgrade />
             <View className="items-center">
               <ExaCard
+                disabled={!!pendingCard}
                 revealing={isRevealing || isGeneratingCard || beginKYC.isPending}
                 frozen={displayStatus === "FROZEN"}
                 onPress={() => {
@@ -474,82 +468,122 @@ export default function Card() {
                 {revealError.message}
               </Text>
             )}
-            <View className="flex-row gap-3">
-              <Action
-                icon={CreditCard}
-                label={t("Details")}
-                aria-label={t("Card details")}
-                busy={isRevealing || isGeneratingCard}
-                onPress={() => {
-                  if (isRevealBusy()) return;
-                  selectionAsync().catch(reportError);
-                  revealCard().catch(reportError);
-                }}
-              />
-              {cardDetails && (
-                <>
-                  <Action
-                    icon={Snowflake}
-                    label={displayStatus === "FROZEN" ? t("Unfreeze") : t("Freeze")}
-                    role="switch"
-                    aria-checked={displayStatus === "FROZEN"}
-                    aria-label={t("Freeze card")}
-                    primary={displayStatus === "FROZEN"}
+            {!cardDetails && !isCardPending && (
+              <View className="items-center gap-4 pt-1">
+                {pendingCard && (
+                  <View className="items-center gap-2">
+                    <Text headline emphasized className="max-w-60 text-center">
+                      {pendingCard.title}
+                    </Text>
+                    <Text footnote className="text-center text-muted">
+                      {pendingCard.description}
+                    </Text>
+                  </View>
+                )}
+                {(!pendingCard || pendingCard.action) && (
+                  <Button
+                    className="self-stretch"
+                    loading={isRevealing || isGeneratingCard}
                     onPress={() => {
-                      if (isFetchingCard || queryClient.isMutating({ mutationKey: ["card", "status"] })) return;
-                      selectionAsync().catch(reportError);
-                      if (cardDetails.status === "FROZEN") {
-                        changeCardStatus("ACTIVE");
+                      if (pendingCard?.href) {
+                        router.push(pendingCard.href);
                         return;
                       }
-                      setFreezeConfirmOpen(true);
+                      if (isRevealBusy()) return;
+                      revealCard().catch(reportError);
                     }}
-                  />
-                  <Action
-                    icon={Hash}
-                    label={t("PIN")}
-                    aria-label={t("View PIN number")}
-                    onPress={() => {
-                      selectionAsync().catch(reportError);
-                      if (isOffboarded(cardError)) setUnavailableShown(true);
-                      else setDisplayPIN(true);
-                    }}
-                  />
-                </>
-              )}
-            </View>
-          </View>
-          <View>
-            <Row
-              icon={CalendarClock}
-              title={t("Next purchases")}
-              subtitle={mode === 0 ? t("Pay now") : t("In {{count}} installments", { count: mode })}
-              onPress={() => {
-                router.push("/next-purchases");
-              }}
-            />
-            {(!!limit || isCardPending) && (
-              <Row
-                icon={Gauge}
-                sensitive
-                title={period.limit}
-                subtitle={
-                  limit
-                    ? t("{{amount}} left", {
-                        amount: `$${(limit - spent).toLocaleString(language, { maximumFractionDigits: 0 })}`,
-                      })
-                    : " "
-                }
-                disabled={!limit}
-                onPress={() => {
-                  selectionAsync().catch(reportError);
-                  setSpendingLimitsOpen(true);
-                }}
-              />
+                  >
+                    <Button.Label>{pendingCard?.action ?? t("Activate card")}</Button.Label>
+                  </Button>
+                )}
+              </View>
+            )}
+            {cardDetails && (
+              <View className="flex-row gap-2.5">
+                <Action
+                  neutral
+                  icon={CreditCard}
+                  label={t("View details")}
+                  aria-label={t("Card details")}
+                  busy={isRevealing || isGeneratingCard}
+                  onPress={() => {
+                    if (isRevealBusy()) return;
+                    selectionAsync().catch(reportError);
+                    revealCard().catch(reportError);
+                  }}
+                />
+                <Action
+                  neutral
+                  icon={Snowflake}
+                  label={displayStatus === "FROZEN" ? t("Unfreeze") : t("Freeze")}
+                  role="switch"
+                  aria-checked={displayStatus === "FROZEN"}
+                  aria-label={t("Freeze card")}
+                  primary={displayStatus === "FROZEN"}
+                  onPress={() => {
+                    if (isFetchingCard || queryClient.isMutating({ mutationKey: ["card", "status"] })) return;
+                    selectionAsync().catch(reportError);
+                    if (cardDetails.status === "FROZEN") {
+                      changeCardStatus("ACTIVE");
+                      return;
+                    }
+                    setFreezeConfirmOpen(true);
+                  }}
+                />
+                <Action
+                  neutral
+                  icon={Hash}
+                  label={t("View PIN")}
+                  aria-label={t("View PIN number")}
+                  onPress={() => {
+                    selectionAsync().catch(reportError);
+                    if (isOffboarded(cardError)) setUnavailableShown(true);
+                    else setDisplayPIN(true);
+                  }}
+                />
+              </View>
             )}
           </View>
+          {!!cardDetails && <NextPurchasesRow />}
+          {!!cardDetails && (
+            <Section
+              title={t("Installments")}
+              action={t("View statement")}
+              onPress={() => {
+                router.push("/pay-mode");
+              }}
+            >
+              {debts.slice(0, 3).map((debt) => (
+                <InstallmentRow
+                  key={`${debt.chainId}:${debt.maturity}`}
+                  debt={debt}
+                  onPress={() => {
+                    router.push({
+                      pathname: "/pay-mode",
+                      params: { maturity: String(debt.maturity), chainId: String(debt.chainId) },
+                    });
+                  }}
+                />
+              ))}
+              <Text footnote className="px-5 pt-1 text-muted">
+                {debts.length > 0
+                  ? t("You pay them yourself before each date. There's no automatic debit.")
+                  : t("You have nothing to pay")}
+              </Text>
+            </Section>
+          )}
+          {(!!limit || isCardPending) && (
+            <SpendingLimit
+              title={period.limit}
+              limit={limit}
+              spent={spent}
+              onPress={() => {
+                router.push("/card-limits");
+              }}
+            />
+          )}
           {cardDetails && !localCurrencyTipDismissed && (
-            <View className="px-4">
+            <View className="px-5">
               <InfoAlert
                 title={t(
                   "When a terminal asks, always pay in local currency. Paying in dollars can cost up to 18% more.",
@@ -560,17 +594,19 @@ export default function Card() {
               />
             </View>
           )}
-          <LatestActivity
-            activity={purchases}
-            loading={purchasesPending}
-            title={t("Latest purchases")}
-            emptyComponent={
-              <Text subHeadline className="px-4 text-muted">
-                {t("Your transactions will show up here once you start using your card.")}
-              </Text>
-            }
-          />
-          <Text caption className="px-4 text-muted">
+          {(!!cardDetails || !!purchases?.length) && (
+            <LatestActivity
+              activity={purchases}
+              loading={purchasesPending}
+              title={t("Purchases")}
+              emptyComponent={
+                <Text subHeadline className="px-5 text-muted">
+                  {t("Your transactions will show up here once you start using your card.")}
+                </Text>
+              }
+            />
+          )}
+          <Text caption className="px-5 text-muted">
             <Trans
               i18nKey="The Exa Card is issued by Third National pursuant to a license from Visa. Any credit issued by <protocol>Exactly Protocol</protocol> subject to its separate terms and conditions. Third National is not a party to any agreement with <protocol>Exactly Protocol</protocol> and is not responsible for any funding or credit arrangement between user and <protocol>Exactly Protocol</protocol>."
               components={{
@@ -578,7 +614,7 @@ export default function Card() {
                   <Text
                     role="link"
                     className="text-subtle underline"
-                    caption2
+                    caption
                     onPress={() => {
                       openBrowser("https://exact.ly/").catch(reportError);
                     }}
@@ -598,18 +634,6 @@ export default function Card() {
             setUnavailableShown(true);
           }}
         />
-        <SpendingLimits
-          open={spendingLimitsOpen}
-          limit={limit}
-          spent={spent}
-          title={period.title}
-          increase={increase}
-          pending={pending}
-          processing={processing}
-          onClose={() => {
-            setSpendingLimitsOpen(false);
-          }}
-        />
         <CardPIN
           open={displayPIN}
           onClose={() => {
@@ -620,9 +644,9 @@ export default function Card() {
             setUnavailableShown(true);
           }}
         />
-        <CardDisclaimer
+        <CardActivation
           open={disclaimerShown}
-          onActionPress={() => {
+          onAccept={() => {
             setDisclaimerShown(false);
             if (queryClient.isMutating({ mutationKey: ["card", "create"] })) return;
             generateCard();
