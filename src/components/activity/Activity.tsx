@@ -20,6 +20,7 @@ import { refreshNetworks } from "../../utils/networkOptions";
 import queryClient, { type ActivityItem as ActivityEvent } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import useDesktop from "../../utils/useDesktop";
+import useRecipients from "../../utils/useRecipients";
 import useScrolled from "../../utils/useScrolled";
 import useTabPress from "../../utils/useTabPress";
 import PaneContext from "../context/PaneContext";
@@ -49,7 +50,11 @@ export default function Activity() {
     t,
     i18n: { language },
   } = useTranslation();
-  const matches = useMemo(() => activity?.filter(activityFilter(filter, search)), [activity, filter, search]);
+  const recipients = useRecipients();
+  const matches = useMemo(
+    () => activity?.filter(activityFilter(filter, search, (item) => recipients(item)?.name)),
+    [activity, filter, recipients, search],
+  );
 
   const layout = useMemo(() => {
     const events = matches?.slice(0, limit) ?? [];

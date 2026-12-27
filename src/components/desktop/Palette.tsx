@@ -29,6 +29,7 @@ import useContacts from "../../utils/useContacts";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useOpenRoot from "../../utils/useOpenRoot";
 import usePortfolio, { valueOf } from "../../utils/usePortfolio";
+import useRecipients from "../../utils/useRecipients";
 import useSheet from "../../utils/useSheet";
 import ActivityIcon from "../activity/ActivityIcon";
 import { activityTitle } from "../activity/ActivitySheet";
@@ -74,6 +75,7 @@ function Results({ onClose }: { onClose: () => void }) {
   const openRoot = useOpenRoot();
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   const { data: activity } = useQuery<ActivityItem[]>({ queryKey: ["activity"] });
+  const recipients = useRecipients();
   const { contacts } = useContacts();
   const { allAssets } = usePortfolio();
   const [text, setText] = useState("");
@@ -238,12 +240,14 @@ function Results({ onClose }: { onClose: () => void }) {
       title: t("Activity"),
       items: query
         ? (activity ?? [])
-            .filter((item) => searchText(activityTitle(item, t), String(item.usdAmount)).includes(query))
+            .filter((item) =>
+              searchText(activityTitle(item, t, recipients(item)?.name), String(item.usdAmount)).includes(query),
+            )
             .slice(0, 4)
             .map((item) => ({
               key: item.id,
               icon: <ActivityIcon item={item} variant="row" />,
-              title: activityTitle(item, t),
+              title: activityTitle(item, t, recipients(item)?.name),
               detail: formatDay(item.timestamp, language, t),
               value: hidden ? "***" : usd(Math.abs(item.usdAmount), language),
               open: () => {

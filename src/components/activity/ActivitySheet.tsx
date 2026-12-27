@@ -14,7 +14,7 @@ import Note from "./Note";
 import payState from "./payState";
 import { CircleAlert } from "../../generated/icons/CircleAlert";
 import runtimeKey from "../../i18n/runtimeKey";
-import { payeeDetails } from "../../utils/bankDetails";
+import { externalDetails, payeeDetails } from "../../utils/bankDetails";
 import cn from "../../utils/cn";
 import countryName from "../../utils/countries";
 import formatMoment from "../../utils/formatMoment";
@@ -24,10 +24,10 @@ import openBrowser from "../../utils/openBrowser";
 import overcharge from "../../utils/overcharge";
 import queryClient, { type ActivityItem } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import { listExternalAccounts } from "../../utils/server";
 import usd from "../../utils/usd";
-import useAccount from "../../utils/useAccount";
+import useRecipients from "../../utils/useRecipients";
 import useSender from "../../utils/useSender";
-import exa from "../../utils/wagmi/exa";
 import LocalCurrencySheet from "../home/LocalCurrencySheet";
 import BankDetails from "../send-funds/BankDetails";
 import InfoSheet from "../shared/InfoSheet";
@@ -36,7 +36,6 @@ import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
 import Text from "../shared/Text";
 
-import type { Payee } from "../../utils/offramp";
 import type { Activity } from "../../utils/server";
 import type { CreditActivity, DebitActivity, InstallmentsActivity } from "@exactly/server/api/activity";
 
@@ -44,6 +43,7 @@ export default function ActivitySheet({ fallback }: { fallback?: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const { activity: id = fallback } = useLocalSearchParams();
+  const recipients = useRecipients();
   const [shown, setShown] = useState(id);
   if (id && id !== shown) setShown(id);
   const {
@@ -60,7 +60,7 @@ export default function ActivitySheet({ fallback }: { fallback?: string }) {
   return (
     <InfoSheet
       open={!!id}
-      title={item ? activityTitle(item, t) : t("Activity")}
+      title={item ? activityTitle(item, t, recipients(item)?.name) : t("Activity")}
       onClose={() => {
         router.setParams({ activity: undefined });
       }}
@@ -316,12 +316,13 @@ function Transfer({ item }: { item: Extract<ActivityItem, { type: "repay" | "sen
     t,
     i18n: { language },
   } = useTranslation();
-  const { address } = useAccount({ config: exa });
   const payout = item.type === "sent" ? item.offramp : undefined;
-  const { data: payee } = useQuery<Payee[] | undefined, Error, Payee | undefined>({
-    queryKey: ["contacts", "payees", address],
-    select: (payees) =>
-      payees?.find(({ currency, destination }) => currency === payout?.currency && destination === payout.destination),
+  const recipient = useRecipients()(item);
+  const { data: account } = useQuery({
+    queryKey: ["ramp", "external-accounts"],
+    queryFn: listExternalAccounts,
+    enabled: !!recipient?.contact,
+    select: (accounts) => accounts.find(({ id }) => id === recipient?.contact),
   });
   return (
     <>
@@ -335,17 +336,19 @@ function Transfer({ item }: { item: Extract<ActivityItem, { type: "repay" | "sen
         {payout?.amount !== undefined && payout.currency && (
           <Term label={t("They received")} value={money(payout.amount, payout.currency, language)} />
         )}
-        {payee ? (
+        {recipient?.payee || account ? (
           <>
-            <Term label={t("To")} value={payee.name} />
-            <BankDetails details={payeeDetails(payee, t)} />
+            <Term label={t("To")} value={recipient?.name ?? ""} />
+            <BankDetails
+              details={recipient?.payee ? payeeDetails(recipient.payee, t) : account ? externalDetails(account, t) : []}
+            />
           </>
         ) : (
           item.type === "sent" && (
             <Term
               label={t("To")}
               copy={payout?.destination ?? item.receiver}
-              value={payout?.destination ?? shortenHex(item.receiver)}
+              value={recipient?.name ?? payout?.destination ?? shortenHex(item.receiver)}
             />
           )
         )}
@@ -430,7 +433,7 @@ function Receipt({ chainId, hash }: { chainId: number; hash: string }) {
   );
 }
 
-export function activityTitle(item: ActivityItem, t: ReturnType<typeof useTranslation>["t"]) {
+export function activityTitle(item: ActivityItem, t: ReturnType<typeof useTranslation>["t"], recipient?: string) {
   switch (item.type) {
     case "card":
     case "panda":
@@ -442,7 +445,7 @@ export function activityTitle(item: ActivityItem, t: ReturnType<typeof useTransl
     case "repay":
       return t("Debt payment");
     case "sent":
-      return t("Sent");
+      return recipient ?? t("Sent");
     default:
       return t("Unknown");
   }

@@ -131,7 +131,7 @@ export function openOfframpKey(account: Address | undefined) {
   return ["offramp", "open", account];
 }
 
-export type SentOfframp = { address: Address; amount: string; currency: OfframpCurrency; name: string };
+export type SentOfframp = { address: Address; amount: string; contact?: string; currency: string; name: string };
 
 export function sentOfframpsKey(account: Address | undefined) {
   return ["offramp", "sent", account];

@@ -15,6 +15,7 @@ import formatDay from "../../utils/formatDay";
 import isProcessing from "../../utils/isProcessing";
 import overcharge from "../../utils/overcharge";
 import usd from "../../utils/usd";
+import useRecipients from "../../utils/useRecipients";
 import Text from "../shared/Text";
 
 import type { ActivityItem as Item } from "../../utils/queryClient";
@@ -90,7 +91,7 @@ export default function ActivityItem({
         <ActivityIcon item={item} pay={pay} processing={processing} refund={refund} variant="row" />
         <View className="min-w-0 flex-1">
           <Text subHeadline numberOfLines={1}>
-            {activityTitle(item, t)}
+            {item.type === "sent" ? <Recipient item={item} /> : activityTitle(item, t)}
           </Text>
           {note && (
             <Text
@@ -142,6 +143,11 @@ export default function ActivityItem({
       )}
     </Pressable>
   );
+}
+
+function Recipient({ item }: { item: Item }) {
+  const { t } = useTranslation();
+  return activityTitle(item, t, useRecipients()(item)?.name);
 }
 
 function activityKind(item: Item, refund: boolean, t: ReturnType<typeof useTranslation>["t"]) {

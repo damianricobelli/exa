@@ -19,7 +19,7 @@ import WhenTerm from "./WhenTerm";
 import { externalDetails } from "../../utils/bankDetails";
 import { bridgeRails, bridgeTime } from "../../utils/currencies";
 import decodeProposal from "../../utils/decodeProposal";
-import { fiatPrefix, format, formatFiat } from "../../utils/offramp";
+import { fiatPrefix, format, formatFiat, sentOfframpsKey, type SentOfframp } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
 import queryClient, { type ActivityItem } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
@@ -125,6 +125,20 @@ export default function Review({
     },
     onSuccess: () => {
       complete();
+      if (account && receiver && recipient) {
+        queryClient.setQueryData<SentOfframp[]>(sentOfframpsKey(account), (sent) =>
+          [
+            {
+              address: receiver,
+              amount: formatUnits(fiat, 6),
+              contact,
+              currency: String(currency),
+              name: recipient.verifiedName ?? recipient.ownerName,
+            },
+            ...(sent ?? []),
+          ].slice(0, 20),
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ["activity"] }).catch(reportError);
     },
     onError: (error) => {
