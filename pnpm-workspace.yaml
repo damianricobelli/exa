@@ -41,7 +41,7 @@ auditConfig:
     - GHSA-w5hq-g745-h8pq
 autoInstallPeers: false
 catalog:
-  "@aa-sdk/core": &aaSDK ^4.86.1
+  "@aa-sdk/core": &aaSDK ^4.88.5
   "@account-kit/infra": *aaSDK
   "@account-kit/smart-contracts": *aaSDK
   eslint: &eslint ^9.39.4
@@ -52,33 +52,25 @@ catalog:
   "@nx/eslint": *nx
   "@nx/eslint-plugin": *nx
   "@nx/js": *nx
-  "@sentry/core": &sentry ^10.71.0
+  "@sentry/core": &sentry ^10.78.2
   "@sentry/node": *sentry
   "@sentry/profiling-node": *sentry
-  tamagui: &tamagui ^3.2.0
-  "@tamagui/animations-reanimated": *tamagui
-  "@tamagui/cli": *tamagui
-  "@tamagui/core": *tamagui
-  "@tamagui/helpers-icon": *tamagui
-  "@tamagui/native": *tamagui
-  "@tamagui/toast": *tamagui
-  "@tamagui/web": *tamagui
-  "@wagmi/core": ^3.6.6
+  "@wagmi/core": ^3.6.10
   comlink: ^4.4.2
   hono: ^4.13.26
-  i18next: ^26.7.2
+  i18next: ^27.2.17
   ioredis: ^5.11.1
   ox: ^0.14.67
-  react: &react "19.2.0"
+  react: &react "19.3.0"
   react-dom: *react
   typescript: ^5.9.3
   valibot: ^1.6.0
-  viem: ^2.58.8
-  wagmi: ^3.7.8
+  viem: ^2.58.15
+  wagmi: ^3.7.12
 ignoreWorkspaceRootCheck: true
 includeWorkspaceRoot: true
 minimumReleaseAge: 1440
-minimumReleaseAgeExclude: ["@wagmi/core@3.6.6", prool@0.2.17, wagmi@3.7.8]
+minimumReleaseAgeExclude: [prool@0.2.17]
 optimisticRepeatInstall: false
 overrides:
   "@astrojs/starlight>satteri@0.10": ^0.11.7 # cspell:ignore astrojs satteri
@@ -93,8 +85,6 @@ overrides:
   "@sentry/node@9": "catalog:"
   "@sentry/node@10": "catalog:"
   "@sentry/profiling-node@10": "catalog:"
-  "@tamagui/core": "catalog:"
-  "@tamagui/web": "catalog:"
   "@valora/viem-account-hsm-gcp@1.2.19>@google-cloud/kms": ^6.0.0
   "@wagmi/core": "catalog:"
   "@xmldom/xmldom@0.8.13": ^0.8.15 # cspell:ignore xmldom
@@ -134,13 +124,12 @@ overrides:
   postcss-selector-parser@7.1.1: ^7.1.3
   postcss@8: ^8.5.10
   qs@6.15.2: ^6.16.0
-  react-native-web: 0.21.2
+  react-native-web: ~0.21.4
   semver@>=6 <6.3.2: ^6.3.2
   semver@>=7 <7.8.6: ^7.8.6
   sharp@<0.35.5: ^0.35.5
   smol-toml: ^1.7.1
   svgo@3: ^3.3.5
-  tamagui: "catalog:"
   tar@<8: ^8.0.4
   terser@5: ^5.51.3
   typescript@5: "catalog:"
@@ -184,16 +173,13 @@ packages:
 patchedDependencies:
   "@lifi/sdk": patches/@lifi__sdk.patch
   "@pimlico/alto": patches/@pimlico__alto.patch
-  "@tamagui/react-native-use-responder-events": patches/@tamagui__react-native-use-responder-events.patch
-  "@tamagui/sheet": patches/@tamagui__sheet.patch
-  "@tamagui/web": patches/@tamagui__web.patch
   embedded-postgres: patches/embedded-postgres.patch
   eslint-config-universe: patches/eslint-config-universe.patch
   hono@4.13.26: patches/hono@4.13.26.patch
   nx: patches/nx.patch
   prool@0.2.17: patches/prool@0.2.17.patch
   react-native-wagmi-charts: patches/react-native-wagmi-charts.patch
-  viem@2.58.8: patches/viem@2.58.8.patch
+  viem@2.58.15: patches/viem@2.58.15.patch
   whatwg-fetch@3.6.20: patches/whatwg-fetch@3.6.20.patch
 peerDependencyRules:
   allowedVersions:

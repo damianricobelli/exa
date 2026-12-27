@@ -1,6 +1,5 @@
 node_modules/
 .pnpm-store/
-.tamagui/
 .sentry/
 .gradle/
 .expo/

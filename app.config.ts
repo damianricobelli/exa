@@ -1,4 +1,4 @@
-import type { PluginConfigType as BuildPropertiesConfig } from "expo-build-properties/build/pluginConfig";
+import type { withBuildProperties } from "expo-build-properties";
 import type { FontProps } from "expo-font/plugin/build/withFonts";
 
 import { AndroidConfig, withAndroidManifest, withAppBuildGradle, type ConfigPlugin } from "expo/config-plugins";
@@ -29,12 +29,6 @@ export default {
     permissions: ["android.permission.CAMERA"],
     userInterfaceStyle: "automatic",
     versionCode,
-    splash: {
-      backgroundColor: "#FCFCFC",
-      image: "src/assets/splash.png",
-      resizeMode: "contain",
-      dark: { backgroundColor: "#1D1D1D", image: "src/assets/splash-dark.png" },
-    },
   },
   ios: {
     icon: "src/assets/icon.png",
@@ -52,12 +46,6 @@ export default {
       NSLocationWhenInUseUsageDescription: "Exa uses your location to verify your identity.",
     },
     userInterfaceStyle: "automatic",
-    splash: {
-      backgroundColor: "#FCFCFC",
-      image: "src/assets/splash.png",
-      resizeMode: "contain",
-      dark: { backgroundColor: "#1D1D1D", image: "src/assets/splash-dark.png" },
-    },
   },
   web: { output: "static", favicon: "src/assets/favicon.png" },
   plugins: [
@@ -69,9 +57,18 @@ export default {
           extraMavenRepos: ["https://sdk.withpersona.com/android/releases"],
           usesCleartextTraffic: local,
         },
-      } satisfies BuildPropertiesConfig,
+      } satisfies Parameters<typeof withBuildProperties>[1],
     ],
     "expo-camera",
+    [
+      "expo-splash-screen",
+      {
+        backgroundColor: "#FBFDFC",
+        image: "src/assets/splash.png",
+        resizeMode: "contain",
+        dark: { backgroundColor: "#101211", image: "src/assets/splash-dark.png" },
+      },
+    ],
     [
       "expo-font",
       {

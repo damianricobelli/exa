@@ -37,7 +37,7 @@ module.exports = function config(api) {
           },
         };
       },
-      "react-native-reanimated/plugin",
+      "react-native-worklets/plugin",
     ],
   };
 };

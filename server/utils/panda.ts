@@ -86,10 +86,7 @@ export default function panda({ key, url }: { key: string; url: string }) {
   async function createCard(
     userId: string,
     productId:
-      | typeof BASE_PRODUCT_ID
-      | typeof CLASSIC_PRODUCT_ID
-      | typeof PLATINUM_PRODUCT_ID
-      | typeof SIGNATURE_PRODUCT_ID,
+      typeof BASE_PRODUCT_ID | typeof CLASSIC_PRODUCT_ID | typeof PLATINUM_PRODUCT_ID | typeof SIGNATURE_PRODUCT_ID,
     amount = 1_000_000,
     idempotencyKey?: string,
     source?: null | string,
@@ -944,7 +941,7 @@ export function getMutex(address: Address) {
   return mutexes.get(address);
 }
 export const E_DECLINED = new Error("declined");
-const declined = new Map<string, ReturnType<typeof setTimeout>>();
+const declined = new Map<string, NodeJS.Timeout>();
 const holders = new WeakMap<
   MutexInterface,
   {
@@ -1024,7 +1021,12 @@ export async function declineMutex(
   clearTimeout(declined.get(id));
   declined.set(
     id,
-    setTimeout(() => declined.delete(id), Math.max(timeout, proposalManager.delay.default * 1000)).unref(),
+    (
+      setTimeout(
+        () => declined.delete(id),
+        Math.max(timeout, proposalManager.delay.default * 1000),
+      ) as unknown as NodeJS.Timeout
+    ).unref(),
   );
   const holder = mutex && holders.get(mutex);
   if (!mutex || holder?.id !== id) return;
