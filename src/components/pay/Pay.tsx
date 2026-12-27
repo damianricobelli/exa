@@ -1,11 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
 
 import PaymentSheet from "./PaymentSheet";
-import RolloverIntroSheet from "./RolloverIntroSheet";
 import { CalendarCheck } from "../../generated/icons/CalendarCheck";
 import { FileText } from "../../generated/icons/FileText";
 import { History } from "../../generated/icons/History";
@@ -32,7 +31,6 @@ export default function Pay() {
   const router = useRouter();
   const { debts, complete } = useDebts({ refetchInterval: 30_000 });
   const statements = useStatements();
-  const [rolloverIntro, setRolloverIntro] = useState<{ chainId: number; maturity: string }>();
   const statement = debts[0] ? Number(debts[0].maturity) : statements?.[0];
   return (
     <SafeView className="size-full bg-background pb-0">
@@ -79,6 +77,9 @@ export default function Pay() {
                   }}
                 />
               ))}
+              <Text footnote className="px-5 pt-1 text-muted">
+                {t("You pay them yourself before each date. There is no automatic debit.")}
+              </Text>
             </View>
           </>
         ) : complete ? (
@@ -114,8 +115,7 @@ export default function Pay() {
           )}
         </View>
       </ScrollView>
-      <PaymentSheet onRolloverIntro={setRolloverIntro} />
-      <RolloverIntroSheet payment={rolloverIntro} onClose={() => setRolloverIntro(undefined)} />
+      <PaymentSheet />
     </SafeView>
   );
 }

@@ -4,27 +4,24 @@ import { View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { useQuery } from "@tanstack/react-query";
-
 import chain, { alchemyChains } from "@exactly/common/generated/chain";
 
 import formatDate from "../../utils/formatDate";
+import { network } from "../../utils/networkOptions";
 import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
+import useAsset from "../../utils/useAsset";
 import useDebts from "../../utils/useDebts";
 import useNetwork from "../../utils/useNetwork";
 import usePendingOperations from "../../utils/usePendingOperations";
 import useRolloverCheck from "../../utils/useRolloverCheck";
+import RollDebt, { rolloverMaturity } from "../roll-debt/RollDebt";
 import InfoSheet from "../shared/InfoSheet";
 import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
 import Text from "../shared/Text";
 
-export default function PaymentSheet({
-  onRolloverIntro,
-}: {
-  onRolloverIntro?: (payment: { chainId: number; maturity: string }) => void;
-}) {
+export default function PaymentSheet() {
   const {
     t,
     i18n: { language },
@@ -36,7 +33,13 @@ export default function PaymentSheet({
   const [shown, setShown] = useState({ chainId, maturity });
   if (maturity && (maturity !== shown.maturity || chainId !== shown.chainId)) setShown({ chainId, maturity });
   const { checking, check, cancel } = useRolloverCheck(shown.chainId);
-  const { data: introduced } = useQuery<boolean>({ queryKey: ["settings", "rollover-intro-shown"] });
+  const [rolling, setRolling] = useState(false);
+  const [opened, setOpened] = useState(maturity);
+  if (maturity !== opened) {
+    setOpened(maturity);
+    if (maturity) setRolling(false);
+  }
+  const { timestamp } = useAsset(network(shown.chainId).marketUSDC, shown.chainId);
   const { isProcessing } = usePendingOperations();
   const { debts, penalty } = useDebts();
   const debt = debts.find((item) => item.chainId === shown.chainId && String(item.maturity) === shown.maturity);
@@ -57,8 +60,30 @@ export default function PaymentSheet({
   const processing = !!debt && isProcessing(debt.maturity, debt.chainId);
   const difference = Math.abs(owed - total);
   return (
-    <InfoSheet open={!!maturity} onClose={close} title={t("Installment due {{date}}", { date })}>
-      {debt ? (
+    <InfoSheet
+      open={!!maturity}
+      onClose={close}
+      title={
+        rolling && debt
+          ? t("Move to {{date}}", {
+              date: formatDate(Number(rolloverMaturity(debt.maturity, timestamp)) * 1000, language, {
+                month: "long",
+                day: "numeric",
+              }),
+            })
+          : t("Installment due {{date}}", { date })
+      }
+    >
+      {debt && rolling ? (
+        <RollDebt
+          chainId={debt.chainId}
+          maturity={debt.maturity}
+          onBack={() => {
+            setRolling(false);
+          }}
+          onClose={close}
+        />
+      ) : debt ? (
         <>
           <View>
             <Term label={t("Installment")} sensitive value={usd(owed, language)} />
@@ -70,16 +95,7 @@ export default function PaymentSheet({
               />
             )}
             <Term emphasized label={t("You pay today")} sensitive value={usd(total, language)} />
-            {debt.chainId === chain.id ? (
-              <Term
-                label={t("Statement")}
-                value={t("View")}
-                onPress={() => {
-                  close();
-                  router.navigate({ pathname: "/statement", params: { maturity: shown.maturity } });
-                }}
-              />
-            ) : (
+            {debt.chainId !== chain.id && (
               <Term label={t("Network")} value={alchemyChains.get(debt.chainId)?.name ?? ""} />
             )}
           </View>
@@ -118,16 +134,9 @@ export default function PaymentSheet({
                 variant="secondary"
                 loading={checking}
                 onPress={() => {
-                  if (!introduced && onRolloverIntro && shown.maturity) {
-                    close();
-                    onRolloverIntro({ chainId: shown.chainId, maturity: shown.maturity });
-                    return;
-                  }
                   check()
                     .then((ok) => {
-                      if (!ok) return;
-                      close();
-                      router.navigate({ pathname: "/roll-debt", params });
+                      if (ok) setRolling(true);
                     })
                     .catch(reportError);
                 }}

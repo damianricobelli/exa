@@ -407,13 +407,6 @@ queryClient.setQueryDefaults(["user", "name"], {
   gcTime: Infinity,
   queryFn: () => queryClient.getQueryData(["user", "name"]),
 });
-queryClient.setQueryDefaults(["settings", "rollover-intro-shown"], {
-  initialData: false,
-  retry: false,
-  staleTime: Infinity,
-  gcTime: Infinity,
-  queryFn: () => queryClient.getQueryData(["settings", "rollover-intro-shown"]),
-});
 queryClient.setQueryDefaults<boolean>(["settings", "stocks-intro-shown"], {
   initialData: false,
   retry: false,
@@ -441,6 +434,13 @@ queryClient.setQueryDefaults<null | string>(["settings", "currency"], {
   staleTime: Infinity,
   gcTime: Infinity,
   queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? null,
+});
+queryClient.setQueryDefaults<Record<string, string>>(["settings", "notes"], {
+  initialData: {},
+  retry: false,
+  staleTime: Infinity,
+  gcTime: Infinity,
+  queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? {},
 });
 queryClient.setQueryDefaults<string[]>(["settings", "arrivals"], {
   retry: false,

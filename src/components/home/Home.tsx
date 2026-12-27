@@ -48,7 +48,6 @@ import useTabPress from "../../utils/useTabPress";
 import Banner from "../business/Banner";
 import TabBarContext from "../context/TabBarContext";
 import PaymentSheet from "../pay/PaymentSheet";
-import RolloverIntroSheet from "../pay/RolloverIntroSheet";
 import AnimatedView from "../shared/AnimatedView";
 import InfoAlert from "../shared/InfoAlert";
 import InstallmentRow from "../shared/InstallmentRow";
@@ -71,7 +70,6 @@ export default function Home() {
   const router = useRouter();
   const { t } = useTranslation();
   const [visaSignatureModalOpen, setVisaSignatureModalOpen] = useState(false);
-  const [rolloverIntro, setRolloverIntro] = useState<{ chainId: number; maturity: string }>();
 
   useFocusEffect(
     useCallback(() => {
@@ -269,8 +267,7 @@ export default function Home() {
               <HomeDisclaimer />
             </View>
           </View>
-          <PaymentSheet onRolloverIntro={setRolloverIntro} />
-          <RolloverIntroSheet payment={rolloverIntro} onClose={() => setRolloverIntro(undefined)} />
+          <PaymentSheet />
           <Announcements
             abroad={abroad}
             promoted={!!card && card.status !== "FROZEN"}

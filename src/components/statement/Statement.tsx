@@ -40,7 +40,10 @@ export default function Statement() {
   const router = useRouter();
   const parameter = useLocalSearchParams().maturity;
   const raw = Array.isArray(parameter) ? parameter[0] : parameter;
-  const maturity = raw && /^\d+$/.test(raw) ? Number(raw) : undefined;
+  const { debts } = useDebts();
+  const past = useStatements();
+  const upcoming = debts.filter((item) => item.chainId === chain.id).map((item) => Number(item.maturity));
+  const maturity = raw && /^\d+$/.test(raw) ? Number(raw) : (upcoming[0] ?? past?.[0]);
   const { data, isLoading, isError, isFetching, refetch } = useStatement(maturity);
   const [exportOpen, setExportOpen] = useState(false);
 
@@ -63,16 +66,13 @@ export default function Statement() {
   const empty = cards.length === 0 && payments.length === 0;
   const ready = !isLoading && !empty;
 
-  const { debts } = useDebts();
-  const past = useStatements();
   const debt = debts.find((item) => item.chainId === chain.id && Number(item.maturity) === maturity);
   const periods = [
     ...new Set([
-      ...debts.filter(({ chainId }) => chainId === chain.id).map((item) => Number(item.maturity)),
-      ...(past ?? []),
-      ...(maturity === undefined ? [] : [maturity]),
+      ...upcoming,
+      ...[...(past ?? []), ...(maturity === undefined ? [] : [maturity])].toSorted((a, b) => b - a),
     ]),
-  ].sort((a, b) => b - a);
+  ];
   const paidAt = due < 0.005 ? payments.at(-1)?.timestamp : undefined;
   const short = (value: number | string) =>
     formatDate(typeof value === "number" ? value * 1000 : value, language, { month: "long", day: "numeric" });

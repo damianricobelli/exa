@@ -1693,5 +1693,16 @@
   "New version of Exa": "Nova versão da Exa",
   "You're offline. You see the last saved data.": "Sem conexão. Você vê os últimos dados salvos.",
   "Share receipt": "Compartilhar comprovante",
-  "Exa receipt": "Comprovante da Exa"
+  "Exa receipt": "Comprovante da Exa",
+  "Move to {{date}}": "Passar para {{date}}",
+  "Current installment": "Parcela atual",
+  "You can move it as soon as your previous operation finishes.": "Você pode passá-la assim que sua operação anterior terminar.",
+  "This installment can't be moved right now. You can pay it or try again later.": "Agora não dá para passar esta parcela. Você pode pagá-la ou tentar mais tarde.",
+  "It didn't go through. Your installment is still the same.": "Não foi concluído. Sua parcela continua igual.",
+  "Note": "Nota",
+  "Note, only you can see it": "Nota, só você vê",
+  "Save note": "Salvar nota",
+  "Add": "Adicionar",
+  "Add money to your account": "Adicionar dinheiro",
+  "You pay them yourself before each date. There is no automatic debit.": "Você paga por conta própria antes de cada data. Não há débito automático."
 }

@@ -1,10 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 
-import { digits, nonEmpty, pipe, safeParse, string, transform } from "valibot";
 import { encodeFunctionData } from "viem";
 import { useSendCalls } from "wagmi";
 
@@ -12,137 +11,103 @@ import { useReadPreviewerPreviewBorrowAtMaturity } from "@exactly/common/generat
 import ProposalType from "@exactly/common/ProposalType";
 import { MATURITY_INTERVAL, WAD } from "@exactly/lib";
 
-import formatDate from "../../utils/formatDate";
 import { network } from "../../utils/networkOptions";
 import reportError from "../../utils/reportError";
-import { toast } from "../../utils/toast";
 import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
-import useNetwork from "../../utils/useNetwork";
 import usePendingOperations from "../../utils/usePendingOperations";
 import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import waitForCalls from "../../utils/waitForCalls";
-import Footer from "../shared/Footer";
-import Header from "../shared/Header";
-import SafeView from "../shared/SafeView";
-import Skeleton from "../shared/Skeleton";
-import ExaSpinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
 import Text from "../shared/Text";
+import Warning from "../shared/Warning";
 
-export default function RollDebt() {
+export default function RollDebt({
+  chainId,
+  maturity,
+  onBack,
+  onClose,
+}: {
+  chainId: number;
+  maturity: bigint;
+  onBack: () => void;
+  onClose: () => void;
+}) {
   const {
     t,
     i18n: { language },
   } = useTranslation();
   const { address } = useAccount();
-  const router = useRouter();
-  const chainId = useNetwork();
   const { marketUSDC, previewer } = network(chainId);
-  const { market: exaUSDC, timestamp, isFetching } = useAsset(marketUSDC, chainId);
-  const { success, output: repayMaturity } = safeParse(
-    pipe(string(), nonEmpty("no maturity"), digits("bad maturity"), transform(BigInt as (input: string) => bigint)),
-    useLocalSearchParams().maturity,
-  );
-
-  const nextMaturity = timestamp - (timestamp % interval) + interval;
-  const borrowMaturity = !success || repayMaturity < timestamp ? nextMaturity : repayMaturity + interval;
-  const repayLabel = formatDate(Number(repayMaturity) * 1000, language, { month: "long", day: "numeric" });
-  const borrowLabel = formatDate(Number(borrowMaturity) * 1000, language, { month: "long", day: "numeric" });
-  const borrow = exaUSDC?.fixedBorrowPositions.find((b) => b.maturity === repayMaturity);
-  const rolloverMaturityBorrow = exaUSDC?.fixedBorrowPositions.find((b) => b.maturity === borrowMaturity);
-
-  const { data: borrowPreview } = useReadPreviewerPreviewBorrowAtMaturity({
+  const { market: exaUSDC, timestamp } = useAsset(marketUSDC, chainId);
+  const borrowMaturity = rolloverMaturity(maturity, timestamp);
+  const borrow = exaUSDC?.fixedBorrowPositions.find((position) => position.maturity === maturity);
+  const existing = exaUSDC?.fixedBorrowPositions.find((position) => position.maturity === borrowMaturity);
+  const { data: preview } = useReadPreviewerPreviewBorrowAtMaturity({
     address: previewer,
     chainId,
     args: [marketUSDC, borrowMaturity, borrow?.previewValue ?? 0n],
-    query: { enabled: !!exaUSDC && !!borrow && !!address && !!borrowMaturity },
+    query: { enabled: !!exaUSDC && !!borrow && !!address },
   });
-
-  if (!success) return <Redirect href="/(main)/(tabs)" />;
-  if (!address || !exaUSDC || (!borrow && isFetching)) {
-    return (
-      <SafeView className="size-full justify-center items-center">
-        <ExaSpinner />
-      </SafeView>
-    );
-  }
-  if (!borrow) return <Redirect href="/(main)/(tabs)" />;
-
-  const previewValue = (borrow.previewValue * exaUSDC.usdPrice) / 10n ** BigInt(exaUSDC.decimals);
-  const existingDebtPreviewValue =
-    ((rolloverMaturityBorrow?.previewValue ?? 0n) * exaUSDC.usdPrice) / 10n ** BigInt(exaUSDC.decimals);
-  const rolloverPreviewValue = borrowPreview
-    ? (borrowPreview.assets * exaUSDC.usdPrice) / 10n ** BigInt(exaUSDC.decimals)
-    : 0n;
-  const money = (value: bigint) => usd(Number(value) / 1e18, language);
+  const money = (assets: bigint) =>
+    exaUSDC ? usd(Number((assets * exaUSDC.usdPrice) / 10n ** BigInt(exaUSDC.decimals)) / 1e18, language) : "";
+  const current = borrow?.previewValue ?? 0n;
+  const next = preview?.assets ?? 0n;
+  const added = existing?.previewValue ?? 0n;
   return (
-    <SafeView className="size-full bg-background">
-      <Header
-        title={t("Move your installment")}
-        onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(tabs)");
-        }}
-      />
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="gap-4 px-5 pt-7 pb-4"
-        showsVerticalScrollIndicator={false}
-      >
-        <View className="items-center gap-1 pb-4">
-          <Text subHeadline>{t("New total")}</Text>
-          {borrowPreview ? (
-            <Text sensitive emphasized className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums">
-              {money(existingDebtPreviewValue + rolloverPreviewValue)}
-            </Text>
-          ) : (
-            <Skeleton width={190} height={46} radius={12} />
-          )}
-          <Text footnote className="text-muted">
-            {t("Due {{date}}", { date: borrowLabel })}
-          </Text>
-        </View>
-        <View>
-          <Term label={t("Installment due {{date}}", { date: repayLabel })} sensitive value={money(previewValue)} />
-          <Term
-            label={t("Interest, {{rate}} yearly", {
-              rate: borrowPreview
-                ? (
-                    Number(
-                      ((borrowPreview.assets - borrow.previewValue) * WAD * 31_536_000n) /
-                        (borrow.previewValue * (borrowPreview.maturity - timestamp)),
-                    ) / 1e18
-                  ).toLocaleString(language, { style: "percent", maximumFractionDigits: 2 })
-                : "—",
-            })}
-            loading={!borrowPreview}
-            sensitive
-            value={money(rolloverPreviewValue - previewValue)}
-          />
-          {existingDebtPreviewValue > 0n && (
-            <Term label={t("You already owed that day")} sensitive value={money(existingDebtPreviewValue)} />
-          )}
-        </View>
-        <Text footnote className="text-muted">
-          {t("You get 4 more weeks and avoid the late payment fee.")}
-        </Text>
-      </ScrollView>
-      <Footer>
-        <RolloverButton repayMaturity={repayMaturity} borrowMaturity={borrowMaturity} borrow={borrow} />
-      </Footer>
-    </SafeView>
+    <>
+      <View>
+        <Term label={t("Current installment")} loading={!borrow} sensitive value={money(current)} />
+        <Term
+          label={
+            preview && current > 0n
+              ? t("Interest, {{rate}} yearly", {
+                  rate: (
+                    Number(((next - current) * WAD * 31_536_000n) / (current * (preview.maturity - timestamp))) / 1e18
+                  ).toLocaleString(language, { style: "percent", maximumFractionDigits: 2 }),
+                })
+              : t("Interest")
+          }
+          loading={!preview}
+          sensitive
+          value={money(next - current)}
+        />
+        {added > 0n && <Term label={t("You already owed that day")} sensitive value={money(added)} />}
+        <Term emphasized label={t("New total")} loading={!preview} sensitive value={money(next + added)} />
+      </View>
+      <Text footnote className="text-muted">
+        {t("You get 4 more weeks and avoid the late payment fee.")}
+      </Text>
+      {borrow && (
+        <RolloverButton
+          borrow={borrow}
+          borrowMaturity={borrowMaturity}
+          chainId={chainId}
+          repayMaturity={maturity}
+          onClose={onClose}
+        />
+      )}
+      <Button variant="secondary" className="-mt-2" onPress={onBack}>
+        <Button.Label>{t("Go back")}</Button.Label>
+      </Button>
+    </>
   );
 }
 
+export function rolloverMaturity(maturity: bigint, timestamp: bigint) {
+  return maturity < timestamp ? timestamp - (timestamp % interval) + interval : maturity + interval;
+}
+
 function RolloverButton({
-  repayMaturity,
-  borrowMaturity,
   borrow,
+  borrowMaturity,
+  chainId,
+  onClose,
+  repayMaturity,
 }: {
   borrow: {
     maturity: bigint;
@@ -150,19 +115,24 @@ function RolloverButton({
     previewValue: bigint;
   };
   borrowMaturity: bigint;
+  chainId: number;
+  onClose: () => void;
   repayMaturity: bigint;
 }) {
   const { t } = useTranslation();
   const { address } = useAccount();
   const router = useRouter();
-  const chainId = useNetwork();
   const { marketUSDC } = network(chainId);
 
   const slippage = (WAD * 105n) / 100n;
   const maxRepayAssets = (borrow.previewValue * slippage) / WAD;
   const percentage = WAD;
 
-  const { request: proposeSimulation, error: executeProposalError } = useSimulateProposal({
+  const {
+    request: proposeSimulation,
+    error: executeProposalError,
+    queued,
+  } = useSimulateProposal({
     account: address,
     chainId,
     amount: maxRepayAssets,
@@ -199,13 +169,13 @@ function RolloverButton({
       if (status === "failure") throw new Error("failed to propose rollover");
     },
     onSuccess() {
-      toast.success(t("Processing rollover"), { duration: 1000 });
-      if (address) refetchPendingProposals().catch(reportError);
-      router.dismissTo("/activity");
+      refetchPendingProposals().catch(reportError);
+      onClose();
+      router.push("/pending-proposals");
     },
     onError(error) {
       if (reportError(error).authKnown) resetProposeRollDebt();
-      else toast.error(t("Rollover failed"), { duration: 1000 });
+      else refetchPendingProposals().catch(reportError);
     },
   });
 
@@ -217,17 +187,27 @@ function RolloverButton({
       proposal.amount === maxRepayAssets,
   );
 
-  const disabled =
-    isError ||
-    !!executeProposalError ||
-    isProposeRollDebtPending ||
-    isProposalsPendingOn(chainId) ||
-    !proposeSimulation ||
-    hasProposed;
+  const waiting = queued || hasProposed || isProposalsPendingOn(chainId);
+  const problem = waiting
+    ? t("You can move it as soon as your previous operation finishes.")
+    : executeProposalError
+      ? t("This installment can't be moved right now. You can pay it or try again later.")
+      : isError
+        ? t("It didn't go through. Your installment is still the same.")
+        : undefined;
   return (
-    <Button disabled={disabled} loading={isProposeRollDebtPending} onPress={() => proposeRollDebt()}>
-      <Button.Label>{t("Move installment")}</Button.Label>
-    </Button>
+    <>
+      {!!problem && <Warning danger={!waiting}>{problem}</Warning>}
+      <Button
+        disabled={waiting || !proposeSimulation}
+        loading={isProposeRollDebtPending}
+        onPress={() => {
+          proposeRollDebt();
+        }}
+      >
+        <Button.Label>{isError ? t("Try again") : t("Move installment")}</Button.Label>
+      </Button>
+    </>
   );
 }
 

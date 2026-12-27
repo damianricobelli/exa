@@ -428,5 +428,8 @@
   "Review the payment": "Revisá el pago",
   "The quote changed while you were reviewing. Now you pay {{amount}}.": "La cotización cambió mientras revisabas. Ahora pagás {{amount}}.",
   "Point at a store, PIX or address QR code.": "Apuntá al QR de un comercio, PIX o dirección.",
-  "Point at the QR code of an address.": "Apuntá al QR de una dirección."
+  "Point at the QR code of an address.": "Apuntá al QR de una dirección.",
+  "You can move it as soon as your previous operation finishes.": "Vas a poder pasarla en cuanto termine tu operación anterior.",
+  "This installment can't be moved right now. You can pay it or try again later.": "Ahora no se puede pasar esta cuota. Podés pagarla o probar más tarde.",
+  "Note, only you can see it": "Nota, solo la ves vos"
 }
