@@ -1,9 +1,9 @@
-import React from "react";
+import React, { createContext, use, type ComponentProps } from "react";
 import type { PressableProps } from "react-native";
 
 import { Button as HeroButton } from "heroui-native/button";
 
-import { base, labels } from "./buttonStyles";
+import { base, fills, label, labels } from "./buttonStyles";
 import Spinner from "./Spinner";
 import cn from "../../utils/cn";
 
@@ -23,18 +23,25 @@ export default function Button({
   loading?: boolean;
   variant?: Variant;
 }) {
+  const idle = !!disabled && !loading && variant !== "ghost";
   return (
     <HeroButton
-      variant={variant}
+      variant={variant === "ink" ? "primary" : variant}
       isDisabled={!!disabled || loading}
       aria-busy={loading}
-      className={cn(base, loading && "opacity-100", className)}
+      className={cn(base, fills[variant], loading && "opacity-100", idle && "bg-surface opacity-100", className)}
       {...properties}
     >
       {loading && <Spinner className={labels[variant]} />}
-      {children}
+      <IdleContext value={idle}>{children}</IdleContext>
     </HeroButton>
   );
 }
 
-Button.Label = HeroButton.Label;
+const IdleContext = createContext(false);
+
+function Label({ className, ...properties }: ComponentProps<typeof HeroButton.Label>) {
+  return <HeroButton.Label className={cn(label, use(IdleContext) && "text-subtle", className)} {...properties} />;
+}
+
+Button.Label = Label;

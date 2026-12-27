@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
@@ -8,13 +8,13 @@ import { parse } from "valibot";
 
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
-import AssetLogo from "./AssetLogo";
-import ModalSheet, { Inset, ScrollView } from "./ModalSheet";
+import InfoSheet from "./InfoSheet";
+import Term from "./Term";
+import Text from "./Text";
+import formatDate from "../../utils/formatDate";
 import Loan from "../../utils/Loan";
+import usd from "../../utils/usd";
 import useAsset from "../../utils/useAsset";
-import SafeView from "../shared/SafeView";
-import Button from "../shared/StyledButton";
-import Text from "../shared/Text";
 
 export default function PaymentScheduleSheet({
   open,
@@ -31,65 +31,30 @@ export default function PaymentScheduleSheet({
     t,
     i18n: { language },
   } = useTranslation();
-  const symbol = useMemo(() => {
-    if (!market) return;
-    return market.symbol.slice(3) === "WETH" ? "ETH" : market.symbol.slice(3);
-  }, [market]);
+  const amount = market ? Number(installmentsAmount) / 10 ** market.decimals : 0;
+  const symbol = market?.symbol.slice(3) === "WETH" ? "ETH" : market?.symbol.slice(3);
   return (
-    <ModalSheet open={open} onClose={onClose} scrollsUnderInset>
-      <ScrollView className="web:max-h-screen">
-        <SafeView className="bg-background px-6 web:pt-10">
-          <View className="gap-10">
-            <View className="gap-6">
-              <Text emphasized headline>
-                {t("Payment schedule")}
-              </Text>
-              <Text subHeadline className="text-muted">
-                {t(
-                  "Unlike monthly payments, our installments are due every 4 weeks, which means payments are aligned with a 28-day cycle rather than the calendar month.",
-                )}
-              </Text>
-
-              {installments && maturity && market && symbol ? (
-                <View className="gap-6">
-                  {Array.from({ length: installments }).map((_, index) => {
-                    const due = Number(maturity) + index * MATURITY_INTERVAL;
-                    return (
-                      <View key={due} className="flex-row gap-1 items-center justify-between">
-                        <View className="flex-row gap-2 items-center">
-                          <Text emphasized title3>
-                            {index + 1}
-                          </Text>
-                          <AssetLogo symbol={symbol} width={16} height={16} />
-                          <Text title3>
-                            {(Number(installmentsAmount) / 10 ** market.decimals).toLocaleString(language, {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })}
-                          </Text>
-                        </View>
-                        <Text title3>
-                          {new Date(due * 1000).toLocaleDateString(language, {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          })}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              ) : null}
-            </View>
-            <View className="gap-6">
-              <Button onPress={onClose}>
-                <Button.Label>{t("Close")}</Button.Label>
-              </Button>
-            </View>
-          </View>
-        </SafeView>
-        <Inset />
-      </ScrollView>
-    </ModalSheet>
+    <InfoSheet open={open} title={t("Payment schedule")} onClose={onClose}>
+      <View>
+        {maturity !== undefined &&
+          Array.from({ length: installments ?? 0 }, (_, index) => {
+            const due = Number(maturity) + index * MATURITY_INTERVAL;
+            return (
+              <Term
+                key={due}
+                label={formatDate(due * 1000, language, { month: "long", day: "numeric" })}
+                value={
+                  symbol === "USDC"
+                    ? usd(amount, language)
+                    : `${amount.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol ?? ""}`
+                }
+              />
+            );
+          })}
+      </View>
+      <Text footnote className="text-muted">
+        {t("One installment is due every 28 days, so the date moves a little each month.")}
+      </Text>
+    </InfoSheet>
   );
 }

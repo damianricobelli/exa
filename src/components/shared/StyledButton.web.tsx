@@ -3,7 +3,7 @@ import type { GestureResponderEvent } from "react-native";
 
 import { Button as HeroButton } from "@heroui/react/button";
 
-import { base, labels } from "./buttonStyles";
+import { base, fills, labels, label as labelStyle } from "./buttonStyles";
 import Spinner from "./Spinner";
 import cn from "../../utils/cn";
 
@@ -24,7 +24,7 @@ export default function Button({
 }: ComponentProps<typeof NativeButton>) {
   return (
     <HeroButton
-      variant={variant}
+      variant={variant === "ink" ? "primary" : variant}
       isDisabled={!!disabled && !loading}
       isPending={loading}
       onPress={press(onPress)}
@@ -33,8 +33,11 @@ export default function Button({
       aria-label={label}
       className={cn(
         base,
-        "w-auto text-subheadline font-semibold tracking-normal",
+        "w-auto tracking-normal transition-transform active:scale-[0.97]",
+        labelStyle,
         labels[variant],
+        fills[variant],
+        !!disabled && !loading && variant !== "ghost" && "bg-surface text-subtle opacity-100",
         hidden && "pointer-events-none",
         className,
       )}

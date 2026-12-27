@@ -16,8 +16,8 @@ export default function Section({
   title: string;
 }) {
   return (
-    <View className="gap-1">
-      <View className="min-h-11 flex-row items-center justify-between gap-4 px-4">
+    <View>
+      <View className="min-h-11 flex-row items-center justify-between gap-4 px-5">
         <Text headline emphasized role="heading">
           {title}
         </Text>

@@ -8,7 +8,6 @@ import ModalSheet, { Inset, ScrollView } from "./ModalSheet";
 import SearchInput from "./SearchInput";
 import Text from "./Text";
 import { Check } from "../../generated/icons/Check";
-import { Search } from "../../generated/icons/Search";
 import cn from "../../utils/cn";
 
 export default function SelectSheet(properties: ComponentProps<typeof OptionList>) {
@@ -79,22 +78,18 @@ function OptionList({
     );
   }
   return (
-    <View className={cn("gap-2 bg-background pt-6 px-4", heightPercent && "flex-1")}>
+    <View className={cn("gap-2 bg-background pt-6 px-5", heightPercent && "flex-1")}>
       <View className="gap-6">
         <Text emphasized headline className="text-center">
           {title}
         </Text>
         {searchable && (
-          <View className="flex-row items-center gap-1 pl-3 border border-border rounded-xl overflow-hidden">
-            <Search size={20} className="text-subtle" />
-            <SearchInput
-              className="flex-1 border-0"
-              placeholder={t("Search")}
+          <SearchInput
+            placeholder={t("Search")}
 
-              value={query}
-              onChangeText={setQuery}
-            />
-          </View>
+            value={query}
+            onChangeText={setQuery}
+          />
         )}
       </View>
       {heightPercent ? (

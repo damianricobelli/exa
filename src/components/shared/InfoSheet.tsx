@@ -3,7 +3,7 @@ import { View } from "react-native";
 
 import ModalSheet, { Inset, ScrollView } from "./ModalSheet";
 import SafeView from "./SafeView";
-import Text from "./Text";
+import SheetHeader from "./SheetHeader";
 
 export default function InfoSheet({
   children,
@@ -19,16 +19,10 @@ export default function InfoSheet({
   return (
     <ModalSheet open={open} onClose={onClose} scrollsUnderInset>
       <SafeView className="pt-0 size-full">
+        <SheetHeader title={title} onClose={onClose} />
         <ScrollView className="web:max-h-screen">
-          <View className="size-full flex-1">
-            <View className="flex-1 px-4 pt-4 gap-4">
-              <Text headline emphasized>
-                {title}
-              </Text>
-              {children}
-            </View>
-          </View>
-          <Inset />
+          <View className="gap-4 px-5 pt-1">{children}</View>
+          <Inset offset={12} />
         </ScrollView>
       </SafeView>
     </ModalSheet>

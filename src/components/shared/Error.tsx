@@ -15,7 +15,7 @@ import reportError from "../../utils/reportError";
 export default function Error({ resetError }: { resetError: () => void }) {
   const { t } = useTranslation();
   return (
-    <SafeView className="size-full gap-4 p-4 bg-background">
+    <SafeView className="size-full gap-4 px-5 py-4 bg-background">
       <View className="flex-1 gap-10">
         <View className="flex-1 justify-center gap-3">
           <Image source={errorImage} contentFit="contain" className="w-full aspect-square shrink px-12" />

@@ -27,22 +27,24 @@
   --text-large-title--line-height: 2.5rem;
   --text-title: 1.75rem;
   --text-title--line-height: 2.125rem;
-  --text-title2: 1.4375rem;
+  --text-title2: 1.5625rem;
   --text-title2--line-height: 1.875rem;
   --text-title3: 1.3125rem;
   --text-title3--line-height: 1.6875rem;
-  --text-headline: 1.125rem;
-  --text-headline--line-height: 1.4375rem;
+  --text-headline: 1.1875rem;
+  --text-headline--line-height: 1.5rem;
   --text-callout: 1.0625rem;
-  --text-callout--line-height: 1.375rem;
-  --text-subheadline: 1rem;
-  --text-subheadline--line-height: 1.3125rem;
-  --text-footnote: 0.875rem;
-  --text-footnote--line-height: 1.125rem;
-  --text-caption: 0.8125rem;
-  --text-caption--line-height: 1.0625rem;
+  --text-callout--line-height: 1.4375rem;
+  --text-subheadline: 1.0625rem;
+  --text-subheadline--line-height: 1.4375rem;
+  --text-footnote: 0.9375rem;
+  --text-footnote--line-height: 1.25rem;
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.1875rem;
   --text-caption2: 0.75rem;
   --text-caption2--line-height: 1rem;
+
+  --shadow-bar: 0 6px 20px rgb(0 0 0 / 0.08);
 
   --ease-smooth: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -55,7 +57,11 @@
 
 @theme inline static {
   --color-subtle: var(--subtle);
+  --color-glass: var(--glass);
+  --color-rim: var(--rim);
+  --color-bar: var(--bar);
   --color-accent-hover: var(--accent-hover);
+  --color-track: var(--track);
   --color-accent-soft: var(--accent-soft);
   --color-accent-soft-hover: var(--accent-soft-hover);
   --color-accent-soft-foreground: var(--accent-soft-foreground);
@@ -90,6 +96,19 @@
   }
 }
 
+@utility sheet-scope {
+  @variant dark {
+    --background: #1c1f1e;
+    --surface: #2a2e2c;
+    --surface-secondary: #3a3f3d;
+    --default: #2a2e2c;
+    --track: #3a3f3f;
+    --fill: #2a2e2c;
+    --fill-hover: #3a3f3d;
+    --segment: #4a504d;
+  }
+}
+
 @layer theme {
   :root {
     --disabled-opacity: 0.5;
@@ -106,13 +125,17 @@
       --surface-secondary: #e6e9e8;
       --surface-tertiary: #d7dad9;
       --overlay: #fbfdfc;
-      --backdrop: #00000066;
+      --backdrop: #0000008c;
       --muted: #5f6563;
       --subtle: #6f7774;
       --default: #f0f3f2;
+      --track: #cbd0ce;
       --fill: #f0f3f2;
       --fill-hover: #e6e9e8;
-      --segment: #fbfdfc;
+      --segment: #ffffff;
+      --glass: #ffffffb8;
+      --bar: #f5f8f7eb;
+      --rim: #00000012;
       --border: #dfe2e0;
       --separator: #dfe2e0;
       --accent: #12a594;
@@ -171,13 +194,17 @@
       --surface-secondary: #272a29;
       --surface-tertiary: #373b39;
       --overlay: #171918;
-      --backdrop: #00000099;
+      --backdrop: #0000008c;
       --muted: #adb5b2;
       --subtle: #8b9691;
       --default: #1a1c1b;
+      --track: #3a3f3f;
       --fill: #1a1c1b;
       --fill-hover: #272a29;
-      --segment: #373b39;
+      --segment: #3a3f3d;
+      --glass: #202322b8;
+      --bar: #1c1f1eeb;
+      --rim: #ffffff17;
       --border: #2e3130;
       --separator: #2e3130;
       --accent: #12a594;
@@ -236,10 +263,14 @@
       --surface-secondary: #dee1e7;
       --surface-tertiary: #b1b7c3;
       --overlay: #ffffff;
-      --backdrop: #00000066;
+      --glass: #ffffffb8;
+      --bar: #f5f8f7eb;
+      --rim: #00000012;
+      --backdrop: #0000008c;
       --muted: #32353d;
       --subtle: #717886;
       --default: #eef0f3;
+      --track: #c5cad3;
       --fill: #eef0f3;
       --fill-hover: #dee1e7;
       --segment: #ffffff;

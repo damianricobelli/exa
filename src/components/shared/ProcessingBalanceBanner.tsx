@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import AnimatedView from "./AnimatedView";
 import Text from "./Text";
 import { selectBalance } from "../../utils/isProcessing";
+import usd from "../../utils/usd";
 
 import type { ActivityItem } from "../../utils/queryClient";
 
@@ -26,11 +27,11 @@ export default function ProcessingBalanceBanner() {
     <AnimatedView
       entering={FadeIn}
       exiting={FadeOut}
-      className="bg-warning-soft flex flex-row justify-between py-2 px-4"
+      className="bg-warning-soft flex flex-row justify-between py-2 px-5"
     >
       <Text emphasized footnote className="text-warning-soft-foreground">
         {t("Processing balance → {{amount}}", {
-          amount: `$${processingBalance.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          amount: usd(processingBalance, language),
         })}
       </Text>
     </AnimatedView>

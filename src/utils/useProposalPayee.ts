@@ -23,7 +23,7 @@ export default function useProposalPayee(proposal: undefined | { data: Hex; prop
   const receiver = decodeWithdraw(proposal.data);
   const offramp = sent?.find((item) => isAddressEqual(item.address, receiver));
   if (offramp) {
-    return { name: offramp.name, amount: `${offramp.currency} ${formatFiat(parseAmount(offramp.amount), language)}` };
+    return { name: offramp.name, amount: formatFiat(parseAmount(offramp.amount), language, offramp.currency) };
   }
   const contact = [...(saved ?? []), ...(recent ?? [])].find(
     (item) => item.ens && item.address.toLowerCase() === receiver.toLowerCase(),

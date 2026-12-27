@@ -1,7 +1,7 @@
 import React from "react";
 import type { ComponentPropsWithoutRef, ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 import { FadeIn, FadeOut } from "react-native-reanimated";
 
 import AnimatedView from "./AnimatedView";
@@ -33,50 +33,41 @@ export default function InfoAlert({
   variant?: keyof typeof variants;
 }) {
   const { t } = useTranslation();
-  const { background, icon: variantIcon, text } = variants[variant];
+  const { icon: variantIcon, text } = variants[variant];
   const Icon = icon ?? variantIcon;
   return (
-    <AnimatedView
-      entering={FadeIn}
-      exiting={exiting ?? undefined}
-      className={cn("flex-row rounded-xl overflow-hidden", background)}
-    >
-      <View className="pl-4 pt-4">
+    <AnimatedView entering={FadeIn} exiting={exiting ?? undefined}>
+      <Pressable
+        role={onPress ? "button" : "alert"}
+        aria-label={actionText ? `${title} ${actionText}` : title}
+        aria-busy={loading}
+        disabled={!onPress || loading}
+        className={cn(
+          "min-h-14 flex-row items-center gap-3 rounded-2xl bg-surface px-4 py-3.5",
+          onPress && "active:bg-surface-secondary",
+        )}
+        onPress={onPress}
+      >
         <Icon size={20} className={text} />
-      </View>
-      <View className="gap-1 p-4 pl-3 flex-1">
-        <View className="flex-row gap-2 items-start">
-          <Text subHeadline className={cn("flex-1", text)}>
-            {title}
-          </Text>
-          {onDismiss && (
-            <Pressable role="button" aria-label={t("Dismiss")} hitSlop={14} onPress={onDismiss}>
-              <X size={16} className={text} />
-            </Pressable>
-          )}
-        </View>
-        <Pressable
-          disabled={loading}
-          onPress={() => {
-            onPress?.();
-          }}
-        >
-          {actionText && (
-            <View className="flex-row gap-0.5 items-center">
-              <Text emphasized subHeadline className={text}>
-                {actionText}
-              </Text>
-              {loading ? <Spinner className={text} /> : <ChevronRight size={16} className={text} strokeWidth={3} />}
-            </View>
-          )}
-        </Pressable>
-      </View>
+        <Text footnote className={cn("flex-1", text)}>
+          {title}
+        </Text>
+        {onDismiss ? (
+          <Pressable role="button" aria-label={t("Dismiss")} hitSlop={14} onPress={onDismiss}>
+            <X size={18} className="text-subtle" />
+          </Pressable>
+        ) : loading ? (
+          <Spinner className={text} />
+        ) : (
+          onPress && <ChevronRight size={18} className="text-subtle" />
+        )}
+      </Pressable>
     </AnimatedView>
   );
 }
 
 const variants = {
-  error: { background: "bg-danger-soft", icon: AlertTriangle, text: "text-danger-soft-foreground" },
-  info: { background: "bg-info-soft", icon: Info, text: "text-info-soft-foreground" },
-  warning: { background: "bg-warning-soft", icon: AlertTriangle, text: "text-warning-soft-foreground" },
+  error: { icon: AlertTriangle, text: "text-danger" },
+  info: { icon: Info, text: "text-foreground" },
+  warning: { icon: AlertTriangle, text: "text-warning" },
 } as const;

@@ -11,7 +11,7 @@ const sizes = {
   title2: "text-title2 tracking-tight",
   title3: "text-title3",
   headline: "text-headline",
-  body: "text-headline",
+  body: "text-callout",
   callout: "text-callout",
   subHeadline: "text-subheadline",
   footnote: "text-footnote",

@@ -8,12 +8,13 @@ export default function useNow(active: boolean, interval = 1000, until?: number)
     const tick = () => {
       setNow(Date.now());
     };
-    tick();
+    const first = setTimeout(tick);
     const timer = setInterval(tick, interval);
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") tick();
     });
     return () => {
+      clearTimeout(first);
       clearInterval(timer);
       subscription.remove();
     };

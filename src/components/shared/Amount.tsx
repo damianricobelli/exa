@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import Text from "./Text";
 import cn from "../../utils/cn";
+import { dollar } from "../../utils/usd";
 
 export default function Amount({
   amount,
@@ -30,7 +31,7 @@ export default function Amount({
   const whole = formatted.slice(0, -3) || "0";
   const decimal = formatted.slice(-3);
   const web = Platform.OS === "web";
-  const a11y = hidden ? "***" : (label ?? `$${formatted}`);
+  const a11y = hidden ? "***" : (label ?? `${dollar(language)}${formatted}`);
 
   return (
     <View
@@ -46,7 +47,7 @@ export default function Amount({
         className="absolute opacity-0"
         pointerEvents="none"
       >
-        {`$${formatted}`}
+        {`${dollar(language)}${formatted}`}
       </Text>
       <Text aria-hidden className={cn("text-[17px] leading-[17px] ios:mb-1", small)} maxFontSizeMultiplier={1}>
         $

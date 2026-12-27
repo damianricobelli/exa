@@ -1,19 +1,24 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useWindowDimensions } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 
+import Caret from "./Caret";
 import Text from "./Text";
 import cn from "../../utils/cn";
 import separatorOf from "../../utils/separatorOf";
 
 export default function AmountDisplay({
   className,
+  editable = false,
   prefix = "",
+  size: largest = 56,
   suffix = "",
   value,
 }: {
   className?: string;
+  editable?: boolean;
   prefix?: string;
+  size?: number;
   suffix?: string;
   value: string;
 }) {
@@ -24,15 +29,20 @@ export default function AmountDisplay({
   const { width } = useWindowDimensions();
   const [integer, fraction] = value.split(".");
   const text = `${prefix}${BigInt(integer ?? 0).toLocaleString(language, { useGrouping: "always" } as object)}${fraction === undefined ? "" : `${separatorOf(language)}${fraction}`}${suffix}`;
+  const size = Math.min(largest, Math.floor((Math.min(width, 480) - 48) / (text.length * 0.58)));
   return (
-    <Text
-      aria-label={`${t("Amount")}, ${text}`}
-      numberOfLines={1}
-      maxFontSizeMultiplier={1}
-      className={cn("text-center tabular-nums", value ? "text-foreground" : "text-subtle", className)}
-      style={{ fontSize: Math.min(56, Math.floor((Math.min(width, 480) - 32) / (text.length * 0.58))), lineHeight: 64 }}
-    >
-      {text}
-    </Text>
+    <View className="flex-row items-center justify-center">
+      <Text
+        emphasized
+        aria-label={`${t("Amount")}, ${text}`}
+        numberOfLines={1}
+        maxFontSizeMultiplier={1}
+        className={cn("text-center tabular-nums", value ? "text-foreground" : "text-subtle", className)}
+        style={{ fontSize: size, lineHeight: Math.round(largest * 1.1), letterSpacing: size * -0.02 }}
+      >
+        {text}
+      </Text>
+      {editable && <Caret height={size * 0.8} />}
+    </View>
   );
 }

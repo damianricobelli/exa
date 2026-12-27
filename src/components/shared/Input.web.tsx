@@ -8,9 +8,10 @@ import type NativeInput from "./Input";
 export default function Input({ className, isInvalid, ...properties }: ComponentProps<typeof NativeInput>) {
   return (
     <TextInput
+      placeholderTextColor="var(--subtle)"
       aria-invalid={isInvalid}
       className={cn(
-        "h-14 min-w-0 rounded-2xl bg-surface px-4 font-normal text-subheadline text-foreground outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-focus",
+        "h-14 min-w-0 rounded-2xl bg-surface px-4 font-normal text-subheadline text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus",
         className,
       )}
       {...properties}

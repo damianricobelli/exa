@@ -5,10 +5,10 @@ import type { ParseKeys } from "i18next";
 export const currencies = {
   ARS: { name: "Argentine Pesos", shortName: "Pesos", emoji: "🇦🇷", symbol: "$" },
   BRL: { name: "Brazilian Real", shortName: "Reals", emoji: "🇧🇷", symbol: "R$" },
-  COP: { name: "Colombian Pesos", shortName: "Pesos", emoji: "🇨🇴", symbol: "COL$" },
+  COP: { name: "Colombian Pesos", shortName: "Colombian pesos", emoji: "🇨🇴", symbol: "COL$" },
   EUR: { name: "Euros", shortName: "Euros", emoji: "🇪🇺", symbol: "€" },
   GBP: { name: "British Pounds", shortName: "Pounds", emoji: "🇬🇧", symbol: "£" },
-  MXN: { name: "Mexican Pesos", shortName: "Pesos", emoji: "🇲🇽", symbol: "MX$" },
+  MXN: { name: "Mexican Pesos", shortName: "Mexican pesos", emoji: "🇲🇽", symbol: "MX$" },
   USD: { name: "US Dollars", shortName: "Dollars", emoji: "🇺🇸", symbol: "$" },
 } as const;
 

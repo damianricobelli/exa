@@ -10,6 +10,7 @@ import { withdrawLimit } from "@exactly/lib";
 import AssetLogo from "./AssetLogo";
 import Skeleton from "./Skeleton";
 import cn from "../../utils/cn";
+import usd from "../../utils/usd";
 import usePortfolio from "../../utils/usePortfolio";
 import Text from "../shared/Text";
 
@@ -94,9 +95,7 @@ export default function AssetSelector({
             </View>
             <View className="gap-1 flex-1">
               <View className="flex-row items-center justify-end">
-                <Text className="text-[15px] font-semibold text-right">
-                  {`$${asset.usdValue.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                </Text>
+                <Text className="text-[15px] font-semibold text-right">{usd(asset.usdValue, language)}</Text>
               </View>
               <Text className="text-[12px] text-muted text-right">{`${balance} ${symbol}`}</Text>
             </View>

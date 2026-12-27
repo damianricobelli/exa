@@ -426,12 +426,26 @@ queryClient.setQueryDefaults<boolean>(["settings", "stocks-intro-shown"], {
   gcTime: Infinity,
   queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? false,
 });
+queryClient.setQueryDefaults<"dark" | "light" | "system">(["settings", "theme"], {
+  initialData: "system",
+  retry: false,
+  staleTime: Infinity,
+  gcTime: Infinity,
+  queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? "system",
+});
 queryClient.setQueryDefaults<boolean>(["settings", "local-balance"], {
   initialData: false,
   retry: false,
   staleTime: Infinity,
   gcTime: Infinity,
   queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? false,
+});
+queryClient.setQueryDefaults<null | string>(["settings", "currency"], {
+  initialData: null,
+  retry: false,
+  staleTime: Infinity,
+  gcTime: Infinity,
+  queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? null,
 });
 queryClient.setQueryDefaults<string[]>(["settings", "arrivals"], {
   retry: false,

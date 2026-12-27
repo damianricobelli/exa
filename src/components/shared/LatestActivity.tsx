@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 
 import Section from "./Section";
 import ActivityItemView from "../activity/ActivityItem";
+import ActivitySheet from "../activity/ActivitySheet";
 import LoadingRow from "../activity/LoadingRow";
 import Text from "../shared/Text";
 
@@ -32,18 +33,15 @@ export default function LatestActivity({
       }}
     >
       {loading
-        ? Array.from({ length: 4 }, (_, index) => <LoadingRow key={index} isLast={index === 3} />)
+        ? Array.from({ length: 4 }, (_, index) => <LoadingRow key={index} />)
         : activity?.length
-          ? activity
-              .slice(0, 4)
-              .map((item, index, items) => (
-                <ActivityItemView key={item.id} item={item} isLast={index === items.length - 1} />
-              ))
+          ? activity.slice(0, 4).map((item) => <ActivityItemView key={item.id} item={item} />)
           : (emptyComponent ?? (
-              <Text subHeadline className="px-4 text-muted">
+              <Text subHeadline className="px-5 text-muted">
                 {t("Your deposits, purchases and transfers will show up here.")}
               </Text>
             ))}
+      <ActivitySheet />
     </Section>
   );
 }

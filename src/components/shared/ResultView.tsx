@@ -15,7 +15,7 @@ export default function ResultView({
   return (
     <SafeView className="size-full pb-0">
       <ScrollView
-        className="p-4"
+        className="px-5 py-4"
         showsVerticalScrollIndicator={false}
         stickyHeaderIndices={stickyHeader ? [0] : undefined}
         stickyHeaderHiddenOnScroll={stickyHeader}

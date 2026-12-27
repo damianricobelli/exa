@@ -871,6 +871,17 @@ export async function getPayQuotes(currencies: Awaited<ReturnType<typeof getPayA
   };
 }
 
+export async function getLocalRates() {
+  const response = await api.ramp.quote.$get({ query: {} });
+  if (!response.ok) {
+    const { code } = await response.json();
+    throw new APIError("GET", response, code);
+  }
+  const prices = await response.json();
+  if (isRampQuote(prices)) throw new Error("unexpected quote");
+  return Object.fromEntries(Object.entries(prices).map(([currency, { sell }]) => [currency, sell]));
+}
+
 export async function getPayment(userOpHash: Hex, parent?: Span) {
   await auth();
   const route = api.ramp.pay[":userOpHash"];

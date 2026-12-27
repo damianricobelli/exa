@@ -31,9 +31,8 @@ export default function useRampProviders(direction: "offramp" | "onramp") {
     ((direction === "onramp" && providers.bridge.status === "CONTACT_SUPPORT") ||
       Object.values(providers).some(
         (provider) =>
-          (side in provider
-            ? (provider as Partial<Record<typeof side, { currencies: unknown[] }>>)[side]
-            : undefined
+          !!(
+            side in provider ? (provider as Partial<Record<typeof side, { currencies: unknown[] }>>)[side] : undefined
           )?.currencies.some((item) => typeof item === "string") ||
           ("kycCurrencies" in provider && !!provider.kycCurrencies?.[side]?.length) ||
           ("reviewCurrencies" in provider && !!provider.reviewCurrencies?.[side]?.length),

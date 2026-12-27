@@ -12,6 +12,7 @@ export default function Action({
   dimmed,
   icon: Icon,
   label,
+  neutral = false,
   primary,
   ...properties
 }: Omit<PressableProps, "children" | "style"> & {
@@ -19,29 +20,30 @@ export default function Action({
   dimmed?: boolean;
   icon: ReturnType<typeof icon>;
   label: string;
+  neutral?: boolean;
   primary?: boolean;
 }) {
+  const color = primary ? "text-accent-foreground" : neutral ? "text-foreground" : "text-accent-soft-foreground";
   return (
     <Pressable
       role="button"
       aria-label={label}
-      className={cn("flex-1 items-center gap-2 active:opacity-70 disabled:opacity-50", dimmed && "opacity-50")}
+      className={cn(
+        "flex-1 items-center gap-2 transition-transform active:scale-[0.97] disabled:opacity-40",
+        dimmed && "opacity-50",
+      )}
       aria-busy={busy}
       {...properties}
     >
       <View
         className={cn(
           "h-14 items-center justify-center self-stretch rounded-2xl",
-          primary ? "bg-accent" : "bg-accent-soft",
+          primary ? "bg-accent" : neutral ? "bg-surface" : "bg-accent-soft",
         )}
       >
-        {busy ? (
-          <Spinner size="sm" className={primary ? "text-accent-foreground" : "text-accent-soft-foreground"} />
-        ) : (
-          <Icon size={24} className={primary ? "text-accent-foreground" : "text-accent-soft-foreground"} />
-        )}
+        {busy ? <Spinner size="sm" className={color} /> : <Icon size={24} className={color} />}
       </View>
-      <Text footnote numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text caption numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {label}
       </Text>
     </Pressable>

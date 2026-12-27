@@ -30,7 +30,7 @@ export default function ProfileHeader() {
     queryClient.setQueryData(["settings", "sensitive"], !hidden);
   }
   return (
-    <View className="flex-row items-center justify-between gap-4 px-4 py-2">
+    <View className="flex-row items-center h-15 justify-between gap-4 px-5">
       <Pressable
         role="button"
         hitSlop={4}

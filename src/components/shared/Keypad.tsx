@@ -42,15 +42,15 @@ export default function Keypad({
     return () => document.removeEventListener("keydown", type);
   }, [focused]);
   return (
-    <View className="gap-1">
+    <View>
       {rows.map((row) => (
-        <View key={row.join("")} className="flex-row gap-1">
+        <View key={row.join("")} className="flex-row">
           {row.map((key) => (
             <Pressable
               key={key}
               role="button"
               aria-label={key === "Backspace" ? t("Delete") : key === "." ? t("Decimal separator") : key}
-              className="h-14 flex-1 items-center justify-center rounded-2xl active:bg-surface web:hover:bg-surface"
+              className="h-14 flex-1 items-center justify-center rounded-2xl transition-transform active:scale-[0.97] active:bg-surface web:hover:bg-surface"
               onPressIn={() => {
                 selectionAsync().catch(reportError);
               }}

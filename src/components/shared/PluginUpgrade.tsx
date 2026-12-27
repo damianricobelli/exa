@@ -34,7 +34,7 @@ import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import waitForCalls from "../../utils/waitForCalls";
 
-export default function PluginUpgrade() {
+export default function PluginUpgrade({ children }: { children?: React.ReactNode }) {
   const { t } = useTranslation();
   const { mutateAsync: mutateSendCalls } = useSendCalls();
   const { address } = useAccount();
@@ -180,7 +180,7 @@ export default function PluginUpgrade() {
     },
   });
 
-  if (!isReady || sent) return null;
+  if (!isReady || sent) return children;
 
   return (
     <InfoAlert

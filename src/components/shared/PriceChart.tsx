@@ -14,18 +14,14 @@ import Skeleton from "./Skeleton";
 import Text from "./Text";
 import { ArrowLeftRight } from "../../generated/icons/ArrowLeftRight";
 import { ChartLine } from "../../generated/icons/ChartLine";
-import { ChevronRight } from "../../generated/icons/ChevronRight";
-import { TrendingDown } from "../../generated/icons/TrendingDown";
-import { TrendingUp } from "../../generated/icons/TrendingUp";
 import date from "../../i18n/date";
 import cn from "../../utils/cn";
 import { isStock, marketOpen, statsOptions } from "../../utils/lifi";
 import { defaultRange, ranges, useFeed, useHistory } from "../../utils/prices";
 import reportError from "../../utils/reportError";
+import formatUsd, { dollar } from "../../utils/usd";
 import useAllowlists from "../../utils/useAllowlists";
 import useColor from "../../utils/useColor";
-
-import type { Token } from "@lifi/sdk";
 
 export default function PriceChart({
   token,
@@ -84,8 +80,9 @@ export default function PriceChart({
   const spot = Number(token.priceUSD);
   const value = point?.value ?? (inverse && spot > 0 ? 1 / spot : spot);
   const digits = decimals(value);
-  const price = usd(value, language).slice(1);
-  const amount = (quote: number) => (inverse ? `${usd(quote, language).slice(1)} ${symbol}` : usd(quote, language));
+  const price = usd(value, language).slice(dollar(language).length);
+  const amount = (quote: number) =>
+    inverse ? `${usd(quote, language).slice(dollar(language).length)} ${symbol}` : usd(quote, language);
   return (
     <View className="gap-4">
       <View className="gap-4">
@@ -243,68 +240,22 @@ export default function PriceChart({
   );
 }
 
-export function PriceSummary({ token, onPress }: { onPress: () => void; token: Token }) {
-  const {
-    t,
-    i18n: { language },
-  } = useTranslation();
-  const range = defaultRange(useAllowlists(), token);
-  const { data, isError } = useHistory(token, range, { count: 2 });
-  const first = data?.points[0];
-  const last = data?.points.at(-1);
-  return (
-    <Pressable
-      className="flex-row items-center gap-4 p-4 border border-border rounded-xl active:opacity-70"
-      role="button"
-      aria-label={t("{{symbol}} price", { symbol: token.symbol })}
-      onPress={onPress}
-    >
-      <View className="flex-1 gap-1">
-        <Text footnote className="text-muted">
-          {t("{{symbol}} price", { symbol: token.symbol })}
-        </Text>
-        {data === null || (isError && !data) ? (
-          <Text headline emphasized>
-            {usd(Number(token.priceUSD), language)}
-          </Text>
-        ) : first && last ? (
-          <>
-            <Text headline emphasized>
-              {usd(last.value, language)}
-            </Text>
-            <Change from={first.value} to={last.value} label={t(periods[range])} />
-          </>
-        ) : (
-          <Skeleton width={120} height={36} />
-        )}
-      </View>
-      <ChevronRight size={16} className="text-accent-soft-foreground" />
-    </Pressable>
-  );
-}
-
 export function Trend({ chainId, address, symbol }: { address: string; chainId: number; symbol: string }) {
   const {
     t,
     i18n: { language },
   } = useTranslation();
   const { data, isPending } = useHistory({ address, chainId, symbol }, "1D", { count: 2 });
-  if (isPending) return <Skeleton height={17} width={70} />;
+  if (isPending) return <Skeleton height={17} width={48} />;
   const first = data?.points[0];
   const last = data?.points.at(-1);
   if (!first || !last) return null;
   const change = delta(first.value, last.value);
+  const text = `${sign(change)}${percent(Math.abs(change), language)}`;
   return (
-    <View className="flex-row gap-1 items-center">
-      {change > 0 ? <TrendingUp size={16} className={tint(change)} /> : null}
-      {change < 0 ? <TrendingDown size={16} className={tint(change)} /> : null}
-      <Text caption emphasized className={tint(change)}>
-        {`${sign(change)}${percent(Math.abs(change), language)}`}
-      </Text>
-      <Text caption className="text-muted">
-        {t("24h")}
-      </Text>
-    </View>
+    <Text footnote aria-label={`${text}, ${t("24h")}`} className={cn("tabular-nums", tint(change))}>
+      {text}
+    </Text>
   );
 }
 
@@ -394,8 +345,7 @@ function tint(change: number) {
 }
 
 function usd(value: number, language: string) {
-  const digits = decimals(value);
-  return `$${value.toLocaleString(language, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+  return formatUsd(value, language, decimals(value));
 }
 
 function rounded(value: number) {

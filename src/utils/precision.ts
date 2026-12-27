@@ -25,13 +25,15 @@ export function trim(amount: bigint, decimals: number) {
 }
 
 export function format(amount: bigint, token: Token, language: string) {
-  return display(ceil(amount, token), token.decimals, language);
+  return Number(formatUnits(ceil(amount, token), token.decimals)).toLocaleString(language, {
+    maximumFractionDigits: token.decimals,
+  });
 }
 
 export function display(amount: bigint, decimals: number, language: string) {
   return Number(formatUnits(trim(amount, decimals), decimals)).toLocaleString(language, {
-    maximumFractionDigits: decimals,
-    useGrouping: false,
+    maximumFractionDigits: amount >= 10n ** BigInt(decimals) ? 2 : 6,
+    roundingMode: "trunc",
   });
 }
 

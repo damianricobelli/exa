@@ -10,6 +10,7 @@ import type icon from "./icon";
 export default function Row({
   className,
   detail,
+  emphasized,
   icon: Icon,
   leading,
   loading,
@@ -21,7 +22,8 @@ export default function Row({
   ...properties
 }: Omit<PressableProps, "children" | "style"> & {
   className?: string;
-  detail?: string;
+  detail?: React.ReactNode;
+  emphasized?: boolean;
   icon?: ReturnType<typeof icon>;
   leading?: React.ReactNode;
   loading?: boolean;
@@ -36,7 +38,7 @@ export default function Row({
       role="button"
       aria-busy={loading}
       className={cn(
-        "min-h-15 flex-row items-center gap-3 rounded-2xl px-4 py-2 active:bg-surface web:hover:bg-surface disabled:opacity-50",
+        "mx-2 min-h-15 flex-row items-center gap-3 rounded-2xl px-3 py-2 active:bg-surface web:hover:bg-surface disabled:opacity-50",
         className,
       )}
       {...properties}
@@ -47,8 +49,8 @@ export default function Row({
             <Icon size={20} />
           </View>
         ))}
-      <View className="flex-1 gap-0.5">
-        <Text subHeadline numberOfLines={2}>
+      <View className="flex-1">
+        <Text subHeadline emphasized={emphasized} numberOfLines={2}>
           {title}
         </Text>
         {typeof subtitle === "string" ? (
@@ -60,15 +62,17 @@ export default function Row({
         )}
       </View>
       {value !== undefined && (
-        <View className="max-w-[50%] items-end gap-0.5">
+        <View className="max-w-[50%] items-end">
           <Text subHeadline sensitive={sensitive} numberOfLines={1} className="tabular-nums">
             {value}
           </Text>
-          {!!detail && (
-            <Text footnote sensitive={sensitive} className="text-muted tabular-nums" numberOfLines={1}>
-              {detail}
-            </Text>
-          )}
+          {typeof detail === "string"
+            ? !!detail && (
+                <Text footnote sensitive={sensitive} className="text-muted tabular-nums" numberOfLines={1}>
+                  {detail}
+                </Text>
+              )
+            : detail}
         </View>
       )}
       {trailing === undefined ? properties.onPress && <ChevronRight size={18} className="text-subtle" /> : trailing}

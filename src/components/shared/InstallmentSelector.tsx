@@ -1,15 +1,15 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import chain, { previewerAddress } from "@exactly/common/generated/chain";
 import { useReadPreviewerPreviewBorrowAtMaturity } from "@exactly/common/generated/hooks";
 
-import AssetLogo from "./AssetLogo";
+import Row from "./Row";
 import Skeleton from "./Skeleton";
 import Text from "./Text";
 import { Check } from "../../generated/icons/Check";
-import cn from "../../utils/cn";
+import usd from "../../utils/usd";
 import useAsset from "../../utils/useAsset";
 import useInstallments from "../../utils/useInstallments";
 
@@ -28,7 +28,7 @@ export default function InstallmentSelector({
 }) {
   const { market: assetMarket, account, maxInstallments } = useAsset(market);
   return (
-    <View className="gap-2">
+    <View role="radiogroup" className="-mx-5">
       {Array.from({ length: maxInstallments }, (_, index) => index + 1).map((installment) => (
         <Installment
           key={installment}
@@ -63,7 +63,6 @@ function Installment({
     t,
     i18n: { language },
   } = useTranslation();
-  const hasInstallments = installment > 0;
   const isBorrow = installment === 1;
   const symbol = market?.symbol.slice(3) === "WETH" ? "ETH" : market?.symbol.slice(3);
 
@@ -84,58 +83,36 @@ function Installment({
   const installmentAmount = !isBorrow && installments ? (installments.installments[0] ?? 0n) : (borrow?.assets ?? 0n);
   const unavailable = !isBorrow && !isInstallmentsPending && !installments;
   const selectable = isBorrow || !!installments;
+  const amount = Number(installmentAmount) / 10 ** (market?.decimals ?? 6);
   return (
-    <Pressable
-      key={installment}
-      className={cn(
-        "flex-row min-h-18 rounded-xl gap-2 items-center p-4 flex-1",
-        selected ? "bg-accent-soft" : "bg-surface",
-        unavailable && "opacity-50",
-      )}
-      aria-disabled={!selectable}
-      onPress={
-        selectable
-          ? () => {
-              onSelect(installment);
-            }
-          : undefined
-      }
-    >
-      <View className="flex-row gap-3 items-center flex-1">
-        <View
-          className={cn(
-            "flex-row w-4 h-4 p-1 rounded-full items-center justify-center",
-            selected ? "bg-accent" : "bg-surface-secondary",
+    <Row
+      role="radio"
+      aria-checked={selected}
+      disabled={!selectable}
+      title={t("{{count}} installments", { count: installment })}
+      trailing={
+        <View className="flex-row items-center gap-2">
+          {unavailable ? (
+            <Text footnote className="text-muted">
+              {tooSmall ? t("Amount too small") : t("Not available")}
+            </Text>
+          ) : isInstallmentsPending || (isBorrow && isBorrowPending) ? (
+            <Skeleton width={72} height={18} />
+          ) : (
+            totalAmount > 0n && (
+              <Text subHeadline className="tabular-nums">
+                {symbol === "USDC"
+                  ? usd(amount, language)
+                  : `${amount.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol ?? ""}`}
+              </Text>
+            )
           )}
-        >
-          {selected && <Check size={12} className="text-accent-foreground" />}
+          <View className="w-5">{selected && <Check size={20} className="text-link" />}</View>
         </View>
-        <Text headline className={hasInstallments ? "text-muted" : "text-foreground"}>
-          {hasInstallments ? t("{{count}} installments of", { count: installment }) : t("Pay Now")}
-        </Text>
-      </View>
-      {unavailable ? (
-        <Text footnote className="text-muted text-right flex-1">
-          {tooSmall ? t("Amount too small") : t("Not available")}
-        </Text>
-      ) : (
-        <View className="flex-row gap-1 items-center justify-end flex-1">
-          <AssetLogo height={16} symbol={symbol} width={16} />
-          <View>
-            {hasInstallments &&
-              (isInstallmentsPending || (isBorrow && isBorrowPending) ? (
-                <Skeleton height={18} />
-              ) : (
-                <Text headline numberOfLines={1}>
-                  {(Number(installmentAmount) / 10 ** (market?.decimals ?? 6)).toLocaleString(language, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </Text>
-              ))}
-          </View>
-        </View>
-      )}
-    </Pressable>
+      }
+      onPress={() => {
+        onSelect(installment);
+      }}
+    />
   );
 }

@@ -204,12 +204,21 @@ export function usdcFor(fiat: bigint, rate: bigint | undefined) {
   return rate ? (fiat * WAD + rate - 1n) / rate : 0n;
 }
 
-export function formatFiat(amount: bigint, language: string, decimals = 6) {
+export function formatFiat(amount: bigint, language: string, currency: string, decimals = 6) {
   const value = Number(formatUnits(amount, decimals));
   return value.toLocaleString(language, {
+    style: "currency",
+    currency,
     minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
     maximumFractionDigits: 2,
   });
+}
+
+export function fiatPrefix(currency: string, language: string) {
+  const symbol = new Intl.NumberFormat(language, { style: "currency", currency })
+    .formatToParts(0)
+    .find(({ type }) => type === "currency")?.value;
+  return `${symbol ?? currency}\u00A0`;
 }
 
 export function format(amount: bigint, language: string, decimals = 6) {

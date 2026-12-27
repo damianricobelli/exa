@@ -1,9 +1,10 @@
-import React, { useEffect, useEffectEvent, type ComponentType } from "react";
+import React, { use, useEffect, useEffectEvent, type ComponentType } from "react";
 import { BackHandler, Platform, Pressable, type PressableProps } from "react-native";
 
 import { useIsFocused, useRouter } from "expo-router";
 
 import cn from "../../utils/cn";
+import SheetContext from "../context/SheetContext";
 
 import type { IconProperties } from "./icon";
 
@@ -31,8 +32,12 @@ export default function IconButton({
       disabled={disabled}
       hitSlop={size === 22 ? 4 : 12}
       className={cn(
-        "items-center justify-center rounded-full transition-transform active:scale-95 active:opacity-70 web:cursor-pointer web:focus-visible:outline-2 web:focus-visible:outline-offset-2 web:focus-visible:outline-focus",
-        size === 22 ? "size-11 bg-surface" : "min-h-6 min-w-6 web:hit-area",
+        "items-center justify-center rounded-full transition-transform web:cursor-pointer web:focus-visible:outline-2 web:focus-visible:outline-offset-2 web:focus-visible:outline-focus",
+        size === 22
+          ? use(SheetContext)
+            ? "size-11 bg-surface"
+            : "size-11 border border-rim bg-glass active:bg-surface-secondary"
+          : "min-h-6 min-w-6 web:hit-area",
         disabled && "opacity-50",
         className,
       )}

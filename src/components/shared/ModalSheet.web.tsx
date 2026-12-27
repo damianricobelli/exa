@@ -5,7 +5,6 @@ import { ScrollView as NativeScrollView, View } from "react-native";
 import { Sheet } from "@heroui/react/sheet";
 
 import cn from "../../utils/cn";
-import useInsets from "../../utils/useInsets";
 import useSheet from "../../utils/useSheet";
 import SheetContext from "../context/SheetContext";
 
@@ -32,12 +31,12 @@ export default function ModalSheet({
       }}
     >
       <Sheet.Backdrop>
-        <Sheet.Content className="sheet-frame rounded-t-[36px]">
+        <Sheet.Content className="inset-x-0! bottom-2! mx-auto max-h-[calc(100dvh-16px)]! w-[calc(100%-16px)]! max-w-[464px]! rounded-[36px]!">
           <Sheet.Dialog
             aria-label={t("Details")}
             className={cn(
-              "rounded-t-[36px] p-0 shadow-none",
-              heightPercent ? "h-dvh" : "max-h-full",
+              "sheet-scope rounded-[36px] p-0 shadow-none",
+              heightPercent ? "h-[calc(100dvh-64px)]" : "max-h-full",
               surface === "black" ? "bg-black" : "bg-background",
             )}
           >
@@ -65,8 +64,7 @@ export default function ModalSheet({
 }
 
 export function Inset({ offset = 0 }: { offset?: number }) {
-  const { bottom } = useInsets();
-  return <View className="shrink-0" style={{ height: Math.max(bottom, 32) - offset }} />;
+  return <View className="shrink-0" style={{ height: 20 - offset }} />;
 }
 
 export function ScrollView(properties: ComponentProps<typeof NativeScrollView>) {

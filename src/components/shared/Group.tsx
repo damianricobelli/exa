@@ -1,0 +1,53 @@
+import React from "react";
+import { View } from "react-native";
+
+import Row from "./Row";
+import Text from "./Text";
+import cn from "../../utils/cn";
+
+export default function Group({
+  children,
+  className,
+  note,
+  title,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  note?: string;
+  title?: string;
+}) {
+  return (
+    <View className={cn("mt-7", className)}>
+      {title && (
+        <Text footnote emphasized role="heading" className="mb-2 ml-4 text-muted">
+          {title}
+        </Text>
+      )}
+      <View className="rounded-3xl bg-surface p-1">{children}</View>
+      {note && (
+        <Text footnote className="mx-4 mt-2.5 text-muted">
+          {note}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+export function GroupRow({
+  icon: Icon,
+  ...properties
+}: Omit<React.ComponentProps<typeof Row>, "className" | "leading">) {
+  return (
+    <Row
+      className="mx-0 active:bg-surface-secondary web:hover:bg-surface-secondary"
+      leading={
+        Icon && (
+          <View className="size-7 items-center justify-center">
+            <Icon size={20} />
+          </View>
+        )
+      }
+      {...properties}
+    />
+  );
+}
