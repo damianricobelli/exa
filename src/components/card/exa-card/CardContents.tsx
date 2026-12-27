@@ -9,7 +9,6 @@ import BaseCard from "../../../assets/images/card-signature-base.svg";
 import SignatureCard from "../../../assets/images/card-signature.svg";
 import Card from "../../../assets/images/card.svg";
 import { LockKeyhole } from "../../../generated/icons/LockKeyhole";
-import { Snowflake } from "../../../generated/icons/Snowflake";
 import AnimatedView from "../../shared/AnimatedView";
 import Spinner from "../../shared/Spinner";
 
@@ -49,10 +48,8 @@ export default function CardContents({
         >
           {disabled ? (
             <LockKeyhole size={32} className="text-white" />
-          ) : revealing ? (
-            <Spinner size="lg" className="text-white" />
           ) : (
-            <Snowflake size={32} className="text-white" />
+            revealing && <Spinner size="lg" className="text-white" />
           )}
         </AnimatedView>
       )}

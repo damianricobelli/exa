@@ -38,7 +38,7 @@ export default function Term({
       ? () => {
           setStringAsync(copy)
             .then(() => {
-              toast.success(t("Copied!"), { duration: 1000 });
+              toast.success(t("Copied!"));
             })
             .catch(reportError);
         }

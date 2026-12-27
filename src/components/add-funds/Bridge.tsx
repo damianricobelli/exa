@@ -828,7 +828,6 @@ export default function Bridge() {
           mountedRef.current
             ? t("The quote expired. Review the new amount and confirm again.")
             : t("The quote expired. Nothing was sent. Please try again."),
-          { duration: 3000 },
         );
         setBridgePreview(undefined);
         resetBridgeMutation();
@@ -837,7 +836,6 @@ export default function Bridge() {
       traceRef.current?.setStatus({ code: 1 }).end();
       toast.success(
         bridgePreview?.operation === "swap" ? t("Swap transaction submitted") : t("Bridge transaction submitted"),
-        { duration: 1000 },
       );
       const accounts = senderAddress ? [senderAddress] : [];
       if (account && account.toLowerCase() !== senderAddress?.toLowerCase()) accounts.push(account);
@@ -860,7 +858,6 @@ export default function Bridge() {
         bridgePreview?.operation === "swap"
           ? t("Swap failed. Please try again.")
           : t("Bridge failed. Please try again."),
-        { duration: 1000 },
       );
     },
     onSettled: () => {
@@ -923,7 +920,7 @@ export default function Bridge() {
       }
     },
     onSuccess: async () => {
-      toast.success(t("Transfer transaction submitted"), { duration: 1000 });
+      toast.success(t("Transfer transaction submitted"));
       await startSpan({ name: "balance", op: "balance", parentSpan: traceRef.current }, () =>
         Promise.all([
           queryClient.invalidateQueries({ queryKey: balancesOptions(senderAddress).queryKey }),
@@ -946,7 +943,7 @@ export default function Bridge() {
         resetTransferMutation();
         return;
       }
-      toast.error(t("Transfer failed. Please try again."), { duration: 1000 });
+      toast.error(t("Transfer failed. Please try again."));
     },
     onSettled: () => {
       setBridgeStatus(undefined);

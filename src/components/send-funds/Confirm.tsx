@@ -1349,7 +1349,7 @@ export default function Confirm() {
             onPress={() => {
               setStringAsync(receiver)
                 .then(() => {
-                  toast.success(t("Address copied!"), { duration: 1000 });
+                  toast.success(t("Address copied!"));
                 })
                 .catch(reportError);
             }}

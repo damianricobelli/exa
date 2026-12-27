@@ -98,11 +98,11 @@ export default function NewRecipient() {
       if (typeof contact === "string") link(contact, newAccount.id);
       const usable = newAccount.addressValid !== false;
       if (!usable) {
-        toast.warning(t("Contact created, but its details need review before you can send."), { duration: 3000 });
+        toast.warning(t("Contact created, but its details need review before you can send."));
         router.dismissTo("/send-funds");
         return;
       }
-      toast.success(t("Contact saved successfully"), { duration: 2000 });
+      toast.success(t("Contact saved successfully"));
       if (typeof contact === "string") {
         router.dismissTo({ pathname: "/send-funds/contact", params: { id: contact } });
         return;
@@ -115,7 +115,7 @@ export default function NewRecipient() {
     meta: {
       toast: (error) => {
         const codeMessage = error instanceof APIError && error.text ? errorMessages[error.text] : undefined;
-        return [codeMessage ? t(codeMessage) : t("Couldn't create the account. Please try again."), { duration: 3000 }];
+        return [codeMessage ? t(codeMessage) : t("Couldn't create the account. Please try again.")];
       },
     },
     onError: (error) => {

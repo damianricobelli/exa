@@ -2,6 +2,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 export default extendTailwindMerge({
   extend: {
+    conflictingClassGroups: { "font-family": ["font-weight"] },
     theme: {
       text: [
         "large-title",

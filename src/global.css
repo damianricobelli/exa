@@ -66,6 +66,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-soft-hover: var(--accent-soft-hover);
   --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-toast-action: var(--toast-action);
   --color-danger-soft: var(--danger-soft);
   --color-danger-soft-hover: var(--danger-soft-hover);
   --color-danger-soft-foreground: var(--danger-soft-foreground);
@@ -145,6 +146,7 @@
       --accent-soft: #e0f8f3;
       --accent-soft-hover: #ccf3ea;
       --accent-soft-foreground: #00705f;
+      --toast-action: #0bd8b6;
       --link: #00705f;
       --focus: #00705f;
       --danger: #ce2c31;
@@ -214,6 +216,7 @@
       --accent-soft: #0d2d2a;
       --accent-soft-hover: #023b37;
       --accent-soft-foreground: #0bd8b6;
+      --toast-action: #00705f;
       --link: #0bd8b6;
       --focus: #0bd8b6;
       --danger: #ff9592;
@@ -283,6 +286,7 @@
       --accent-soft: #eef0f3;
       --accent-soft-hover: #dee1e7;
       --accent-soft-foreground: #0a0b0d;
+      --toast-action: #0a0b0d;
       --link: #0000ff;
       --focus: #0000ff;
       --danger: #ce2c31;

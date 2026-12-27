@@ -1251,7 +1251,7 @@ export default function Swaps() {
                       refetchKYC().catch(reportError);
                       return;
                     }
-                    errorToast(error, t("Error verifying identity"), { duration: 1000 });
+                    errorToast(error, t("Error verifying identity"));
                     reportError(error);
                   },
                 });

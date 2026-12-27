@@ -176,7 +176,7 @@ export default function Card() {
         if (isOffboarded(error)) setUnavailableShown(true);
         else if (data) queryClient.setQueryData(["card-details-open"], true);
         else if (isSuccess) router.push("/business");
-        else errorToast(error, t("An error occurred. Please try again later."), { duration: 1000 });
+        else errorToast(error, t("An error occurred. Please try again later."));
         return;
       }
       if (!cardDetails) {
@@ -193,7 +193,7 @@ export default function Card() {
           if (isSuccess) {
             router.push("/identity");
           } else {
-            errorToast(error, t("An error occurred. Please try again later."), { duration: 1000 });
+            errorToast(error, t("An error occurred. Please try again later."));
           }
           return;
         }
@@ -226,7 +226,7 @@ export default function Card() {
         if (!(error instanceof APIError) || (error.text !== "not started" && error.text !== "no kyc")) {
           root?.setStatus({ code: 2, message: "internal_error" }).end();
           withActiveSpan(root ?? null, () => reportError(error));
-          errorToast(error, t("An error occurred. Please try again later."), { duration: 1000 });
+          errorToast(error, t("An error occurred. Please try again later."));
           return;
         }
       }
@@ -235,7 +235,7 @@ export default function Card() {
       ).catch((error: unknown) => {
         root?.setStatus({ code: 2, message: "internal_error" }).end();
         withActiveSpan(root ?? null, () => reportError(error));
-        errorToast(error, t("An error occurred. Please try again later."), { duration: 1000 });
+        errorToast(error, t("An error occurred. Please try again later."));
       });
       if (!status) return;
       const code = "code" in status ? status.code : undefined;
@@ -268,7 +268,7 @@ export default function Card() {
         },
         onError(error) {
           root?.setStatus({ code: 2, message: "internal_error" }).end();
-          errorToast(error, t("An error occurred. Please try again later."), { duration: 1000 });
+          errorToast(error, t("An error occurred. Please try again later."));
           withActiveSpan(root ?? null, () => reportError(error));
         },
       });
@@ -294,9 +294,10 @@ export default function Card() {
   } = useMutation({
     mutationKey: ["card", "status"],
     mutationFn: setCardStatus,
-    meta: { toast: () => [t("An error occurred. Please try again later."), { duration: 1000 }] },
+    meta: { toast: () => [t("An error occurred. Please try again later.")] },
     onSuccess: (_, status) => {
-      toast.success(status === "FROZEN" ? t("Card frozen") : t("Card active"), { duration: 1500 });
+      if (status === "FROZEN") toast.success(t("Card frozen"), { icon: Snowflake });
+      else toast.success(t("Card active"));
     },
     onError: (error) => {
       reportError(error);
@@ -325,7 +326,7 @@ export default function Card() {
       await startSpan({ name: "card.create", op: "card.create", parentSpan: traceRef.current }, () => createCard());
     },
     onSuccess: async () => {
-      toast.success(t("Card activated!"), { duration: 1000 });
+      toast.success(t("Card activated!"));
       queryClient.setQueryData<boolean>(["settings", "card-support-contacted"], false);
       const { data: card } = await startSpan(
         { name: "card.details", op: "card.details", parentSpan: traceRef.current },
@@ -338,7 +339,7 @@ export default function Card() {
       if (!(error instanceof APIError)) {
         traceRef.current?.setStatus({ code: 2, message: "internal_error" }).end();
         withActiveSpan(traceRef.current ?? null, () => reportError(error));
-        errorToast(error, t("Error activating card"), { duration: 1000 });
+        errorToast(error, t("Error activating card"));
         return;
       }
       traceRef.current?.setAttribute("card.reason", error.text);
@@ -367,7 +368,7 @@ export default function Card() {
       }
       traceRef.current?.setStatus({ code: 2, message: "internal_error" }).end();
       withActiveSpan(traceRef.current ?? null, () => reportError(error));
-      errorToast(error, t("Error activating card"), { duration: 1000 });
+      errorToast(error, t("Error activating card"));
     },
   });
 
@@ -528,7 +529,7 @@ export default function Card() {
               </View>
             )}
             {cardDetails && (displayStatus === "FROZEN" || cardDetailsOpen) && (
-              <Text subHeadline className="-my-1 text-muted">
+              <Text footnote className="-my-1 text-muted">
                 {displayStatus === "FROZEN"
                   ? t("It's frozen. Purchases are declined until you unfreeze it.")
                   : t("Add these details to Apple Pay or Google Pay to pay with your phone.")}
@@ -558,7 +559,6 @@ export default function Card() {
                   role="switch"
                   aria-checked={displayStatus === "FROZEN"}
                   aria-label={t("Freeze card")}
-                  primary={displayStatus === "FROZEN"}
                   onPress={() => {
                     if (isFetchingCard || queryClient.isMutating({ mutationKey: ["card", "status"] })) return;
                     selectionAsync().catch(reportError);

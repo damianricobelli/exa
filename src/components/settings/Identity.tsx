@@ -110,7 +110,7 @@ export default function Identity() {
                   if (result.status === "complete") router.dismissTo("/(main)/(tabs)");
                 },
                 onError(error) {
-                  errorToast(error, t("Error verifying identity"), { duration: 1000 });
+                  errorToast(error, t("Error verifying identity"));
                   reportError(error);
                 },
               });

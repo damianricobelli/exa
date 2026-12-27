@@ -80,14 +80,14 @@ export default function EditRecipient() {
       updateExternalAccount(typeof id === "string" ? id : "", input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ramp", "external-accounts"] }).catch(reportError);
-      toast.success(t("Contact updated"), { duration: 2000 });
+      toast.success(t("Contact updated"));
       if (router.canGoBack()) router.back();
       else router.replace("/send-funds");
     },
     meta: {
       toast: (error) => {
         const codeMessage = error instanceof APIError && error.text ? errorMessages[error.text] : undefined;
-        return [codeMessage ? t(codeMessage) : t("Couldn't update the contact. Please try again."), { duration: 3000 }];
+        return [codeMessage ? t(codeMessage) : t("Couldn't update the contact. Please try again.")];
       },
     },
     onError: (error) => {

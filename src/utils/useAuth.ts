@@ -199,7 +199,6 @@ function handleError(
             ? t("Sign-in timed out. Please try again.")
             : t("Something went wrong. Please try again.")
           : t("Authentication cancelled"),
-      { duration: isStuck(error) ? 6000 : 1000 },
     );
     return;
   }
@@ -226,9 +225,9 @@ function handleError(
     onIssue("tenant");
     return;
   } else if (error instanceof APIError && error.text === "no authentication") {
-    toast.error(t("Sign-in timed out. Please try again."), { duration: 1000 });
+    toast.error(t("Sign-in timed out. Please try again."));
   } else {
-    errorToast(error, t("Something went wrong. Please try again."), { duration: 1000 });
+    errorToast(error, t("Something went wrong. Please try again."));
   }
   if (auth && queryClient.getQueryState(["auth"])?.error === error) return;
   reportError(error);

@@ -112,7 +112,7 @@ export default function ExportSheet({
   function copy(value: string) {
     setStringAsync(value)
       .then(() => {
-        toast.success(t("Copied!"), { duration: 1000 });
+        toast.success(t("Copied!"));
       })
       .catch(reportError);
     onClose();

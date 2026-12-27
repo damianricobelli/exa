@@ -1,31 +1,26 @@
-import type { ToastManager } from "heroui-native/toast";
+import type { ComponentType } from "react";
 
-export type ToastOptions = { action?: { label: string; onPress: () => void }; duration?: number };
+import type { IconProperties } from "../components/shared/icon";
 
-const manager: { current?: ToastManager } = {};
+export type ToastOptions = {
+  action?: { label: string; onPress: () => void };
+  icon?: ComponentType<IconProperties>;
+};
+type Show = (label: string, options: ToastOptions & { failed: boolean }) => void;
 
-export function register(next: ToastManager) {
+const manager: { current?: Show } = {};
+
+export function register(next: Show) {
   manager.current = next;
   return () => {
     if (manager.current === next) manager.current = undefined;
   };
 }
 
-function show(variant: "danger" | "success" | "warning") {
-  return (label: string, { action, duration = 3000 }: ToastOptions = {}) => {
-    manager.current?.show({
-      label,
-      variant,
-      duration,
-      ...(action && {
-        actionLabel: action.label,
-        onActionPress: ({ hide }) => {
-          hide();
-          action.onPress();
-        },
-      }),
-    });
+function show(failed: boolean) {
+  return (label: string, options: ToastOptions = {}) => {
+    manager.current?.(label, { ...options, failed });
   };
 }
 
-export const toast = { error: show("danger"), success: show("success"), warning: show("warning") };
+export const toast = { error: show(true), success: show(false), warning: show(true) };

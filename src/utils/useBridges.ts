@@ -143,7 +143,7 @@ export default function useBridges() {
               ? t("{{amount}} {{symbol}} to {{to}} failed", values)
               : t("{{amount}} {{symbol}} from {{from}} is taking longer than usual", values);
         AccessibilityInfo.announceForAccessibility(message);
-        if (state === "done") toast.success(message, { duration: 3000 });
+        if (state === "done") toast.success(message);
       }
       if ((state !== "done" && state !== "failed" && state !== "refunded" && state !== "partial") || applied.has(key)) {
         continue;

@@ -176,7 +176,7 @@ export default function Repay() {
     }
     if (retryingProposalPreview || proposalPreviewToastedRef.current) return;
     proposalPreviewToastedRef.current = true;
-    toast.error(t("An error occurred. Please try again later."), { duration: 1000 });
+    toast.error(t("An error occurred. Please try again later."));
   }, [proposalPreviewFailed, retryingProposalPreview, t]);
   const simulationTimestamp =
     proposalPreview.delay === undefined ? undefined : Number(timestamp) + Number(proposalPreview.delay);

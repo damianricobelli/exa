@@ -166,14 +166,13 @@ export default function PluginUpgrade({ children }: { children?: React.ReactNode
     },
     onSuccess(result) {
       if (result === "pending") {
-        toast.warning(t("Your account has pending requests. Try upgrading again in a moment."), { duration: 3000 });
+        toast.warning(t("Your account has pending requests. Try upgrading again in a moment."));
         return;
       }
-      toast.success(t("Account upgraded!"), { duration: 1000 });
+      toast.success(t("Account upgraded!"));
     },
     meta: {
-      toast: (error) =>
-        classifyError(error).authKnown ? undefined : [t("Error upgrading account"), { duration: 1000 }],
+      toast: (error) => (classifyError(error).authKnown ? undefined : [t("Error upgrading account")]),
     },
     onError(error) {
       reportError(error);

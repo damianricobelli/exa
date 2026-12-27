@@ -41,9 +41,9 @@ export default function VisaSignatureSheet({ open, onClose }: { onClose: () => v
     mutationFn: setCardStatus,
     onSuccess: async () => {
       await queryClient.resetQueries({ queryKey: ["card", "details"] });
-      toast.success(t("Card upgraded successfully"), { duration: 1000 });
+      toast.success(t("Card upgraded successfully"));
     },
-    meta: { toast: () => [t("Error upgrading card"), { duration: 1000 }] },
+    meta: { toast: () => [t("Error upgrading card")] },
   });
 
   const onSuccess = useCallback(() => {

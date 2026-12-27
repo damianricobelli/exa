@@ -120,7 +120,7 @@ export default function useRampOnboarding(direction: "offramp" | "onramp" = "onr
       termsRef.current = undefined;
       if (!signedAgreementId) {
         traceRef.current?.setStatus({ code: 2, message: "invalid_argument" }).end();
-        toast.error(t("Something went wrong. Please try again."), { duration: 1000 });
+        toast.error(t("Something went wrong. Please try again."));
         return;
       }
       handleBridgeOnboarding(signedAgreementId).catch(reportError);

@@ -309,7 +309,7 @@ export default function Status() {
     mutationFn: () => getBridgeLink(providersOptions, (item) => ("kycLink" in item ? item.kycLink : undefined)),
     onSuccess: setVerificationURI,
     onError: () => {
-      toast.error(t("Something went wrong. Please try again."), { duration: 1000 });
+      toast.error(t("Something went wrong. Please try again."));
     },
   });
 
@@ -342,7 +342,7 @@ export default function Status() {
           onError={() => {
             traceRef.current?.setAttribute("ramp.link", "error");
             setVerificationURI(undefined);
-            toast.error(t("Something went wrong. Please try again."), { duration: 1000 });
+            toast.error(t("Something went wrong. Please try again."));
           }}
         />
       </SafeView>

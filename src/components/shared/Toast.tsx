@@ -1,11 +1,42 @@
-import { useEffect } from "react";
+import React, { useEffect } from "react";
 
-import { useToast } from "heroui-native/toast";
+import { Toast, useToast } from "heroui-native/toast";
 
+import { Check } from "../../generated/icons/Check";
+import { CircleAlert } from "../../generated/icons/CircleAlert";
 import { register } from "../../utils/toast";
 
 export default function Toaster() {
   const { toast } = useToast();
-  useEffect(() => register(toast), [toast]);
+  useEffect(
+    () =>
+      register((label, { action, failed, icon: Icon = failed ? CircleAlert : Check }) => {
+        toast.show({
+          duration: action ? 5000 : failed ? 4000 : 2600,
+          component: (properties) => (
+            <Toast
+              {...properties}
+              placement="bottom"
+              className="min-h-11 flex-row items-center gap-2 self-center rounded-full border-0 bg-foreground px-4.5 py-2.5"
+            >
+              <Icon size={18} className="text-background" />
+              <Toast.Title className="shrink text-footnote font-normal text-background">{label}</Toast.Title>
+              {action && (
+                <Toast.Action
+                  className="bg-transparent px-1.5"
+                  onPress={() => {
+                    properties.hide(properties.id);
+                    action.onPress();
+                  }}
+                >
+                  <Toast.Title className="text-footnote font-semibold text-toast-action">{action.label}</Toast.Title>
+                </Toast.Action>
+              )}
+            </Toast>
+          ),
+        });
+      }),
+    [toast],
+  );
   return null;
 }

@@ -38,7 +38,6 @@ export default function MissingTransferSheet({
         error instanceof APIError && error.text === "withdrawal in progress"
           ? t("Can't delete this contact while a withdrawal is in progress.")
           : t("Couldn't delete the contact. Please try again."),
-        { duration: 3000 },
       ],
     },
     onError: (error) => {

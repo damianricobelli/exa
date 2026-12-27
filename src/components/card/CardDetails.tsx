@@ -56,7 +56,7 @@ export default function CardDetails({ onClose, onOffboarded }: { onClose: () => 
               onPress={() => {
                 copy(pan)
                   .then(() => {
-                    toast.success(t("Card number copied!"), { duration: 1000 });
+                    toast.success(t("Card number copied!"));
                   })
                   .catch(reportError);
               }}

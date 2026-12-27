@@ -44,14 +44,13 @@ export default function useContacts(search = "") {
     mutationFn: deleteExternalAccount,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ramp", "external-accounts"] }).catch(reportError);
-      toast.success(t("Contact deleted"), { duration: 2000 });
+      toast.success(t("Contact deleted"));
     },
     meta: {
       toast: (error) => [
         error instanceof APIError && error.text === "withdrawal in progress"
           ? t("Can't delete this contact while a withdrawal is in progress.")
           : t("Couldn't delete the contact. Please try again."),
-        { duration: 3000 },
       ],
     },
     onError: (error) => {

@@ -52,7 +52,7 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
           onRedirect={handleTOSRedirect}
           onError={() => {
             closeTOS(true);
-            toast.error(t("Something went wrong. Please try again."), { duration: 1000 });
+            toast.error(t("Something went wrong. Please try again."));
           }}
         />
       </SafeView>

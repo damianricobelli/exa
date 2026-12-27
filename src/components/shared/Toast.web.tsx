@@ -1,7 +1,50 @@
-import React from "react";
+import React, { useEffect } from "react";
 
-import { Toast } from "@heroui/react/toast";
+import { Toast, toast } from "@heroui/react/toast";
+
+import { Check } from "../../generated/icons/Check";
+import { CircleAlert } from "../../generated/icons/CircleAlert";
+import { register } from "../../utils/toast";
 
 export default function Toaster() {
-  return <Toast.Provider placement="top" />;
+  useEffect(
+    () =>
+      register((label, { action, failed, icon: Icon = failed ? CircleAlert : Check }) => {
+        const id = toast(label, {
+          indicator: <Icon size={18} className="text-background" />,
+          timeout: action ? 5000 : failed ? 4000 : 2600,
+          ...(action && {
+            actionProps: {
+              children: action.label,
+              onPress: () => {
+                toast.close(id);
+                action.onPress();
+              },
+            },
+          }),
+        });
+      }),
+    [],
+  );
+  return (
+    <Toast.Provider placement="bottom" className="bottom-28">
+      {({ toast: item }) => (
+        <Toast
+          toast={item}
+          className="mx-auto flex min-h-11 w-fit max-w-full items-center gap-2 rounded-full bg-foreground px-4.5 py-2.5 shadow-none"
+        >
+          {item.content.indicator}
+          <Toast.Content>
+            <Toast.Title className="text-footnote font-normal text-background">{item.content.title}</Toast.Title>
+          </Toast.Content>
+          {item.content.actionProps && (
+            <Toast.ActionButton
+              {...item.content.actionProps}
+              className="h-auto min-h-0 bg-transparent p-0 px-1.5 text-footnote font-semibold text-toast-action"
+            />
+          )}
+        </Toast>
+      )}
+    </Toast.Provider>
+  );
 }

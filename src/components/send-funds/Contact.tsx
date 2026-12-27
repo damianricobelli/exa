@@ -296,7 +296,7 @@ export default function Contact() {
     if (!contact || !name?.trim()) return;
     update(contact, { name: name.trim() });
     setName(undefined);
-    toast.success(t("Name saved"), { duration: 2000 });
+    toast.success(t("Name saved"));
   }
 }
 

@@ -52,7 +52,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
         setRetrying(false);
       });
       if (manager === undefined) {
-        toast.error(t("An error occurred. Please try again later."), { duration: 1000 });
+        toast.error(t("An error occurred. Please try again later."));
         return;
       }
     }
@@ -74,7 +74,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
         })
         .catch(() => undefined);
       if (!proposals) {
-        toast.error(t("An error occurred. Please try again later."), { duration: 1000 });
+        toast.error(t("An error occurred. Please try again later."));
         return;
       }
       router.push(proposals[0] > 0n ? "/pending-proposals" : "/send-funds");

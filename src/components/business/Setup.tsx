@@ -75,23 +75,21 @@ export default function Setup() {
           queryClient.invalidateQueries({ queryKey: ["kyc", "panda-business"], exact: true }).catch(reportError);
           return;
         case "email already exists":
-          toast.error(t("This email is already registered for transfers. Contact support to continue."), {
-            duration: 3000,
-          });
+          toast.error(t("This email is already registered for transfers. Contact support to continue."));
           reportError(error, { level: "warning" });
           return;
         case "not supported":
         case "not supported chain id":
-          toast.error(t("Transfers aren't available for your business yet."), { duration: 3000 });
+          toast.error(t("Transfers aren't available for your business yet."));
           reportError(error, { level: "warning" });
           return;
         case "bad request":
-          toast.error(t("We couldn't verify your business details. Contact support to continue."), { duration: 3000 });
+          toast.error(t("We couldn't verify your business details. Contact support to continue."));
           reportError(error);
           return;
       }
     }
-    errorToast(error, t("An error occurred. Please try again later."), { duration: 1000 });
+    errorToast(error, t("An error occurred. Please try again later."));
     reportError(error);
   }
   const application = useMutation({
@@ -100,7 +98,7 @@ export default function Setup() {
       const data = await startApplication();
       if (data.type !== "persona") return kybLink(data);
       const { status } = await startBusinessKYC(data);
-      if (status === "error") toast.error(t("An error occurred. Please try again later."), { duration: 1000 });
+      if (status === "error") toast.error(t("An error occurred. Please try again later."));
     },
     onSuccess: (uri) => {
       if (uri) setHandoff(uri);

@@ -46,7 +46,7 @@ export default function Receiver() {
     onSubmit: ({ value }) => {
       const parsed = safeParse(Address, external ? value.receiver : address);
       if (!parsed.success) {
-        toast.error(t("Invalid address"), { duration: 1000 });
+        toast.error(t("Invalid address"));
         return;
       }
       router.dismissTo({
