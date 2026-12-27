@@ -954,6 +954,54 @@ export async function startOfframp(
   return response.json();
 }
 
+export async function listSchedules() {
+  await auth();
+  const response = await api.schedule.$get();
+  if (!response.ok) throw new APIError("GET", response); // eslint-disable-line @typescript-eslint/no-unnecessary-condition -- middleware errors are not typed
+  return response.json();
+}
+
+export async function createSchedule(schedule: InferRequestType<typeof api.schedule.$post>["json"]) {
+  await auth();
+  const response = await api.schedule.$post({ json: schedule });
+  if (!response.ok) {
+    const { code } = await response.json();
+    throw new APIError("POST", response, code);
+  }
+  return response.json();
+}
+
+export async function changeSchedule(
+  id: string,
+  schedule: InferRequestType<(typeof api.schedule)[":id"]["$put"]>["json"],
+) {
+  await auth();
+  const response = await api.schedule[":id"].$put({ param: { id }, json: schedule });
+  if (!response.ok) {
+    const { code } = await response.json();
+    throw new APIError("PUT", response, code);
+  }
+  return response.json();
+}
+
+export async function completeSchedule(id: string) {
+  await auth();
+  const response = await api.schedule[":id"].done.$post({ param: { id } });
+  if (response.ok) return;
+  const { code } = await response.json();
+  throw new APIError("POST", response, code);
+}
+
+export async function cancelSchedule(id: string) {
+  await auth();
+  const response = await api.schedule[":id"].$delete({ param: { id } });
+  if (response.ok) return;
+  const { code } = await response.json();
+  throw new APIError("DELETE", response, code);
+}
+
+export type Schedule = Awaited<ReturnType<typeof listSchedules>>[number];
+
 export async function listExternalAccounts() {
   await auth();
   const response = await api.ramp["external-account"].$get();

@@ -36,14 +36,14 @@ export default function SearchInput({
         autoComplete="off"
         autoCapitalize="none"
         autoCorrect={false}
-        className={cn(icon && "pl-11", "pr-14")}
+        className={cn(icon && "pl-11", (!!text || !!trailing) && "pr-14")}
         {...properties}
         value={text}
         onChangeText={search}
       />
       {icon && (
         <View className="absolute inset-y-0 left-4 justify-center" pointerEvents="none">
-          <Search size={20} />
+          <Search size={20} className="text-muted" />
         </View>
       )}
       {text ? (

@@ -6,7 +6,7 @@ import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-ro
 
 import { useQuery } from "@tanstack/react-query";
 import { safeParse } from "valibot";
-import { encodeFunctionData, isAddressEqual } from "viem";
+import { encodeFunctionData, formatUnits, isAddressEqual } from "viem";
 
 import chain, { marketUSDCAddress, proposalManagerAddress } from "@exactly/common/generated/chain";
 import ProposalType, { decodeWithdraw } from "@exactly/common/ProposalType";
@@ -14,6 +14,7 @@ import { Address } from "@exactly/common/validation";
 import { WAD } from "@exactly/lib";
 
 import Retry from "./Retry";
+import WhenTerm from "./WhenTerm";
 import { bridgeRails, bridgeTime } from "../../utils/currencies";
 import decodeProposal from "../../utils/decodeProposal";
 import { fiatPrefix, format, formatFiat } from "../../utils/offramp";
@@ -27,6 +28,7 @@ import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
 import useCover from "../../utils/useCover";
+import useSchedule from "../../utils/useSchedule";
 import useSend from "../../utils/useSend";
 import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
@@ -60,6 +62,7 @@ export default function Review() {
   const amount = typeof amountParameter === "string" ? amountParameter : "";
   const fiat = parseAmount(amount);
   const [referring, setReferring] = useState(false);
+  const { complete, editing, save, saving, setWhen, when } = useSchedule();
 
   const { data: recipients } = useQuery({ queryKey: ["ramp", "external-accounts"], queryFn: listExternalAccounts });
   const recipient = recipients?.find(({ id }) => id === contact);
@@ -103,6 +106,7 @@ export default function Review() {
       return receipt && account ? decodeProposal(receipt, account, proposalManagerAddress) : undefined;
     },
     onSuccess: () => {
+      complete();
       queryClient.invalidateQueries({ queryKey: ["activity"] }).catch(reportError);
     },
     onError: (error) => {
@@ -160,7 +164,16 @@ export default function Review() {
       )}
       <Term label={t("Cost")} value={t("Free")} />
       {rail && <Term label={t("Transfer type")} value={bridgeRails[rail].label} />}
-      <Term label={t("Arrives")} value={arrival} />
+      <Term
+        label={t("Arrives")}
+        value={
+          when
+            ? currency === "BRL"
+              ? t("The same day")
+              : t("{{time}} later", { time: arrival.toLowerCase() })
+            : arrival
+        }
+      />
       {!!reference && (
         <Term
           label={t("Reference")}
@@ -170,6 +183,7 @@ export default function Review() {
           }}
         />
       )}
+      <WhenTerm when={when} onChange={setWhen} />
     </View>
   );
 
@@ -242,7 +256,7 @@ export default function Review() {
         ? isStuck(transfer.error)
           ? t("Your passkey didn't respond. Try again, and if it happens again, restart your iPhone.")
           : t("The transfer didn't go through. Your money is still in your account.")
-        : simulationError && !queued
+        : simulationError && !queued && !when
           ? t("Couldn't start the transfer. Please try again.")
           : undefined;
 
@@ -274,11 +288,9 @@ export default function Review() {
             }}
           />
         )}
-        {(insufficient || low) && (
+        {((insufficient && !when) || low) && (
           <Retry
-            message={
-              insufficient ? t("You don't have enough USDC for this amount.") : t("This amount is below the minimum.")
-            }
+            message={low ? t("This amount is below the minimum.") : t("You don't have enough USDC for this amount.")}
             action={t("Change amount")}
             onRetry={changeAmount}
           />
@@ -294,11 +306,13 @@ export default function Review() {
         {unnamed && (
           <Warning>{t("The bank didn't confirm the holder's name. Check the details before you send.")}</Warning>
         )}
-        {repeated && <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>}
+        {repeated && !when && (
+          <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>
+        )}
         {problem && <Warning danger>{problem}</Warning>}
       </ScrollView>
       <Footer>
-        {!!simulationError && queued && (
+        {!!simulationError && queued && !when && (
           <View className="gap-2">
             <Text footnote role="status" className="text-muted">
               {t("You can send this as soon as your previous operation finishes.")}
@@ -306,24 +320,43 @@ export default function Review() {
             <PendingNotice />
           </View>
         )}
-        <Button
-          disabled={
-            !recipient ||
-            recipient.addressValid === false ||
-            missing ||
-            insufficient ||
-            low ||
-            (!request && (!simulationError || queued))
-          }
-          onPress={() => {
-            if (request) transfer.mutate();
-            else refetchSimulation().catch(reportError);
-          }}
-        >
-          <Button.Label>
-            {request || !simulationError ? t("Send {{amount}}", { amount: sum }) : t("Try again")}
-          </Button.Label>
-        </Button>
+        {when ? (
+          <Button
+            disabled={!recipient || recipient.addressValid === false || missing || low}
+            loading={saving}
+            onPress={() => {
+              const total = formatUnits(fiat, 6);
+              save({
+                amount: total,
+                currency,
+                kind: "bank",
+                params: { amount: total, contactId: contact, currency, provider },
+                recipient: name,
+              });
+            }}
+          >
+            <Button.Label>{editing ? t("Save changes") : t("Schedule transfer")}</Button.Label>
+          </Button>
+        ) : (
+          <Button
+            disabled={
+              !recipient ||
+              recipient.addressValid === false ||
+              missing ||
+              insufficient ||
+              low ||
+              (!request && (!simulationError || queued))
+            }
+            onPress={() => {
+              if (request) transfer.mutate();
+              else refetchSimulation().catch(reportError);
+            }}
+          >
+            <Button.Label>
+              {request || !simulationError ? t("Send {{amount}}", { amount: sum }) : t("Try again")}
+            </Button.Label>
+          </Button>
+        )}
       </Footer>
       <InfoSheet
         open={referring}

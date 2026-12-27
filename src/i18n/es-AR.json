@@ -442,5 +442,12 @@
   "Not available for your business yet. Contact support to continue.": "Todavía no está disponible para tu empresa. Contactá a soporte para continuar.",
   "A transfer you started before is still open. After {{time}} you can start another one.": "Una transferencia que empezaste antes sigue abierta. Después de las {{time}} podés iniciar otra.",
   "Your transfer of {{amount}} to {{name}} is waiting for your passkey. Finish it now. After {{time}} you can start another one.": "Tu transferencia de {{amount}} a {{name}} espera tu passkey. Terminala ahora. Después de las {{time}} podés iniciar otra.",
-  "You don't have enough USDC for this quote. After {{time}} you can change the amount.": "No tenés suficiente USDC para esta cotización. Después de las {{time}} podés cambiar el monto."
+  "You don't have enough USDC for this quote. After {{time}} you can change the amount.": "No tenés suficiente USDC para esta cotización. Después de las {{time}} podés cambiar el monto.",
+  "Couldn't schedule the transfer. Please try again.": "No se pudo programar el envío. Intentá de nuevo.",
+  "Couldn't cancel the transfer. Please try again.": "No se pudo cancelar el envío. Intentá de nuevo.",
+  "Your money is safe. Try again, and if it keeps happening send us a report.": "Tu dinero está a salvo. Intentá de nuevo y, si sigue pasando, envianos un reporte.",
+  "Check your connection and try again.": "Revisá tu conexión e intentá de nuevo.",
+  "You can't convert or send this token from the app yet. Write to us and we'll help you.": "Todavía no podés convertir ni enviar este token desde la app. Escribinos y te ayudamos.",
+  "The app can't recover assets on this network yet. Write to us and we'll help you.": "La app todavía no puede recuperar activos en esta red. Escribinos y te ayudamos.",
+  "Your current card is deactivated. Remove it from your phone's wallet and add the new one.": "Tu tarjeta actual se da de baja. Quitala de la wallet del teléfono y agregá la nueva."
 }

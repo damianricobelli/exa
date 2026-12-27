@@ -2,17 +2,19 @@ import React, { use, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 
 import Destinations from "./Destinations";
+import Scheduled from "./Scheduled";
 import { Clock } from "../../generated/icons/Clock";
 import { Plus } from "../../generated/icons/Plus";
 import { formatFiat, useOpenOfframp } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
 import queryClient, { type ActivityItem } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import { schedulesOptions } from "../../utils/schedules";
 import useContacts, { type Contact } from "../../utils/useContacts";
 import useRampProviders from "../../utils/useRampProviders";
 import useScrolled from "../../utils/useScrolled";
@@ -46,7 +48,13 @@ export default function Transfer() {
     setSheet(undefined);
   }
   const { providers } = useRampProviders("onramp");
+  const { scheduled } = useLocalSearchParams();
   const [search, setSearch] = useState("");
+  const [saved, setSaved] = useState(scheduled);
+  if (scheduled !== saved) {
+    setSaved(scheduled);
+    setSearch("");
+  }
   const { onScroll, scrolled } = useScrolled();
   const { data: activity, isPending } = useQuery<ActivityItem[]>({ queryKey: ["activity"] });
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -152,6 +160,7 @@ export default function Transfer() {
                   }}
                 />
               )}
+              <Scheduled />
               <Section
                 title={t("Receive")}
                 action={t("See all")}
@@ -193,5 +202,8 @@ export default function Transfer() {
 }
 
 function refresh() {
-  return queryClient.invalidateQueries({ queryKey: ["activity"], exact: true });
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["activity"], exact: true }),
+    queryClient.invalidateQueries({ queryKey: schedulesOptions.queryKey }),
+  ]);
 }

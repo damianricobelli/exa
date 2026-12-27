@@ -32,8 +32,8 @@ import { Address } from "@exactly/common/validation";
 import { WAD, withdrawLimit } from "@exactly/lib";
 
 import Retry from "./Retry";
+import WhenTerm from "./WhenTerm";
 import { CircleAlert } from "../../generated/icons/CircleAlert";
-import { Hourglass } from "../../generated/icons/Hourglass";
 import { estimateCalls } from "../../utils/accountClient";
 import decodeProposal from "../../utils/decodeProposal";
 import ensOptions, { ensName } from "../../utils/ensOptions";
@@ -67,6 +67,7 @@ import { bundleId, fail, track } from "../../utils/useBridges";
 import useCover from "../../utils/useCover";
 import useDestinations from "../../utils/useDestinations";
 import useNow from "../../utils/useNow";
+import useSchedule from "../../utils/useSchedule";
 import useSend from "../../utils/useSend";
 import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
@@ -253,6 +254,7 @@ export default function Confirm() {
   const [confirmed, setConfirmed] = useState<Awaited<ReturnType<typeof getRouteFrom>>>();
   const [denied, setDenied] = useState<string[]>([]);
   const [enableSimulations, setEnableSimulations] = useState(true);
+  const { complete: completeSchedule, editing, save, saving, setWhen, when } = useSchedule();
 
   const {
     request: proposeSimulation,
@@ -623,6 +625,7 @@ export default function Confirm() {
       }
     },
     onSuccess() {
+      completeSchedule();
       if (external) queryClient.invalidateQueries({ queryKey: ["lifi", "balances"] }).catch(reportError);
     },
     async mutationFn(resume: boolean) {
@@ -1111,7 +1114,6 @@ export default function Confirm() {
         changeAmount();
         break;
       case "prepare":
-      case "queued":
         if (market) {
           ((routed ? bridgeProposeError : proposeError)
             ? routed
@@ -1136,7 +1138,7 @@ export default function Confirm() {
   }
 
   if (!pending && !sendError && !success) {
-    if (failure) {
+    if (failure && failure !== "queued" && (!when || failure === "asset" || failure === "ens" || failure === "route")) {
       const [title, description, action] = {
         asset: [t("This asset can’t be sent"), t("Try sending a different asset"), t("Change asset")],
         balance: [t("Insufficient balance"), t("Your balance is now lower than this amount"), t("Change asset")],
@@ -1151,11 +1153,6 @@ export default function Confirm() {
           t("Change amount"),
         ],
         prepare: [t("We couldn’t prepare this transfer"), t("Try again in a moment"), t("Try again")],
-        queued: [
-          t("You have another operation in progress"),
-          t("You can send this as soon as your previous operation finishes."),
-          t("Try again"),
-        ],
         quote: [t("We can’t get a quote right now"), t("Try again in a moment"), t("Try again")],
         route: [
           t("No route available for this transfer."),
@@ -1166,13 +1163,12 @@ export default function Confirm() {
       return (
         <SafeView className="size-full bg-background">
           <Header title={t("Review your transfer")} onBack={changeAmount} />
-          <Prompt icon={failure === "queued" ? Hourglass : CircleAlert} title={title ?? ""} description={description}>
-            {failure === "queued" && <PendingNotice />}
+          <Prompt icon={CircleAlert} title={title ?? ""} description={description}>
             <Button
               loading={
                 failure === "ens"
                   ? isResolveFetching
-                  : (failure === "prepare" || failure === "queued" || failure === "quote") &&
+                  : (failure === "prepare" || failure === "quote") &&
                     (isRouteFetching ||
                       isTokensFetching ||
                       isErc20TransferSimulating ||
@@ -1261,8 +1257,10 @@ export default function Confirm() {
             />
             <Term
               label={t("Arrives")}
-              loading={!arrivalEstimate}
-              value={t("In about {{count}} minutes", { count: arrivalEstimate?.minutes ?? 1 })}
+              loading={!arrivalEstimate && !when && failure !== "queued"}
+              value={
+                when ? t("The same day") : t("In about {{count}} minutes", { count: arrivalEstimate?.minutes ?? 1 })
+              }
             />
             <Term
               label={t("Network")}
@@ -1276,6 +1274,7 @@ export default function Confirm() {
                   : undefined
               }
             />
+            <WhenTerm when={when} onChange={setWhen} />
           </View>
           <Text footnote className="text-muted">
             {t(
@@ -1286,12 +1285,12 @@ export default function Confirm() {
               },
             )}
           </Text>
-          {repeated && (
+          {repeated && !when && (
             <Warning>
               {t("You recently sent this amount to this address. Check your activity before sending it again.")}
             </Warning>
           )}
-          {shortfall ? (
+          {when ? null : shortfall ? (
             reducible && !whole ? (
               <Retry
                 message={shortfall}
@@ -1318,25 +1317,65 @@ export default function Confirm() {
           )}
         </ScrollView>
         <Footer>
-          <Button
-            disabled={!sendable}
-            loading={
-              isGateLoading ||
-              isResolving ||
-              (routed
-                ? route
-                  ? !market && !transferEstimate && isTransferEstimating
-                  : isRouteFetching || (!destination && isTokensFetching)
-                : market
-                  ? !proposeSimulation && !proposeError && isProposePending
-                  : isErc20TransferSimulating || isWrapFetching || isTransferEstimating)
-            }
-            onPress={() => {
-              send(false);
-            }}
-          >
-            <Button.Label>{t("Send {{amount}}", { amount: receivedText ?? "" })}</Button.Label>
-          </Button>
+          {failure === "queued" && !when && (
+            <View className="gap-2">
+              <Text footnote role="status" className="text-muted">
+                {t("You can send this as soon as your previous operation finishes.")}
+              </Text>
+              <PendingNotice />
+            </View>
+          )}
+          {when ? (
+            <Button
+              disabled={!destination || blocked || unverified || isGateLoading || isResolving}
+              loading={saving}
+              onPress={() => {
+                if (!destination) return;
+                save({
+                  amount: formatUnits(received?.amount ?? destinationAmount, destination.decimals),
+                  currency: destination.symbol,
+                  kind: "crypto",
+                  params: {
+                    amount,
+                    asset: assetParameter,
+                    chainType,
+                    display,
+                    ens: ensParameter,
+                    entry,
+                    fromAmount: fromAmountParameter,
+                    fromChain,
+                    network,
+                    receiver,
+                    toChain,
+                    toToken,
+                  },
+                  recipient,
+                });
+              }}
+            >
+              <Button.Label>{editing ? t("Save changes") : t("Schedule transfer")}</Button.Label>
+            </Button>
+          ) : (
+            <Button
+              disabled={!sendable}
+              loading={
+                isGateLoading ||
+                isResolving ||
+                (routed
+                  ? route
+                    ? !market && !transferEstimate && isTransferEstimating
+                    : isRouteFetching || (!destination && isTokensFetching)
+                  : market
+                    ? !proposeSimulation && !proposeError && isProposePending
+                    : isErc20TransferSimulating || isWrapFetching || isTransferEstimating)
+              }
+              onPress={() => {
+                send(false);
+              }}
+            >
+              <Button.Label>{t("Send {{amount}}", { amount: receivedText ?? "" })}</Button.Label>
+            </Button>
+          )}
         </Footer>
         <InfoSheet open={sheet === "address"} title={t("Address")} onClose={closeSheet}>
           <Text className="font-mono">

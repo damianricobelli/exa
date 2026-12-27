@@ -13,6 +13,7 @@ import ProposalType, { decodeWithdraw } from "@exactly/common/ProposalType";
 import { Address } from "@exactly/common/validation";
 
 import Retry from "./Retry";
+import WhenTerm from "./WhenTerm";
 import decodeProposal from "../../utils/decodeProposal";
 import {
   fiatFor,
@@ -47,6 +48,7 @@ import useAsset from "../../utils/useAsset";
 import useCover from "../../utils/useCover";
 import useDraft from "../../utils/useDraft";
 import useNow from "../../utils/useNow";
+import useSchedule from "../../utils/useSchedule";
 import useSend from "../../utils/useSend";
 import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
@@ -82,7 +84,9 @@ export default function OfframpReview() {
     amount: amountString,
     attempt: queryClient.getQueryData<OfframpAttempt>(attemptKey),
   }));
-  const destinationString = useOfframpDestination(restored?.destination);
+  const { complete, destination: scheduledDestination, editing, save, saving, setWhen, when } = useSchedule();
+  const typedDestination = useOfframpDestination(restored?.destination);
+  const destinationString = scheduledDestination ?? typedDestination;
   const {
     name: holderName,
     legalId: legalIdString,
@@ -207,6 +211,7 @@ export default function OfframpReview() {
       return receipt && userAddress ? decodeProposal(receipt, userAddress, proposalManagerAddress) : undefined;
     },
     onSuccess: () => {
+      complete();
       if (currency && holderName) {
         queryClient.setQueryData<Payee[] | undefined>(["contacts", "payees", userAddress], (payees) =>
           [
@@ -486,7 +491,8 @@ export default function OfframpReview() {
         <View>
           {terms}
           <Term label={t("Cost")} value={t("Included in the rate")} />
-          <Term label={t("Arrives")} value={t("In about 1 minute")} />
+          <Term label={t("Arrives")} value={when ? t("The same day") : t("In about 1 minute")} />
+          <WhenTerm when={when} onChange={setWhen} />
         </View>
         <Text footnote className="text-muted">
           {t(
@@ -507,27 +513,27 @@ export default function OfframpReview() {
             onRetry={changeAmount}
           />
         )}
-        {!!shownRate && meetsMinimum && insufficient && held && (
+        {!when && !!shownRate && meetsMinimum && insufficient && held && (
           <Warning danger>
             {t("You don't have enough USDC for this quote. After {{time}} you can change the amount.", {
               time: timeOf(held.expireAt - reach, language),
             })}
           </Warning>
         )}
-        {!!shownRate && meetsMinimum && insufficient && !held && (
+        {!when && !!shownRate && meetsMinimum && insufficient && !held && (
           <Retry
             message={t("You don't have enough USDC for this amount.")}
             action={t("Change amount")}
             onRetry={changeAmount}
           />
         )}
-        {repeated && !startError && (
+        {repeated && !startError && !when && (
           <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>
         )}
-        {startError && <Warning danger>{startError}</Warning>}
+        {startError && !when && <Warning danger>{startError}</Warning>}
       </ScrollView>
       <Footer>
-        {!!dryRunError && queued && !startError && (
+        {!!dryRunError && queued && !startError && !when && (
           <View className="gap-2">
             <Text footnote role="status" className="text-muted">
               {t("You can send this as soon as your previous operation finishes.")}
@@ -535,7 +541,24 @@ export default function OfframpReview() {
             <PendingNotice />
           </View>
         )}
-        {alreadySent ? (
+        {when ? (
+          <Button
+            disabled={!holderName || !meetsMinimum}
+            loading={saving}
+            onPress={() => {
+              const total = formatUnits(fiat, 6);
+              save({
+                amount: total,
+                currency,
+                kind: "bank",
+                params: { amount: total, currency, destination: destinationString },
+                recipient: nameString,
+              });
+            }}
+          >
+            <Button.Label>{editing ? t("Save changes") : t("Schedule transfer")}</Button.Label>
+          </Button>
+        ) : alreadySent ? (
           <Button
             onPress={() => {
               router.dismissTo("/activity");
