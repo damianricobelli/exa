@@ -220,7 +220,6 @@ update:
     - expo-font
     - expo-image
     - expo-insights
-    - expo-linear-gradient
     - expo-linking
     - expo-router
     - expo-status-bar

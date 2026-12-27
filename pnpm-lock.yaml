@@ -489,9 +489,6 @@ importers:
       expo-insights:
         specifier: ~58.0.11
         version: 58.0.11(expo@58.1.5)
-      expo-linear-gradient:
-        specifier: ~58.0.4
-        version: 58.0.4(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
       expo-linking:
         specifier: ~58.0.18
         version: 58.0.18(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(typescript@5.9.3)
@@ -585,18 +582,12 @@ importers:
       react-native-reanimated:
         specifier: 4.7.1
         version: 4.7.1(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
-      react-native-reanimated-carousel:
-        specifier: ^5.2.2
-        version: 5.2.2(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native-reanimated@4.7.1(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
       react-native-safe-area-context:
         specifier: ~5.11.1
         version: 5.11.1(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
       react-native-screens:
         specifier: ~4.31.0
         version: 4.31.0(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
-      react-native-size-matters:
-        specifier: ^0.4.2
-        version: 0.4.2(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))
       react-native-svg:
         specifier: 15.16.0
         version: 15.16.0(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
@@ -9723,13 +9714,6 @@ packages:
       expo: '*'
       react: '*'
 
-  expo-linear-gradient@58.0.4:
-    resolution: {integrity: sha512-Zn6SilYGJPZ7jPZTksTS5i6Se7/rGjSurCEVFXLBAY+smdcLmbeiy8YV+svZDpAW0N2pFBi8LlgFzHTVshuRfg==}
-    peerDependencies:
-      expo: '*'
-      react: '*'
-      react-native: '*'
-
   expo-linking@58.0.18:
     resolution: {integrity: sha512-dx0Ddm8DrpMw4iQ1LgCyJeHZdtTr6Gk2XUEerU0cTg9uSZB7Qr1qiiY/qSNIP2xn7YHfINkrTGM+CO+2LWVqOQ==}
     peerDependencies:
@@ -13042,16 +13026,6 @@ packages:
       expo:
         optional: true
 
-  react-native-reanimated-carousel@5.2.2:
-    resolution: {integrity: sha512-1Cxj3Opg0aBekmkdHwvNqngT1GHB6kaTeiWTRwWZ48m4BBSc5JT1slVm0WfXZLvquRPX0TnTnRWsQUhJEY5w6A==}
-    hasBin: true
-    peerDependencies:
-      react: '>=18.0.0'
-      react-native: '>=0.80.0'
-      react-native-gesture-handler: '>=2.9.0 <4.0.0'
-      react-native-reanimated: '>=4.1.0'
-      react-native-worklets: '>=0.5.0'
-
   react-native-reanimated@4.7.1:
     resolution: {integrity: sha512-HviDFSZ6V4KTRsrLS6hRbBJ4j63l/L8a5az0EoWdJwaMLYnBNyYISTDxwXpEYkMbAbLzCMCviIdiOxXHYQWcNA==}
     peerDependencies:
@@ -13077,11 +13051,6 @@ packages:
     resolution: {integrity: sha512-PbTiP2fN+KTgTOYNnM1f+z2vmK7N67upknSDXw/gIwYynbGX70Ghe/gdFsu6ABuEfbwTAg87Pue5fd7vpLPLBw==}
     peerDependencies:
       react: '*'
-      react-native: '*'
-
-  react-native-size-matters@0.4.2:
-    resolution: {integrity: sha512-DKE3f/sdcozd24oASgkP1iGg+YU3HoajRa5k3a4wkRzpiqREq8SGX12Y5zBgAt/8IivLQoTMYkyQu1/Giuy+zQ==}
-    peerDependencies:
       react-native: '*'
 
   react-native-svg-transformer@1.5.3:
@@ -24960,12 +24929,6 @@ snapshots:
       expo: 58.1.5(@babel/core@7.29.0)(@expo/metro-runtime@58.0.19)(bufferutil@4.1.0)(expo-router@58.1.2)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
       react: 19.3.0
 
-  expo-linear-gradient@58.0.4(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0):
-    dependencies:
-      expo: 58.1.5(@babel/core@7.29.0)(@expo/metro-runtime@58.0.19)(bufferutil@4.1.0)(expo-router@58.1.2)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
-      react: 19.3.0
-      react-native: 0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)
-
   expo-linking@58.0.18(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(typescript@5.9.3):
     dependencies:
       expo: 58.1.5(@babel/core@7.29.0)(@expo/metro-runtime@58.0.19)(bufferutil@4.1.0)(expo-router@58.1.2)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
@@ -28917,14 +28880,6 @@ snapshots:
     optionalDependencies:
       expo: 58.1.5(@babel/core@7.29.0)(@expo/metro-runtime@58.0.19)(bufferutil@4.1.0)(expo-router@58.1.2)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
 
-  react-native-reanimated-carousel@5.2.2(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native-reanimated@4.7.1(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0):
-    dependencies:
-      react: 19.3.0
-      react-native: 0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)
-      react-native-gesture-handler: 3.3.0(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
-      react-native-reanimated: 4.7.1(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
-      react-native-worklets: 0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
-
   react-native-reanimated@4.7.1(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0):
     dependencies:
       react: 19.3.0
@@ -28954,10 +28909,6 @@ snapshots:
       react-freeze: 1.0.4(react@19.3.0)
       react-native: 0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)
       warn-once: 0.1.1
-
-  react-native-size-matters@0.4.2(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)):
-    dependencies:
-      react-native: 0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)
 
   react-native-svg-transformer@1.5.3(react-native-svg@15.16.0(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(typescript@5.9.3):
     dependencies:
