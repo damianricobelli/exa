@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -10,9 +10,6 @@ import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { switchChain } from "@wagmi/core";
 import { is, literal, object } from "valibot";
 import {
-  BaseError,
-  CallExecutionError,
-  ContractFunctionRevertedError,
   encodeFunctionData,
   erc20Abi,
   formatUnits,
@@ -26,29 +23,18 @@ import {
   UnsupportedProviderMethodError,
   zeroAddress,
 } from "viem";
-import { mainnet } from "viem/chains";
-import { useCapabilities, useEnsName, useReadContract, useSendCalls } from "wagmi";
+import { useCapabilities, useConnection, useReadContract, useSendCalls } from "wagmi";
 
 import chain, { chains as protocols } from "@exactly/common/generated/chain";
-import shortenHex from "@exactly/common/shortenHex";
-import { WAD } from "@exactly/lib";
 
-import AssetMatchSheet from "./AssetMatchSheet";
 import AssetSelectSheet from "./AssetSelectSheet";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { Check } from "../../generated/icons/Check";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
-import { Clock } from "../../generated/icons/Clock";
-import { Info } from "../../generated/icons/Info";
-import { OctagonX } from "../../generated/icons/OctagonX";
+import { ChevronDown } from "../../generated/icons/ChevronDown";
+import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { Wallet } from "../../generated/icons/Wallet";
-import { X } from "../../generated/icons/X";
 import { callsResult, callsStatus, estimateCalls, sendOwnerCalls } from "../../utils/accountClient";
-import cn from "../../utils/cn";
 import fundingExit from "../../utils/fundingExit";
 import {
   balancesOptions,
-  bridgeSlippage,
   gasReserveBuffer,
   getBridgeSources,
   getRouteFrom,
@@ -63,9 +49,9 @@ import {
   type TokenBalance,
 } from "../../utils/lifi";
 import networkOptions from "../../utils/networkOptions";
-import openBrowser from "../../utils/openBrowser";
 import parseAmount from "../../utils/parseAmount";
-import { display, format } from "../../utils/precision";
+import plainAmount from "../../utils/plainAmount";
+import { format } from "../../utils/precision";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
@@ -83,17 +69,21 @@ import useSingleMutation from "../../utils/useSingleMutation";
 import exaConfig from "../../utils/wagmi/exa";
 import ownerConfig from "../../utils/wagmi/owner";
 import useEstimateContractGas from "../../utils/wagmi/useEstimateContractGas";
+import AmountDisplay from "../shared/AmountDisplay";
 import AssetLogo from "../shared/AssetLogo";
-import ChainLogo from "../shared/ChainLogo";
-import IconButton from "../shared/IconButton";
-import RefreshControl from "../shared/RefreshControl";
-import ResultView from "../shared/ResultView";
+import Chip from "../shared/Chip";
+import Footer from "../shared/Footer";
+import Header from "../shared/Header";
+import InfoSheet from "../shared/InfoSheet";
+import Keypad from "../shared/Keypad";
+import Prompt from "../shared/Prompt";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
-import Spinner from "../shared/Spinner";
+import StatusView from "../shared/StatusView";
+import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
-import TokenInput from "../swaps/TokenInput";
 
 import type { Chain, Token } from "@lifi/sdk";
 
@@ -119,13 +109,8 @@ export default function Bridge() {
     i18n: { language },
   } = useTranslation();
 
-  const [assetSheetOpen, setAssetSheetOpen] = useState(false);
-  const [assetMatch, setAssetMatch] = useState<{
-    chainId: number;
-    destination: { address: string; chain: number; symbol: string };
-    token: Token;
-  }>();
-  const [destinationModalOpen, setDestinationModalOpen] = useState(false);
+  const [sheet, setSheet] = useState<"destination" | "details" | "source">();
+  const [text, setText] = useState("");
 
   const { address: account } = useAccount();
 
@@ -176,32 +161,7 @@ export default function Bridge() {
   const isExaSender = params.sender === "exa";
   const senderConfig = isExaSender ? exaConfig : ownerConfig;
   const { address: senderAddress } = useAccount({ config: senderConfig });
-  const { data: senderEnsName } = useEnsName({
-    config: ownerConfig,
-    chainId: mainnet.id,
-    address: isExaSender ? undefined : senderAddress,
-    query: {
-      staleTime: 24 * 60 * 60 * 1000,
-      retry: false,
-      meta: {
-        dropError: (error) => {
-          if (!(error instanceof BaseError)) return false;
-          const revert = error.walk((cause) => cause instanceof ContractFunctionRevertedError);
-          if (
-            revert instanceof ContractFunctionRevertedError &&
-            (revert.raw !== undefined || !revert.reason || revert.reason.startsWith("execution reverted"))
-          ) {
-            return true;
-          }
-          const lookup = error.walk((cause) => cause instanceof BaseError && cause.name === "OffchainLookupError"); // cspell:ignore offchain
-          const callback =
-            lookup instanceof BaseError ? lookup.walk((cause) => cause instanceof CallExecutionError) : null;
-          if (callback) reportError(callback.cause ?? callback);
-          return !!lookup;
-        },
-      },
-    },
-  });
+  const { connector } = useConnection({ config: ownerConfig });
   const { data: capabilities, isLoading: isCapabilitiesLoading } = useCapabilities({
     config: ownerConfig,
     account: senderAddress,
@@ -216,8 +176,7 @@ export default function Bridge() {
     },
   });
   const { mutateAsync: sendCallsTx } = useSendCalls({ config: senderConfig });
-  const { protocolSymbols, protocolAssets, externalAssets, markets } = usePortfolio();
-  const { data: accountBalances } = useQuery(balancesOptions(account));
+  const { protocolSymbols, markets } = usePortfolio();
   const { data: country } = useQuery<string>({ queryKey: ["user", "country"] });
   const allowlists = useAllowlists();
   const { approved, legacy, isFetched: isKYCFetched } = useKYC();
@@ -235,14 +194,13 @@ export default function Bridge() {
     data: balances,
     isError: isBalancesError,
     isFetching: isBalancesFetching,
-    refetch: refetchBalances,
   } = useQuery({
     ...balancesOptions(senderAddress),
     refetchInterval: 60_000,
     refetchIntervalInBackground: true,
   });
-  const { data: lifiChains, isError: isChainsError, refetch: refetchChains } = useQuery(lifiChainsOptions);
-  const { data: lifiTokens, isPending: isTokensPending, refetch: refetchTokens } = useQuery(lifiTokensOptions);
+  const { data: lifiChains, isError: isChainsError } = useQuery(lifiChainsOptions);
+  const { data: lifiTokens, isPending: isTokensPending } = useQuery(lifiTokensOptions);
   const bridge = useMemo(
     () =>
       balances && lifiChains && !isTokensPending && protocolSymbols.length > 0
@@ -252,12 +210,6 @@ export default function Bridge() {
   );
   const [streamed, setStreamed] = useState(false);
   if (!streamed && !!balances && !isBalancesFetching) setStreamed(true);
-  async function refresh() {
-    if (!senderAddress) return;
-    await refetchTokens();
-    if (isChainsError) await refetchChains();
-    await Promise.all([refetchBalances(), queryClient.refetchQueries({ queryKey: ["network"], type: "active" })]);
-  }
   const sameChainBalances = balances?.[chain.id];
 
   const chains = bridge?.chains;
@@ -430,7 +382,6 @@ export default function Bridge() {
   const {
     amount: sourceAmount,
     reserve,
-    reserved: gasReserve,
     reset,
   } = useReserve(sourceToken, sourceBalance, entry.amount, entry.whole, pair);
   function maximize(amount: bigint) {
@@ -438,21 +389,6 @@ export default function Bridge() {
     changeAmount(amount, true);
   }
   const quoteInputs = `${pair}:${sourceAmount}`;
-  const destinationMarketSymbol = receiveToken?.symbol === "WETH" ? "ETH" : receiveToken?.symbol;
-  const destinationBalance = receiveToken
-    ? destinationChainId === chain.id
-      ? (externalAssets.find((asset) => asset.address.toLowerCase() === receiveToken.address.toLowerCase())?.amount ??
-          0n) + (protocolAssets.find((asset) => asset.symbol === destinationMarketSymbol)?.floatingDepositAssets ?? 0n)
-      : (accountBalances?.[destinationChainId]?.find(
-          (item) => item.address.toLowerCase() === receiveToken.address.toLowerCase(),
-        )?.amount ?? 0n) +
-        (remoteMarkets[destinationChainId]?.find(({ asset, symbol }) =>
-          receiveToken.address === zeroAddress
-            ? symbol === "exaWETH"
-            : asset.toLowerCase() === receiveToken.address.toLowerCase(),
-        )?.floatingDepositAssets ?? 0n)
-    : 0n;
-
   const destinationAssetGroups = useMemo(
     () =>
       networks.flatMap((id) => {
@@ -481,27 +417,10 @@ export default function Bridge() {
           {
             chain: chainData,
             assets,
-            note:
-              id === chain.id || !isKYCApproved
-                ? undefined
-                : t("Deposits on {{network}} earn yield. They are not used for your Exa Card.", {
-                    network: chainData.name,
-                  }),
           },
         ];
       }),
-    [
-      chains,
-      balances,
-      collateralTokens,
-      collateralAssets,
-      usdByToken,
-      isExaSender,
-      sourceToken,
-      source?.chain,
-      isKYCApproved,
-      t,
-    ],
+    [chains, balances, collateralTokens, collateralAssets, usdByToken, isExaSender, sourceToken, source?.chain],
   );
 
   const bridgeQuoteEnabled =
@@ -1039,7 +958,6 @@ export default function Bridge() {
   const isBridgeQuoteLoading = bridgeQuoteEnabled && isBridgeQuoteFetching;
 
   const bridgeQuoteReady = !!quote;
-  const canShowBridgeQuote = !isTransfer && bridgeQuoteReady;
   const processing =
     !!bridgePreview &&
     (isBridging || isBridgeSuccess || isBridgeError || isTransferring || isTransferSuccess || isTransferError);
@@ -1060,378 +978,246 @@ export default function Bridge() {
     (isRemoteDestination && !isKYCFetched) ||
     (!isTransfer && (!bridgeQuoteReady || quoteExpired));
 
-  const statusMessage =
-    isBridging || isTransferring
-      ? (bridgeStatus ?? (isTransferring ? t("Transferring...") : t("Bridging...")))
-      : isTransferSimulationPending
-        ? t("Simulating transfer...")
-        : isBridgeQuoteLoading || (!isTransfer && quoteExpired)
-          ? t("Fetching best route...")
-          : undefined;
-
   const focused = useIsFocused();
   useCover(focused && processing);
+  const closeSheet = () => {
+    setSheet(undefined);
+  };
 
   if (processing) {
     const status =
       isBridgeError || isTransferError ? "error" : isBridgeSuccess || isTransferSuccess ? "success" : "pending";
-    const errorTitle = {
-      bridge: t("Bridge failed"),
-      swap: t("Swap failed"),
-      transfer: t("Transfer failed"),
-    }[bridgePreview.operation];
-
     const amount = Number(formatUnits(bridgePreview.sourceAmount, bridgePreview.sourceToken.decimals));
-    const price = Number(bridgePreview.sourceToken.priceUSD);
-    const usdValue = Number.isNaN(amount) || Number.isNaN(price) ? 0 : amount * price;
+    const leave = () => {
+      if (status !== "pending") {
+        setRequested({ amount: 0n, whole: false });
+        setBridgePreview(undefined);
+        resetBridgeMutation();
+        resetTransferMutation();
+      }
+      router.dismissTo(fundingExit("/activity"));
+    };
     return (
-      <ProcessingScreen
-        status={status}
+      <StatusView
+        state={status === "error" ? "failed" : status === "success" && isTransferSuccess ? "done" : "active"}
         title={
           status === "error"
-            ? errorTitle
-            : status === "success"
-              ? t("Add funds request sent")
-              : t("Processing add funds request")
+            ? t("The deposit didn't go through")
+            : status === "success" && isTransferSuccess
+              ? t("Deposit received")
+              : t("Depositing")
         }
-        symbol={bridgePreview.sourceToken.symbol}
-        logoURI={bridgePreview.sourceToken.logoURI}
-        amount={`${amount.toLocaleString(language, {
-          maximumFractionDigits: Math.min(6, bridgePreview.sourceToken.decimals),
-        })} ${bridgePreview.sourceToken.symbol}`}
-        usdValue={usd(usdValue, language)}
-        onClose={() => {
-          if (status !== "pending") {
-            setRequested({ amount: 0n, whole: false });
-            setBridgePreview(undefined);
-            resetBridgeMutation();
-            resetTransferMutation();
-          }
-          router.dismissTo(fundingExit("/activity"));
-        }}
-      />
+        note={
+          status === "error"
+            ? isExaSender
+              ? t("Your money is still in your account.")
+              : t("Your money is still in your wallet.")
+            : `${amount.toLocaleString(language, {
+                maximumFractionDigits: Math.min(6, bridgePreview.sourceToken.decimals),
+              })} ${bridgePreview.sourceToken.symbol}`
+        }
+        onClose={leave}
+        footer={
+          status !== "pending" && (
+            <Button variant="secondary" onPress={leave}>
+              <Button.Label>{status === "error" ? t("Back") : t("View activity")}</Button.Label>
+            </Button>
+          )
+        }
+      >
+        {status !== "error" && (
+          <Steps
+            steps={[
+              {
+                title: isExaSender ? t("Confirm with your passkey") : t("Confirm in your wallet"),
+                detail: status === "pending" ? bridgeStatus : undefined,
+                state: status === "pending" ? "active" : "done",
+              },
+              {
+                title: t("Delivered on {{network}}", { network: destinationNetwork }),
+                detail:
+                  status === "success" && !isTransferSuccess
+                    ? t("It can take up to 10 minutes. You can close the app.")
+                    : undefined,
+                state: status === "pending" ? "todo" : isTransferSuccess ? "done" : "active",
+              },
+            ]}
+          />
+        )}
+      </StatusView>
     );
   }
 
+  const decimals = Math.min(8, sourceToken?.decimals ?? 8);
+  const value =
+    parseAmount(text, sourceToken?.decimals) === sourceAmount
+      ? text
+      : plainAmount(sourceAmount, sourceToken?.decimals ?? 18, decimals);
+  const empty = !isLoadingAssets && assetGroups.length === 0;
+  const ready = !!senderAddress && !!account && sourceAmount > 0n && !insufficientBalance;
+  const problem =
+    insufficientBalance && !isCapabilitiesLoading
+      ? feeMessage
+      : !isTransfer && !isSourcesPending && assetGroups.length > 0 && destinationTokens.length === 0
+        ? t("Something went wrong. Please try again.")
+        : ready
+          ? bridgeQuoteError
+            ? t("We can't get a quote for this amount right now.")
+            : isEstimateError
+              ? t("We couldn’t estimate the network fee. Please adjust the amount or try again later.")
+              : transferSimulationError && isTransfer && !isNativeSource
+                ? t("We couldn't prepare this transfer. Try another amount.")
+                : undefined
+          : undefined;
+  const receives =
+    receiveToken && toAmount !== undefined
+      ? `${Number(formatUnits(toAmount, receiveToken.decimals)).toLocaleString(language, { maximumFractionDigits: 6 })} ${receiveToken.symbol}`
+      : undefined;
+  const cost = isTransfer ? undefined : lifiFeeUSD + transactionFeeUSD;
+
+  function changeText(next: string) {
+    setText(next);
+    changeAmount(parseAmount(next, sourceToken?.decimals));
+  }
+
   return (
-    <SafeView className="size-full" keyboard>
-      <View className="size-full">
-        <View className="p-4 flex-row gap-3 pb-4 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) {
-                router.back();
-              } else {
-                router.dismissTo("/(main)/(tabs)");
-              }
-            }}
-          />
-          <Text emphasized subHeadline>
-            {t("Deposit")}
-          </Text>
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              openBrowser("https://li.fi/").catch(reportError); // TODO replace with article
-            }}
-          />
-        </View>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          className="flex-1"
-          refreshControl={<RefreshControl onRefresh={refresh} />}
+    <SafeView className="size-full bg-background">
+      <Header
+        title={
+          isExaSender
+            ? t("Deposit")
+            : connector
+              ? t("From {{wallet}}", { wallet: connector.name })
+              : t("From your wallet")
+        }
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.dismissTo("/(main)/(tabs)");
+        }}
+      />
+      {empty ? (
+        <Prompt
+          icon={Wallet}
+          title={t("There's nothing to deposit in this wallet")}
+          description={t("Add crypto to it, or send it straight to your Exa address.")}
         >
-          <View className="px-5 py-4">
-            <View className="gap-6">
-              {isLoadingAssets && (
-                <View className="bg-surface rounded-xl p-4 gap-2">
-                  <Skeleton height={20} width="60%" />
-                  <Skeleton height={16} width="80%" />
-                  <Skeleton height={48} width="100%" radius={12} />
-                </View>
-              )}
-              {!isLoadingAssets && assetGroups.length === 0 && (
-                <View className="border border-warning bg-warning-soft rounded-xl p-4 gap-2">
-                  <Text emphasized callout className="text-warning-soft-foreground">
-                    {t("No external assets detected")}
-                  </Text>
-                  <Text footnote className="text-warning-soft-foreground">
-                    {t("Top up an external wallet supported by LI.FI to unlock bridging into {{chain}}.", {
-                      chain: chain.name,
-                    })}
-                  </Text>
-                </View>
-              )}
-              {assetGroups.length > 0 && (
-                <TokenInput
-                  label={t("Send from")}
-                  subLabel={
-                    senderEnsName
-                      ? `${senderEnsName} | ${shortenHex(senderAddress ?? zeroAddress, 4, 6)}`
-                      : shortenHex(senderAddress ?? zeroAddress, 4, 6)
-                  }
-                  token={sourceToken}
-                  amount={sourceAmount}
-                  balance={sourceBalance}
-                  isLoading={isSourcesPending}
-                  disabled={!sourceToken}
-                  isActive
-                  max={entry.whole}
-                  onTokenSelect={() => {
-                    if (assetGroups.length > 0) setAssetSheetOpen(true);
-                  }}
-                  onChange={changeAmount}
-                  onUseMax={maximize}
-                />
-              )}
-              {!isTransfer && !isSourcesPending && assetGroups.length > 0 && destinationTokens.length === 0 && (
-                <View className="border border-warning bg-warning-soft rounded-xl p-4 gap-2">
-                  <Text emphasized callout className="text-warning-soft-foreground">
-                    {t("Something went wrong. Please try again.")}
-                  </Text>
-                </View>
-              )}
-              {receiveToken && (
-                <View
-                  className={cn(
-                    "border bg-surface rounded-xl p-5 gap-2",
-                    destinationModalOpen ? "border-accent" : "border-border",
-                  )}
-                >
-                  <View className="flex-row items-center justify-between">
-                    <View className="gap-0.5">
-                      <Text emphasized subHeadline>
-                        {t("Receive on")}
-                      </Text>
-                      <Text footnote className="text-muted">
-                        {t("Exa Account on {{network}}", { network: destinationNetwork })} |{" "}
-                        {shortenHex(account ?? zeroAddress, 4, 6)}
-                      </Text>
-                    </View>
-                  </View>
-                  <View className="gap-3">
-                    <Pressable
-                      role="button"
-                      aria-label={t("Select asset to receive")}
-                      onPress={() => {
-                        if (destinationTokens.length > 0) setDestinationModalOpen(true);
-                      }}
-                      hitSlop={10}
-                      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, width: "100%" })}
-                    >
-                      <View className="flex-row gap-3 items-center justify-between flex-1">
-                        <View className="flex-row gap-3 items-center flex-1">
-                          <View className="w-10 h-10 relative">
-                            <AssetLogo symbol={receiveToken.symbol} uri={receiveToken.logoURI} width={40} height={40} />
-                            <View className="absolute bottom-0 right-0 border border-white rounded-full overflow-hidden">
-                              <ChainLogo chainId={destinationChainId} size={20} />
-                            </View>
-                          </View>
-                          <View className="flex-1">
-                            {!!account && sourceAmount > 0n && !insufficientBalance && isBridgeQuoteLoading ? (
-                              <Skeleton height={28} width="60%" />
-                            ) : (
-                              <Text className="text-left flex-1 w-full text-muted" emphasized title>
-                                {toAmount === undefined
-                                  ? "—"
-                                  : Number(formatUnits(toAmount, receiveToken.decimals)).toLocaleString(language, {
-                                      minimumFractionDigits: 0,
-                                      maximumFractionDigits: receiveToken.decimals,
-                                      useGrouping: false,
-                                    })}
-                              </Text>
-                            )}
-                            <View className="flex-row justify-between items-center flex-1">
-                              {!!account && sourceAmount > 0n && !insufficientBalance && isBridgeQuoteLoading ? (
-                                <Skeleton height={16} width={100} />
-                              ) : (
-                                <Text callout className="text-subtle">
-                                  {toAmount === undefined
-                                    ? "—"
-                                    : `≈$${Number(
-                                        formatUnits(
-                                          (toAmount * parseAmount(receiveToken.priceUSD, 18)) / WAD,
-                                          receiveToken.decimals,
-                                        ),
-                                      ).toLocaleString(language, {
-                                        style: "decimal",
-                                        minimumFractionDigits: 2,
-                                        maximumFractionDigits: 2,
-                                      })}`}
-                                </Text>
-                              )}
-                              <Text footnote className="text-muted text-right">
-                                {t("Balance: {{value}}", {
-                                  value: usd(
-                                    Number(
-                                      formatUnits(
-                                        (destinationBalance * parseAmount(receiveToken.priceUSD, 18)) / WAD,
-                                        receiveToken.decimals,
-                                      ),
-                                    ),
-                                    language,
-                                  ),
-                                })}
-                              </Text>
-                            </View>
-                          </View>
-                        </View>
-                      </View>
-                    </Pressable>
-                    {isRemoteDestination && isKYCApproved && (
-                      <Text footnote className="text-muted">
-                        {t("Deposits on {{network}} earn yield. They are not used for your Exa Card.", {
-                          network: destinationNetwork,
-                        })}
-                      </Text>
-                    )}
-                  </View>
-                </View>
-              )}
-              {senderAddress &&
-                account &&
-                sourceToken &&
-                destinationToken &&
-                !isBridgeQuoteLoading &&
-                canShowBridgeQuote &&
-                sourceAmount > 0n &&
-                !insufficientBalance && (
-                  <View className="gap-3">
-                    {quote.estimate.toAmountMin && (
-                      <QuoteRow
-                        label={t("Minimum received")}
-                        value={`${Number(
-                          formatUnits(BigInt(quote.estimate.toAmountMin), destinationToken.decimals),
-                        ).toLocaleString(language, { maximumSignificantDigits: 6 })} ${destinationToken.symbol}`}
-                      />
-                    )}
-                    <QuoteRow
-                      label={t("LI.FI fee")}
-                      value={`US$ ${lifiFeeUSD.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                    />
-                    <QuoteRow
-                      label={t("Transaction fee")}
-                      value={`US$ ${transactionFeeUSD.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                    />
-                    <QuoteRow label={t("Bridge and swap via")} value={quote.tool ?? quote.estimate.tool} />
-                    <QuoteRow label={t("Max slippage")} value={`${bridgeSlippage * 100}%`} />
-                  </View>
-                )}
-              {statusMessage && (
-                <View className="flex-row gap-2 items-center">
-                  <Spinner className="text-link" size="sm" />
-                  <Text footnote className="text-muted">
-                    {statusMessage}
-                  </Text>
-                </View>
-              )}
-              {refreshed === quoteInputs && !isBridging && (
-                <Text caption2 className="text-warning-soft-foreground">
+          <Button
+            onPress={() => {
+              router.replace("/add-funds/add-crypto");
+            }}
+          >
+            <Button.Label>{t("Receive crypto")}</Button.Label>
+          </Button>
+        </Prompt>
+      ) : (
+        <>
+          <View className="flex-1 items-center justify-center gap-2 px-5">
+            <AmountDisplay editable value={value} className={insufficientBalance ? "text-danger" : undefined} />
+            <Text footnote className="text-muted">
+              {sourceToken?.symbol ?? " "}
+            </Text>
+            <View className="min-h-11 justify-center">
+              {problem ? (
+                <Text role="alert" footnote className="text-center text-danger">
+                  {problem}
+                </Text>
+              ) : refreshed === quoteInputs && !isBridging ? (
+                <Text role="alert" footnote className="text-center text-warning">
                   {t("The quote expired. Review the new amount and confirm again.")}
                 </Text>
-              )}
-              {bridgeQuoteError && senderAddress && account && sourceAmount > 0n && !insufficientBalance && (
-                <Text caption2 className="text-warning-soft-foreground">
-                  {t("Unable to fetch a bridge quote right now. Please adjust the amount or try again later.")}
+              ) : isRemoteDestination && isKYCFetched && !isKYCApproved ? (
+                <Text footnote className="text-center text-warning">
+                  {t("They stay on {{network}} and don't earn yield until you verify your identity.", {
+                    network: destinationNetwork,
+                  })}
                 </Text>
-              )}
-              {isEstimateError && senderAddress && account && sourceAmount > 0n && !insufficientBalance && (
-                <Text caption2 className="text-warning-soft-foreground">
-                  {t("We couldn’t estimate the network fee. Please adjust the amount or try again later.")}
-                </Text>
-              )}
-              {transferSimulationError &&
-                isTransfer &&
-                !isNativeSource &&
-                sourceAmount > 0n &&
-                !insufficientBalance && (
-                  <Text caption2 className="text-warning-soft-foreground">
-                    {t("Unable to simulate a transfer right now. Please adjust the amount or try again later.")}
-                  </Text>
-                )}
-            </View>
-          </View>
-        </ScrollView>
-        <View className="px-5 py-4">
-          <View className={cn("gap-4 border-border pt-2", quote?.estimate.approvalAddress ? "border-t" : "border-t-0")}>
-            {quote?.estimate.approvalAddress && (
-              <View>
-                <View className="flex-row gap-4 items-start pt-2">
-                  <View>
-                    <Clock size={16} className="text-info" />
-                  </View>
-                  <View className="flex-row flex-1">
-                    <Text caption2 className="text-subtle">
-                      {t("Bridging assets may take up to 10 minutes.")}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            )}
-            {!isExaSender && (isTransfer || !!quote) && (
-              <View className="flex-row gap-4 items-start">
-                <View>
-                  <Wallet size={16} className="text-info" />
-                </View>
-                <View className="flex-row flex-1">
-                  <Text caption2 className="text-subtle">
-                    {t("You must confirm the transactions on your external wallet.")}
-                  </Text>
-                </View>
-              </View>
-            )}
-            {isRemoteDestination && isKYCFetched && !isKYCApproved && (
-              <View className="border border-warning bg-warning-soft rounded-xl p-4 gap-2">
-                <Text emphasized callout className="text-warning-soft-foreground">
-                  {t("Verify your identity to use these funds")}
-                </Text>
-                <Text footnote className="text-warning-soft-foreground">
-                  {t(
-                    "Funds you send to {{network}} stay in your Exa Account on {{network}}. They do not earn yield until you verify your identity.",
-                    { network: destinationNetwork },
-                  )}
-                </Text>
-              </View>
-            )}
-            {insufficientBalance && !isCapabilitiesLoading ? (
-              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-2">
-                <OctagonX size={16} className="text-danger" />
-                <Text caption2 className="text-danger flex-1">
-                  {feeMessage}
-                </Text>
-                {reducible && !gasReserve && (
+              ) : (
+                receiveToken &&
+                sourceAmount > 0n && (
                   <Pressable
                     role="button"
-                    hitSlop={16}
+                    aria-label={t("Deposit details")}
+                    className="min-h-11 flex-row items-center gap-1 active:opacity-70"
                     onPress={() => {
-                      maximize(sourceBalance);
+                      setSheet("details");
                     }}
                   >
-                    <Text caption2 emphasized className="text-danger">
-                      {t("Use max")}
+                    <Text footnote className="text-muted tabular-nums">
+                      {receives
+                        ? t("You receive {{amount}} on {{network}}", { amount: receives, network: destinationNetwork })
+                        : t("Finding the best price")}
                     </Text>
+                    <ChevronRight size={16} className="text-subtle" />
                   </Pressable>
-                )}
+                )
+              )}
+            </View>
+          </View>
+          <View className="gap-2 px-5 pb-2">
+            <Pressable
+              role="button"
+              aria-label={t("Select asset to send")}
+              disabled={assetGroups.length === 0}
+              className="min-h-15 flex-row items-center gap-3 rounded-2xl bg-surface px-3.5 py-2 active:bg-surface-secondary"
+              onPress={() => {
+                setSheet("source");
+              }}
+            >
+              {isLoadingAssets ? (
+                <Skeleton width={40} height={40} radius="round" />
+              ) : (
+                <AssetLogo
+                  symbol={sourceToken?.symbol}
+                  uri={sourceToken?.logoURI}
+                  width={40}
+                  height={40}
+                  chainId={source?.chain}
+                  network
+                />
+              )}
+              <View className="flex-1">
+                <Text subHeadline numberOfLines={1}>
+                  {sourceToken ? (sourceToken.symbol === "USDC" ? t("Dollars (USDC)") : sourceToken.name) : " "}
+                </Text>
+                <Text footnote sensitive className="text-muted tabular-nums">
+                  {sourceToken
+                    ? t("{{amount}} available", {
+                        amount: `${Number(formatUnits(sourceBalance, sourceToken.decimals)).toLocaleString(language, { maximumFractionDigits: 6 })} ${sourceToken.symbol}`,
+                      })
+                    : " "}
+                </Text>
               </View>
-            ) : (
-              gasReserve > 0n &&
-              sourceToken && (
-                <View className="flex-row gap-4 items-center bg-info-soft rounded-xl px-4 py-2">
-                  <Info size={16} className="text-info" />
-                  <Text caption2 className="text-info flex-1">
-                    {t("MAX keeps ~{{amount}} {{symbol}} for network fees.", {
-                      amount: display(gasReserve, sourceToken.decimals, language),
-                      symbol: sourceToken.symbol,
-                    })}
-                  </Text>
-                </View>
-              )
-            )}
+              <ChevronDown size={18} className="text-subtle" />
+            </Pressable>
+            <View className="flex-row gap-2">
+              {[25, 50, 75].map((percent) => (
+                <Chip
+                  fill
+                  key={percent}
+                  label={`${percent}%`}
+                  disabled={sourceBalance === 0n}
+                  selected={sourceAmount > 0n && sourceAmount === (sourceBalance * BigInt(percent)) / 100n}
+                  onPress={() => {
+                    changeAmount((sourceBalance * BigInt(percent)) / 100n);
+                  }}
+                />
+              ))}
+              <Chip
+                fill
+                label={t("All")}
+                disabled={sourceBalance === 0n}
+                selected={entry.whole}
+                onPress={() => {
+                  maximize(sourceBalance);
+                }}
+              />
+            </View>
+          </View>
+          <Keypad decimals={decimals} value={value === "0" ? "" : value} onChange={changeText} />
+          <Footer>
             <Button
-              className="items-center"
+              disabled={isActionDisabled}
+              loading={ready && !problem && (isBridgeQuoteLoading || isTransferSimulationPending)}
               onPress={() => {
                 if (isTransfer) {
                   executeTransfer().catch(reportError);
@@ -1441,174 +1227,94 @@ export default function Bridge() {
                 setRefreshed(undefined);
                 executeBridge({ at: quoteUpdatedAt, route: quote }).catch(reportError);
               }}
-              disabled={isActionDisabled}
-              loading={isBridging || isTransferring}
             >
-              <Button.Label>
-                {sourceToken
-                  ? isTransfer
-                    ? t("Transfer {{symbol}}", { symbol: sourceToken.symbol })
-                    : isSwap
-                      ? t("Swap {{symbol}}", { symbol: sourceToken.symbol })
-                      : t("Bridge {{symbol}}", { symbol: sourceToken.symbol })
-                  : t("Select token")}
-              </Button.Label>
+              <Button.Label>{t("Deposit", { context: "home" })}</Button.Label>
             </Button>
-          </View>
-        </View>
-        <AssetSelectSheet
-          label={t("Select asset to send")}
-          open={assetSheetOpen}
-          onClose={() => {
-            setAssetSheetOpen(false);
-          }}
-          groups={assetGroups}
-          selected={source}
-          onSelect={(chainId, token) => {
-            const correlatedSymbol =
-              token.symbol in tokenCorrelation
-                ? tokenCorrelation[token.symbol as keyof typeof tokenCorrelation]
-                : undefined;
-            const destination = destinationFor(chainId, token);
-            if (
-              destination &&
-              destination.symbol === correlatedSymbol &&
-              destination.symbol !== token.symbol &&
-              (isExaSender || chainId !== destination.chain)
-            ) {
-              setAssetMatch({ chainId, destination, token });
-              return;
-            }
-            if (keyOf(chainId, token.address) !== sourceKey) setRequested({ amount: 0n, whole: false });
-            setSelectedSource({ chain: chainId, address: token.address.toLowerCase() });
-          }}
-        />
-        <AssetMatchSheet
-          open={assetMatch !== undefined}
-          sourceSymbol={assetMatch?.token.symbol ?? ""}
-          sourceChainId={assetMatch?.chainId}
-          destinationChainId={assetMatch?.destination.chain}
-          destinationSymbol={assetMatch?.destination.symbol ?? ""}
-          onClose={() => setAssetMatch(undefined)}
-          onConfirm={() => {
-            if (!assetMatch) return;
-            if (keyOf(assetMatch.chainId, assetMatch.token.address) !== sourceKey) {
-              setRequested({ amount: 0n, whole: false });
-            }
-            setSelectedSource({ chain: assetMatch.chainId, address: assetMatch.token.address.toLowerCase() });
-            setSelectedDestination({
-              address: assetMatch.destination.address,
-              chain: assetMatch.destination.chain,
-              source: keyOf(assetMatch.chainId, assetMatch.token.address),
-            });
-            setAssetMatch(undefined);
-          }}
-          onSelectAnother={() => {
-            setAssetMatch(undefined);
-            setAssetSheetOpen(true);
-          }}
-        />
-        <AssetSelectSheet
-          hideBalances
-          label={t("Select asset to receive")}
-          open={destinationModalOpen}
-          onClose={() => {
-            setDestinationModalOpen(false);
-          }}
-          groups={destinationAssetGroups}
-          selected={receiveToken ? { chain: destinationChainId, address: receiveToken.address } : undefined}
-          onSelect={(chainId, token) => {
-            if (sourceKey) setSelectedDestination({ chain: chainId, address: token.address, source: sourceKey });
-            setDestinationModalOpen(false);
-          }}
-        />
-      </View>
-    </SafeView>
-  );
-}
-
-function QuoteRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="flex-row justify-between items-start flex-wrap gap-1">
-      <Text caption className="text-muted">
-        {label}
-      </Text>
-      <Text caption className="text-right shrink">
-        {value}
-      </Text>
-    </View>
-  );
-}
-
-function ProcessingScreen({
-  amount,
-  logoURI,
-  onClose,
-  status,
-  symbol,
-  title,
-  usdValue,
-}: {
-  amount: string;
-  logoURI?: string;
-  onClose: () => void;
-  status: "error" | "pending" | "success";
-  symbol: string;
-  title: string;
-  usdValue: string;
-}) {
-  const { t } = useTranslation();
-  const pending = status === "pending";
-  return (
-    <ResultView>
-      <View className="flex-1">
-        <View className="gap-10 pb-16">
-          <IconButton className="self-start" icon={X} aria-label={t("Close")} onPress={onClose} />
-          <View className="gap-5 justify-center items-center">
-            <View
-              className={cn(
-                "items-center justify-center size-20 rounded-xl",
-                status === "error"
-                  ? "bg-danger-soft"
-                  : status === "success"
-                    ? "bg-success-soft"
-                    : "bg-surface-secondary",
-              )}
-            >
-              {pending && <Spinner size="lg" className="text-foreground" />}
-              {status === "success" && <Check size={48} className="text-success" strokeWidth={2} />}
-              {status === "error" && <X size={48} className="text-danger" strokeWidth={2} />}
-            </View>
-            <View className="gap-2 justify-center items-center">
-              <Text className="text-muted" body>
-                {title}
-              </Text>
-            </View>
-            <View className="flex-row gap-2 items-center">
-              <AssetLogo symbol={symbol} uri={logoURI} width={32} height={32} />
-              <Text title>{amount}</Text>
-            </View>
-            <Text emphasized className="text-muted text-center" body>
-              {usdValue}
-            </Text>
-          </View>
-        </View>
-      </View>
-      {!pending && (
-        <View className="flex-2 justify-end gap-6 items-center pb-8">
-          {status === "success" && (
-            <Button onPress={onClose}>
-              <Button.Label>{t("View requests")}</Button.Label>
-            </Button>
-          )}
-          <Pressable onPress={onClose}>
-            <Text emphasized footnote className="text-link text-center">
-              {t("Close")}
-            </Text>
-          </Pressable>
-        </View>
+          </Footer>
+        </>
       )}
-    </ResultView>
+      <InfoSheet open={sheet === "details"} title={t("Deposit details")} onClose={closeSheet}>
+        <View>
+          <Term
+            label={t("You receive")}
+            leading={
+              receiveToken && (
+                <AssetLogo symbol={receiveToken.symbol} uri={receiveToken.logoURI} width={24} height={24} />
+              )
+            }
+            loading={!receives}
+            value={receives ?? ""}
+            onPress={
+              destinationTokens.length > 1
+                ? () => {
+                    setSheet("destination");
+                  }
+                : undefined
+            }
+          />
+          <Term label={t("Network")} value={destinationNetwork} />
+          {quote && destinationToken && (
+            <Term
+              label={t("Minimum received")}
+              value={`${Number(formatUnits(BigInt(quote.estimate.toAmountMin), destinationToken.decimals)).toLocaleString(language, { maximumSignificantDigits: 6 })} ${destinationToken.symbol}`}
+            />
+          )}
+          {cost !== undefined && <Term label={t("Cost")} loading={!quote} value={usd(cost, language)} />}
+          {quote && <Term label={t("Provider")} value={quote.tool ?? quote.estimate.tool} />}
+        </View>
+        <Text footnote className="text-muted">
+          {isRemoteDestination && isKYCApproved
+            ? t("Deposits on {{network}} earn yield. They are not used for your Exa Card.", {
+                network: destinationNetwork,
+              })
+            : isExaSender
+              ? t("It can take up to 10 minutes. You can close the app.")
+              : t("You confirm it in your wallet. It can take up to 10 minutes.")}
+        </Text>
+      </InfoSheet>
+      <AssetSelectSheet
+        title={t("What you're depositing")}
+        open={sheet === "source"}
+        onClose={closeSheet}
+        groups={assetGroups}
+        selected={source}
+        onSelect={(chainId, token) => {
+          const correlatedSymbol =
+            token.symbol in tokenCorrelation
+              ? tokenCorrelation[token.symbol as keyof typeof tokenCorrelation]
+              : undefined;
+          const destination = destinationFor(chainId, token);
+          if (keyOf(chainId, token.address) !== sourceKey) {
+            setText("");
+            setRequested({ amount: 0n, whole: false });
+          }
+          setSelectedSource({ chain: chainId, address: token.address.toLowerCase() });
+          if (
+            destination &&
+            destination.symbol === correlatedSymbol &&
+            destination.symbol !== token.symbol &&
+            (isExaSender || chainId !== destination.chain)
+          ) {
+            setSelectedDestination({
+              address: destination.address,
+              chain: destination.chain,
+              source: keyOf(chainId, token.address),
+            });
+          }
+        }}
+      />
+      <AssetSelectSheet
+        hideBalances
+        title={t("What you'll receive")}
+        open={sheet === "destination"}
+        onClose={closeSheet}
+        groups={destinationAssetGroups}
+        selected={receiveToken ? { chain: destinationChainId, address: receiveToken.address } : undefined}
+        onSelect={(chainId, token) => {
+          if (sourceKey) setSelectedDestination({ chain: chainId, address: token.address, source: sourceKey });
+        }}
+      />
+    </SafeView>
   );
 }
 

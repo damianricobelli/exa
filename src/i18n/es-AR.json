@@ -415,5 +415,11 @@
   "It takes a moment. You can close this screen and we'll let you know.": "Tarda un momento. Podés cerrar esta pantalla y te avisamos.",
   "You have another operation in progress": "Tenés otra operación en curso",
   "Check that the destination accepts {{symbol}} on {{network}}. A transfer to another network can't be recovered.": "Confirmá que el destino acepta {{symbol}} en {{network}}. Un envío a otra red no se puede recuperar.",
-  "If it's an exchange account, pick the network it shows. If it asks for a memo, you can't send to it from here.": "Si es una cuenta de un exchange, elegí la red que te indica. Si pide un memo, no se puede usar desde acá."
+  "If it's an exchange account, pick the network it shows. If it asks for a memo, you can't send to it from here.": "Si es una cuenta de un exchange, elegí la red que te indica. Si pide un memo, no se puede usar desde acá.",
+  "Confirm in your wallet": "Confirmá en tu wallet",
+  "It can take up to 10 minutes. You can close the app.": "Puede tardar hasta 10 minutos. Podés cerrar la app.",
+  "We couldn't prepare this transfer. Try another amount.": "No pudimos preparar el envío. Probá con otro monto.",
+  "Add crypto to it, or send it straight to your Exa address.": "Agregale cripto o enviala directo a tu dirección de Exa.",
+  "You receive {{amount}} on {{network}}": "Recibís {{amount}} en {{network}}",
+  "You confirm it in your wallet. It can take up to 10 minutes.": "Lo confirmás en tu wallet. Puede tardar hasta 10 minutos."
 }

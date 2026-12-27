@@ -7,7 +7,7 @@ import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { BaseError, CallExecutionError, ContractFunctionRevertedError, isAddress } from "viem";
 import { base, mainnet } from "viem/chains";
-import { useEnsName } from "wagmi";
+import { useConnection, useEnsName } from "wagmi";
 
 import chain from "@exactly/common/generated/chain";
 import shortenHex from "@exactly/common/shortenHex";
@@ -44,6 +44,7 @@ export default function AddFunds() {
   const { t } = useTranslation();
   const { data: credential } = useQuery<Credential>({ queryKey: ["credential"] });
   const ownerAccount = credential && isAddress(credential.credentialId) ? credential.credentialId : undefined;
+  const { connector } = useConnection({ config: ownerConfig });
   const { data: ensName } = useEnsName({
     config: ownerConfig,
     chainId: mainnet.id,
@@ -176,8 +177,10 @@ export default function AddFunds() {
           {method === "siwe" && (
             <Row
               icon={Wallet}
-              title={t("With connected wallet")}
-              subtitle={ownerAccount && (ensName ?? shortenHex(ownerAccount, 4, 6))}
+              title={connector?.name ?? t("With connected wallet")}
+              subtitle={
+                ownerAccount && t("Connected, {{address}}", { address: ensName ?? shortenHex(ownerAccount, 4, 4) })
+              }
               onPress={() => {
                 router.push("/add-funds/bridge");
               }}
