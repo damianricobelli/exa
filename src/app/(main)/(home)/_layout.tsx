@@ -5,15 +5,14 @@ import { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "
 
 import { selectionAsync } from "expo-haptics";
 import { useRouter } from "expo-router";
+import { TabSlot, TabTrigger, useTabsWithTriggers } from "expo-router/build/ui/index";
 import Head from "expo-router/head";
-import { TabSlot, TabTrigger, useTabsWithTriggers } from "expo-router/build/ui";
 
 import { useQuery } from "@tanstack/react-query";
 
 import TabBarContext from "../../../components/context/TabBarContext";
 import { availabilityOptions } from "../../../components/qr/RateSheet";
 import AnimatedView from "../../../components/shared/AnimatedView";
-import StatusIndicator from "../../../components/shared/StatusIndicator";
 import Text from "../../../components/shared/Text";
 import { ArrowLeftRight } from "../../../generated/icons/ArrowLeftRight";
 import { CreditCard } from "../../../generated/icons/CreditCard";
@@ -25,7 +24,6 @@ import reportError from "../../../utils/reportError";
 import { reload } from "../../../utils/update";
 import useInsets from "../../../utils/useInsets";
 import useIsBusiness from "../../../utils/useIsBusiness";
-import usePendingOperations from "../../../utils/usePendingOperations";
 import { emitTabPress } from "../../../utils/useTabPress";
 import useTimeZone from "../../../utils/useTimeZone";
 
@@ -83,14 +81,18 @@ const TabBar = memo(function TabBar({ focused, onHeight }: { focused: number; on
   return (
     <View
       className="absolute inset-x-0 bottom-0"
-      style={{ paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: Math.max(insets.bottom, 16) }}
+      style={{ paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: insets.bottom + 20 }}
       pointerEvents="box-none"
       onLayout={({ nativeEvent }) => {
         if (nativeEvent.layout.height > 0) onHeight(nativeEvent.layout.height);
       }}
     >
-      <View className="mx-4 flex-row items-center gap-2.5" pointerEvents="box-none">
-        <View className="h-16 flex-1 rounded-full bg-surface p-1">
+      <View
+        className="absolute inset-x-0 bottom-0 h-30 bg-linear-to-t from-background from-45% to-background/0"
+        pointerEvents="none"
+      />
+      <View className="mx-3 flex-row items-center gap-2" pointerEvents="box-none">
+        <View className="h-16 flex-1 rounded-full border border-rim bg-bar p-[3px] shadow-bar">
           <View
             role="tablist"
             className="flex-1 flex-row"
@@ -124,14 +126,7 @@ const TabBar = memo(function TabBar({ focused, onHeight }: { focused: number; on
                 }}
               >
                 <View className="flex-1 items-center justify-center gap-0.5">
-                  <View>
-                    {name === "activity" && !banners.has(tabs[focused]?.name ?? "") && <Pending />}
-                    <Icon
-                      size={22}
-                      strokeWidth={1.75}
-                      className={index === focused ? "text-foreground" : "text-muted"}
-                    />
-                  </View>
+                  <Icon size={23} className={index === focused ? "text-foreground" : "text-muted"} />
                   <Text
                     caption2
                     numberOfLines={1}
@@ -148,24 +143,17 @@ const TabBar = memo(function TabBar({ focused, onHeight }: { focused: number; on
         {!business && (pay?.available === true || pay?.step !== undefined) && (
           <Pressable
             role="button"
-            className="size-16 items-center justify-center rounded-full bg-accent transition-transform active:scale-95 active:bg-accent-hover"
+            className="size-16 items-center justify-center rounded-full bg-accent transition-transform active:scale-[0.97]"
             aria-label={t("Pay with QR")}
             onPress={() => {
               selectionAsync().catch(reportError);
               router.push(pay.available ? "/qr" : "/qr/setup");
             }}
           >
-            <QrCode size={28} strokeWidth={1.75} className="text-accent-foreground" />
+            <QrCode size={26} className="text-accent-foreground" />
           </Pressable>
         )}
       </View>
     </View>
   );
 });
-
-const banners = new Set(["index", "activity"]);
-
-function Pending() {
-  const { pending } = usePendingOperations();
-  return pending > 0 ? <StatusIndicator type="notification" /> : null;
-}

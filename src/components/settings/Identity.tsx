@@ -1,0 +1,139 @@
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { ScrollView, View } from "react-native";
+
+import { useRouter } from "expo-router";
+
+import { BadgeCheck } from "../../generated/icons/BadgeCheck";
+import { Check } from "../../generated/icons/Check";
+import { CircleAlert } from "../../generated/icons/CircleAlert";
+import { FileText } from "../../generated/icons/FileText";
+import errorToast from "../../utils/errorToast";
+import { newMessage, presentArticle } from "../../utils/intercom";
+import reportError from "../../utils/reportError";
+import useBeginKYC from "../../utils/useBeginKYC";
+import useKYC from "../../utils/useKYC";
+import Footer from "../shared/Footer";
+import Group, { GroupRow } from "../shared/Group";
+import Header from "../shared/Header";
+import Hero from "../shared/Hero";
+import SafeView from "../shared/SafeView";
+import Skeleton from "../shared/Skeleton";
+import Button from "../shared/StyledButton";
+import Text from "../shared/Text";
+import TextButton from "../shared/TextButton";
+
+export default function Identity() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { isFetched, status } = useKYC();
+  const { mutate: beginKYC, isPending } = useBeginKYC();
+  return (
+    <SafeView className="size-full bg-background pb-0">
+      <Header
+        title={t("Identity")}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.dismissTo("/(main)/(home)");
+        }}
+      />
+      <ScrollView className="flex-1" contentContainerClassName="px-5 pt-4 pb-6" showsVerticalScrollIndicator={false}>
+        {isFetched ? (
+          status === "pending" ? (
+            <>
+              <Text title emphasized role="heading" className="max-w-70 pb-3">
+                {t("Let's check it's you")}
+              </Text>
+              <Text footnote className="text-muted">
+                {t("You need it for the card, banks and QR payments. It takes about 3 minutes.")}
+              </Text>
+              <Group title={t("Have at hand")}>
+                <GroupRow icon={Check} title={t("Your ID or passport")} />
+                <GroupRow icon={Check} title={t("A selfie in good light")} />
+              </Group>
+              <View className="mt-4">
+                <TextButton
+                  footnote
+                  onPress={() => {
+                    presentArticle("9448693").catch(reportError);
+                  }}
+                >
+                  {t("How it works")}
+                </TextButton>
+              </View>
+            </>
+          ) : status === "approved" ? (
+            <>
+              <Hero
+                tone="success"
+                icon={BadgeCheck}
+                title={t("Identity verified")}
+                description={t("You can use the card, send to banks and pay with QR.")}
+              />
+              <Text footnote className="mb-3 text-center text-muted">
+                {t("Did any of your details change? Write to us and we'll update them.")}
+              </Text>
+              <Support message={t("I want to update my personal details")} />
+            </>
+          ) : status === "review" ? (
+            <Hero
+              icon={FileText}
+              title={t("We're reviewing your identity")}
+              description={t("It usually takes a few minutes and can take up to 3 business days. We'll let you know.")}
+            />
+          ) : (
+            <>
+              <Hero
+                tone="danger"
+                icon={CircleAlert}
+                title={t("We couldn’t verify your identity")}
+                description={t("A detail may be missing or wrong. Support can tell you what happened.")}
+              />
+              <Support message={t("My identity verification failed. Can you help me?")} />
+            </>
+          )
+        ) : (
+          <View className="items-center gap-3 py-7">
+            <Skeleton width={72} height={72} radius="round" />
+            <Skeleton width={180} height={20} />
+            <Skeleton width={260} height={16} />
+          </View>
+        )}
+      </ScrollView>
+      {isFetched && status === "pending" && (
+        <Footer>
+          <Button
+            loading={isPending}
+            onPress={() => {
+              beginKYC(undefined, {
+                onSuccess(result) {
+                  if (result.status === "complete") router.dismissTo("/(main)/(home)");
+                },
+                onError(error) {
+                  errorToast(error, t("Error verifying identity"), { duration: 1000 });
+                  reportError(error);
+                },
+              });
+            }}
+          >
+            <Button.Label>{t("Start")}</Button.Label>
+          </Button>
+        </Footer>
+      )}
+    </SafeView>
+  );
+}
+
+function Support({ message }: { message: string }) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      variant="secondary"
+      onPress={() => {
+        newMessage(message).catch(reportError);
+      }}
+    >
+      <Button.Label>{t("Talk to support")}</Button.Label>
+    </Button>
+  );
+}

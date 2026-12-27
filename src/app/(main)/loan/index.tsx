@@ -1,1 +1,7 @@
-export { default } from "../../../components/loans/Loans";
+import React from "react";
+
+import { Redirect } from "expo-router";
+
+export default function Loan() {
+  return <Redirect href="/loan/amount?market=USDC" />;
+}

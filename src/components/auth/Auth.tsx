@@ -1,9 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, useWindowDimensions, View } from "react-native";
-import type { SharedValue } from "react-native-reanimated";
-import { cancelAnimation, Easing, useSharedValue, withTiming } from "react-native-reanimated";
-import { Carousel } from "react-native-reanimated-carousel";
+import { Platform, View } from "react-native";
 
 import { useRouter } from "expo-router";
 
@@ -12,305 +9,107 @@ import { TimeToFullDisplay } from "@sentry/react-native";
 import { useQuery } from "@tanstack/react-query";
 import { array, is, string } from "valibot";
 
-import MAX_INSTALLMENTS from "@exactly/common/MAX_INSTALLMENTS";
 import tenants from "@exactly/common/tenants";
 
-import ListItem from "./ListItem";
-import Pagination from "./Pagination";
 import SignInDialog from "./SignInDialog";
-import calendar from "../../assets/images/calendar.webp";
-import creditCard from "../../assets/images/credit-card.webp";
-import earnArrow from "../../assets/images/earn-arrow.webp";
+import Logo from "../../assets/images/logo.svg";
+import { Fingerprint } from "../../generated/icons/Fingerprint";
 import { Headset } from "../../generated/icons/Headset";
-import cn from "../../utils/cn";
 import { loginUnidentified, present } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
 import { origin } from "../../utils/server";
-import useAspectRatio from "../../utils/useAspectRatio";
-import useAuth from "../../utils/useAuth";
-import ConnectSheet from "../shared/ConnectSheet";
+import useAuth, { isPasskeyEnabled } from "../../utils/useAuth";
+import useColor from "../../utils/useColor";
+import Footer from "../shared/Footer";
 import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
+import TextButton from "../shared/TextButton";
 
 import type { EmbeddingContext } from "../../utils/queryClient";
-import type { ParseKeys } from "i18next";
-
-function renderItem({ item, relativeProgress }: { item: Page; relativeProgress: SharedValue<number> }) {
-  return <ListItem item={item} animationValue={relativeProgress} />;
-}
 
 export default function Auth() {
   const router = useRouter();
-  const { t, i18n } = useTranslation();
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [signUpModalOpen, setSignUpModalOpen] = useState(false);
-  const [signInModalOpen, setSignInModalOpen] = useState(false);
-  const playing = !signUpModalOpen && !signInModalOpen;
-  const playingRef = useRef(playing);
-
-  const progress = useSharedValue(0);
-  const scrollOffset = useSharedValue(0);
-  const isScrolling = useSharedValue(false);
-
-  const { width, height, fontScale } = useWindowDimensions();
-  const aspectRatio = useAspectRatio();
-  const itemWidth = Math.max(Platform.OS === "web" ? height * aspectRatio : width, 250);
-
-  const pages = useSyncExternalStore(
-    subscribe,
-    () => business ?? retail,
-    () => retail,
-  );
-  const currentItem = pages[activeIndex] ?? pages[0];
-  const layout = `${width}:${fontScale}:${i18n.language}:${pages[0].title}`;
-  const [title, setTitle] = useState({ heights: {} as Record<string, number>, layout, size: 30 });
-  if (title.layout !== layout) setTitle({ heights: {}, layout, size: 30 });
-  const [subtitles, setSubtitles] = useState<Record<string, number>>({});
-  const [stage, setStage] = useState<number>();
-  const measured = pages.every((page) => page.title in title.heights && page.subtitle in subtitles);
-
+  const { t } = useTranslation();
+  const foreground = useColor("foreground");
   const { data: isMiniApp } = useQuery({ queryKey: ["is-miniapp"] });
   const { data: isOwnerAvailable, isPending: loadingOwner } = useQuery({ queryKey: ["is-owner-available"] });
   const { data: embeddingContext, isPending: loadingContext } = useQuery<EmbeddingContext>({
     queryKey: ["embedding-context"],
   });
-
-  const startProgressAnimation = useCallback(() => {
-    cancelAnimation(progress);
-    progress.value = 0;
-    if (playingRef.current) progress.value = withTiming(1, { duration: 5000, easing: Easing.linear });
-  }, [progress]);
-
-  const handleProgressChange = useCallback(
-    (absoluteProgress: number) => {
-      const previousOffset = scrollOffset.value;
-      const delta = Math.abs(absoluteProgress - previousOffset);
-      scrollOffset.value = absoluteProgress;
-
-      const nearestIndex = Math.round(absoluteProgress);
-      const distanceFromRest = Math.abs(absoluteProgress - nearestIndex);
-      const scrolling = distanceFromRest > 0.01 && delta > 0.001;
-
-      if (scrolling && !isScrolling.value) {
-        isScrolling.value = true;
-        cancelAnimation(progress);
-        progress.value = 0;
-      } else if (!scrolling && isScrolling.value) {
-        isScrolling.value = false;
-        startProgressAnimation();
-      }
-    },
-    [scrollOffset, isScrolling, progress, startProgressAnimation],
-  );
-
-  useEffect(() => {
-    playingRef.current = playing;
-    startProgressAnimation();
-  }, [playing, startProgressAnimation]);
-
-  const {
-    signIn,
-    dialog,
-    isPending: loadingAuth,
-  } = useAuth(() => {
+  const { signIn, dialog, isPending } = useAuth(() => {
     if (isMiniApp) addMiniApp(embeddingContext).catch(reportError);
   });
-
-  const loading = loadingAuth || loadingContext || loadingOwner;
-
+  const loading = isPending || loadingContext || loadingOwner;
+  const passkey = !embeddingContext && isPasskeyEnabled;
   return (
-    <SafeView className="size-full bg-background">
-      {!loadingContext && !embeddingContext && (
-        <View className="p-4 pb-0 flex-row justify-end self-stretch z-1">
+    <SafeView className="size-full bg-background pb-0">
+      <View className="h-15 flex-row items-center justify-end px-4">
+        {!loadingContext && !embeddingContext && (
           <IconButton
             icon={Headset}
-            className="text-muted"
-            aria-label={t("Contact support")}
+            aria-label={t("Talk to support")}
             onPress={() => {
               loginUnidentified().then(present).catch(reportError);
             }}
           />
-        </View>
-      )}
-      <View className="flex-1 overflow-hidden" onLayout={({ nativeEvent }) => setStage(nativeEvent.layout.height)}>
-        {stage !== undefined && (
-          <Carousel
-            data={pages}
-            loop
-            style={{ width: itemWidth, height: stage }}
-            autoplay={playing}
-            autoplayInterval={5000}
-            animation={{ type: "timing", duration: 512, easing: Easing.bezier(0.7, 0, 0.3, 1) }}
-            onSnapToItem={setActiveIndex}
-            onProgressChange={handleProgressChange}
-            renderItem={renderItem}
-          />
         )}
       </View>
-      <View className="p-4 self-stretch items-center justify-end">
-        <View className="self-stretch gap-8">
-          <View className="flex-row justify-center">
-            <Pagination
-              length={pages.length}
-              scrollOffset={scrollOffset}
-              progress={progress}
-              isScrolling={isScrolling}
-            />
-          </View>
-          <View className={cn("gap-2 px-6", !measured && "opacity-0")}>
-            <View>
-              {pages.map((page) => (
-                <Text
-                  key={`${title.layout}:${page.title}`}
-                  emphasized
-                  title
-                  className="text-center absolute opacity-0 inset-x-0"
-                  style={{ fontSize: title.size, lineHeight: title.size * 1.3 }}
-                  pointerEvents="none"
-                  aria-hidden
-                  onLayout={({ nativeEvent }) => {
-                    setTitle((previous) => {
-                      if (previous.size !== title.size || previous.layout !== title.layout) return previous;
-                      if (nativeEvent.layout.height > title.size * 2.6 * fontScale + 1 && previous.size > 20) {
-                        return { ...previous, heights: {}, size: previous.size - 1 };
-                      }
-                      if (Math.abs((previous.heights[page.title] ?? 0) - nativeEvent.layout.height) < 1)
-                        return previous;
-                      return { ...previous, heights: { ...previous.heights, [page.title]: nativeEvent.layout.height } };
-                    });
-                  }}
-                >
-                  {t(page.title)}
-                </Text>
-              ))}
-              <Text
-                emphasized
-                title
-                className="text-center"
-                style={{
-                  fontSize: title.size,
-                  lineHeight: title.size * 1.3,
-                  height: Math.max(
-                    title.size * 2.6 * fontScale,
-                    ...pages.map((page) => title.heights[page.title] ?? 0),
-                  ),
-                }}
-              >
-                {t(currentItem.title)}
-              </Text>
-            </View>
-            <View>
-              {pages.map((page) => (
-                <Text
-                  key={page.subtitle}
-                  callout
-                  className="text-muted text-center absolute opacity-0 inset-x-0"
-                  pointerEvents="none"
-                  aria-hidden
-                  onLayout={({ nativeEvent }) =>
-                    setSubtitles((previous) =>
-                      Math.abs((previous[page.subtitle] ?? 0) - nativeEvent.layout.height) < 1
-                        ? previous
-                        : { ...previous, [page.subtitle]: nativeEvent.layout.height },
-                    )
-                  }
-                >
-                  {t(page.subtitle, { max: MAX_INSTALLMENTS })}
-                </Text>
-              ))}
-              <Text
-                callout
-                className="text-muted text-center"
-                style={{ height: Math.max(0, ...pages.map((page) => subtitles[page.subtitle] ?? 0)) }}
-              >
-                {t(currentItem.subtitle, { max: MAX_INSTALLMENTS })}
-              </Text>
-            </View>
-          </View>
-          <View className="items-stretch self-stretch gap-2">
-            <View className="flex-row self-stretch">
-              <Button
-                loading={loading}
-                disabled={loading}
-                className="flex-1 items-center"
-                onPress={() => {
-                  if (loading) return;
-                  if (embeddingContext) {
-                    signIn({ method: "siwe" });
-                    return;
-                  }
-                  if (isOwnerAvailable) {
-                    setSignUpModalOpen(true);
-                  } else {
-                    router.push("/passkeys");
-                  }
-                }}
-              >
-                <Button.Label>
-                  {loading ? t("Please wait...") : embeddingContext ? t("Sign in") : t("Create new account")}
-                </Button.Label>
-              </Button>
-            </View>
-            <View className="flex-row justify-center">
-              {!embeddingContext && (
-                <Button
-                  variant="ghost"
-                  disabled={loading}
-                  className="flex-1 items-center"
-                  hitSlop={15}
-                  onPress={() => {
-                    if (loading) return;
-                    if (isOwnerAvailable) setSignInModalOpen(true);
-                    else signIn({ method: "webauthn" });
-                  }}
-                >
-                  <Button.Label>{t("I already have an account")}</Button.Label>
-                </Button>
-              )}
-            </View>
-          </View>
+      <View className="flex-1 items-center justify-center gap-3 px-5">
+        <View className="mb-3">
+          <Logo width={72} height={72} color={foreground} />
         </View>
+        <Text title emphasized role="heading" className="max-w-80 text-center">
+          {business ? t("One Visa card for every business expense") : t("Your assets earn while you spend them")}
+        </Text>
+        <Text footnote className="max-w-80 text-center text-muted">
+          {business
+            ? t("Pay for ads, software, and cloud services worldwide.")
+            : t("With a free Visa Signature card and accounts in dollars and euros.")}
+        </Text>
       </View>
+      <Footer>
+        <Button
+          loading={loading}
+          onPress={() => {
+            signIn({ method: passkey ? "webauthn" : "siwe" });
+          }}
+        >
+          {!loading && passkey && <Fingerprint size={20} className="text-accent-foreground" />}
+          <Button.Label>{passkey ? t("Sign in with passkey") : t("Sign in")}</Button.Label>
+        </Button>
+        {passkey && (
+          <Button
+            variant="secondary"
+            disabled={loading}
+            onPress={() => {
+              router.push("/passkeys");
+            }}
+          >
+            <Button.Label>{t("Create account")}</Button.Label>
+          </Button>
+        )}
+        {passkey && !!isOwnerAvailable && (
+          <TextButton
+            footnote
+            className="leading-11"
+            disabled={loading}
+            onPress={() => {
+              signIn({ method: "siwe" });
+            }}
+          >
+            {t("Sign in with another wallet")}
+          </TextButton>
+        )}
+      </Footer>
       <SignInDialog {...dialog} />
-      {isOwnerAvailable ? (
-        <>
-          <ConnectSheet
-            open={signInModalOpen}
-            onClose={(method) => {
-              setSignInModalOpen(false);
-              if (!method) return;
-              signIn({ method });
-            }}
-            title={t("Log in")}
-            description={t("Choose your preferred authentication method")}
-            webAuthnText={t("Log in with Passkey")}
-            siweText={t("Log in with browser wallet")}
-          />
-          <ConnectSheet
-            open={signUpModalOpen}
-            onClose={(method) => {
-              setSignUpModalOpen(false);
-              if (!method) return;
-              if (method === "webauthn") {
-                setSignUpModalOpen(false);
-                router.push("/passkeys");
-                return;
-              }
-              signIn({ method });
-            }}
-            title={t("Create account")}
-            description={t("Choose your preferred authentication method")}
-            webAuthnText={t("Sign up with Passkey")}
-            siweText={t("Sign up with browser wallet")}
-          />
-        </>
-      ) : null}
-      <TimeToFullDisplay ready={stage !== undefined && measured} />
+      <TimeToFullDisplay ready={!loadingContext && !loadingOwner} />
     </SafeView>
   );
 }
+
+const business = Platform.OS === "web" && Object.hasOwn(tenants, origin);
 
 async function addMiniApp(host: EmbeddingContext | undefined) {
   try {
@@ -322,51 +121,3 @@ async function addMiniApp(host: EmbeddingContext | undefined) {
     reportError(error, { level: "warning", tags: { host } });
   }
 }
-
-export type Page = {
-  image: number;
-  subtitle: ParseKeys;
-  title: ParseKeys;
-};
-
-const business: [Page, ...Page[]] | undefined =
-  Platform.OS === "web" && Object.hasOwn(tenants, origin)
-    ? [
-        {
-          image: require("../../assets/images/expenses.webp") as number, // eslint-disable-line unicorn/prefer-module
-          title: "One Visa card for every business expense",
-          subtitle: "Pay for ads, software, and cloud services worldwide.",
-        },
-        {
-          image: require("../../assets/images/briefcase.webp") as number, // eslint-disable-line unicorn/prefer-module
-          title: "A US bank account for your business",
-          subtitle: "Get account and routing numbers. No US company needed.",
-        },
-        {
-          image: require("../../assets/images/deposits.webp") as number, // eslint-disable-line unicorn/prefer-module
-          title: "Fund it your way",
-          subtitle: "Deposit by ACH, wire, SEPA, or USDC. Your funds stay under your control.",
-        },
-      ]
-    : undefined;
-
-const retail: [Page, ...Page[]] = [
-  {
-    image: creditCard,
-    title: "Spend your digital assets worldwide",
-    subtitle: "Do it with a free Visa Signature card and a US virtual bank account.",
-  },
-  {
-    image: calendar,
-    title: "Pay later and hold your digital assets",
-    subtitle: "Split any purchase into up to {{max}} fixed-rate installments.",
-  },
-  {
-    image: earnArrow,
-    title: "Your assets grow while you spend",
-    subtitle: "Earn yield on your digital assets and still spend against them.",
-  },
-];
-
-const subscribe = () => unsubscribe;
-const unsubscribe = () => undefined;

@@ -1,1 +1,7 @@
-export { default } from "../../../components/getting-started/GettingStarted";
+import React from "react";
+
+import { Redirect } from "expo-router";
+
+export default function GettingStarted() {
+  return <Redirect href="/identity" />;
+}
