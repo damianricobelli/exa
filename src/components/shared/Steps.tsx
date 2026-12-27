@@ -33,7 +33,7 @@ export default function Steps({
           >
             {state === "done" && <Check size={14} className="text-success" />}
             {state === "failed" && <X size={14} className="text-danger" />}
-            {state === "active" && <Spinner size="sm" className="text-foreground" />}
+            {state === "active" && <Spinner size="sm" className="size-5 text-foreground" />}
           </View>
           <View className="flex-1 gap-0.5">
             <Text subHeadline className={state === "todo" ? "text-muted" : "text-foreground"}>

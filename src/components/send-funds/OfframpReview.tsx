@@ -4,7 +4,6 @@ import { ScrollView, View } from "react-native";
 
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { safeParse } from "valibot";
 import { encodeFunctionData, formatUnits, isAddressEqual } from "viem";
@@ -21,11 +20,12 @@ import {
   destinationLabel,
   fiatFor,
   format,
-  hasWithdraw,
   formatFiat,
+  hasWithdraw,
   isDestination,
   offrampCurrency,
   openOfframpKey,
+  sentOfframpsKey,
   usdcFor,
   useOfframpDestination,
   useOfframpHolder,
@@ -36,16 +36,19 @@ import {
   type OfframpAttempt,
   type OpenOfframp,
   type Payee,
+  type SentOfframp,
 } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
 import queryClient, { type ActivityItem } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { APIError, startOfframp } from "../../utils/server";
+import { isStuck } from "../../utils/settled";
+import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
 import useCover from "../../utils/useCover";
-import useNow from "../../utils/useNow";
 import useDraft from "../../utils/useDraft";
+import useNow from "../../utils/useNow";
 import useSend from "../../utils/useSend";
 import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
@@ -209,6 +212,11 @@ export default function OfframpReview() {
         );
       }
       queryClient.setQueryData<OfframpAttempt>(attemptKey, { id: crypto.randomUUID() });
+      if (order && currency && holderName) {
+        queryClient.setQueryData<SentOfframp[]>(sentOfframpsKey(userAddress), (sent) =>
+          [{ address: order.address, amount: amountString, currency, name: holderName }, ...(sent ?? [])].slice(0, 20),
+        );
+      }
       queryClient.setQueryData<null | OpenOfframp>(openKey, null);
       queryClient.invalidateQueries({ queryKey: ["activity"] }).catch(reportError);
     },
@@ -219,7 +227,7 @@ export default function OfframpReview() {
         return;
       }
       reportError(error);
-      if (queryClient.getQueryData(queryKey)) return;
+      if (queryClient.getQueryData(queryKey) || isStuck(error)) return;
       toast.error(t("Transfer failed"), { duration: 3000 });
     },
   });
@@ -329,11 +337,11 @@ export default function OfframpReview() {
   const startError =
     start.isError && (openUntil === undefined || locked)
       ? code === "offramp open"
-        ? openUntil !== undefined
-          ? t("A transfer you started before is still open. You can start another one at {{time}}.", {
+        ? openUntil === undefined
+          ? t("A transfer you started before is still open. You can start another one in up to 30 minutes.")
+          : t("A transfer you started before is still open. You can start another one at {{time}}.", {
               time: timeOf(openUntil, language),
             })
-          : t("A transfer you started before is still open. You can start another one in up to 30 minutes.")
         : code === "offramp pending"
           ? t("A previous withdrawal is still being processed.")
           : code === "offramp expired"
@@ -358,7 +366,9 @@ export default function OfframpReview() {
           ? t("This transfer was already sent. You can follow it in your activity.")
           : expiredOrder
             ? t("The quote expired. Confirm again to get a new one.")
-            : t("Transfer failed")
+            : isStuck(transfer.error)
+              ? t("Your passkey didn't respond. Try again, and if it happens again, restart your iPhone.")
+              : t("Transfer failed")
         : dryRunError
           ? t("Couldn't start the transfer. Please try again.")
           : changed

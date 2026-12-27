@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { useQuery } from "@tanstack/react-query";
-import { is } from "valibot";
 import { getPublicClient, readContract } from "@wagmi/core/actions";
+import { is } from "valibot";
 import { formatUnits, isAddressEqual, zeroAddress, type Address } from "viem";
 
 import chain, {
@@ -122,6 +122,12 @@ export type OpenOfframp = OfframpAttempt & {
 
 export function openOfframpKey(account: Address | undefined) {
   return ["offramp", "open", account];
+}
+
+export type SentOfframp = { address: Address; amount: string; currency: OfframpCurrency; name: string };
+
+export function sentOfframpsKey(account: Address | undefined) {
+  return ["offramp", "sent", account];
 }
 
 export function useOpenOfframp() {

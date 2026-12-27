@@ -6,7 +6,6 @@ import { useRouter } from "expo-router";
 
 import SignInDialog from "./SignInDialog";
 import passkeys from "../../assets/images/passkeys.webp";
-import { Key } from "../../generated/icons/Key";
 import { X } from "../../generated/icons/X";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";

@@ -9,9 +9,9 @@ import AssetLogo from "./AssetLogo";
 import Skeleton from "./Skeleton";
 import Text from "./Text";
 import { Check } from "../../generated/icons/Check";
+import cn from "../../utils/cn";
 import useAsset from "../../utils/useAsset";
 import useInstallments from "../../utils/useInstallments";
-import cn from "../../utils/cn";
 
 import type { Hex } from "@exactly/common/validation";
 

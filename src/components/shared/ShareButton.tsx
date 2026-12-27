@@ -1,10 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { PixelRatio, Platform, Pressable } from "react-native";
+import { Platform, Pressable } from "react-native";
 
 import Button from "./StyledButton";
 import Text from "./Text";
-import { Share } from "../../generated/icons/Share";
 import reportError from "../../utils/reportError";
 
 export const supported =

@@ -5,8 +5,8 @@ import { Pressable, View } from "react-native";
 import { selectionAsync } from "expo-haptics";
 
 import Text from "./Text";
-import reportError from "../../utils/reportError";
 import cn from "../../utils/cn";
+import reportError from "../../utils/reportError";
 
 import type { ArrowRight } from "../../generated/icons/ArrowRight";
 

@@ -4,7 +4,6 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { spanToTraceHeader, startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, startSpan, type Span } from "@sentry/react-native";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
@@ -37,16 +36,15 @@ import { WAD } from "@exactly/lib";
 import AssetMatchSheet from "./AssetMatchSheet";
 import AssetSelectSheet from "./AssetSelectSheet";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Check } from "../../generated/icons/Check";
 import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Clock } from "../../generated/icons/Clock";
 import { Info } from "../../generated/icons/Info";
 import { OctagonX } from "../../generated/icons/OctagonX";
-import { Repeat } from "../../generated/icons/Repeat";
 import { Wallet } from "../../generated/icons/Wallet";
 import { X } from "../../generated/icons/X";
 import { callsResult, callsStatus, estimateCalls, sendOwnerCalls } from "../../utils/accountClient";
+import cn from "../../utils/cn";
 import fundingExit from "../../utils/fundingExit";
 import {
   balancesOptions,
@@ -70,6 +68,7 @@ import parseAmount from "../../utils/parseAmount";
 import { display, format } from "../../utils/precision";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
 import { fail, track } from "../../utils/useBridges";
@@ -85,17 +84,15 @@ import ownerConfig from "../../utils/wagmi/owner";
 import useEstimateContractGas from "../../utils/wagmi/useEstimateContractGas";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
-import ResultView from "../shared/ResultView";
 import IconButton from "../shared/IconButton";
 import RefreshControl from "../shared/RefreshControl";
+import ResultView from "../shared/ResultView";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
-import ExaSpinner from "../shared/Spinner";
+import Spinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import TokenInput from "../swaps/TokenInput";
-import cn from "../../utils/cn";
-import Spinner from "../shared/Spinner";
 
 import type { Chain, Token } from "@lifi/sdk";
 
@@ -928,7 +925,7 @@ export default function Bridge() {
         accounts.map((item) =>
           queryClient
             .cancelQueries({ queryKey: balancesOptions(item).queryKey })
-            .then(() => queryClient.fetchQuery({ ...balancesOptions(item), staleTime: 0 }))
+            .then(() => queryClient.query({ ...balancesOptions(item), staleTime: 0 }))
             .catch(reportError),
         ),
       ).catch(reportError);
@@ -1578,7 +1575,7 @@ function ProcessingScreen({
                     : "bg-surface-secondary",
               )}
             >
-              {pending && <ExaSpinner size="lg" className="text-foreground" />}
+              {pending && <Spinner size="lg" className="text-foreground" />}
               {status === "success" && <Check size={48} className="text-success" strokeWidth={2} />}
               {status === "error" && <X size={48} className="text-danger" strokeWidth={2} />}
             </View>

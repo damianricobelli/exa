@@ -2,14 +2,13 @@ import React, { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Check } from "../../generated/icons/Check";
+import cn from "../../utils/cn";
 import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
+import Separator from "../shared/Separator";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
-import Separator from "../shared/Separator";
 
 export default function ManualRepaymentSheet({
   open,

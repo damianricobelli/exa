@@ -1,5 +1,7 @@
 import { picklist, safeParse } from "valibot";
 
+import type { ParseKeys } from "i18next";
+
 export const currencies = {
   ARS: { name: "Argentine Pesos", shortName: "Pesos", emoji: "🇦🇷", symbol: "$" },
   BRL: { name: "Brazilian Real", shortName: "Reals", emoji: "🇧🇷", symbol: "R$" },
@@ -12,7 +14,7 @@ export const currencies = {
 
 export const bridgeFiatCurrencies = ["BRL", "EUR", "GBP", "MXN", "USD"] as const;
 
-export const bridgeMethods: Partial<Record<Currency, string>> = {
+export const bridgeMethods: Partial<Record<Currency, ParseKeys>> = {
   USD: "ACH or WIRE",
   EUR: "SEPA",
   GBP: "Faster Payments",

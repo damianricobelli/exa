@@ -5,12 +5,10 @@ import { ScrollView, View } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
 import AssetHero from "./AssetHero";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { bridgeMethods, isValidCurrency } from "../../utils/currencies";
 import { presentArticle } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
@@ -43,16 +41,14 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
     <SafeView className="size-full">
       <View className="gap-5 size-full p-4">
         <View className="gap-5">
-          <View className="flex-row gap-3 justify-between items-center">
-            <IconButton
-              icon={ArrowLeft}
-              aria-label={t("Back")}
-              onBack={() => {
-                if (router.canGoBack()) router.back();
-                else router.dismissTo(offramp ? "/send-funds" : "/(main)/(home)");
-              }}
-            />
-          </View>
+          <Header
+            className="-mt-2 px-0 py-0"
+            title=""
+            onBack={() => {
+              if (router.canGoBack()) router.back();
+              else router.dismissTo(offramp ? "/send-funds" : "/(main)/(home)");
+            }}
+          />
         </View>
         <View className="flex-1 gap-5">
           <View className="flex-1 p-4 gap-8">

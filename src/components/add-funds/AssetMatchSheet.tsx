@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import chain, { chains as protocols } from "@exactly/common/generated/chain";
 
 import { ArrowRight } from "../../generated/icons/ArrowRight";
-import { Check } from "../../generated/icons/Check";
 import { CheckCircle } from "../../generated/icons/CheckCircle";
 import { lifiChainsOptions } from "../../utils/lifi";
 import AssetLogo from "../shared/AssetLogo";

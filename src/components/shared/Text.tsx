@@ -1,5 +1,5 @@
 import React from "react";
-import { Platform, Text as NativeText, type TextProps } from "react-native";
+import { Text as NativeText, Platform, type TextProps } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 

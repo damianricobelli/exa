@@ -4,11 +4,10 @@ import { View } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { FileText } from "../../generated/icons/FileText";
 import { List } from "../../generated/icons/List";
-import Button from "../shared/StyledButton";
 import Separator from "../shared/Separator";
+import Button from "../shared/StyledButton";
 
 export default function StatementActions({
   maturity,

@@ -3,11 +3,11 @@ import type { PressableProps } from "react-native";
 
 import { Button as HeroButton } from "heroui-native/button";
 
+import { base, labels } from "./buttonStyles";
 import Spinner from "./Spinner";
 import cn from "../../utils/cn";
 
 import type { Variant } from "./buttonStyles";
-import { base, labels } from "./buttonStyles";
 
 export default function Button({
   children,

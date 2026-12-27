@@ -23,7 +23,7 @@ export default function AmountDisplay({
   } = useTranslation();
   const { width } = useWindowDimensions();
   const [integer, fraction] = value.split(".");
-  const text = `${prefix}${BigInt(integer || "0").toLocaleString(language, { useGrouping: "always" } as object)}${fraction === undefined ? "" : `${separatorOf(language)}${fraction}`}${suffix}`;
+  const text = `${prefix}${BigInt(integer ?? 0).toLocaleString(language, { useGrouping: "always" } as object)}${fraction === undefined ? "" : `${separatorOf(language)}${fraction}`}${suffix}`;
   return (
     <Text
       aria-label={`${t("Amount")}, ${text}`}

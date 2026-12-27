@@ -14,9 +14,9 @@ import reportError from "../../utils/reportError";
 import statement from "../../utils/statement";
 import useStatement from "../../utils/useStatement";
 import InfoAlert from "../shared/InfoAlert";
+import Separator from "../shared/Separator";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import Separator from "../shared/Separator";
 
 export default function Breakdown({
   maturity,

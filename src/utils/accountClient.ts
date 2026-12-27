@@ -187,14 +187,15 @@ export default async function createAccountClient({ credentialId, factory, x, y,
       }
     }
     const credential = await settled(
-      get({
-        rpId,
-        challenge: bufferToBase64URLString(
-          hexToBytes(hashMessage({ raw: uoHash }), { size: 32 }).buffer as ArrayBuffer,
-        ),
-        allowCredentials: [{ id: credentialId, type: "public-key" }],
-        userVerification: "preferred",
-      }),
+      () =>
+        get({
+          rpId,
+          challenge: bufferToBase64URLString(
+            hexToBytes(hashMessage({ raw: uoHash }), { size: 32 }).buffer as ArrayBuffer,
+          ),
+          allowCredentials: [{ id: credentialId, type: "public-key" }],
+          userVerification: "required",
+        }),
       "Passkey Sign",
     );
     if (!credential) throw new Error("no credential");
@@ -329,7 +330,7 @@ export default async function createAccountClient({ credentialId, factory, x, y,
     const holdings =
       targetChain.id === chain.id
         ? undefined
-        : queryClient.ensureQueryData(balancesOptions(accountAddress)).then(
+        : queryClient.query({ ...balancesOptions(accountAddress), staleTime: "static" }).then(
             (all) => all[targetChain.id],
             () => undefined,
           );
@@ -357,7 +358,7 @@ export default async function createAccountClient({ credentialId, factory, x, y,
         }),
         balance,
         holdings,
-        queryClient.ensureQueryData(lifiChainsOptions).catch(() => undefined),
+        queryClient.query({ ...lifiChainsOptions, staleTime: "static" }).catch(() => undefined),
       ]);
     const cost =
       (BigInt(callGasLimit) + BigInt(preVerificationGas) + BigInt(verificationGasLimit)) * BigInt(maxFeePerGas);
@@ -666,7 +667,7 @@ export default async function createAccountClient({ credentialId, factory, x, y,
                 ? prebuilt
                 : undefined;
             const usable =
-              reused && isUsable(reused, fresh ? null : await queryClient.fetchQuery(baseFeeOptions).catch(() => null))
+              reused && isUsable(reused, fresh ? null : await queryClient.query(baseFeeOptions).catch(() => null))
                 ? reused
                 : undefined;
             if (fresh && !usable) throw new Error("prepared operation not reused");
@@ -707,7 +708,7 @@ export default async function createAccountClient({ credentialId, factory, x, y,
                 value > principal
                   ? await Promise.all([
                       getCrossChainAccount(targetChain).then(({ rpc }) => getBalance(rpc, { address: accountAddress })),
-                      queryClient.ensureQueryData(lifiChainsOptions).catch(() => undefined),
+                      queryClient.query({ ...lifiChainsOptions, staleTime: "static" }).catch(() => undefined),
                     ])
                   : [];
               const nativeToken = chains?.find(({ id }) => id === targetChainId)?.nativeToken;
@@ -825,7 +826,7 @@ function sponsorPolicy(targetChain: Chain) {
 async function ownerCode(chainId: number, staleTime?: number) {
   const { address } = getConnection(ownerConfig);
   if (!address) return;
-  return queryClient.fetchQuery({
+  return queryClient.query({
     ...getBytecodeQueryOptions(ownerConfig, { address, chainId }),
     ...(staleTime && { staleTime }),
   });

@@ -16,8 +16,8 @@ import AnimatedView from "./AnimatedView";
 import AssetLogo from "./AssetLogo";
 import ChainLogo from "./ChainLogo";
 import Text from "./Text";
-import { formatAmount } from "../../utils/useBridges";
 import cn from "../../utils/cn";
+import { formatAmount } from "../../utils/useBridges";
 
 import type { Bridge, Tracked } from "../../utils/useBridges";
 import type { TFunction } from "i18next";

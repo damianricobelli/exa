@@ -4,7 +4,6 @@ import { Pressable, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 
-import { toast } from "../../../utils/toast";
 import { format } from "date-fns";
 
 import shortenHex from "@exactly/common/shortenHex";
@@ -12,9 +11,10 @@ import shortenHex from "@exactly/common/shortenHex";
 import { CalendarSync } from "../../../generated/icons/CalendarSync";
 import { Copy } from "../../../generated/icons/Copy";
 import reportError from "../../../utils/reportError";
+import { toast } from "../../../utils/toast";
+import Separator from "../../shared/Separator";
 import Text from "../../shared/Text";
 import { categoryIcon } from "../CategoryIcon";
-import Separator from "../../shared/Separator";
 
 import type { CreditActivity, DebitActivity, InstallmentsActivity, PandaActivity } from "@exactly/server/api/activity";
 

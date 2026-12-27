@@ -11,13 +11,9 @@ import chain, { chains } from "@exactly/common/generated/chain";
 
 import AddFundsOption from "./AddFundsOption";
 import ReceiveGuideSheet from "./ReceiveGuideSheet";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
-import { presentArticle } from "../../utils/intercom";
 import { lifiTokensOptions, tokenCorrelation } from "../../utils/lifi";
 import networkNames from "../../utils/networkNames";
 import queryClient from "../../utils/queryClient";
-import reportError from "../../utils/reportError";
 import useAllowlists from "../../utils/useAllowlists";
 import { useNetworkMarkets } from "../../utils/useDeposits";
 import useInsets from "../../utils/useInsets";
@@ -25,7 +21,7 @@ import useIsBusiness from "../../utils/useIsBusiness";
 import useMarkets from "../../utils/useMarkets";
 import useReceiveNetworks, { cardNetworks as cards } from "../../utils/useReceiveNetworks";
 import ChainLogo from "../shared/ChainLogo";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
@@ -130,29 +126,18 @@ export default function Network() {
   return (
     <SafeView className="size-full bg-background pb-0">
       <View className="gap-8 size-full p-4 pb-0">
-        <View className="flex-row gap-3 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) {
-                router.back();
-              } else {
-                router.replace("/add-funds/assets");
-              }
-            }}
-          />
-          <Text emphasized subHeadline>
-            {t("Select network")}
-          </Text>
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              presentArticle(business ? "18925786" : "8950801").catch(reportError);
-            }}
-          />
-        </View>
+        <Header
+          className="-mt-2 px-0 py-0"
+          title={t("Select network")}
+          article={business ? "18925786" : "8950801"}
+          onBack={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace("/add-funds/assets");
+            }
+          }}
+        />
         <ScrollView
           className="flex-1"
           showsVerticalScrollIndicator={false}

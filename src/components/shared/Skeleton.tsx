@@ -7,9 +7,9 @@ export default function Skeleton({
   radius = 8,
   width = 32,
 }: {
-  height?: number | `${number}%`;
+  height?: `${number}%` | number;
   radius?: "round" | number;
-  width?: number | `${number}%`;
+  width?: `${number}%` | number;
 }) {
   return <HeroSkeleton style={{ height, width, borderRadius: radius === "round" ? 9999 : radius }} />;
 }

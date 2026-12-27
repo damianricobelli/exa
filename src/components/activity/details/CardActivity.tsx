@@ -13,7 +13,6 @@ import overcharge from "../../../utils/overcharge";
 import LocalCurrencySheet from "../../home/LocalCurrencySheet";
 import Text from "../../shared/Text";
 import ActivityIcon from "../ActivityIcon";
-import cn from "../../../utils/cn";
 
 import type { CreditActivity, DebitActivity, InstallmentsActivity, PandaActivity } from "@exactly/server/api/activity";
 

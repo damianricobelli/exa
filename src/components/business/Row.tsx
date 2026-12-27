@@ -1,8 +1,8 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 
-import Text from "../shared/Text";
 import cn from "../../utils/cn";
+import Text from "../shared/Text";
 
 export default function Row({
   icon,

@@ -4,7 +4,6 @@ import { Pressable, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 
-import { toast } from "../../../utils/toast";
 import { format } from "date-fns";
 
 import chain, { chains } from "@exactly/common/generated/chain";
@@ -13,10 +12,11 @@ import shortenHex from "@exactly/common/shortenHex";
 import { Copy } from "../../../generated/icons/Copy";
 import openBrowser from "../../../utils/openBrowser";
 import reportError from "../../../utils/reportError";
+import { toast } from "../../../utils/toast";
 import ChainLogo from "../../shared/ChainLogo";
+import Separator from "../../shared/Separator";
 import Skeleton from "../../shared/Skeleton";
 import Text from "../../shared/Text";
-import Separator from "../../shared/Separator";
 
 import type { ActivityItem } from "../../../utils/queryClient";
 import type { CreditActivity, DebitActivity, InstallmentsActivity } from "@exactly/server/api/activity";

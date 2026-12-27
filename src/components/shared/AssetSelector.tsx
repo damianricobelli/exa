@@ -9,9 +9,9 @@ import { withdrawLimit } from "@exactly/lib";
 
 import AssetLogo from "./AssetLogo";
 import Skeleton from "./Skeleton";
+import cn from "../../utils/cn";
 import usePortfolio from "../../utils/usePortfolio";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 export default function AssetSelector({
   chainId,

@@ -1,13 +1,12 @@
 import { useTranslation } from "react-i18next";
 
-import { toast } from "./toast";
-
 import { useQuery } from "@tanstack/react-query";
 import { isAfter, subHours, subYears } from "date-fns";
 
 import { newMessage } from "./intercom";
 import { startCardLimitKYC } from "./persona";
 import reportError from "./reportError";
+import { toast } from "./toast";
 
 import type { CardActivity, CardDetails, KYCStatus } from "./server";
 

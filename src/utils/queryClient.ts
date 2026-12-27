@@ -1,8 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState, Platform } from "react-native";
 
-import type { toast } from "./toast";
-
 import { sdk } from "@farcaster/miniapp-sdk";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import {
@@ -32,6 +30,7 @@ import { isAvailable as isOwnerAvailable } from "./wagmi/owner";
 import release from "../generated/release";
 
 import type { Activity } from "./server";
+import type { toast } from "./toast";
 import type { EventData, EventKind, ErrorCode as ServerErrorCode } from "@exactly/server/api"; // eslint-disable-line @nx/enforce-module-boundaries
 import type { Span } from "@sentry/react-native";
 import type { PersistedClient } from "@tanstack/query-persist-client-core";
@@ -97,8 +96,8 @@ export const persister = createAsyncStoragePersister(persisterOptions);
 const immediatePersister = createAsyncStoragePersister({ ...persisterOptions, throttleTime: 0 });
 const failing = new WeakSet<Query<unknown, unknown>>();
 const queryClient = new (class extends QueryClient {
-  override fetchQuery: QueryClient["fetchQuery"] = (options) =>
-    super.fetchQuery({ retry: this.getQueryDefaults(options.queryKey).retry ?? false, ...options });
+  override query: QueryClient["query"] = (options) =>
+    super.query({ retry: this.getQueryDefaults(options.queryKey).retry ?? false, ...options });
 })({
   queryCache: new QueryCache({
     onSuccess: (_, query) => {
@@ -176,7 +175,7 @@ const dehydrateOptions = {
     ].includes(queryKey[0] as string) &&
     !(queryKey[0] === "card" && queryKey[1] !== "details") &&
     !(queryKey[0] === "kyc" && queryKey[1] !== "status") &&
-    !(queryKey[0] === "offramp" && queryKey[1] !== "open") &&
+    !(queryKey[0] === "offramp" && queryKey[1] !== "open" && queryKey[1] !== "sent") &&
     !(queryKey[0] === "onesignal" && queryKey[1] === "prompt") &&
     !(queryKey[0] === "lifi" && queryKey[1] !== "balances") &&
     !(
@@ -259,6 +258,7 @@ queryClient.setQueryDefaults(["deeplink"], { staleTime: Infinity, gcTime: isServ
 queryClient.setQueryDefaults(["draft"], { gcTime: isServer ? Infinity : 30 * 60_000 });
 queryClient.setQueryDefaults(["offramp"], { gcTime: isServer ? Infinity : 30 * 60_000, queryFn: skipToken });
 queryClient.setQueryDefaults(["offramp", "open"], { gcTime: Infinity });
+queryClient.setQueryDefaults(["offramp", "sent"], { gcTime: Infinity });
 queryClient.setQueryDefaults(["getBytecode"], { staleTime: (query) => (query.state.data ? Infinity : 0) });
 queryClient.setQueryDefaults(["funding"], { staleTime: Infinity, gcTime: Infinity, queryFn: skipToken });
 queryClient.setQueryDefaults(["intercom"], { gcTime: Infinity, queryFn: skipToken });
@@ -420,13 +420,6 @@ queryClient.setQueryDefaults(["settings", "rollover-intro-shown"], {
   queryFn: () => queryClient.getQueryData(["settings", "rollover-intro-shown"]),
 });
 queryClient.setQueryDefaults<boolean>(["settings", "stocks-intro-shown"], {
-  initialData: false,
-  retry: false,
-  staleTime: Infinity,
-  gcTime: Infinity,
-  queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? false,
-});
-queryClient.setQueryDefaults<boolean>(["settings", "stocks-tab-seen"], {
   initialData: false,
   retry: false,
   staleTime: Infinity,

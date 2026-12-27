@@ -2,11 +2,8 @@ import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
-import { useUniwind } from "uniwind";
-
-import { toast } from "../../utils/toast";
-
 import { useQuery } from "@tanstack/react-query";
+import { useUniwind } from "uniwind";
 
 import { BASE_PRODUCT_ID, CLASSIC_PRODUCT_ID, PLATINUM_PRODUCT_ID, SIGNATURE_PRODUCT_ID } from "@exactly/common/panda";
 
@@ -20,16 +17,17 @@ import VisaLogoLight from "../../assets/images/visa-logo-light.svg";
 import VisaLogoSignature from "../../assets/images/visa-logo-signature.svg";
 import { Copy } from "../../generated/icons/Copy";
 import { copy } from "../../utils/clipboard";
+import cn from "../../utils/cn";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { isOffboarded } from "../../utils/server";
+import { toast } from "../../utils/toast";
 import useConceal from "../../utils/useConceal";
 import IconButton from "../shared/IconButton";
 import ModalSheet, { ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 import type { CardDetails as CardDetailsData, CardSecrets } from "../../utils/server";
 

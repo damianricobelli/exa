@@ -6,7 +6,6 @@ import { LinearTransition } from "react-native-reanimated";
 import { setStringAsync } from "expo-clipboard";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { getPixKeyType, staticPixSchema, toStaticPix } from "@pix.js/qrcode";
 import { setHttpStatus, startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, type Span } from "@sentry/react-native";
@@ -24,6 +23,8 @@ import { Banknote } from "../../generated/icons/Banknote";
 import { Clock } from "../../generated/icons/Clock";
 import { Copy } from "../../generated/icons/Copy";
 import { RefreshCw } from "../../generated/icons/RefreshCw";
+import runtimeKey from "../../i18n/runtimeKey";
+import cn from "../../utils/cn";
 import { currencies, isValidCurrency } from "../../utils/currencies";
 import { newMessage } from "../../utils/intercom";
 import openShare from "../../utils/openShare";
@@ -31,6 +32,7 @@ import parseAmount from "../../utils/parseAmount";
 import queryClient, { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { getBridgeLink, getRampProviders, getRampQuote, origin } from "../../utils/server";
+import { toast } from "../../utils/toast";
 import useInsets from "../../utils/useInsets";
 import useIsBusiness from "../../utils/useIsBusiness";
 import AnimatedView from "../shared/AnimatedView";
@@ -38,12 +40,11 @@ import Countdown from "../shared/Countdown";
 import IconButton from "../shared/IconButton";
 import InfoAlert from "../shared/InfoAlert";
 import SafeView from "../shared/SafeView";
+import Separator from "../shared/Separator";
 import ShareButton, { supported as shareSupported } from "../shared/ShareButton";
 import Skeleton from "../shared/Skeleton";
-import Text from "../shared/Text";
-import cn from "../../utils/cn";
-import Separator from "../shared/Separator";
 import Spinner from "../shared/Spinner";
+import Text from "../shared/Text";
 
 export default function Ramp() {
   const business = useIsBusiness();
@@ -234,7 +235,7 @@ export default function Ramp() {
         : [t("Here are my {{currency}} account details 👇", { currency: typedCurrency }), ""]),
       t("{{currency}} via {{methods}}", { currency: typedCurrency, methods: names }),
       depositRows(account)
-        .map(({ label, value }) => `${t(label)}: ${value}`)
+        .map(({ label, value }) => `${t(runtimeKey(label))}: ${value}`)
         .join("\n"),
       "",
       t("Powered by Exa (https://www.exactly.app)"),
@@ -315,7 +316,7 @@ export default function Ramp() {
                     <View key={label} className="flex-row gap-3 items-center">
                       <View className="flex-1 min-w-0 gap-1">
                         <Text className="text-muted" footnote>
-                          {t(label)}
+                          {t(runtimeKey(label))}
                         </Text>
                         <Text headline>{value || <Skeleton width={100} height={16} />}</Text>
                       </View>
@@ -455,7 +456,7 @@ export default function Ramp() {
                         const min = Math.round(Number(d.estimatedProcessingTime) / 60);
                         const time = Number.isFinite(min)
                           ? t("{{min}}-{{max}} minutes", { min, max: min + 5 })
-                          : t(d.estimatedProcessingTime);
+                          : t(runtimeKey(d.estimatedProcessingTime));
                         return times.length > 1 || banks ? `${d.displayName} ${time}` : time;
                       }),
                       ...(banks ? [t("Banks don’t process transfers on weekends or holidays.")] : []),

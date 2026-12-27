@@ -335,7 +335,7 @@ export function kycMutationOptions(): Pick<
         : startNewTrace(() => startInactiveSpan({ name: "kyc", op: "kyc" }));
       try {
         const status = await startSpan({ name: "kyc.status", op: "kyc.status", parentSpan: root }, () =>
-          queryClient.fetchQuery<KYCStatus>({ queryKey: ["kyc", "status"], staleTime: 0 }),
+          queryClient.query<KYCStatus>({ queryKey: ["kyc", "status"], staleTime: 0 }),
         );
         const code = "code" in status ? status.code : undefined;
         root.setAttribute("kyc.code", code);
@@ -353,7 +353,7 @@ export function kycMutationOptions(): Pick<
           return { status: "cancel" };
         }
         const kyc = await startSpan({ name: "kyc.status", op: "kyc.status", parentSpan: root }, () =>
-          queryClient.fetchQuery<KYCStatus>({ queryKey: ["kyc", "status"], staleTime: 0 }),
+          queryClient.query<KYCStatus>({ queryKey: ["kyc", "status"], staleTime: 0 }),
         );
         const after = "code" in kyc ? kyc.code : undefined;
         root

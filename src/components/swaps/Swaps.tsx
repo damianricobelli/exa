@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Keyboard, Pressable, ScrollView, View } from "react-native";
-import { LinearTransition } from "react-native-reanimated";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { selectionAsync } from "expo-haptics";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
@@ -26,31 +25,21 @@ import { Address } from "@exactly/common/validation";
 import { healthFactor, max, WAD } from "@exactly/lib";
 
 import Failure from "./Failure";
+import Pair from "./Pair";
 import Pending from "./Pending";
 import TokenSelectModal from "./SelectorModal";
 import Success from "./Success";
 import SwapDetails from "./SwapDetails";
-import TokenInput from "./TokenInput";
-import { ArrowDownUp } from "../../generated/icons/ArrowDownUp";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ChartNoAxesCombined } from "../../generated/icons/ChartNoAxesCombined";
-import { Check } from "../../generated/icons/Check";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
-import { Clock } from "../../generated/icons/Clock";
-import { Coins } from "../../generated/icons/Coins";
-import { Headset } from "../../generated/icons/Headset";
+import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { IdCard } from "../../generated/icons/IdCard";
-import { Info } from "../../generated/icons/Info";
-import { OctagonX } from "../../generated/icons/OctagonX";
-import { RefreshCw } from "../../generated/icons/RefreshCw";
-import { Repeat } from "../../generated/icons/Repeat";
 import { TriangleAlert } from "../../generated/icons/TriangleAlert";
 import { estimateCalls } from "../../utils/accountClient";
+import cn from "../../utils/cn";
 import decodeProposal from "../../utils/decodeProposal";
 import deployedOptions, { deploymentMessage, stakedOptions } from "../../utils/deployedOptions";
 import errorToast from "../../utils/errorToast";
 import executionOptions from "../../utils/executionOptions";
-import { newMessage, present, presentArticle } from "../../utils/intercom";
+import { newMessage, present } from "../../utils/intercom";
 import {
   allowTokens,
   balancesOptions,
@@ -72,7 +61,7 @@ import {
 import networkOptions from "../../utils/networkOptions";
 import openBrowser from "../../utils/openBrowser";
 import parseAmount from "../../utils/parseAmount";
-import { display, format } from "../../utils/precision";
+import { display, format, trim } from "../../utils/precision";
 import { useFeed } from "../../utils/prices";
 import queryClient, { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
@@ -92,18 +81,18 @@ import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exaConfig from "../../utils/wagmi/exa";
 import useEstimateContractGas from "../../utils/wagmi/useEstimateContractGas";
-import AnimatedView from "../shared/AnimatedView";
 import Checkbox from "../shared/Checkbox";
-import IconButton from "../shared/IconButton";
+import Chip from "../shared/Chip";
+import Header from "../shared/Header";
+import InfoSheet from "../shared/InfoSheet";
+import Keypad from "../shared/Keypad";
 import MarketClosedBanner from "../shared/MarketClosedBanner";
 import { PriceSummary } from "../shared/PriceChart";
 import SafeView from "../shared/SafeView";
-import Button from "../shared/StyledButton";
-import Tabs from "../shared/Tabs";
-import Text from "../shared/Text";
-import cn from "../../utils/cn";
-import Separator from "../shared/Separator";
 import Spinner from "../shared/Spinner";
+import Button from "../shared/StyledButton";
+import Text from "../shared/Text";
+import TextButton from "../shared/TextButton";
 
 import type { Credential } from "@exactly/common/validation";
 import type { Estimate, ExtendedTransactionInfo, Token } from "@lifi/sdk";
@@ -156,7 +145,7 @@ export default function Swaps() {
     isFetching: isBalancesFetching,
     refetch: refetchBalances,
   } = useQuery(balancesOptions(account));
-  const [flips, setFlips] = useState(0);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const typedRef = useRef<bigint>(undefined);
   const restored = useDraft("swaps", (): undefined | { acknowledged: boolean; swap: Swap } => {
     const current = queryClient.getQueryData<Swap>(["swap"]);
@@ -234,7 +223,6 @@ export default function Swaps() {
   });
 
   const { data: credential } = useQuery<Credential>({ queryKey: ["credential"] });
-  const { data: stocksTabSeen } = useQuery<boolean>({ queryKey: ["settings", "stocks-tab-seen"] });
   const { deployedFactories, isBaseLoading } = useQueries({
     queries: allowedChains.map((chainId) => deployedOptions(credential?.factory, chainId)),
     combine: useCallback(
@@ -343,9 +331,6 @@ export default function Swaps() {
     );
   const stocks =
     tabs && (mode ? mode === "stocks" : toToken ? isStock(allowlists, toToken.token) : filter === "stocks");
-  useEffect(() => {
-    if (stocks) queryClient.setQueryData(["settings", "stocks-tab-seen"], true);
-  }, [stocks]);
   const selectableTokens = useMemo(
     () =>
       candidates.filter(
@@ -436,6 +421,7 @@ export default function Swaps() {
       return;
     }
     const receiving = tokenSelectionType === "to" && !sameToken(selected, fromToken?.token);
+    if (!receiving) clearInput();
     updateSwap((old) => ({
       ...old,
       fromAmount: receiving ? old.fromAmount : 0n,
@@ -489,22 +475,33 @@ export default function Swaps() {
   );
 
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
-  const handleAmountChange = (value: bigint) => {
+  const [input, setInput] = useState(() =>
+    fromToken && inputFromAmount > 0n ? formatUnits(inputFromAmount, fromToken.token.decimals) : "",
+  );
+  const settling = !whole && parseAmount(input, fromToken?.token.decimals ?? 18) !== inputFromAmount;
+  function clearInput() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    typedRef.current = undefined;
+    setAcknowledged(false);
+    setInput("");
+  }
+  function handleAmountChange(text: string) {
+    const value = parseAmount(text, fromToken?.token.decimals ?? 18);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setInput(text);
     typedRef.current = value;
-    updateSwap((old) => (old.whole ? { ...old, fromAmount: value, whole: false, denied: [] } : old));
+    if (whole) updateSwap((old) => ({ ...old, fromAmount: value, whole: false, denied: [] }));
     debounceRef.current = setTimeout(() => {
       typedRef.current = undefined;
       if (!fromToken) return;
       updateSwap((old) => ({ ...old, fromAmount: value, whole: false, denied: [] }));
-    }, 400);
-  };
+    }, 300);
+  }
   function maximize() {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    typedRef.current = undefined;
-    setAcknowledged(false);
+    if (available === 0n) return;
+    clearInput();
     reset();
-    updateSwap((old) => ({ ...old, fromAmount: available, whole: available > 0n, denied: [] }));
+    updateSwap((old) => ({ ...old, fromAmount: available, whole: true, denied: [] }));
   }
 
   const traceRef = useRef<Span>(undefined);
@@ -1134,25 +1131,12 @@ export default function Swaps() {
     if (failure === "account") return t("Setting up your account");
     if (isInsufficientBalance) return t("Insufficient balance");
     if (insufficientGas) return t("Not enough for network fees");
-    if (quoteExpired || (route ? isSimulating : !failure && (isRouteFetching || transient))) return t("Please wait...");
     if (failure) return t("Cannot proceed");
     if (fromToken && toToken) {
       return t("Swap {{from}} for {{to}}", { from: fromToken.token.symbol, to: toToken.token.symbol });
     }
     return t("Swap");
-  }, [
-    isRouteFetching,
-    transient,
-    isSimulating,
-    quoteExpired,
-    route,
-    isInsufficientBalance,
-    insufficientGas,
-    failure,
-    fromToken,
-    toToken,
-    t,
-  ]);
+  }, [isInsufficientBalance, insufficientGas, failure, fromToken, toToken, t]);
 
   const leave = useEffectEvent(() => {
     const root = traceRef.current;
@@ -1192,30 +1176,15 @@ export default function Swaps() {
   useCover(focused && (isSwapping || isSwapSuccess || !!writeContractError));
   if (!isSwapping && !isSwapSuccess && !writeContractError)
     return (
-      <SafeView className="size-full bg-background" keyboard>
-        <View className="p-4 flex-row gap-3 pb-4 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) {
-                router.back();
-              } else {
-                router.dismissTo("/(main)/(home)/defi");
-              }
-            }}
-          />
-          <Text emphasized subHeadline>
-            {t("Swaps")}
-          </Text>
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              presentArticle("11757863").catch(reportError);
-            }}
-          />
-        </View>
+      <SafeView className="size-full bg-background">
+        <Header
+          title={t("Swap")}
+          article="11757863"
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else router.dismissTo("/(main)/(home)/defi");
+          }}
+        />
         {chain.id === base.id && !isKYCFetched ? (
           <View className="flex-1 justify-center items-center p-4">
             <Spinner size="lg" className="text-link" />
@@ -1327,190 +1296,107 @@ export default function Swaps() {
           </View>
         ) : (
           <>
-            {tabs && (
-              <Tabs
-                items={[
-                  { key: "crypto", label: t("Crypto"), Icon: Coins },
-                  {
-                    key: "stocks",
-                    label: t("Stocks"),
-                    Icon: ChartNoAxesCombined,
-                    badge: !stocksTabSeen && (
-                      <Text className="rounded-sm px-1 py-0.5 font-semibold text-accent-foreground bg-accent" caption2>
-                        {t("NEW")}
-                      </Text>
-                    ),
-                  },
-                ]}
-                value={stocks ? "stocks" : "crypto"}
-                onChange={changeMode}
-              />
-            )}
             <ScrollView
               ref={swapsScrollReference}
               showsVerticalScrollIndicator={false}
-              keyboardDismissMode="on-drag"
-              keyboardShouldPersistTaps="handled"
               className="flex-1"
+              contentContainerClassName="gap-4 px-4 pb-4"
             >
-              <View className="p-4">
-                <View className="pb-2 gap-5">
-                  <MarketClosedBanner
-                    open={
-                      [fromToken, toToken].some((side) => !!side && isStock(allowlists, side.token)) && !marketOpen()
-                    }
-                  />
-                  <AnimatedView layout={LinearTransition} className="gap-5">
-                    <View>
-                      {(["from", "to"] as const).map((type) => {
-                        const paying = type === "from";
-                        const tokenData = paying ? fromToken : toToken;
-                        return (
-                          <React.Fragment key={type}>
-                            {!paying && (
-                              <View className="flex-row pt-3 justify-center items-center z-1">
-                                <Pressable
-                                  className={cn(
-                                    "flex-row absolute w-12 h-12 rounded-full border-4 border-background justify-center items-center active:opacity-85",
-                                    locked ? "bg-surface-secondary" : "bg-accent-soft",
-                                  )}
-                                  role="button"
-                                  aria-label={t("Switch tokens")}
-                                  aria-disabled={locked}
-                                  disabled={locked}
-                                  onPress={() => {
-                                    selectionAsync().catch(reportError);
-                                    if (debounceRef.current) clearTimeout(debounceRef.current);
-                                    typedRef.current = undefined;
-                                    setAcknowledged(false);
-                                    setFlips((count) => count + 1);
-                                    updateSwap((old) => ({
-                                      ...old,
-                                      fromAmount: 0n,
-                                      toAmount: 0n,
-                                      whole: false,
-                                      denied: [],
-                                      fromToken: old.toToken,
-                                      toToken: old.fromToken,
-                                      mode: undefined,
-                                    }));
-                                  }}
-                                >
-                                  <ArrowDownUp
-                                    size={20}
-                                    className={locked ? "text-subtle" : "text-accent-soft-foreground"}
-                                  />
-                                </Pressable>
-                              </View>
-                            )}
-                            <TokenInput
-                              key={String(tokenData?.external)}
-                              label={t(paying ? "You pay" : "You receive")}
-                              token={tokenData?.token}
-                              amount={paying ? fromAmount : toAmount}
-                              balance={
-                                getBalance(tokenData) +
-                                (!paying && tokenData?.external && toChain !== chain.id
-                                  ? (findDeposit(tokenData.token)?.floatingDepositAssets ?? 0n)
-                                  : 0n)
-                              }
-                              disabled={!paying || !tokenData}
-                              isLoading={isLifiLoading || !tokenData || isRouteLoading}
-                              isActive={paying}
-                              isDanger={paying && showWarning}
-                              max={paying && whole}
-                              onTokenSelect={() => {
-                                updateSwap((old) => ({ ...old, tokenSelectionType: type, tokenModalOpen: true }));
-                                setAcknowledged(false);
-                              }}
-                              onFocus={() => {
-                                setAcknowledged(false);
-                              }}
-                              onChange={
-                                paying
-                                  ? (value: bigint) => {
-                                      handleAmountChange(value);
-                                      setAcknowledged(false);
-                                    }
-                                  : undefined
-                              }
-                              onUseMax={paying ? maximize : undefined}
-                              usdValue={quotedUSD(route?.estimate, type)}
-                            />
-                          </React.Fragment>
-                        );
-                      })}
-                    </View>
-                    {priced && (
-                      <PriceSummary
-                        key={`${priced.token.chainId}:${priced.token.address}`}
-                        token={priced.token}
-                        onPress={() => {
-                          Keyboard.dismiss();
-                          router.push({
-                            pathname: "/asset",
-                            params: {
-                              chainId: String(priced.token.chainId),
-                              address: priced.token.address,
-                              market: priced.external
-                                ? undefined
-                                : networkMarkets
-                                    .get(priced.token.chainId as number)
-                                    ?.find(({ asset }) => asset === priced.token.address)?.market,
-                            },
-                          });
-                        }}
-                      />
-                    )}
-                    {fromToken && toToken && route && (
-                      <SwapDetails
-                        exchange={tool}
-                        fee={route.estimate.feeCosts?.reduce((sum, { percentage }) => sum + Number(percentage), 0)}
-                        slippage={crossChain || routed ? BigInt(bridgeSlippage * 1000) : SLIPPAGE_PERCENT}
-                        exchangeRate={getExchangeRate(fromToken.token, toToken.token, fromAmount, toAmount)}
-                        fromToken={fromToken.token}
-                        toToken={toToken.token}
-                        networkFeeUSD={networkFeeUSD}
-                        ownerPays={estimate?.owner}
-                        duration={
-                          crossChain || !fromToken.external
-                            ? (duration ?? (isInsufficientBalance ? undefined : null))
-                            : undefined
-                        }
-                      />
-                    )}
-                    <Text caption2 className="text-subtle">
-                      <Trans
-                        i18nKey="Swaps are provided via <provider>LI.FI</provider> on decentralized networks. Some assets may not be available in every country, so please check your local regulations before swapping."
-                        components={{
-                          provider: (
-                            <Text
-                              role="link"
-                              className="text-subtle underline"
-                              caption2
-                              onPress={() => {
-                                Keyboard.dismiss();
-                                openBrowser(`https://li.fi/`).catch(reportError);
-                              }}
-                            />
-                          ),
-                        }}
-                      />
-                    </Text>
-                  </AnimatedView>
+              {tabs && (
+                <View role="tablist" className="flex-row gap-2">
+                  {(["crypto", "stocks"] as const).map((key) => (
+                    <Chip
+                      key={key}
+                      role="tab"
+                      label={t(key === "crypto" ? "Crypto" : "Stocks")}
+                      selected={stocks === (key === "stocks")}
+                      onPress={() => {
+                        if (stocks === (key === "stocks")) return;
+                        selectionAsync().catch(reportError);
+                        changeMode(key);
+                      }}
+                    />
+                  ))}
                 </View>
-              </View>
-            </ScrollView>
-            <View className="p-4 gap-2">
+              )}
+              <MarketClosedBanner
+                open={[fromToken, toToken].some((side) => !!side && isStock(allowlists, side.token)) && !marketOpen()}
+              />
+              <Pair
+                invalid={isInsufficientBalance || showWarning === true}
+                pay={{
+                  balance: available,
+                  input:
+                    whole && fromToken
+                      ? formatUnits(trim(fromAmount, fromToken.token.decimals), fromToken.token.decimals)
+                      : input,
+                  token: fromToken?.token,
+                  usd: settling ? undefined : quotedUSD(route?.estimate, "from"),
+                }}
+                receive={{
+                  amount: settling ? 0n : toAmount,
+                  balance:
+                    getBalance(toToken) +
+                    (toToken?.external && toChain !== chain.id
+                      ? (findDeposit(toToken.token)?.floatingDepositAssets ?? 0n)
+                      : 0n),
+                  loading: isRouteLoading || (settling && !!input),
+                  token: toToken?.token,
+                  usd: settling ? undefined : quotedUSD(route?.estimate, "to"),
+                }}
+                onFlip={
+                  locked
+                    ? undefined
+                    : () => {
+                        selectionAsync().catch(reportError);
+                        clearInput();
+                        updateSwap((old) => ({
+                          ...old,
+                          fromAmount: 0n,
+                          toAmount: 0n,
+                          whole: false,
+                          denied: [],
+                          fromToken: old.toToken,
+                          toToken: old.fromToken,
+                          mode: undefined,
+                        }));
+                      }
+                }
+                onSelect={(side) => {
+                  updateSwap((old) => ({ ...old, tokenSelectionType: side, tokenModalOpen: true }));
+                  setAcknowledged(false);
+                }}
+              />
+              {fromToken && toToken && route && !settling && (
+                <Pressable
+                  role="button"
+                  aria-label={t("Swap details")}
+                  className="min-h-11 flex-row items-center justify-between gap-3 px-4 active:opacity-70"
+                  onPress={() => {
+                    setDetailsOpen(true);
+                  }}
+                >
+                  <Text footnote className="shrink text-muted tabular-nums" numberOfLines={1}>
+                    {`1 ${fromToken.token.symbol} = ${getExchangeRate(fromToken.token, toToken.token, fromAmount, toAmount).toLocaleString(language, { maximumSignificantDigits: 6 })} ${toToken.token.symbol}`}
+                  </Text>
+                  <View className="flex-row items-center gap-1">
+                    <Text footnote>{t("Details")}</Text>
+                    <ChevronRight size={16} className="text-subtle" />
+                  </View>
+                </Pressable>
+              )}
               {(!!failure || insufficientGas || rerouting || transient || !!kept) && (
                 <View
                   className={cn(
-                    "flex-row gap-4 items-center rounded-xl px-4 py-2",
+                    "flex-row items-center gap-3 rounded-2xl p-4",
                     severe ? "bg-danger-soft" : "bg-info-soft",
                   )}
                 >
-                  {severe ? <OctagonX size={16} className="text-danger" /> : <Info size={16} className="text-info" />}
-                  <Text caption2 className={cn("flex-1", severe ? "text-danger" : "text-info")}>
+                  <Text
+                    role={severe ? "alert" : undefined}
+                    footnote
+                    className={cn("flex-1", severe ? "text-danger" : "text-info")}
+                  >
                     {failure === "collateral"
                       ? t("This swap would leave your collateral below what your debt requires. Try a smaller amount.")
                       : failure === "route"
@@ -1536,55 +1422,81 @@ export default function Swaps() {
                                         : kept))}
                   </Text>
                   {!failure && reducible && !gasReserve && (
-                    <Pressable role="button" hitSlop={16} onPress={maximize}>
-                      <Text caption2 emphasized className="text-danger">
-                        {t("Use max")}
-                      </Text>
-                    </Pressable>
+                    <TextButton footnote className="text-danger" onPress={maximize}>
+                      {t("Use max")}
+                    </TextButton>
                   )}
                 </View>
               )}
               {impact >= 0.02 && (
-                <View className="flex-row gap-2 items-center">
-                  <TriangleAlert size={16} className="text-warning" />
-                  <Text caption className="text-warning flex-1">
-                    {t("High price impact: you receive {{percent}}% less value than you pay.", {
-                      percent: (impact * 100).toFixed(1),
-                    })}
-                  </Text>
-                </View>
+                <Text footnote role="alert" className="px-4 text-warning">
+                  {t("High price impact: you receive {{percent}}% less value than you pay.", {
+                    percent: (impact * 100).toFixed(1),
+                  })}
+                </Text>
               )}
               {showWarning && (
-                <View className="gap-5">
-                  <Separator className={danger ? "border-danger" : "border-border"} />
-                  <View className="gap-3">
-                    {danger ? (
-                      <View className="flex-row gap-2 items-start">
-                        <TriangleAlert size={16} className="text-danger" />
-                        <Text caption className="text-danger flex-1">
-                          {t("Swapping this much of your collateral could instantly trigger liquidation.")}
-                        </Text>
-                      </View>
-                    ) : null}
-                    <Pressable
-                      className="flex-row gap-2 items-center"
-                      onPress={() => {
-                        setAcknowledged(!acknowledged);
-                      }}
-                    >
-                      <Checkbox danger={danger} checked={acknowledged} />
-                      <Text caption className={cn("flex-1", danger ? "text-danger" : "text-muted")}>
-                        {t("I acknowledge the risks of swapping this much of my collateral assets.")}
-                      </Text>
-                    </Pressable>
-                  </View>
-                  <Separator className="border-border" />
+                <View className="gap-3 px-4">
+                  {danger && (
+                    <Text footnote role="alert" className="text-danger">
+                      {t("Swapping this much of your collateral could instantly trigger liquidation.")}
+                    </Text>
+                  )}
+                  <Pressable
+                    role="checkbox"
+                    aria-checked={acknowledged}
+                    className="min-h-11 flex-row items-center gap-3"
+                    onPress={() => {
+                      setAcknowledged(!acknowledged);
+                    }}
+                  >
+                    <Checkbox danger={danger} checked={acknowledged} />
+                    <Text footnote className="flex-1">
+                      {t("I acknowledge the risks of swapping this much of my collateral assets.")}
+                    </Text>
+                  </Pressable>
                 </View>
               )}
+            </ScrollView>
+            <View className="gap-2 px-4 pb-4">
+              <View className="flex-row justify-between gap-2">
+                {[25, 50, 75].map((percent) => (
+                  <Chip
+                    key={percent}
+                    label={`${percent}%`}
+                    disabled={!fromToken || available === 0n}
+                    onPress={() => {
+                      if (!fromToken) return;
+                      setAcknowledged(false);
+                      const portion = trim((available * BigInt(percent)) / 100n, fromToken.token.decimals);
+                      handleAmountChange(formatUnits(portion, fromToken.token.decimals));
+                    }}
+                  />
+                ))}
+                <Chip label={t("Max")} selected={whole} disabled={!fromToken || available === 0n} onPress={maximize} />
+              </View>
+              <Keypad
+                decimals={fromToken?.token.decimals ?? 18}
+                value={
+                  whole && fromToken
+                    ? formatUnits(trim(fromAmount, fromToken.token.decimals), fromToken.token.decimals)
+                    : input
+                }
+                onChange={(value) => {
+                  setAcknowledged(false);
+                  handleAmountChange(value);
+                }}
+              />
               <Button
                 variant={caution && acknowledged ? "danger-soft" : "primary"}
-                disabled={disabled || (caution && !acknowledged)}
-                loading={isSimulating && !!route && !isInsufficientBalance && !undeployed}
+                disabled={settling || disabled || (caution && !acknowledged)}
+                loading={
+                  !failure &&
+                  !isInsufficientBalance &&
+                  !insufficientGas &&
+                  fromAmount > 0n &&
+                  (settling || quoteExpired || (route ? isSimulating : isRouteFetching || transient))
+                }
                 onPress={() => {
                   swap();
                 }}
@@ -1602,6 +1514,66 @@ export default function Swaps() {
                 </Button>
               )}
             </View>
+            <InfoSheet
+              open={detailsOpen}
+              title={t("Swap details")}
+              onClose={() => {
+                setDetailsOpen(false);
+              }}
+            >
+              {priced && (
+                <PriceSummary
+                  key={`${priced.token.chainId}:${priced.token.address}`}
+                  token={priced.token}
+                  onPress={() => {
+                    setDetailsOpen(false);
+                    router.push({
+                      pathname: "/asset",
+                      params: {
+                        chainId: String(priced.token.chainId),
+                        address: priced.token.address,
+                        market: priced.external
+                          ? undefined
+                          : networkMarkets
+                              .get(priced.token.chainId as number)
+                              ?.find(({ asset }) => asset === priced.token.address)?.market,
+                      },
+                    });
+                  }}
+                />
+              )}
+              {fromToken && toToken && route && (
+                <SwapDetails
+                  exchange={tool}
+                  fee={route.estimate.feeCosts?.reduce((sum, { percentage }) => sum + Number(percentage), 0)}
+                  slippage={crossChain || routed ? BigInt(bridgeSlippage * 1000) : SLIPPAGE_PERCENT}
+                  networkFeeUSD={networkFeeUSD}
+                  ownerPays={estimate?.owner}
+                  duration={
+                    crossChain || !fromToken.external
+                      ? (duration ?? (isInsufficientBalance ? undefined : null))
+                      : undefined
+                  }
+                />
+              )}
+              <Text caption className="text-muted">
+                <Trans
+                  i18nKey="Swaps are provided via <provider>LI.FI</provider> on decentralized networks. Some assets may not be available in every country, so please check your local regulations before swapping."
+                  components={{
+                    provider: (
+                      <Text
+                        role="link"
+                        className="text-muted underline"
+                        caption
+                        onPress={() => {
+                          openBrowser(`https://li.fi/`).catch(reportError);
+                        }}
+                      />
+                    ),
+                  }}
+                />
+              </Text>
+            </InfoSheet>
             <TokenSelectModal
               key={tokenSelectionType}
               withBalanceOnly={tokenSelectionType === "from"}

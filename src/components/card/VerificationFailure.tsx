@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import verifyIdentity from "../../assets/images/verify-identity.webp";
-import { Headset } from "../../generated/icons/Headset";
 import { newMessage } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
 import Image from "../shared/Image";

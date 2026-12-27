@@ -4,9 +4,9 @@ import { Pressable, View } from "react-native";
 
 import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
+import Separator from "../shared/Separator";
 import Switch from "../shared/Switch";
 import Text from "../shared/Text";
-import Separator from "../shared/Separator";
 
 export default function AdvancedSheet({
   advanced,

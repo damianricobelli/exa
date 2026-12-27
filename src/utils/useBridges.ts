@@ -1,10 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo } from "react-native";
 
 import { useIsFocused } from "expo-router";
-
-import { toast } from "./toast";
 
 import { continueTrace } from "@sentry/browser";
 import { startInactiveSpan } from "@sentry/react-native";
@@ -22,6 +20,7 @@ import { lifiChainsOptions, statusOptions } from "./lifi";
 import networkOptions from "./networkOptions";
 import queryClient from "./queryClient";
 import reportError from "./reportError";
+import { toast } from "./toast";
 import useAccount from "./useAccount";
 import useNow from "./useNow";
 import exa from "./wagmi/exa";

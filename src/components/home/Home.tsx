@@ -28,6 +28,7 @@ import { CalendarCheck } from "../../generated/icons/CalendarCheck";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { CreditCard } from "../../generated/icons/CreditCard";
 import { isUnsupported, revalidateUnsupported } from "../../utils/deployedOptions";
+import formatDate from "../../utils/formatDate";
 import { balancesOptions, restrictedCountries } from "../../utils/lifi";
 import { refreshNetworks } from "../../utils/networkOptions";
 import { isPromoActive, PROMO } from "../../utils/promo";
@@ -150,7 +151,7 @@ export default function Home() {
   const due = useDebts().debts.find(({ chainId, maturity }) => !isProcessing(maturity, chainId));
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const refresh = () =>
+  const refresh = () => {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ["activity"], exact: true }),
       queryClient.invalidateQueries({ queryKey: ["card", "details"], exact: true }),
@@ -160,10 +161,11 @@ export default function Home() {
       queryClient.invalidateQueries({ queryKey: balancesOptions(account).queryKey }),
       business ? queryClient.invalidateQueries({ queryKey: ["kyc", "panda-business"], exact: true }) : undefined,
       revalidateUnsupported(),
-      refreshNetworks(),
       account ? refetchBytecode() : undefined,
       account && bytecode ? refetchPendingProposals() : undefined,
-    ]);
+    ]).catch(reportError);
+    return refreshNetworks();
+  };
   useTabPress("index", () => {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
     refresh().catch(reportError);
@@ -295,7 +297,7 @@ export default function Home() {
                   <Row
                     icon={CalendarCheck}
                     title={t("Due {{date}}", {
-                      date: new Date(Number(due.maturity) * 1000).toLocaleDateString(language, {
+                      date: formatDate(Number(due.maturity) * 1000, language, {
                         month: "long",
                         day: "numeric",
                       }),
@@ -348,7 +350,7 @@ export default function Home() {
             }}
           />
         </ScrollView>
-        <TimeToFullDisplay record={!!markets && !!activity} />
+        <TimeToFullDisplay ready={!!markets && !!activity} />
       </View>
     </SafeView>
   );

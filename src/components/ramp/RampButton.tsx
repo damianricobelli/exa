@@ -101,7 +101,7 @@ export default function RampButton({
 
   const info = currency in currencies ? currencies[currency as keyof typeof currencies] : undefined;
   const emoji = info?.emoji ?? "💰";
-  const shortName = t(info?.shortName ?? currency);
+  const shortName = info ? t(info.shortName) : currency;
   const method = currency in bridgeMethods ? bridgeMethods[currency as keyof typeof bridgeMethods] : undefined;
   const title =
     provider === "bridge" && method

@@ -33,6 +33,6 @@ if (typeof window !== "undefined") {
     if (Platform.OS !== "web" || document.readyState === "complete") resolve();
     else window.addEventListener("load", () => resolve(), { once: true });
   })
-    .then(() => queryClient.prefetchQuery(subdivisionsOptions))
+    .then(() => queryClient.query(subdivisionsOptions))
     .catch(reportError);
 }

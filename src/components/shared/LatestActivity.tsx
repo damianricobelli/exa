@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 
 import { useRouter } from "expo-router";
 
+import Section from "./Section";
 import ActivityItemView from "../activity/ActivityItem";
 import LoadingRow from "../activity/LoadingRow";
-import Section from "./Section";
 import Text from "../shared/Text";
 
 import type { ActivityItem } from "../../utils/queryClient";

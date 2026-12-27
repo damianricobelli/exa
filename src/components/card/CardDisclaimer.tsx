@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import exaCardBlob from "../../assets/images/exa-card-blob.svg";
 import exaCard from "../../assets/images/exa-card.svg";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { X } from "../../generated/icons/X";
 import { presentArticle } from "../../utils/intercom";
 import openBrowser from "../../utils/openBrowser";

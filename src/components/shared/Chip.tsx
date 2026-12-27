@@ -8,6 +8,7 @@ export default function Chip({
   disabled,
   icon,
   label,
+  role = "button",
   selected = false,
   onPress,
 }: {
@@ -15,6 +16,7 @@ export default function Chip({
   icon?: React.ReactNode;
   label: string;
   onPress?: () => void;
+  role?: "button" | "tab";
   selected?: boolean;
 }) {
   return (
@@ -25,7 +27,8 @@ export default function Chip({
         disabled && "opacity-50",
         onPress && "active:opacity-70",
       )}
-      role={onPress ? "button" : undefined}
+      role={onPress ? role : undefined}
+      aria-selected={role === "tab" ? selected : undefined}
       aria-label={label}
       disabled={disabled}
       onPress={onPress}

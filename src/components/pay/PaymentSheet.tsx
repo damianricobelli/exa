@@ -13,11 +13,9 @@ import { WAD } from "@exactly/lib";
 
 import Breakdown from "./Breakdown";
 import StatementActions from "./StatementActions";
-import { Coins } from "../../generated/icons/Coins";
-import { ExternalLink } from "../../generated/icons/ExternalLink";
 import { Info } from "../../generated/icons/Info";
-import { RefreshCw } from "../../generated/icons/RefreshCw";
-import { date } from "../../i18n";
+import date from "../../i18n/date";
+import cn from "../../utils/cn";
 import { presentArticle } from "../../utils/intercom";
 import { network } from "../../utils/networkOptions";
 import reportError from "../../utils/reportError";
@@ -30,7 +28,6 @@ import InfoSheet from "../shared/InfoSheet";
 import ModalSheet from "../shared/ModalSheet";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 export default function PaymentSheet({
   onRolloverIntro,

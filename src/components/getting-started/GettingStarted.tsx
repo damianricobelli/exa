@@ -11,8 +11,8 @@ import chain from "@exactly/common/generated/chain";
 import Step from "./Step";
 import { ArrowDownToLine } from "../../generated/icons/ArrowDownToLine";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { CreditCard } from "../../generated/icons/CreditCard";
 import { IdCard } from "../../generated/icons/IdCard";
+import cn from "../../utils/cn";
 import errorToast from "../../utils/errorToast";
 import { newMessage, presentArticle } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
@@ -24,7 +24,6 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 export default function GettingStarted() {
   const { t } = useTranslation();

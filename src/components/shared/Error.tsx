@@ -9,7 +9,6 @@ import SafeView from "./SafeView";
 import Button from "./StyledButton";
 import Text from "./Text";
 import errorImage from "../../assets/images/error.webp";
-import { File } from "../../generated/icons/File";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 

@@ -5,7 +5,7 @@ import { useIsFocused, useRouter } from "expo-router";
 
 import cn from "../../utils/cn";
 
-import type { IconProps } from "./icon";
+import type { IconProperties } from "./icon";
 
 export default function IconButton({
   className,
@@ -19,7 +19,7 @@ export default function IconButton({
 }: Omit<PressableProps, "children" | "style"> & {
   "aria-label": string;
   className?: string;
-  icon: ComponentType<IconProps>;
+  icon: ComponentType<IconProperties>;
   onBack?: () => void;
   onClose?: () => void;
   size?: number;

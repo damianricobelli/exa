@@ -6,8 +6,8 @@ import Tag from "./Tag";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { Clock } from "../../generated/icons/Clock";
 import { ClockAlert } from "../../generated/icons/ClockAlert";
-import Text from "../shared/Text";
 import cn from "../../utils/cn";
+import Text from "../shared/Text";
 
 export default function Banner({
   step,

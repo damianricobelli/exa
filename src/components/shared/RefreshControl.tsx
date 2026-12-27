@@ -6,7 +6,7 @@ import { useNavigation } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 
 import reportError from "../../utils/reportError";
-import { check, reload, settle } from "../../utils/update";
+import { check, reload } from "../../utils/update";
 
 export default function RefreshControl({
   onRefresh,
@@ -18,7 +18,7 @@ export default function RefreshControl({
   const { mutate, isPending } = useMutation({
     mutationFn: () => {
       check().catch(reportError);
-      return Promise.all([onRefresh(), reloads ? settle() : undefined]);
+      return onRefresh();
     },
     onError: (error) => reportError(error),
   });

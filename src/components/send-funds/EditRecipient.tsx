@@ -4,8 +4,7 @@ import { ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
-import { useForm, useStore } from "@tanstack/react-form";
+import { useForm, useSelector } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 
 import {
@@ -18,21 +17,21 @@ import {
   validator,
   type FieldConfig,
 } from "./recipientForm";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
+import runtimeKey from "../../i18n/runtimeKey";
 import { isValidCurrency } from "../../utils/currencies";
-import { presentArticle } from "../../utils/intercom";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { APIError, updateExternalAccount, type ErrorCode } from "../../utils/server";
+import { toast } from "../../utils/toast";
 import useDraft from "../../utils/useDraft";
 import useIsBusiness from "../../utils/useIsBusiness";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
 import SelectSheet from "../shared/SelectSheet";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
+
+import type { ParseKeys } from "i18next";
 
 export default function EditRecipient() {
   const business = useIsBusiness();
@@ -71,7 +70,7 @@ export default function EditRecipient() {
     : [];
   const address = addressFields(isUSD ? { optionalGroup: true } : {});
   const fields = [...accountFields, ...address];
-  const sections: { fields: FieldConfig[]; subtitle?: string; title?: string }[] = isUSD
+  const sections: { fields: FieldConfig[]; subtitle?: ParseKeys; title?: ParseKeys }[] = isUSD
     ? [
         { title: "Account details", fields: accountFields },
         { title: "Address", subtitle: "Leave blank to keep it, or enter the complete new address.", fields: address },
@@ -113,9 +112,9 @@ export default function EditRecipient() {
     form.setFieldValue(path, defaultValues[path] ?? "", { dontUpdateMeta: true, dontValidate: true }); // cspell:ignore dont
   }
 
-  const currentCountry = useStore(form.store, ({ values }) => values.address_country ?? "");
+  const currentCountry = useSelector(form.store, ({ values }) => values.address_country ?? "");
 
-  const canContinue = useStore(form.store, ({ values, fieldMeta }) => {
+  const canContinue = useSelector(form.store, ({ values, fieldMeta }) => {
     if (fields.some((field) => fieldMeta[field.path]?.errors.some((error) => !!error))) return false;
     const filled = (path: string) => !!values[path]?.trim();
     if (isUSD) {
@@ -143,26 +142,15 @@ export default function EditRecipient() {
   return (
     <SafeView className="size-full bg-background" keyboard>
       <View className="gap-6 size-full p-4">
-        <View className="flex-row gap-3 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) router.back();
-              else router.replace("/send-funds");
-            }}
-          />
-          <Text emphasized subHeadline>
-            {t("Edit beneficiary")}
-          </Text>
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              presentArticle(business ? "18925774" : "8950801").catch(reportError);
-            }}
-          />
-        </View>
+        <Header
+          className="-mt-2 px-0 py-0"
+          title={t("Edit beneficiary")}
+          article={business ? "18925774" : "8950801"}
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/send-funds");
+          }}
+        />
 
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
           <View className="flex-1 gap-6">
@@ -236,7 +224,10 @@ export default function EditRecipient() {
               setOpenSelect(undefined);
             }}
             title={openField.kind === "country" ? t("Select a country") : t(openField.label)}
-            options={optionsFor(openField, currentCountry).map((o) => ({ label: t(o.label), value: o.value }))}
+            options={optionsFor(openField, currentCountry).map((o) => ({
+              label: t(runtimeKey(o.label)),
+              value: o.value,
+            }))}
             value={form.getFieldValue(openField.path)}
             onChange={(newValue) => {
               form.setFieldValue(openField.path, newValue);
@@ -250,7 +241,7 @@ export default function EditRecipient() {
   );
 }
 
-const errorMessages: Partial<Record<ErrorCode, string>> = {
+const errorMessages: Partial<Record<ErrorCode, ParseKeys>> = {
   "external account not found": "This contact no longer exists",
   "not approved": "Your KYC isn't approved for this currency",
   "not started": "Bridge setup incomplete",

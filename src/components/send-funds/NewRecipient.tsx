@@ -4,9 +4,8 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { getPixKeyType, isCNPJ, isCPF, PixKeyType } from "@pix.js/qrcode";
-import { useForm, useStore } from "@tanstack/react-form";
+import { useForm, useSelector } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 
 import {
@@ -34,19 +33,21 @@ import {
 import Scanner, { ScanError } from "./Scanner";
 import TransferTypeSheet from "./TransferTypeSheet";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Eye } from "../../generated/icons/Eye";
 import { EyeOff } from "../../generated/icons/EyeOff";
 import { Info } from "../../generated/icons/Info";
 import { Landmark } from "../../generated/icons/Landmark";
 import { Zap } from "../../generated/icons/Zap";
+import runtimeKey from "../../i18n/runtimeKey";
+import cn from "../../utils/cn";
 import { bridgeRails, isValidCurrency } from "../../utils/currencies";
 import { presentArticle } from "../../utils/intercom";
 import { isPixKey, parseBRCode, pixAccount, taxDocument } from "../../utils/pix";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { APIError, createExternalAccount, type ErrorCode } from "../../utils/server";
+import { toast } from "../../utils/toast";
 import useDraft from "../../utils/useDraft";
 import useIsBusiness from "../../utils/useIsBusiness";
 import IconButton from "../shared/IconButton";
@@ -54,7 +55,8 @@ import SafeView from "../shared/SafeView";
 import SelectSheet from "../shared/SelectSheet";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
+
+import type { ParseKeys } from "i18next";
 
 export default function NewRecipient() {
   const business = useIsBusiness();
@@ -149,9 +151,11 @@ export default function NewRecipient() {
     form.setFieldValue(path, defaultValues[path] ?? "", { dontUpdateMeta: true, dontValidate: true }); // cspell:ignore dont
   }
 
-  const currentOwnerType = useStore(form.store, ({ values }) => values.accountOwnerType ?? "");
-  const currentVariant = useStore(form.store, ({ values }) => (variantField ? (values[variantField.path] ?? "") : ""));
-  const currentCountry = useStore(form.store, ({ values }) => values.address_country ?? "");
+  const currentOwnerType = useSelector(form.store, ({ values }) => values.accountOwnerType ?? "");
+  const currentVariant = useSelector(form.store, ({ values }) =>
+    variantField ? (values[variantField.path] ?? "") : "",
+  );
+  const currentCountry = useSelector(form.store, ({ values }) => values.address_country ?? "");
 
   const visibleFields = build ? build({ ownerType: currentOwnerType, variant: currentVariant }) : [];
   const steps = getSteps(visibleFields);
@@ -159,7 +163,7 @@ export default function NewRecipient() {
   const totalSteps = steps.length;
   const isLastStep = step === totalSteps;
 
-  const canContinue = useStore(form.store, ({ values, fieldMeta }) => {
+  const canContinue = useSelector(form.store, ({ values, fieldMeta }) => {
     if (!currentStep) return false;
     return currentStep.fields.every((field) => {
       const value = values[field.path];
@@ -352,7 +356,10 @@ export default function NewRecipient() {
               setOpenSelect(undefined);
             }}
             title={openField.kind === "country" ? t("Select a country") : t(openField.label)}
-            options={optionsFor(openField, currentCountry).map((o) => ({ label: t(o.label), value: o.value }))}
+            options={optionsFor(openField, currentCountry).map((o) => ({
+              label: t(runtimeKey(o.label)),
+              value: o.value,
+            }))}
             value={form.getFieldValue(openField.path)}
             onChange={(newValue) => {
               form.setFieldValue(openField.path, newValue);
@@ -375,17 +382,17 @@ export default function NewRecipient() {
   );
 }
 
-type Step = { fields: FieldConfig[]; subtitle?: string; title: string };
+type Step = { fields: FieldConfig[]; subtitle?: ParseKeys; title: ParseKeys };
 
-const pixKeyLabels: Record<PixKeyType, string> = {
-  [PixKeyType.Cpf]: "CPF",
-  [PixKeyType.Cnpj]: "CNPJ",
+const pixKeyLabels: Record<PixKeyType, ParseKeys> = {
+  [PixKeyType.Cpf]: runtimeKey("CPF"),
+  [PixKeyType.Cnpj]: runtimeKey("CNPJ"),
   [PixKeyType.Email]: "Email",
   [PixKeyType.Phone]: "Phone number",
   [PixKeyType.Evp]: "Random key",
 };
 
-const errorMessages: Partial<Record<ErrorCode, string>> = {
+const errorMessages: Partial<Record<ErrorCode, ParseKeys>> = {
   "not approved": "Your KYC isn't approved for this currency",
   "not started": "Bridge setup incomplete",
   "no credential": "Session expired, please log in again",
@@ -452,7 +459,7 @@ function AccountHint({ value, code }: { code: ReturnType<typeof parseBRCode>; va
     if (!isPixKey(trimmed)) return null;
     return (
       <Text footnote className="text-subtle">
-        {t("PIX key · {{type}}", { type: t(pixKeyLabels[getPixKeyType(trimmed)]) })}
+        {t("PIX key: {{type}}", { type: t(pixKeyLabels[getPixKeyType(trimmed)]) })}
       </Text>
     );
   }
@@ -518,8 +525,8 @@ const forms: Record<string, (d: { ownerType?: string; variant?: string }) => Fie
       variant: true,
       info: true,
       options: [
-        { value: "ach", icon: Landmark, ...bridgeRails.ach },
-        { value: "wire", icon: Zap, ...bridgeRails.wire },
+        { value: "ach", icon: Landmark, ...bridgeRails.ach, label: runtimeKey(bridgeRails.ach.label) },
+        { value: "wire", icon: Zap, ...bridgeRails.wire, label: runtimeKey(bridgeRails.wire.label) },
       ],
     },
     ownerName,

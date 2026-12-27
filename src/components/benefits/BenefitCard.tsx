@@ -1,9 +1,9 @@
-import useColor from "../../utils/useColor";
 import React, { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { ChevronRight } from "../../generated/icons/ChevronRight";
+import useColor from "../../utils/useColor";
 import Text from "../shared/Text";
 
 import type { Benefit } from "./BenefitsSection";

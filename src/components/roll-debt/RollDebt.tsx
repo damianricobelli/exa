@@ -4,7 +4,6 @@ import { ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { digits, nonEmpty, pipe, safeParse, string, transform } from "valibot";
 import { encodeFunctionData } from "viem";
 import { useSendCalls } from "wagmi";
@@ -17,9 +16,9 @@ import IconButton from "../../components/shared/IconButton";
 import SafeView from "../../components/shared/SafeView";
 import Text from "../../components/shared/Text";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { network } from "../../utils/networkOptions";
 import reportError from "../../utils/reportError";
+import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
 import useInsets from "../../utils/useInsets";
@@ -29,10 +28,10 @@ import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import waitForCalls from "../../utils/waitForCalls";
+import Separator from "../shared/Separator";
 import Skeleton from "../shared/Skeleton";
 import ExaSpinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
-import Separator from "../shared/Separator";
 
 export default function Pay() {
   const {

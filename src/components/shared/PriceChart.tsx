@@ -1,7 +1,6 @@
-import useColor from "../../utils/useColor";
 import React, { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { LineChart } from "react-native-wagmi-charts";
 
 import { impactAsync, ImpactFeedbackStyle, selectionAsync } from "expo-haptics";
@@ -18,12 +17,13 @@ import { ChartLine } from "../../generated/icons/ChartLine";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { TrendingDown } from "../../generated/icons/TrendingDown";
 import { TrendingUp } from "../../generated/icons/TrendingUp";
-import { date } from "../../i18n";
+import date from "../../i18n/date";
+import cn from "../../utils/cn";
 import { isStock, marketOpen, statsOptions } from "../../utils/lifi";
 import { defaultRange, ranges, useFeed, useHistory } from "../../utils/prices";
 import reportError from "../../utils/reportError";
 import useAllowlists from "../../utils/useAllowlists";
-import cn from "../../utils/cn";
+import useColor from "../../utils/useColor";
 
 import type { Token } from "@lifi/sdk";
 

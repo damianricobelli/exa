@@ -1,11 +1,11 @@
-import TextButton from "../shared/TextButton";
-import { FadeIn, FadeOut } from "react-native-reanimated";
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
   cancelAnimation,
   Easing,
+  FadeIn,
+  FadeOut,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -16,8 +16,6 @@ import { scheduleOnRN } from "react-native-worklets";
 import { setStringAsync } from "expo-clipboard";
 import { impactAsync, ImpactFeedbackStyle, notificationAsync, NotificationFeedbackType } from "expo-haptics";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
-
-import { toast } from "../../utils/toast";
 
 import { ChainType } from "@lifi/sdk";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
@@ -47,21 +45,18 @@ import { Address } from "@exactly/common/validation";
 import { WAD, withdrawLimit } from "@exactly/lib";
 
 import { ArrowDown } from "../../generated/icons/ArrowDown";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Check } from "../../generated/icons/Check";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Info } from "../../generated/icons/Info";
 import { OctagonX } from "../../generated/icons/OctagonX";
 import { TriangleAlert } from "../../generated/icons/TriangleAlert";
 import { X } from "../../generated/icons/X";
 import { estimateCalls } from "../../utils/accountClient";
+import cn from "../../utils/cn";
 import decodeProposal from "../../utils/decodeProposal";
 import ensOptions, { ensName } from "../../utils/ensOptions";
 import estimate from "../../utils/estimate";
 import executionOptions from "../../utils/executionOptions";
 import floorCents from "../../utils/floorCents";
-import { presentArticle } from "../../utils/intercom";
 import {
   balancesOptions,
   classify,
@@ -79,31 +74,33 @@ import parseAmount from "../../utils/parseAmount";
 import { format } from "../../utils/precision";
 import queryClient, { migrateContacts } from "../../utils/queryClient";
 import reportError, { classifyError } from "../../utils/reportError";
+import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import { bundleId, fail, track } from "../../utils/useBridges";
 import useCover from "../../utils/useCover";
 import useDestinations from "../../utils/useDestinations";
 import useIsBusiness from "../../utils/useIsBusiness";
+import useNow from "../../utils/useNow";
 import useSend from "../../utils/useSend";
 import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
-import useNow from "../../utils/useNow";
 import exa from "../../utils/wagmi/exa";
 import useEstimateContractGas from "../../utils/wagmi/useEstimateContractGas";
 import AnimatedView from "../shared/AnimatedView";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
-import ResultView from "../shared/ResultView";
+import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
+import ResultView from "../shared/ResultView";
 import SafeView from "../shared/SafeView";
+import Separator from "../shared/Separator";
 import Skeleton from "../shared/Skeleton";
 import ExaSpinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
+import TextButton from "../shared/TextButton";
 import TransactionDetails from "../shared/TransactionDetails";
 import TransferSteps from "../shared/TransferSteps";
-import cn from "../../utils/cn";
-import Separator from "../shared/Separator";
 
 import type { ExtendedTransactionInfo } from "@lifi/sdk";
 import type { Hex, Log } from "viem";
@@ -391,7 +388,7 @@ export default function Confirm() {
   } = useQuery({
     queryKey: ["lifi", "wrapper", payChain],
     queryFn: async () => {
-      const networks = await queryClient.ensureQueryData(lifiChainsOptions);
+      const networks = await queryClient.query({ ...lifiChainsOptions, staleTime: "static" });
       const { diamondAddress } = networks.find((item) => item.id === payChain) ?? {};
       if (!diamondAddress) throw new Error(`unsupported chain ${payChain}`);
       const diamond = getAddress(diamondAddress);
@@ -1068,53 +1065,40 @@ export default function Confirm() {
     return (
       <SafeView className="size-full">
         <View className="gap-5 size-full p-4">
-          <View className="flex-row gap-3 justify-between items-center">
-            <IconButton
-              icon={ArrowLeft}
-              aria-label={t("Back")}
-              onBack={() => {
-                if (router.canGoBack()) {
-                  router.back();
-                  return;
-                }
-                const [kind, units, places = String(destination?.decimals ?? 18)] =
-                  typeof entry === "string" ? entry.split(":") : [];
-                if (kind === "max") queryClient.setQueryData(["draft", "send-funds/amount"], { mode: "max", text: "" });
-                else if ((kind === "usd" || kind === "token") && units && /^\d+$/.test(units) && /^\d+$/.test(places)) {
-                  queryClient.setQueryData(["draft", "send-funds/amount"], {
-                    mode: kind,
-                    text: formatUnits(BigInt(units), kind === "usd" ? 18 : Number(places)),
-                  });
-                }
-                router.replace({
-                  pathname: "/send-funds/amount",
-                  params: {
-                    receiver: receiverParameter,
-                    ens: ensParameter,
-                    chainType,
-                    network,
-                    asset: assetParameter,
-                    fromChain,
-                    toChain,
-                    toToken,
-                    ...((display === undefined ? kind === "usd" : display === "usd") && { mode: "usd" }),
-                  },
+          <Header
+            className="-mt-2 px-0 py-0"
+            title={t("Send")}
+            article={business ? "18925786" : advanced ? "17069822" : "9056481"}
+            onBack={() => {
+              if (router.canGoBack()) {
+                router.back();
+                return;
+              }
+              const [kind, units, places = String(destination?.decimals ?? 18)] =
+                typeof entry === "string" ? entry.split(":") : [];
+              if (kind === "max") queryClient.setQueryData(["draft", "send-funds/amount"], { mode: "max", text: "" });
+              else if ((kind === "usd" || kind === "token") && units && /^\d+$/.test(units) && /^\d+$/.test(places)) {
+                queryClient.setQueryData(["draft", "send-funds/amount"], {
+                  mode: kind,
+                  text: formatUnits(BigInt(units), kind === "usd" ? 18 : Number(places)),
                 });
-              }}
-            />
-            {!failure && (
-              <Text emphasized subHeadline>
-                {t("Send")}
-              </Text>
-            )}
-            <IconButton
-              icon={CircleHelp}
-              aria-label={t("Help")}
-              onPress={() => {
-                presentArticle(business ? "18925786" : advanced ? "17069822" : "9056481").catch(reportError);
-              }}
-            />
-          </View>
+              }
+              router.replace({
+                pathname: "/send-funds/amount",
+                params: {
+                  receiver: receiverParameter,
+                  ens: ensParameter,
+                  chainType,
+                  network,
+                  asset: assetParameter,
+                  fromChain,
+                  toChain,
+                  toToken,
+                  ...((display === undefined ? kind === "usd" : display === "usd") && { mode: "usd" }),
+                },
+              });
+            }}
+          />
           <View className="flex-1 relative gap-4">
             <ScrollView
               className="flex-1"

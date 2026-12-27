@@ -4,7 +4,6 @@ import { Platform, ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 
 import Article from "./Article";
@@ -28,6 +27,7 @@ import { startBusinessKYC } from "../../utils/persona";
 import queryClient, { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { startApplication, startRampOnboarding } from "../../utils/server";
+import { toast } from "../../utils/toast";
 import useBusiness, { kybLink } from "../../utils/useBusiness";
 import RampWebView from "../add-funds/RampWebView";
 import IconButton from "../shared/IconButton";

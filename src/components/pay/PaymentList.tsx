@@ -2,8 +2,8 @@ import React from "react";
 import { View } from "react-native";
 
 import PaymentRow from "./PaymentRow";
-import Skeleton from "../shared/Skeleton";
 import Separator from "../shared/Separator";
+import Skeleton from "../shared/Skeleton";
 
 export default function PaymentList({
   limit,

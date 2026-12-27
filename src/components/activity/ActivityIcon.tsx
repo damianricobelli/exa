@@ -10,8 +10,8 @@ import { ClockAlert } from "../../generated/icons/ClockAlert";
 import { Import } from "../../generated/icons/Import";
 import { ShoppingCart } from "../../generated/icons/ShoppingCart";
 import { SquareDashed } from "../../generated/icons/SquareDashed";
-import Image from "../shared/Image";
 import cn from "../../utils/cn";
+import Image from "../shared/Image";
 
 import type payState from "./payState";
 import type { ActivityItem } from "../../utils/queryClient";
@@ -36,7 +36,7 @@ export default function ActivityIcon({
   const uri = card && !refund && !processing ? item.merchant?.icon : undefined;
   return (
     <View
-      className={cn("items-center justify-center", uri ? "bg-white" : "bg-surface-secondary")}
+      className={cn("items-center justify-center", uri ? "bg-white" : "bg-surface")}
       style={{ width: size.frame, height: size.frame, borderRadius: size.radius }}
     >
       {pay ? (
@@ -70,6 +70,6 @@ export default function ActivityIcon({
 }
 
 const variants = {
-  row: { frame: 40, radius: 12, logo: 26, pay: 20, icon: {} },
-  details: { frame: 80, radius: 20, logo: 52, pay: 40, icon: { size: 48, strokeWidth: 2 } },
+  row: { frame: 40, radius: 20, logo: 26, pay: 20, icon: { size: 20 } },
+  details: { frame: 72, radius: 36, logo: 44, pay: 32, icon: { size: 32 } },
 } as const;

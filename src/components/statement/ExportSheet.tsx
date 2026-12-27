@@ -4,7 +4,6 @@ import { Platform, Pressable, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 
-import { toast } from "../../utils/toast";
 import { format } from "date-fns";
 
 import { ChevronRight } from "../../generated/icons/ChevronRight";
@@ -15,10 +14,11 @@ import { Upload } from "../../generated/icons/Upload";
 import errorToast from "../../utils/errorToast";
 import reportError from "../../utils/reportError";
 import { downloadStatement } from "../../utils/statement";
+import { toast } from "../../utils/toast";
 import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
-import Text from "../shared/Text";
 import Separator from "../shared/Separator";
+import Text from "../shared/Text";
 
 import type statement from "../../utils/statement";
 

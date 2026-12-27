@@ -1,12 +1,13 @@
 import React from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
+
 import { useRouter } from "expo-router";
 
 import { ArrowDown } from "../../generated/icons/ArrowDown";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Check } from "../../generated/icons/Check";
 import { X } from "../../generated/icons/X";
+import cn from "../../utils/cn";
 import formatTokenAmount from "../../utils/formatTokenAmount";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
@@ -17,7 +18,6 @@ import ExaSpinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import TransactionDetails from "../shared/TransactionDetails";
-import cn from "../../utils/cn";
 
 import type { Token } from "@lifi/sdk";
 

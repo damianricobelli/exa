@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import exaPromo from "../../assets/images/exa-promo.svg";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { presentArticle } from "../../utils/intercom";
 import { getPromoMonths } from "../../utils/promo";
 import reportError from "../../utils/reportError";

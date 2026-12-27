@@ -1,7 +1,6 @@
-import TextButton from "../shared/TextButton";
-import { TextInput } from "react-native";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import type { TextInput } from "react-native";
 import { InputAccessoryView, Keyboard, Platform, Pressable, View } from "react-native";
 
 import { notificationAsync, NotificationFeedbackType } from "expo-haptics";
@@ -34,16 +33,12 @@ import { maxV, WAD, withdrawLimit } from "@exactly/lib";
 
 import RateSheet, { availabilityOptions, flag, format, quotesOptions } from "./RateSheet";
 import Status from "./Status";
-import { ArrowDownToLine } from "../../generated/icons/ArrowDownToLine";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Clock } from "../../generated/icons/Clock";
-import { Headset } from "../../generated/icons/Headset";
-import { RefreshCw } from "../../generated/icons/RefreshCw";
 import { TriangleAlert } from "../../generated/icons/TriangleAlert";
-import { X } from "../../generated/icons/X";
 import { baseFeeOptions, isSponsored, isUsable } from "../../utils/accountClient";
+import cn from "../../utils/cn";
 import { getSymbol } from "../../utils/currencies";
 import errorToast from "../../utils/errorToast";
 import { returnAfterFunding } from "../../utils/fundingExit";
@@ -69,7 +64,7 @@ import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
+import TextButton from "../shared/TextButton";
 
 import type { EventData } from "@exactly/server/api"; // eslint-disable-line @nx/enforce-module-boundaries
 
@@ -417,8 +412,7 @@ export default function Pay() {
     if (!valid || !account) throw new Error("payment not ready");
     const previous = queryClient.getQueryData<Prepared>(prepareKeyOf(locked));
     if (previous) {
-      const baseFee =
-        previous.chainId === chain.id ? await queryClient.fetchQuery(baseFeeOptions).catch(() => null) : null;
+      const baseFee = previous.chainId === chain.id ? await queryClient.query(baseFeeOptions).catch(() => null) : null;
       if (payingRef.current || isUsable(previous.operation, baseFee)) return previous;
       tried.add(locked.code);
       refresh().catch(reportError);
@@ -1116,7 +1110,7 @@ export default function Pay() {
               const quoted = estimate;
               setSending(true);
               queryClient
-                .fetchQuery({
+                .query({
                   queryKey: ["ramp", "pay", "lock", code, value],
                   queryFn: () => lockFor(code, value),
                   retry: false,

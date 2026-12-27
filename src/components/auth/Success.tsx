@@ -5,7 +5,6 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 
 import accountCreated from "../../assets/images/account-created.webp";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import Image from "../shared/Image";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";

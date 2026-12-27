@@ -3,8 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "./toast";
-
 import { spanToJSON, startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, type Span } from "@sentry/react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -13,6 +11,7 @@ import completeOnboarding from "./completeOnboarding";
 import queryClient, { APIError } from "./queryClient";
 import reportError from "./reportError";
 import { getKYCStatus, getRampProviders, origin } from "./server";
+import { toast } from "./toast";
 
 import type { Credential } from "@exactly/common/validation";
 

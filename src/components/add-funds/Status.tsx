@@ -4,7 +4,6 @@ import { Platform, Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { spanToJSON, startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, type Span } from "@sentry/react-native";
 import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
@@ -16,9 +15,7 @@ import denied from "../../assets/images/denied.svg";
 import documents from "../../assets/images/documents.webp";
 import faceId from "../../assets/images/face-id.svg";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
-import { Headset } from "../../generated/icons/Headset";
-import { X } from "../../generated/icons/X";
+import cn from "../../utils/cn";
 import completeOnboarding, { livenessResult, onboardingIntentKey } from "../../utils/completeOnboarding";
 import { isValidCurrency } from "../../utils/currencies";
 import fundingExit from "../../utils/fundingExit";
@@ -27,14 +24,14 @@ import openBrowser from "../../utils/openBrowser";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { getBridgeLink, getRampProviders, origin, startRampOnboarding, type RampProviders } from "../../utils/server";
+import { toast } from "../../utils/toast";
 import IconButton from "../shared/IconButton";
 import Image from "../shared/Image";
 import SafeView from "../shared/SafeView";
+import Spinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import ThemedSvg from "../shared/ThemedSvg";
-import cn from "../../utils/cn";
-import Spinner from "../shared/Spinner";
 
 export default function Status() {
   const { t } = useTranslation();

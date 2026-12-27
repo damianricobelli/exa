@@ -1,12 +1,11 @@
-import { type ViewProps } from "react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
+import type { ViewProps } from "react-native";
 import { Pressable, View } from "react-native";
 
 import { router } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { getName, registerLocale } from "i18n-iso-countries/index";
 import en from "i18n-iso-countries/langs/en.json";
 import es from "i18n-iso-countries/langs/es.json";
@@ -15,10 +14,12 @@ import { titleCase } from "title-case";
 
 import ActivityIcon from "./ActivityIcon";
 import payState from "./payState";
+import cn from "../../utils/cn";
+import formatDate from "../../utils/formatDate";
+import formatDay from "../../utils/formatDay";
 import isProcessing from "../../utils/isProcessing";
 import overcharge from "../../utils/overcharge";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 import type { ActivityItem as Item } from "../../utils/queryClient";
 import type { TFunction } from "i18next";
@@ -30,9 +31,11 @@ registerLocale(pt);
 export default function ActivityItem({
   item,
   height,
+  grouped = false,
   isLast,
   stackProps,
 }: {
+  grouped?: boolean;
   height?: number;
   isLast: boolean;
   item: Item;
@@ -57,7 +60,7 @@ export default function ActivityItem({
       : undefined;
   return (
     <Pressable
-      className={cn("flex-row gap-4 items-center px-4 pt-2 bg-background", isLast ? "pb-4" : "pb-2")}
+      className={cn("flex-row items-center gap-3 px-4 pt-2 active:bg-surface", isLast ? "pb-4" : "pb-2")}
       style={{ height }}
       onPress={() => {
         if (["card", "pay", "received", "sent", "repay", "panda"].includes(item.type)) {
@@ -117,7 +120,9 @@ export default function ActivityItem({
                 item.type !== "panda" &&
                 (!pay || pay === "completed") &&
                 "timestamp" in item &&
-                format(item.timestamp, "yyyy-MM-dd")}
+                (grouped
+                  ? formatDate(item.timestamp, language, { hour: "numeric", minute: "2-digit" })
+                  : formatDay(item.timestamp, language, t))}
             </Text>
           </View>
           {"usdAmount" in item ? (

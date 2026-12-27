@@ -8,8 +8,8 @@ import { CreditCard } from "../../../generated/icons/CreditCard";
 import { presentArticle } from "../../../utils/intercom";
 import reportError from "../../../utils/reportError";
 import IconButton from "../../shared/IconButton";
-import Text from "../../shared/Text";
 import Separator from "../../shared/Separator";
+import Text from "../../shared/Text";
 
 import type { CreditActivity, DebitActivity, InstallmentsActivity } from "@exactly/server/api/activity";
 

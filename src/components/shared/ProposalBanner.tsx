@@ -18,13 +18,14 @@ import BridgeBanner, {
   useLogoSize,
 } from "./BridgeBanner";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
+import cn from "../../utils/cn";
 import useBridges, { useChainName } from "../../utils/useBridges";
 import useNow from "../../utils/useNow";
 import usePendingOperations from "../../utils/usePendingOperations";
+import useProposalPayee from "../../utils/useProposalPayee";
 import waitOf from "../../utils/waitOf";
 import AnimatedView from "../shared/AnimatedView";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 function ProposalBanner() {
   const { t, i18n } = useTranslation();
@@ -40,6 +41,7 @@ function ProposalBanner() {
   const second = useNow(!!upcoming);
   const wait = upcoming && waitOf(upcoming.unlock, second, t);
   const { bridges, now } = useBridges();
+  const payee = useProposalPayee(proposals.length === 1 && requests === 1 ? proposals[0]?.proposal : undefined);
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   if (requests + bridges.length === 0) return null;
   const [single] = bridges.length === 1 && requests === 0 ? bridges : [];
@@ -59,6 +61,12 @@ function ProposalBanner() {
   const { background, fill, text } = palette(
     (["error", "warning", "success"] as const).find((tone) => tones.has(tone)) ?? "information",
   );
+  const sending =
+    payee && bridges.length === 0
+      ? payee.amount
+        ? t("Sending {{amount}} to {{name}}", { amount: hidden ? "***" : payee.amount, name: payee.name })
+        : t("Sending to {{name}}", { name: payee.name })
+      : undefined;
   const progress = tracked && progressOf(tracked, now);
   const right = failed
     ? t("{{count}} failed", { count: failed })
@@ -76,8 +84,9 @@ function ProposalBanner() {
       <Pressable
         role="button"
         {...(Platform.OS === "web" && { "aria-live": "polite" as const })}
-        aria-label={
-          single
+        aria-label={`${t("Pending operations")}, ${
+          sending ??
+          (single
             ? describe(single, now, t, name, i18n.language, hidden)
             : count === 0
               ? t("{{count}} transfers to review", { count: settled })
@@ -86,8 +95,10 @@ function ProposalBanner() {
                     count,
                     minutes: minutesLeft(last, now),
                   })
-                : [t("{{count}} pending operations", { count }), settled ? right : undefined].filter(Boolean).join(", ")
-        }
+                : [t("{{count}} pending operations", { count }), settled ? right : undefined]
+                    .filter(Boolean)
+                    .join(", "))
+        }`}
         onPress={() => {
           router.push("/pending-proposals");
         }}
@@ -124,12 +135,13 @@ function ProposalBanner() {
                   )}
                 </View>
               )}
-              <Text emphasized footnote className={cn("shrink", text)}>
-                {count === 0
-                  ? t("To review → {{count}}", { count: settled })
-                  : width < 360
-                    ? t("{{count}} pending", { count })
-                    : t("Pending operations → {{count}}", { count })}
+              <Text emphasized footnote numberOfLines={1} className={cn("shrink", text)}>
+                {sending ??
+                  (count === 0
+                    ? t("To review → {{count}}", { count: settled })
+                    : width < 360
+                      ? t("{{count}} pending", { count })
+                      : t("{{count}} pending operations", { count }))}
               </Text>
               <View className="flex-1" />
               {right && (

@@ -1,4 +1,3 @@
-import TextButton from "../shared/TextButton";
 import React, { useCallback, useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { InputAccessoryView, Keyboard, Platform, Pressable, View } from "react-native";
@@ -9,13 +8,14 @@ import { formatUnits } from "viem";
 
 import { WAD } from "@exactly/lib";
 
+import cn from "../../utils/cn";
 import parseAmount from "../../utils/parseAmount";
 import precision, { trim } from "../../utils/precision";
 import AmountInput from "../shared/AmountInput";
 import AssetLogo from "../shared/AssetLogo";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
+import TextButton from "../shared/TextButton";
 
 import type { Token } from "@lifi/sdk";
 

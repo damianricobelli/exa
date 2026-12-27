@@ -4,12 +4,12 @@ import { View } from "react-native";
 
 import { Check } from "../../generated/icons/Check";
 import { X } from "../../generated/icons/X";
+import cn from "../../utils/cn";
 import AssetLogo from "../shared/AssetLogo";
-import ResultView from "../shared/ResultView";
 import IconButton from "../shared/IconButton";
+import ResultView from "../shared/ResultView";
 import ExaSpinner from "../shared/Spinner";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 export default function Status({
   amount,

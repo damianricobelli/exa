@@ -1,7 +1,6 @@
-import { useWindowDimensions } from "react-native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
+import { AppState, Linking, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -10,7 +9,6 @@ import { useFocusEffect } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Flashlight } from "../../generated/icons/Flashlight";
 import { FlashlightOff } from "../../generated/icons/FlashlightOff";
 import { X } from "../../generated/icons/X";
@@ -247,7 +245,7 @@ function Frame({
     <>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Path
-          fill={"#1a211e"}
+          fill="#1a211e"
           fillOpacity={0.8}
           fillRule="evenodd"
           d={`M0 0H${width}V${height}H0Z M${x + radius} ${y}H${x + hole - radius}A${radius} ${radius} 0 0 1 ${x + hole} ${y + radius}V${y + hole - radius}A${radius} ${radius} 0 0 1 ${x + hole - radius} ${y + hole}H${x + radius}A${radius} ${radius} 0 0 1 ${x} ${y + hole - radius}V${y + radius}A${radius} ${radius} 0 0 1 ${x + radius} ${y}Z`}
@@ -260,7 +258,7 @@ function Frame({
       >
         <Svg width={corners} height={corners} viewBox="0 0 340 340">
           {cornerPaths.map((d) => (
-            <Path key={d} d={d} fill={"#d7dad9"} />
+            <Path key={d} d={d} fill="#d7dad9" />
           ))}
         </Svg>
       </View>

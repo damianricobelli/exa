@@ -72,11 +72,12 @@ queryClient.setQueryDefaults<number | undefined>(["auth"], {
             signature: await signMessage(ownerConfig, { account: options.address, message: options.message }),
           }
         : await settled(
-            assert({
-              ...options,
-              rpId: stored ? (stored.rpId ?? domain) : options.rpId,
-              extensions: options.extensions as Record<string, unknown> | undefined,
-            }),
+            () =>
+              assert({
+                ...options,
+                rpId: stored ? (stored.rpId ?? domain) : options.rpId,
+                extensions: options.extensions as Record<string, unknown> | undefined,
+              }),
             "Passkey Get",
             options.timeout,
           ).then((assertion) => {
@@ -604,7 +605,7 @@ async function register(hints?: string[]) {
           extensions: options.extensions as Record<string, unknown> | undefined,
         })
           .then((request) =>
-            settled(create(request), "Passkey Create", options.timeout).catch((error: unknown) => {
+            settled(() => create(request), "Passkey Create", options.timeout).catch((error: unknown) => {
               if (
                 Platform.OS !== "ios" ||
                 AppState.currentState !== "active" ||
@@ -703,7 +704,7 @@ export async function auth() {
   if (authenticating) return authenticating;
   if (safeParse(Auth, queryClient.getQueryData<number | undefined>(["auth"])).success) return;
   await (authenticating = queryClient
-    .fetchQuery({ ...queryClient.getQueryDefaults(["auth"]), queryKey: ["auth"], staleTime: 0 })
+    .query({ ...queryClient.getQueryDefaults(["auth"]), queryKey: ["auth"], staleTime: 0 })
     .finally(() => {
       authenticating = undefined;
     }));
@@ -779,9 +780,9 @@ export async function getBridgeLink(
   options: { queryFn: () => Promise<RampProviders>; queryKey: readonly unknown[]; staleTime?: number },
   pick: (bridge: RampProviders["bridge"]) => string | undefined,
 ) {
-  const link = await queryClient.fetchQuery({ staleTime: 30_000, ...options }).then((data) => pick(data.bridge));
+  const link = await queryClient.query({ staleTime: 30_000, ...options }).then((data) => pick(data.bridge));
   if (link !== "") return link;
-  return queryClient.fetchQuery({ ...options, staleTime: 0 }).then((data) => pick(data.bridge));
+  return queryClient.query({ ...options, staleTime: 0 }).then((data) => pick(data.bridge));
 }
 
 export async function getPayAvailability() {

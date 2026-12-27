@@ -13,10 +13,8 @@ import chain from "@exactly/common/generated/chain";
 import shortenHex from "@exactly/common/shortenHex";
 
 import AddFundsOption from "./AddFundsOption";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
 import { Banknote } from "../../generated/icons/Banknote";
 import { Blocks } from "../../generated/icons/Blocks";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Info } from "../../generated/icons/Info";
 import { Wallet } from "../../generated/icons/Wallet";
 import fundingExit from "../../utils/fundingExit";
@@ -28,7 +26,7 @@ import useRampProviders from "../../utils/useRampProviders";
 import ownerConfig from "../../utils/wagmi/owner";
 import Transfers from "../business/Transfers";
 import RampButton from "../ramp/RampButton";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import InfoAlert from "../shared/InfoAlert";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
@@ -80,41 +78,30 @@ export default function AddFunds() {
     <SafeView className="size-full bg-background">
       <View className="gap-8 size-full p-4">
         <View className="gap-5">
-          <View className="flex-row gap-3 justify-between items-center">
-            <IconButton
-              icon={ArrowLeft}
-              aria-label={t("Back")}
-              onBack={() => {
-                if (type === "fiat") {
-                  if (router.canGoBack()) {
-                    router.back();
-                  } else {
-                    router.replace("/add-funds");
-                  }
+          <Header
+            className="-mt-2 px-0 py-0"
+            title={t(type === "fiat" ? "Bank transfers" : "Deposit")}
+            article={business ? (type === "fiat" ? "18925772" : "18925906") : "8950801"}
+            onBack={() => {
+              if (type === "fiat") {
+                if (router.canGoBack()) {
+                  router.back();
                 } else {
-                  router.dismissTo(fundingExit("/(main)/(home)"));
+                  router.replace("/add-funds");
                 }
-              }}
-            />
-            <Text emphasized subHeadline>
-              {t(type === "fiat" ? "Bank transfers" : "Deposit")}
-            </Text>
-            <IconButton
-              icon={CircleHelp}
-              aria-label={t("Help")}
-              onPress={() => {
-                presentArticle(business ? (type === "fiat" ? "18925772" : "18925906") : "8950801").catch(reportError);
-              }}
-            />
-          </View>
+              } else {
+                router.dismissTo(fundingExit("/(main)/(home)"));
+              }
+            }}
+          />
         </View>
         <ScrollView className="flex-1">
-          <View className="flex-1 gap-3">
+          <View className="flex-1">
             {type !== "crypto" && type !== "fiat" && (
               <>
                 {method === "siwe" && (
                   <AddFundsOption
-                    icon={<Wallet size={40} className="text-link" />}
+                    icon={<Wallet size={20} />}
                     title={t("With connected wallet")}
                     subtitle={
                       ownerAccount &&
@@ -126,7 +113,7 @@ export default function AddFunds() {
                   />
                 )}
                 <AddFundsOption
-                  icon={<Blocks size={24} className="text-link" />}
+                  icon={<Blocks size={20} />}
                   title={t("Digital assets")}
                   subtitle={t("USDC, ETH, stocks, and more")}
                   onPress={() => {
@@ -144,7 +131,7 @@ export default function AddFunds() {
                 {(!business || transfers === "completed") &&
                   (business ? hasFiat : hasFiat !== false && chain.id !== base.id) && (
                     <AddFundsOption
-                      icon={<Banknote size={24} className="text-link" />}
+                      icon={<Banknote size={20} />}
                       title={t("Bank transfers")}
                       subtitle={t("Pesos, dollars, or euros")}
                       disabled={isKYCApproved && !hasFiat}
@@ -198,7 +185,7 @@ export default function AddFunds() {
                             : t("From any account in your name")
                           : t("From any account")}
                       </Text>
-                      <View className="gap-3">
+                      <View>
                         {fiatCurrencies.map((item) => {
                           if (typeof item !== "string") return null;
                           return (

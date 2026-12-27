@@ -19,8 +19,8 @@ import reportError from "../../utils/reportError";
 import { reload, settle } from "../../utils/update";
 import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
-import Text from "../shared/Text";
 import Separator from "../shared/Separator";
+import Text from "../shared/Text";
 
 export default function Settings() {
   const router = useRouter();

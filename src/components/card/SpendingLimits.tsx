@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import SpendingLimit from "./SpendingLimit";
-import { Plus } from "../../generated/icons/Plus";
 import InfoAlert from "../shared/InfoAlert";
 import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";

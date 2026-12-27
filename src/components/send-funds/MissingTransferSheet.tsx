@@ -6,7 +6,6 @@ import { useRouter } from "expo-router";
 
 import { useMutation } from "@tanstack/react-query";
 
-import { Trash2 } from "../../generated/icons/Trash2";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { APIError, deleteExternalAccount } from "../../utils/server";

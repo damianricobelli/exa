@@ -7,8 +7,6 @@ import ModalSheet, { ScrollView } from "./ModalSheet";
 import SafeView from "./SafeView";
 import Button from "./StyledButton";
 import Text from "./Text";
-import { Fingerprint } from "../../generated/icons/Fingerprint";
-import { Wallet } from "../../generated/icons/Wallet";
 import { isPasskeyEnabled } from "../../utils/useAuth";
 
 import type { AuthMethod } from "../../utils/queryClient";

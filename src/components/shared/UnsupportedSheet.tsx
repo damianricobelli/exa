@@ -7,7 +7,6 @@ import { formatUnits } from "viem";
 import ModalSheet from "./ModalSheet";
 import Button from "./StyledButton";
 import Text from "./Text";
-import { Headset } from "../../generated/icons/Headset";
 import { newMessage, present } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
 

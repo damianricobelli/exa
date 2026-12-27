@@ -1,10 +1,10 @@
-import TextButton from "../shared/TextButton";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { TriangleAlert } from "../../generated/icons/TriangleAlert";
 import Text from "../shared/Text";
+import TextButton from "../shared/TextButton";
 
 export default function Retry({ message, action, onRetry }: { action?: string; message: string; onRetry: () => void }) {
   const { t } = useTranslation();

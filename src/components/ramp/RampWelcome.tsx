@@ -12,13 +12,11 @@ import GBP from "../../assets/images/pounds.svg";
 import USD from "../../assets/images/usd.svg";
 import USDC from "../../assets/images/usdc.svg";
 import background from "../../assets/images/welcome-background.svg";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import errorToast from "../../utils/errorToast";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import useBeginKYC from "../../utils/useBeginKYC";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
@@ -31,16 +29,14 @@ export default function RampWelcome({ direction }: { direction: "offramp" | "onr
   return (
     <SafeView className="size-full">
       <View className="gap-5 size-full p-4">
-        <View className="flex-row gap-3 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) router.back();
-              else router.dismissTo("/(main)/(home)");
-            }}
-          />
-        </View>
+        <Header
+          className="-mt-2 px-0 py-0"
+          title=""
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else router.dismissTo("/(main)/(home)");
+          }}
+        />
         <ScrollView className="flex-1">
           <View className="flex-1 p-4 gap-8 justify-center">
             <View className="w-full aspect-square">

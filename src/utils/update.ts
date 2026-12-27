@@ -2,7 +2,6 @@ import { Appearance, AppState, Platform } from "react-native";
 import { makeMutable } from "react-native-reanimated";
 import { scheduleOnUI } from "react-native-worklets";
 
-import Constants from "expo-constants";
 import {
   addUpdatesStateChangeListener,
   checkForUpdateAsync,

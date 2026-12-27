@@ -7,25 +7,22 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
 import ExportSheet from "./ExportSheet";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
 import { CircleCheck } from "../../generated/icons/CircleCheck";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Coins } from "../../generated/icons/Coins";
 import { CreditCard } from "../../generated/icons/CreditCard";
 import { FileText } from "../../generated/icons/FileText";
 import { Upload } from "../../generated/icons/Upload";
-import { presentArticle } from "../../utils/intercom";
+import cn from "../../utils/cn";
 import reportError from "../../utils/reportError";
 import statement from "../../utils/statement";
 import useInsets from "../../utils/useInsets";
 import useStatement from "../../utils/useStatement";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import InfoAlert from "../shared/InfoAlert";
 import SafeView from "../shared/SafeView";
+import Separator from "../shared/Separator";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
-import Separator from "../shared/Separator";
 
 export default function Statement() {
   const {
@@ -63,26 +60,17 @@ export default function Statement() {
 
   return (
     <SafeView className="size-full pb-0 bg-background">
-      <View className="p-4 flex-row gap-3 pb-4 justify-between items-center bg-background">
-        <IconButton
-          icon={ArrowLeft}
-          aria-label={t("Back")}
-          onBack={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.dismissTo("/pay-mode");
-            }
-          }}
-        />
-        <IconButton
-          icon={CircleHelp}
-          aria-label={t("Help")}
-          onPress={() => {
-            presentArticle("10245778").catch(reportError);
-          }}
-        />
-      </View>
+      <Header
+        title={t("Statement")}
+        article="10245778"
+        onBack={() => {
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.dismissTo("/pay-mode");
+          }
+        }}
+      />
       <ScrollView className="bg-background flex-1" showsVerticalScrollIndicator={false}>
         <View className="bg-background px-6 pb-6 gap-1">
           <View className="flex-row gap-2 items-center">

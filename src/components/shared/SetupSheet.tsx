@@ -8,8 +8,6 @@ import ModalSheet from "./ModalSheet";
 import Button from "./StyledButton";
 import Text from "./Text";
 import { PresentSupportOnHide } from "./UnsupportedSheet";
-import { Headset } from "../../generated/icons/Headset";
-import { ThumbsUp } from "../../generated/icons/ThumbsUp";
 import { deploymentMessage } from "../../utils/deployedOptions";
 
 import type { Address } from "viem";

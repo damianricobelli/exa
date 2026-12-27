@@ -1,4 +1,3 @@
-import type { TFunction } from "i18next";
 import React, { use, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
@@ -19,15 +18,12 @@ import PaymentHistory from "./PaymentHistory";
 import PaymentSheet from "./PaymentSheet";
 import RolloverIntroSheet from "./RolloverIntroSheet";
 import UpcomingPayments from "./UpcomingPayments";
-import { Check } from "../../generated/icons/Check";
-import { Coins } from "../../generated/icons/Coins";
-import { ExternalLink } from "../../generated/icons/ExternalLink";
 import { Eye } from "../../generated/icons/Eye";
 import { EyeOff } from "../../generated/icons/EyeOff";
 import { FileText } from "../../generated/icons/FileText";
 import { Info } from "../../generated/icons/Info";
-import { RefreshCw } from "../../generated/icons/RefreshCw";
-import { date } from "../../i18n";
+import date from "../../i18n/date";
+import cn from "../../utils/cn";
 import { presentArticle } from "../../utils/intercom";
 import { refreshNetworks } from "../../utils/networkOptions";
 import queryClient from "../../utils/queryClient";
@@ -44,7 +40,8 @@ import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
+
+import type { TFunction } from "i18next";
 
 export default function Pay() {
   const {
@@ -412,9 +409,9 @@ function FirstMaturityCard({
 }
 
 function refresh() {
-  return Promise.all([
-    refreshNetworks(),
+  Promise.all([
     queryClient.invalidateQueries({ queryKey: ["activity"], exact: true }),
     queryClient.invalidateQueries({ queryKey: ["activity", "statement"] }),
-  ]);
+  ]).catch(reportError);
+  return refreshNetworks();
 }

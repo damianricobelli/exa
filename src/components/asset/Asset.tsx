@@ -1,4 +1,3 @@
-import Action from "../shared/Action";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
@@ -15,14 +14,11 @@ import chain, { alchemyChains } from "@exactly/common/generated/chain";
 import { Address } from "@exactly/common/validation";
 
 import { ArrowDownToLine } from "../../generated/icons/ArrowDownToLine";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
 import { ArrowUpRight } from "../../generated/icons/ArrowUpRight";
 import { CircleDollarSign } from "../../generated/icons/CircleDollarSign";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Info } from "../../generated/icons/Info";
 import deployedOptions, { revalidateUnsupported, stakedOptions } from "../../utils/deployedOptions";
 import formatTokenAmount from "../../utils/formatTokenAmount";
-import { presentArticle } from "../../utils/intercom";
 import {
   isRestricted,
   isSendable,
@@ -42,20 +38,19 @@ import useDeposits, { useNetworkMarkets } from "../../utils/useDeposits";
 import useInsets from "../../utils/useInsets";
 import usePortfolio from "../../utils/usePortfolio";
 import exaConfig from "../../utils/wagmi/exa";
+import Action from "../shared/Action";
 import Amount from "../shared/Amount";
 import AssetLogo from "../shared/AssetLogo";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import InfoSheet from "../shared/InfoSheet";
 import MarketClosedBanner from "../shared/MarketClosedBanner";
 import PriceChart from "../shared/PriceChart";
 import SafeView from "../shared/SafeView";
 import SetupSheet from "../shared/SetupSheet";
 import Skeleton from "../shared/Skeleton";
-import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import UnsupportedSheet from "../shared/UnsupportedSheet";
 import { defaultSwap, sameToken, type Swap } from "../swaps/Swaps";
-import cn from "../../utils/cn";
 
 import type { Credential } from "@exactly/common/validation";
 import type { Token } from "@lifi/sdk";
@@ -158,26 +153,17 @@ export default function Asset() {
     protocol && symbol ? { address, chainId, symbol, priceUSD: formatUnits(protocol.usdPrice, 18) } : entry;
   return (
     <SafeView className="size-full bg-background pb-0">
-      <View className="p-4 flex-row items-center justify-between">
-        <IconButton
-          icon={ArrowLeft}
-          aria-label={t("Back")}
-          onBack={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.dismissTo("/(main)/(home)");
-            }
-          }}
-        />
-        <IconButton
-          icon={CircleHelp}
-          aria-label={t("Help")}
-          onPress={() => {
-            presentArticle(stock ? "17155255" : "10985188").catch(reportError);
-          }}
-        />
-      </View>
+      <Header
+        title=""
+        article={stock ? "17155255" : "10985188"}
+        onBack={() => {
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.dismissTo("/(main)/(home)");
+          }
+        }}
+      />
       <ScrollView
         className="flex-1 bg-background"
         showsVerticalScrollIndicator={false}
@@ -351,7 +337,7 @@ export default function Asset() {
                         <Text caption className="text-muted shrink" numberOfLines={1}>
                           {t(labels[key])}
                         </Text>
-                        <Info size={12} className="text-accent-soft-foreground" y={1} />
+                        <Info size={12} className="translate-y-px text-accent-soft-foreground" />
                       </Pressable>
                     </View>
                   );

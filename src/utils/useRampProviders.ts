@@ -32,7 +32,7 @@ export default function useRampProviders(direction: "offramp" | "onramp") {
       Object.values(providers).some(
         (provider) =>
           (side in provider
-            ? (provider as { [key in typeof side]?: { currencies: unknown[] } })[side]
+            ? (provider as Partial<Record<typeof side, { currencies: unknown[] }>>)[side]
             : undefined
           )?.currencies.some((item) => typeof item === "string") ||
           ("kycCurrencies" in provider && !!provider.kycCurrencies?.[side]?.length) ||

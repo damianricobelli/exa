@@ -4,8 +4,6 @@ import { AppState, Linking, Platform } from "react-native";
 
 import { getEnrolledLevelAsync, SecurityLevel } from "expo-local-authentication";
 
-import { toast } from "./toast";
-
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { getConnection, switchChain } from "@wagmi/core";
 import { base } from "viem/chains";
@@ -20,6 +18,8 @@ import queryClient, { type AuthMethod } from "./queryClient";
 import reportError, { classifyError } from "./reportError";
 import { track } from "./segment";
 import { APIError, createCredential, getCredential, isUnlinked, origin } from "./server";
+import { isStuck } from "./settled";
+import { toast } from "./toast";
 import { cover } from "./update";
 import ownerConfig, { getConnector as getOwnerConnector, reconnected } from "./wagmi/owner";
 
@@ -192,12 +192,14 @@ function handleError(
     if (!cancelled && !auth) reportError(error);
     queryClient.setQueryData(["method"], undefined);
     toast.error(
-      error instanceof Error && "abandoned" in error
-        ? auth
-          ? t("Sign-in timed out. Please try again.")
-          : t("Something went wrong. Please try again.")
-        : t("Authentication cancelled"),
-      { duration: 1000 },
+      isStuck(error)
+        ? t("Your passkey didn't respond. Try again, and if it happens again, restart your iPhone.")
+        : error instanceof Error && "abandoned" in error
+          ? auth
+            ? t("Sign-in timed out. Please try again.")
+            : t("Something went wrong. Please try again.")
+          : t("Authentication cancelled"),
+      { duration: isStuck(error) ? 6000 : 1000 },
     );
     return;
   }

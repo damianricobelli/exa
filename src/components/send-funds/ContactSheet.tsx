@@ -2,7 +2,6 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Check } from "../../generated/icons/Check";
 import Blocky from "../shared/Blocky";
 import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";

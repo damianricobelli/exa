@@ -1,10 +1,9 @@
-import { toast } from "./toast";
-
 import { onlineManager } from "@tanstack/react-query";
 
 import { ping } from "./connectivity";
 import { NetworkError } from "./queryClient";
 import reportError, { classifyError } from "./reportError";
+import { toast } from "./toast";
 
 export default function errorToast(error: unknown, title: string, options?: Parameters<typeof toast.error>[1]) {
   if (classifyError(error).network !== undefined) {

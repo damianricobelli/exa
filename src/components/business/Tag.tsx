@@ -1,7 +1,7 @@
 import React from "react";
 
-import Text from "../shared/Text";
 import cn from "../../utils/cn";
+import Text from "../shared/Text";
 
 export default function Tag({ label, variant }: { label: string; variant: "error" | "success" | "warning" }) {
   return (

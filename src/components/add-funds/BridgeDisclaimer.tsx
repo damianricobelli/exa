@@ -3,10 +3,10 @@ import { Trans, useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { Info } from "../../generated/icons/Info";
+import cn from "../../utils/cn";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 export default function BridgeDisclaimer({ brief }: { brief?: boolean }) {
   const {

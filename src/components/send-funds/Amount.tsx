@@ -1,6 +1,6 @@
-import { TextInput } from "react-native";
 import React, { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TextInput } from "react-native";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 
 import { selectionAsync } from "expo-haptics";
@@ -17,16 +17,12 @@ import { withdrawLimit } from "@exactly/lib";
 import PaySheet from "./PaySheet";
 import SwapSheet from "./SwapSheet";
 import { ArrowDownUp } from "../../generated/icons/ArrowDownUp";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
-import { ArrowUp } from "../../generated/icons/ArrowUp";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { CircleX } from "../../generated/icons/CircleX";
 import { TriangleAlert } from "../../generated/icons/TriangleAlert";
+import cn from "../../utils/cn";
 import deployedOptions from "../../utils/deployedOptions";
 import floorCents from "../../utils/floorCents";
-import { presentArticle } from "../../utils/intercom";
 import {
   isSendable,
   lifiChainsOptions,
@@ -46,12 +42,10 @@ import useIsBusiness from "../../utils/useIsBusiness";
 import usePortfolio, { type PortfolioAsset } from "../../utils/usePortfolio";
 import AmountField from "../shared/AmountField";
 import AssetLogo from "../shared/AssetLogo";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
-import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 export default function Amount() {
   const business = useIsBusiness();
@@ -333,39 +327,19 @@ export default function Amount() {
   return (
     <SafeView className="size-full" keyboard>
       <View className="gap-5 size-full p-4">
-        <View className="flex-row gap-3 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) router.back();
-              else router.replace({ pathname: "/send-funds/asset", params: { receiver, ens, chainType, network } });
-            }}
-          />
-          {destination || unavailable ? (
-            <Text
-              emphasized
-              subHeadline
-              numberOfLines={1}
-              onPress={() => {
-                inputRef.current?.blur();
-              }}
-            >
-              {destination
-                ? t("Send {{symbol}} on {{network}}", { symbol: destination.symbol, network: networkName })
-                : t("Send on {{network}}", { network: networkName })}
-            </Text>
-          ) : (
-            <Skeleton width={200} height={21} />
-          )}
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              presentArticle(business ? "18925786" : advanced ? "17069822" : "9056481").catch(reportError);
-            }}
-          />
-        </View>
+        <Header
+          className="-mt-2 px-0 py-0"
+          title={
+            destination
+              ? t("Send {{symbol}} on {{network}}", { symbol: destination.symbol, network: networkName })
+              : t("Send on {{network}}", { network: networkName })
+          }
+          article={business ? "18925786" : advanced ? "17069822" : "9056481"}
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace({ pathname: "/send-funds/asset", params: { receiver, ens, chainType, network } });
+          }}
+        />
         <ScrollView
           className="flex-1"
           showsVerticalScrollIndicator={false}

@@ -10,6 +10,7 @@ import { ChartNoAxesCombined } from "../../generated/icons/ChartNoAxesCombined";
 import { Ellipsis } from "../../generated/icons/Ellipsis";
 import { Search } from "../../generated/icons/Search";
 import { X } from "../../generated/icons/X";
+import cn from "../../utils/cn";
 import formatTokenAmount from "../../utils/formatTokenAmount";
 import { isStock } from "../../utils/lifi";
 import useAllowlists from "../../utils/useAllowlists";
@@ -26,7 +27,6 @@ import SafeView from "../shared/SafeView";
 import SearchInput from "../shared/SearchInput";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 import type { Token } from "@lifi/sdk";
 

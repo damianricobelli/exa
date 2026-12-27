@@ -5,16 +5,13 @@ import { ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import CreditLine from "./CreditLine";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
-import { presentArticle } from "../../utils/intercom";
 import { refreshNetworks } from "../../utils/networkOptions";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import PaymentSheet from "../pay/PaymentSheet";
 import RolloverIntroSheet from "../pay/RolloverIntroSheet";
 import UpcomingPayments from "../pay/UpcomingPayments";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
 import Text from "../shared/Text";
@@ -26,53 +23,35 @@ export default function Loans() {
   return (
     <SafeView className="size-full pb-0 bg-background">
       <View className="size-full bg-background">
-        <View className="absolute top-0 h-1/2 bg-background inset-x-0" />
         <ScrollView
           ref={loansScrollReference}
           className="flex-1"
           contentContainerClassName="grow"
-          contentContainerStyle={{ backgroundColor: "backgroundMild" }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
-              onRefresh={() =>
-                Promise.all([refreshNetworks(), queryClient.invalidateQueries({ queryKey: ["activity"], exact: true })])
-              }
+              onRefresh={() => {
+                queryClient.invalidateQueries({ queryKey: ["activity"], exact: true }).catch(reportError);
+                return refreshNetworks();
+              }}
             />
           }
         >
           <>
-            <View className="bg-background p-4">
-              <View className="pb-2 gap-5">
-                <View className="flex-row items-center justify-between">
-                  <IconButton
-                    icon={ArrowLeft}
-                    aria-label={t("Back")}
-                    onBack={() => {
-                      if (router.canGoBack()) {
-                        router.back();
-                      } else {
-                        router.dismissTo("/defi");
-                      }
-                    }}
-                  />
-                  <Text emphasized subHeadline className="text-center">
-                    {t("Exactly Protocol")}
-                  </Text>
-                  <IconButton
-                    icon={CircleHelp}
-                    className="text-muted"
-                    aria-label={t("Help")}
-                    onPress={() => {
-                      presentArticle("11541409").catch(reportError);
-                    }}
-                  />
-                </View>
-                <Text subHeadline className="text-muted">
-                  {t(
-                    "Get fixed-interest funding using your assets as collateral, no credit check needed. Choose an amount and repayment plan to receive USDC.",
-                  )}
-                </Text>
+            <View className="p-4 pb-0">
+              <View>
+                <Header
+                  className="-mt-2 px-0 py-0"
+                  title={t("Borrow")}
+                  article="11541409"
+                  onBack={() => {
+                    if (router.canGoBack()) {
+                      router.back();
+                    } else {
+                      router.dismissTo("/defi");
+                    }
+                  }}
+                />
               </View>
             </View>
             <View className="gap-8 p-4">

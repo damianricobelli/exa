@@ -168,9 +168,9 @@ import { Waves } from "../../generated/icons/Waves";
 import { Wine } from "../../generated/icons/Wine";
 import { Wrench } from "../../generated/icons/Wrench";
 
-import type { IconProps } from "../shared/icon";
+import type { IconProperties } from "../shared/icon";
 
-export default function CategoryIcon({ mcc, ...properties }: IconProps & { mcc: string | undefined }) {
+export default function CategoryIcon({ mcc, ...properties }: IconProperties & { mcc: string | undefined }) {
   const Icon = categoryIcon(mcc);
   return <Icon {...properties} />;
 }

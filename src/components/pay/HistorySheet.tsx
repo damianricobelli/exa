@@ -14,8 +14,8 @@ import useStatement from "../../utils/useStatement";
 import IconButton from "../shared/IconButton";
 import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
-import Text from "../shared/Text";
 import Separator from "../shared/Separator";
+import Text from "../shared/Text";
 
 export default function HistorySheet({ maturity, onClose }: { maturity: number | undefined; onClose: () => void }) {
   const {

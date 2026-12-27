@@ -4,10 +4,11 @@ import { ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import { X } from "../../generated/icons/X";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
+
+import type { ParseKeys } from "i18next";
 
 export default function PasskeysAbout() {
   const { t } = useTranslation();
@@ -62,7 +63,7 @@ export default function PasskeysAbout() {
   );
 }
 
-const advantages = [
+const advantages: { body: ParseKeys; title: ParseKeys }[] = [
   { title: "Strong credentials.", body: "Every passkey is strong. They’re never guessable, reused, or weak." },
   {
     title: "Safe from server leaks.",

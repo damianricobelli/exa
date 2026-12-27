@@ -4,7 +4,6 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { startNewTrace } from "@sentry/browser";
 import { startInactiveSpan, startSpan, withActiveSpan, type Span } from "@sentry/react-native";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -25,9 +24,8 @@ import Button from "../../components/shared/StyledButton";
 import Text from "../../components/shared/Text";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
-import { Coins } from "../../generated/icons/Coins";
-import { RefreshCw } from "../../generated/icons/RefreshCw";
 import { estimateCalls } from "../../utils/accountClient";
+import cn from "../../utils/cn";
 import decodeProposal from "../../utils/decodeProposal";
 import executionOptions from "../../utils/executionOptions";
 import { balancesOptions, getRoute, getRouteFrom, quoteValidity } from "../../utils/lifi";
@@ -36,6 +34,7 @@ import paidFee from "../../utils/paidFee";
 import { format } from "../../utils/precision";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
 import useCover from "../../utils/useCover";
@@ -52,10 +51,9 @@ import AssetLogo from "../shared/AssetLogo";
 import Failure from "../shared/Failure";
 import IconButton from "../shared/IconButton";
 import Pending from "../shared/Pending";
+import Separator from "../shared/Separator";
 import Skeleton from "../shared/Skeleton";
 import Success from "../shared/Success";
-import cn from "../../utils/cn";
-import Separator from "../shared/Separator";
 
 export default function Repay() {
   const insets = useInsets();

@@ -1,7 +1,6 @@
-import { useWindowDimensions } from "react-native";
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { Platform, useWindowDimensions, View } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import { cancelAnimation, Easing, useSharedValue, withTiming } from "react-native-reanimated";
 import { Carousel } from "react-native-reanimated-carousel";
@@ -23,8 +22,7 @@ import calendar from "../../assets/images/calendar.webp";
 import creditCard from "../../assets/images/credit-card.webp";
 import earnArrow from "../../assets/images/earn-arrow.webp";
 import { Headset } from "../../generated/icons/Headset";
-import { LogIn } from "../../generated/icons/LogIn";
-import { UserPlus } from "../../generated/icons/UserPlus";
+import cn from "../../utils/cn";
 import { loginUnidentified, present } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
 import { origin } from "../../utils/server";
@@ -35,9 +33,9 @@ import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 import type { EmbeddingContext } from "../../utils/queryClient";
+import type { ParseKeys } from "i18next";
 
 function renderItem({ item, relativeProgress }: { item: Page; relativeProgress: SharedValue<number> }) {
   return <ListItem item={item} animationValue={relativeProgress} />;
@@ -309,7 +307,7 @@ export default function Auth() {
           />
         </>
       ) : null}
-      <TimeToFullDisplay record={stage !== undefined && measured} />
+      <TimeToFullDisplay ready={stage !== undefined && measured} />
     </SafeView>
   );
 }
@@ -327,8 +325,8 @@ async function addMiniApp(host: EmbeddingContext | undefined) {
 
 export type Page = {
   image: number;
-  subtitle: string;
-  title: string;
+  subtitle: ParseKeys;
+  title: ParseKeys;
 };
 
 const business: [Page, ...Page[]] | undefined =

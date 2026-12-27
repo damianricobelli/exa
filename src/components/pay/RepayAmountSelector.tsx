@@ -1,19 +1,19 @@
-import TextButton from "../shared/TextButton";
-import Slider from "../shared/Slider";
 import React, { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 
 import { formatUnits } from "viem";
 
 import { min } from "@exactly/lib";
 
+import cn from "../../utils/cn";
 import parseAmount from "../../utils/parseAmount";
 import AmountInput from "../shared/AmountInput";
 import AssetLogo from "../shared/AssetLogo";
-import Text from "../shared/Text";
-import cn from "../../utils/cn";
 import Separator from "../shared/Separator";
+import Slider from "../shared/Slider";
+import Text from "../shared/Text";
+import TextButton from "../shared/TextButton";
 
 export default function RepayAmountSelector({
   value,
@@ -61,8 +61,8 @@ export default function RepayAmountSelector({
   );
 
   const handleSliderChange = useCallback(
-    (value: number) => {
-      const sliderValue = Math.round(value * 1e6) / 1e6;
+    (next: number) => {
+      const sliderValue = Math.round(next * 1e6) / 1e6;
       setEditingValue(undefined);
       if (
         sliderValue > 0 &&

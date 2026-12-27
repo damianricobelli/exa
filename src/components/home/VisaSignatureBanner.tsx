@@ -1,7 +1,6 @@
-import { Pressable } from "react-native";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 
 import { ArrowRight } from "../../generated/icons/ArrowRight";

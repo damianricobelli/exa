@@ -9,7 +9,6 @@ import { zeroAddress } from "viem";
 
 import chain, { alchemyChains } from "@exactly/common/generated/chain";
 
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import deployedOptions from "../../utils/deployedOptions";
 import { presentArticle } from "../../utils/intercom";
 import {

@@ -11,9 +11,8 @@ import { ChevronRight } from "../../generated/icons/ChevronRight";
 import reportError from "../../utils/reportError";
 import useDebts from "../../utils/useDebts";
 import usePendingOperations from "../../utils/usePendingOperations";
-import Text from "../shared/Text";
-import cn from "../../utils/cn";
 import Separator from "../shared/Separator";
+import Text from "../shared/Text";
 
 export default function OverduePayments({
   exclude,

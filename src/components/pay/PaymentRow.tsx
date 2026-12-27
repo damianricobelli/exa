@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import { selectionAsync } from "expo-haptics";
 
-import { ChevronRight } from "../../generated/icons/ChevronRight";
 import reportError from "../../utils/reportError";
 import Button from "../shared/StyledButton";
 

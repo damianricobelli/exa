@@ -5,7 +5,6 @@ import { View } from "react-native";
 import Article from "./Article";
 import Help from "./Help";
 import documents from "../../assets/images/documents.webp";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import errorToast from "../../utils/errorToast";
 import { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";

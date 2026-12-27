@@ -13,7 +13,6 @@ import SafeView from "./SafeView";
 import Button from "./StyledButton";
 import Text from "./Text";
 import errorImage from "../../assets/images/error.webp";
-import { ExternalLink } from "../../generated/icons/ExternalLink";
 import openBrowser from "../../utils/openBrowser";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";

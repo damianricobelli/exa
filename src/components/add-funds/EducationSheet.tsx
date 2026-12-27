@@ -2,7 +2,6 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
-import { ThumbsUp } from "../../generated/icons/ThumbsUp";
 import { presentArticle } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
 import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";

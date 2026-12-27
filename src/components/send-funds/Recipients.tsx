@@ -4,34 +4,32 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Contact } from "../../generated/icons/Contact";
 import { PencilLine } from "../../generated/icons/PencilLine";
 import { QrCode } from "../../generated/icons/QrCode";
 import { Settings } from "../../generated/icons/Settings";
 import { TriangleAlert } from "../../generated/icons/TriangleAlert";
+import cn from "../../utils/cn";
 import { bridgeMethods, isValidCurrency } from "../../utils/currencies";
-import { presentArticle } from "../../utils/intercom";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import sameName from "../../utils/sameName";
 import { APIError, deleteExternalAccount, listExternalAccounts } from "../../utils/server";
+import { toast } from "../../utils/toast";
 import useInsets from "../../utils/useInsets";
 import useIsBusiness from "../../utils/useIsBusiness";
 import AddFundsOption from "../add-funds/AddFundsOption";
 import Blocky from "../shared/Blocky";
+import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
 import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
+import Spinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
-import Spinner from "../shared/Spinner";
 
 export default function Recipients() {
   const business = useIsBusiness();
@@ -79,26 +77,15 @@ export default function Recipients() {
   return (
     <SafeView className="size-full bg-background pb-0">
       <View className="gap-6 size-full p-4 pb-0">
-        <View className="flex-row gap-3 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) router.back();
-              else router.replace("/send-funds");
-            }}
-          />
-          <Text emphasized subHeadline>
-            {t("Send / {{currency}}", { currency })}
-          </Text>
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              presentArticle(business ? "18925774" : "8950801").catch(reportError);
-            }}
-          />
-        </View>
+        <Header
+          className="-mt-2 px-0 py-0"
+          title={t("Send / {{currency}}", { currency })}
+          article={business ? "18925774" : "8950801"}
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/send-funds");
+          }}
+        />
         <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
           <View className="flex-1 gap-6">
             <View className="gap-3">

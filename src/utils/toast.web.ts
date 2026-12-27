@@ -8,4 +8,5 @@ function show(variant: "danger" | "success" | "warning") {
   };
 }
 
+// eslint-disable-next-line import/prefer-default-export -- mirrors the native module
 export const toast = { error: show("danger"), success: show("success"), warning: show("warning") };

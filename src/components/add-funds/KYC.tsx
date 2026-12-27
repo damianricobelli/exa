@@ -11,14 +11,12 @@ import { useMutation } from "@tanstack/react-query";
 import BridgeDisclaimer from "./BridgeDisclaimer";
 import MantecaDisclaimer from "./MantecaDisclaimer";
 import faceId from "../../assets/images/face-id.svg";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import completeOnboarding, { onboardingIntentKey } from "../../utils/completeOnboarding";
 import { isValidCurrency } from "../../utils/currencies";
 import { startAddressKYC, startMantecaKYC } from "../../utils/persona";
 import queryClient, { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
@@ -165,21 +163,19 @@ export default function KYC() {
     <SafeView className="size-full">
       <View className="gap-5 size-full p-4">
         <View className="gap-5">
-          <View className="flex-row gap-2 justify-between items-center">
-            <IconButton
-              icon={ArrowLeft}
-              aria-label={t("Back")}
-              onBack={() => {
-                queryClient.removeQueries({ queryKey: ["ramp", "kyc-tokens", provider, directionKey] });
-                queryClient.removeQueries({ queryKey: intentKey });
-                if (router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.dismissTo("/(main)/(home)");
-                }
-              }}
-            />
-          </View>
+          <Header
+            className="-mt-2 px-0 py-0"
+            title=""
+            onBack={() => {
+              queryClient.removeQueries({ queryKey: ["ramp", "kyc-tokens", provider, directionKey] });
+              queryClient.removeQueries({ queryKey: intentKey });
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.dismissTo("/(main)/(home)");
+              }
+            }}
+          />
         </View>
         <ScrollView className="flex-1">
           <View className="flex-1 gap-5">

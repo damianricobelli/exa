@@ -4,6 +4,7 @@ import { Keyboard, ScrollView as NativeScrollView, useWindowDimensions, View } f
 import { BottomSheet, type BottomSheetRef } from "heroui-native/bottom-sheet";
 import { useThemeColor } from "heroui-native/hooks";
 
+import reportError from "../../utils/reportError";
 import useInsets from "../../utils/useInsets";
 import useSheet from "../../utils/useSheet";
 import SheetContext from "../context/SheetContext";
@@ -37,10 +38,10 @@ export default function ModalSheet({
     if (!shown) return;
     const sheet = sheetRef.current;
     Keyboard.dismiss();
-    sheet?.present();
+    sheet?.present().catch(reportError);
     return () => {
       Keyboard.dismiss();
-      sheet?.dismiss();
+      sheet?.dismiss().catch(reportError);
     };
   }, [shown]);
   if (!mounted) return null;

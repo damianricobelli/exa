@@ -3,11 +3,11 @@ import type { GestureResponderEvent } from "react-native";
 
 import { Button as HeroButton } from "@heroui/react/button";
 
+import { base, labels } from "./buttonStyles";
 import Spinner from "./Spinner";
 import cn from "../../utils/cn";
 
 import type NativeButton from "./StyledButton";
-import { base, labels } from "./buttonStyles";
 
 export default function Button({
   children,
@@ -22,8 +22,6 @@ export default function Button({
   "aria-label": label,
   "aria-hidden": hidden,
 }: ComponentProps<typeof NativeButton>) {
-  const press = (handler?: ((event: GestureResponderEvent) => void) | null) =>
-    handler ? (event: unknown) => handler(event as GestureResponderEvent) : undefined;
   return (
     <HeroButton
       variant={variant}
@@ -52,3 +50,7 @@ function Label({ children, className }: { children?: React.ReactNode; className?
 }
 
 Button.Label = Label;
+
+function press(handler?: ((event: GestureResponderEvent) => void) | null) {
+  return handler ? (event: unknown) => handler(event as GestureResponderEvent) : undefined;
+}

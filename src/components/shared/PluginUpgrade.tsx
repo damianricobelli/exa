@@ -1,8 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import { toast } from "../../utils/toast";
-
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { readContract } from "@wagmi/core/actions";
 import {
@@ -29,6 +27,7 @@ import ProposalType from "@exactly/common/ProposalType";
 
 import InfoAlert from "./InfoAlert";
 import reportError, { classifyError } from "../../utils/reportError";
+import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useExaPlugin from "../../utils/useExaPlugin";
 import useSingleMutation from "../../utils/useSingleMutation";

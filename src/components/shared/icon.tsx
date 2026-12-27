@@ -3,7 +3,7 @@ import { Circle, Ellipse, Line, Path, Polygon, Polyline, Rect, Svg, type SvgProp
 
 import { withUniwind } from "uniwind";
 
-export type IconProps = Omit<SvgProps, "height" | "width"> & { className?: string; size?: number };
+export type IconProperties = Omit<SvgProps, "height" | "width"> & { className?: string; size?: number };
 
 const elements: Record<string, ComponentType<Record<string, unknown>>> = {
   circle: Circle,
@@ -18,7 +18,8 @@ const elements: Record<string, ComponentType<Record<string, unknown>>> = {
 const Frame = withUniwind(Svg, { color: { fromClassName: "className", styleProperty: "color" } });
 
 export default function icon(nodes: [tag: string, attributes: Record<string, string>][]) {
-  return function Icon({ size = 24, strokeWidth = 2, className = "text-foreground", ...properties }: IconProps) {
+  // eslint-disable-next-line @eslint-react/component-hook-factories -- called once per generated module
+  return function Icon({ size = 24, strokeWidth = 2, className = "text-foreground", ...properties }: IconProperties) {
     return (
       <Frame
         width={size}

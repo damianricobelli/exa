@@ -1,113 +1,82 @@
-import TextButton from "../shared/TextButton";
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
 import { parse } from "valibot";
-import { encodeAbiParameters, encodeFunctionData, type Address, type Hex } from "viem";
+import { encodeAbiParameters, encodeFunctionData, formatUnits, type Address, type Hex } from "viem";
 import { useBytecode, useSendCalls } from "wagmi";
 
-import chain, { previewerAddress } from "@exactly/common/generated/chain";
-import {
-  exaPluginAbi,
-  upgradeableModularAccountAbi,
-  useReadPreviewerPreviewBorrowAtMaturity,
-} from "@exactly/common/generated/hooks";
+import chain from "@exactly/common/generated/chain";
+import { exaPluginAbi, upgradeableModularAccountAbi } from "@exactly/common/generated/hooks";
 import ProposalType from "@exactly/common/ProposalType";
 import shortenHex from "@exactly/common/shortenHex";
-import { MATURITY_INTERVAL, WAD } from "@exactly/lib";
+import { MATURITY_INTERVAL } from "@exactly/lib";
 
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
-import { Check } from "../../generated/icons/Check";
-import { ChevronRight } from "../../generated/icons/ChevronRight";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { X } from "../../generated/icons/X";
-import { presentArticle } from "../../utils/intercom";
+import formatDate from "../../utils/formatDate";
 import Loan from "../../utils/Loan";
 import reportError from "../../utils/reportError";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
 import useCover from "../../utils/useCover";
-import useInsets from "../../utils/useInsets";
-import useInstallments from "../../utils/useInstallments";
+import useLoan from "../../utils/useLoan";
 import useMarkets from "../../utils/useMarkets";
 import useProposalManager from "../../utils/useProposalManager";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import waitForCalls from "../../utils/waitForCalls";
-import AssetLogo from "../shared/AssetLogo";
-import ResultView from "../shared/ResultView";
+import AmountDisplay from "../shared/AmountDisplay";
+import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
 import PaymentScheduleSheet from "../shared/PaymentScheduleSheet";
+import Row from "../shared/Row";
 import SafeView from "../shared/SafeView";
-import ExaSpinner from "../shared/Spinner";
+import Skeleton from "../shared/Skeleton";
+import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
-import Separator from "../shared/Separator";
 
 export default function Review() {
   const router = useRouter();
-  const insets = useInsets();
   const {
     t,
     i18n: { language },
   } = useTranslation();
   const { address } = useAccount();
   const [paymentScheduleShown, setPaymentScheduleShown] = useState(false);
-  const { amount, installments: count, maturity, market, receiver } = parse(Loan, useLocalSearchParams());
-  const { market: assetMarket, markets, timestamp, firstMaturity, borrowAvailable, maxInstallments } = useAsset(market);
-  const {
-    isFetching: isMarketsFetching,
-    isFetchedAfterMount: isMarketsFetchedAfterMount,
-    isError: isMarketsError,
-  } = useMarkets({ refetchInterval: 20_000 });
+  const { amount, installments: count, maturity, market, receiver = address } = parse(Loan, useLocalSearchParams());
+  const { market: assetMarket, markets, firstMaturity, borrowAvailable, maxInstallments } = useAsset(market);
+  const { isFetching: isMarketsFetching, isFetchedAfterMount: isMarketsFetchedAfterMount } = useMarkets({
+    refetchInterval: 20_000,
+  });
 
-  const symbol = assetMarket?.symbol.slice(3) === "WETH" ? "ETH" : assetMarket?.symbol.slice(3);
+  const symbol = assetMarket?.symbol.slice(3) === "WETH" ? "ETH" : (assetMarket?.symbol.slice(3) ?? "USDC");
   const singleInstallment = count === 1;
 
-  const { data: bytecode, isFetching: isBytecodeFetching } = useBytecode({
+  const { data: bytecode, isLoading: isBytecodeLoading } = useBytecode({
     address,
     chainId: chain.id,
     query: { enabled: !!address },
   });
 
   const {
-    data: borrow,
-    isFetching: isBorrowFetching,
-    isFetchedAfterMount: isBorrowFetchedAfterMount,
-    isError: isBorrowError,
-  } = useReadPreviewerPreviewBorrowAtMaturity({
-    address: previewerAddress,
-    chainId: chain.id,
-    args: market && maturity && amount ? [market, maturity, amount] : undefined,
-    query: {
-      enabled: !!address && !!bytecode && !!maturity && !!amount && singleInstallment,
-      refetchInterval: 20_000,
-    },
+    borrow,
+    fee,
+    installment,
+    pending: isTermsPending,
+    rate,
+    split,
+    total,
+    unavailable,
+  } = useLoan({
+    amount: amount ?? 0n,
+    installments: count ?? 1,
+    market,
+    maturity: maturity ?? 0n,
+    refetchInterval: 20_000,
   });
-
-  const { data: split, isFetching: isInstallmentsPending } = useInstallments({
-    totalAmount: amount ?? 0n,
-    installments: count ?? 0,
-    marketAddress: market,
-    maturity,
-  });
-
-  const totalAmount = singleInstallment
-    ? (borrow?.assets ?? 0n)
-    : (split?.installments.reduce((accumulator, current) => accumulator + current, 0n) ?? 0n);
-
-  const installmentsAmount = singleInstallment
-    ? totalAmount
-    : split
-      ? totalAmount / BigInt(split.installments.length)
-      : 0n;
-
-  const feeAmount = totalAmount === 0n ? 0n : totalAmount - (amount ?? 0n);
 
   const { mutateAsync: mutateSendCalls } = useSendCalls();
   const {
@@ -159,239 +128,142 @@ export default function Review() {
     },
   });
 
-  const maturityLabel = useMemo(
-    () =>
-      new Date(Number(maturity) * 1000).toLocaleDateString(language, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      }),
-    [maturity, language],
-  );
-  const rate = singleInstallment
-    ? borrow && amount
-      ? Number((feeAmount * WAD * 31_536_000n) / (amount * (borrow.maturity - timestamp))) / 1e18
-      : 0
-    : split
-      ? Number(split.effectiveRate) / 1e18
-      : 0;
-
-  const pending =
-    (isMarketsFetching && !isMarketsFetchedAfterMount) ||
-    isBytecodeFetching ||
-    (singleInstallment ? isBorrowFetching && !isBorrowFetchedAfterMount : isInstallmentsPending) ||
-    (singleInstallment ? isBorrowError : isMarketsError);
+  const pending = (isMarketsFetching && !isMarketsFetchedAfterMount) || isBytecodeLoading || isTermsPending;
   const processing = isProposingBorrowInstallments;
   const success = isProposingBorrowInstallmentsSuccess;
   const error = !!proposeBorrowInstallmentsError;
-  const disabled =
-    pending ||
-    !address ||
-    !receiver ||
-    !assetMarket ||
-    !bytecode ||
-    (!singleInstallment && !split) ||
-    (singleInstallment && !borrow);
-  const statusMessage = error
-    ? t("Funding failed")
-    : success
-      ? t("Funding request sent")
-      : t("Funding request processing");
+  const disabled = pending || unavailable || !address || !receiver || !assetMarket || !bytecode;
+
+  function money(value: bigint | undefined) {
+    return value === undefined
+      ? "—"
+      : `${Number(formatUnits(value, assetMarket?.decimals ?? 6)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
+  }
 
   const proposalManager = useProposalManager(chain.id);
 
   const focused = useIsFocused();
   useCover(focused && (processing || success || error));
 
-  if (!market || !amount || !count || !maturity || !receiver || (markets && !assetMarket))
-    return <Redirect href="/loan" />;
+  if (!market || !amount || !count || !maturity || (markets && !assetMarket)) return <Redirect href="/loan" />;
   if (!processing && !error && !success) {
     const maturityIndex = (Number(maturity) - firstMaturity) / MATURITY_INTERVAL;
     if (markets && (maturityIndex < 0 || maturityIndex + count > maxInstallments))
       return (
         <Redirect
-          href={{ pathname: "/loan/maturity", params: { market, amount: String(amount), installments: String(count) } }}
+          href={{ pathname: "/loan/amount", params: { market, amount: String(amount), installments: String(count) } }}
         />
       );
     if (markets && amount > borrowAvailable)
       return <Redirect href={{ pathname: "/loan/amount", params: { market, amount: String(amount) } }} />;
     return (
-      <SafeView className="size-full pb-0">
-        <View className="p-4 flex-row gap-3 pb-4 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) {
-                router.back();
-                return;
-              }
+      <SafeView className="size-full bg-background">
+        <Header
+          title={t("Review loan")}
+          article="11541409"
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else
               router.replace({
-                pathname: "/loan/receiver",
-                params: {
-                  market,
-                  amount: String(amount),
-                  installments: String(count),
-                  maturity: String(maturity),
-                  receiver,
-                },
+                pathname: "/loan/amount",
+                params: { market, amount: String(amount), installments: String(count), maturity: String(maturity) },
               });
-            }}
-          />
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              presentArticle("11541409").catch(reportError);
-            }}
-          />
-        </View>
+          }}
+        />
         <ScrollView
-          className="bg-background"
+          className="flex-1"
+          contentContainerClassName="grow gap-6 px-4 pb-4"
           showsVerticalScrollIndicator={false}
-          contentContainerClassName="grow"
-          contentContainerStyle={{ paddingBottom: insets.bottom }}
         >
-          <View className="p-4 gap-4 flex-1 justify-between">
-            <View className="gap-4">
-              <Text emphasized body>
-                {t("Review terms")}
-              </Text>
-              <View className="flex-row gap-4 items-center justify-between">
-                <Text footnote className="text-muted">
-                  {receiver === address ? t("You receive") : t("You send")}
-                </Text>
-                <View className="flex-row items-center gap-1">
-                  <AssetLogo height={16} symbol={symbol} width={16} />
-                  <Text title3>
-                    {(Number(amount) / 10 ** (assetMarket?.decimals ?? 6)).toLocaleString(language, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </Text>
-                </View>
-              </View>
-              <View className="flex-row gap-4 items-center justify-between">
-                <Text footnote className="text-muted">
-                  {t("Fixed {{rate}} APR", {
-                    rate: rate.toLocaleString(language, {
-                      style: "percent",
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    }),
-                  })}
-                </Text>
-                <View className="flex-row items-center gap-1">
-                  <AssetLogo height={16} symbol={symbol} width={16} />
-                  <Text title3>
-                    {(Number(feeAmount) / 10 ** (assetMarket?.decimals ?? 6)).toLocaleString(language, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </Text>
-                </View>
-              </View>
-              <Separator className="h-px border-border" />
-              <View>
-                <View className="flex-row gap-4 items-center justify-between">
-                  <Text footnote className="text-muted">
-                    {t("You repay {{count}} installments of", { count })}
-                  </Text>
-                  <View className="flex-row items-center gap-1">
-                    <View className="flex-row items-center gap-1">
-                      <AssetLogo height={16} symbol={symbol} width={16} />
-                      <Text title3>
-                        {(Number(installmentsAmount) / 10 ** (assetMarket?.decimals ?? 6)).toLocaleString(language, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-                {singleInstallment ? null : (
-                  <View className="flex-row gap-4 items-center justify-end">
-                    <Text footnote className="text-muted">
-                      {t("each")}
-                    </Text>
-                  </View>
-                )}
-              </View>
-              {singleInstallment ? null : (
-                <View className="flex-row gap-4 items-center justify-between">
-                  <Text footnote className="text-muted">
-                    {t("Total")}
-                  </Text>
-                  <View className="flex-row items-center gap-1">
-                    <AssetLogo height={16} symbol={symbol} width={16} />
-                    <Text title3>
-                      {(Number(totalAmount) / 10 ** (assetMarket?.decimals ?? 6)).toLocaleString(language, {
+          <View className="items-center gap-1 py-6">
+            <AmountDisplay value={formatUnits(amount, assetMarket?.decimals ?? 6)} suffix={` ${symbol}`} />
+            <Text subHeadline className="text-muted">
+              {receiver === address
+                ? t("to your Exa account")
+                : t("to {{address}}", { address: shortenHex(receiver ?? "", 6, 8) })}
+            </Text>
+          </View>
+          <View className="gap-4 rounded-3xl bg-surface p-5">
+            <Term
+              label={t("Interest")}
+              value={money(fee)}
+              detail={
+                rate === undefined
+                  ? undefined
+                  : t("Fixed {{rate}} APR", {
+                      rate: rate.toLocaleString(language, {
+                        style: "percent",
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
-                      })}
-                    </Text>
-                  </View>
-                </View>
-              )}
-              <Separator className="h-px border-border" />
-              <View className="flex-row gap-4 items-center justify-between">
-                <Text footnote className="text-muted">
-                  {singleInstallment ? t("Installment due") : t("First installment due")}
-                </Text>
-                <Text headline>{maturityLabel}</Text>
-              </View>
-              {!singleInstallment && (
-                <View>
-                  <View className="flex-row gap-4 justify-between">
-                    <Text footnote className="text-muted">
-                      {t("Following installments due")}
-                    </Text>
-                    <View className="items-end">
-                      <Text headline>{t("Every 28 days")}</Text>
-                    </View>
-                  </View>
-                  <View className="flex-row items-center justify-end">
-                    <Text
-                      className="text-link"
-                      subHeadline
-                      onPress={() => {
-                        setPaymentScheduleShown(true);
-                      }}
-                    >
-                      {t("payment schedule")}
-                    </Text>
-                    <ChevronRight size={12} className="text-link" strokeWidth={2} />
-                  </View>
-                </View>
-              )}
-              <Separator className="h-px border-border" />
-              <View className="flex-row gap-4 items-center justify-between">
-                <Text footnote className="text-muted">
-                  {t("Receiving address")}
-                </Text>
-                <Text headline>{receiver === address ? t("Your Exa account") : shortenHex(receiver, 6, 8)}</Text>
-              </View>
-            </View>
-            <View>
-              <Button
-                onPress={() => {
-                  propose(undefined, {}).catch(reportError);
-                }}
+                      }),
+                    })
+              }
+              loading={pending}
+            />
+            <Term label={t("You repay in total")} value={money(total)} loading={pending} />
+            {!singleInstallment && (
+              <Term
+                label={t("{{count}} installments of", { count })}
+                value={money(installment)}
+                detail={t("Every 28 days")}
                 loading={pending}
-                disabled={disabled}
-              >
-                <Button.Label>
-                  {receiver === address
-                    ? t("Confirm and receive {{symbol}}", { symbol })
-                    : t("Confirm and borrow {{symbol}}", { symbol })}
-                </Button.Label>
-              </Button>
-            </View>
+              />
+            )}
+            <Term
+              label={singleInstallment ? t("Installment due") : t("First installment due")}
+              value={formatDate(Number(maturity) * 1000, language, {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              })}
+            />
           </View>
+          <View className="-mx-4">
+            <Row
+              title={t("Receive in")}
+              value={receiver === address ? t("Your Exa account") : shortenHex(receiver ?? "", 4, 4)}
+              onPress={() => {
+                router.push({
+                  pathname: "/loan/receiver",
+                  params: {
+                    market,
+                    amount: String(amount),
+                    installments: String(count),
+                    maturity: String(maturity),
+                    receiver,
+                  },
+                });
+              }}
+            />
+            {!singleInstallment && (
+              <Row
+                title={t("Payment schedule")}
+                onPress={() => {
+                  setPaymentScheduleShown(true);
+                }}
+              />
+            )}
+          </View>
+          {unavailable && !pending && (
+            <Text role="alert" footnote className="text-center text-danger">
+              {t("These terms aren't available right now. Try again in a moment.")}
+            </Text>
+          )}
         </ScrollView>
+        <View className="px-4 pb-4">
+          <Button
+            loading={pending}
+            disabled={disabled}
+            onPress={() => {
+              propose(undefined, {}).catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Borrow {{amount}}", { amount: money(amount) })}</Button.Label>
+          </Button>
+        </View>
         {singleInstallment ? null : (
           <PaymentScheduleSheet
-            installmentsAmount={installmentsAmount}
+            installmentsAmount={installment ?? 0n}
             open={paymentScheduleShown}
             onClose={() => {
               setPaymentScheduleShown(false);
@@ -402,81 +274,87 @@ export default function Review() {
     );
   }
   return (
-    <ResultView>
-      <View className="flex-1">
-        <View className="gap-10 pb-16">
-          <IconButton
-            className="self-start"
-            icon={X}
-            aria-label={t("Close")}
-            onPress={() => {
-              if (error && router.canGoBack()) {
-                router.back();
-                return;
-              }
-              router.dismissTo("/activity");
-            }}
-          />
-          <View className="flex-row justify-center items-center">
-            <View
-              className={cn(
-                "items-center justify-center size-20 rounded-xl",
-                error
-                  ? "bg-danger-soft"
-                  : success
-                    ? proposalManager
-                      ? "bg-info-soft"
-                      : "bg-success-soft"
-                    : "bg-surface-secondary",
-              )}
-            >
-              {processing && <ExaSpinner size="lg" className="text-foreground" />}
-              {success && !!proposalManager && <Check size={48} className="text-info" strokeWidth={2} />}
-              {success && !proposalManager && <Check size={48} className="text-success" strokeWidth={2} />}
-              {error && <X size={48} className="text-danger" strokeWidth={2} />}
-            </View>
-          </View>
-          <View className="gap-5 justify-center items-center">
-            <Text emphasized body>
-              {statusMessage}
-            </Text>
-            <View className="flex-row gap-1 items-center justify-center">
-              <AssetLogo height={32} symbol={symbol} width={32} />
-              <Text className="text-[34px]">
-                {(Number(totalAmount) / 10 ** (assetMarket?.decimals ?? 6)).toLocaleString(language, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </Text>
-            </View>
-          </View>
+    <SafeView className="size-full bg-background">
+      <View className="flex-row px-4 py-2">
+        <IconButton
+          icon={X}
+          aria-label={t("Close")}
+          onPress={() => {
+            if (error && router.canGoBack()) router.back();
+            else router.dismissTo("/activity");
+          }}
+        />
+      </View>
+      <View className="flex-1 gap-8 px-4">
+        <View className="items-center gap-1 py-6">
+          <AmountDisplay value={formatUnits(amount, assetMarket?.decimals ?? 6)} suffix={` ${symbol}`} />
+          <Text subHeadline role="status" className="text-center text-muted">
+            {error ? t("Funding failed") : success ? t("Funding request sent") : t("Funding request processing")}
+          </Text>
         </View>
+        <Steps
+          steps={[
+            {
+              state: error ? "failed" : success ? "done" : "active",
+              title: t("Confirm with your passkey"),
+              detail: error ? t("Nothing was borrowed.") : undefined,
+            },
+            {
+              state: success ? "active" : "todo",
+              title: t("Exa's required wait"),
+              detail: success && proposalManager ? t("You can close the app.") : undefined,
+            },
+            { state: "todo", title: t("{{symbol}} in the account you chose", { symbol }) },
+          ]}
+        />
       </View>
       {!processing && (
-        <View className="flex-2 justify-end gap-6">
-          {success && (
-            <Button
-              onPress={() => {
-                router.navigate("/pending-proposals");
-              }}
-            >
-              <Button.Label>{t("Go to Requests")}</Button.Label>
-            </Button>
-          )}
-          <TextButton
-            footnote
+        <View className="px-4 pb-4">
+          <Button
             onPress={() => {
-              if (error && router.canGoBack()) {
-                router.back();
-                return;
-              }
-              router.dismissTo("/activity");
+              if (success) router.navigate("/pending-proposals");
+              else if (router.canGoBack()) router.back();
+              else router.dismissTo("/activity");
             }}
           >
-            {error ? t("Go back") : t("Close")}
-          </TextButton>
+            <Button.Label>{success ? t("Go to Requests") : t("Go back")}</Button.Label>
+          </Button>
         </View>
       )}
-    </ResultView>
+    </SafeView>
+  );
+}
+
+function Term({
+  detail,
+  label,
+  loading = false,
+  value,
+}: {
+  detail?: string;
+  label: string;
+  loading?: boolean;
+  value: string;
+}) {
+  return (
+    <View className="flex-row items-start justify-between gap-4">
+      <Text subHeadline className="text-muted">
+        {label}
+      </Text>
+      {loading ? (
+        <Skeleton width={96} height={20} />
+      ) : (
+        <View className="shrink items-end gap-0.5">
+          <Text subHeadline className="tabular-nums">
+            {value}
+          </Text>
+          {!!detail && (
+            <Text footnote className="text-muted tabular-nums">
+              {detail}
+            </Text>
+          )}
+        </View>
+      )}
+    </View>
   );
 }

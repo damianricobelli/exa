@@ -1,6 +1,5 @@
-import useColor from "../../utils/useColor";
 import React, { useState } from "react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Easing, LinearTransition, useReducedMotion } from "react-native-reanimated";
 import { Carousel } from "react-native-reanimated-carousel";
@@ -30,6 +29,7 @@ import { CreditCard } from "../../generated/icons/CreditCard";
 import { Landmark } from "../../generated/icons/Landmark";
 import { isPromoActive } from "../../utils/promo";
 import { getRampProviders, origin } from "../../utils/server";
+import useColor from "../../utils/useColor";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useKYC from "../../utils/useKYC";
 import { businessOrigin } from "../auth/SignInDialog";
@@ -39,6 +39,7 @@ import Skeleton from "../shared/Skeleton";
 import ThemedSvg from "../shared/ThemedSvg";
 
 import type { CardDetails } from "../../utils/server";
+import type { ParseKeys } from "i18next";
 
 function ExaBackground() {
   return (
@@ -68,9 +69,9 @@ function IllustrationBackground({ source }: { source: ComponentProps<typeof Imag
   return <Image source={source} className="absolute top-3 right-2 w-[40%] max-w-34 aspect-square" />;
 }
 
-const BENEFITS = [
+const BENEFITS: Benefit[] = [
   {
-    id: "exa" as const,
+    id: "exa",
     partner: "Exa Card",
     title: "Pay Later in 3 at 0% interest",
     logo: ExaLogo,
@@ -78,7 +79,7 @@ const BENEFITS = [
     linkText: "Choose installments",
   },
   {
-    id: "accounts" as const,
+    id: "accounts",
     partner: "Virtual bank accounts",
     title: "Send and receive USD and EUR",
     logo: ExaLogo,
@@ -86,7 +87,7 @@ const BENEFITS = [
     linkText: "Create account",
   },
   {
-    id: "business" as const,
+    id: "business",
     partner: "Exa for Business",
     title: "Financial tools for your company",
     longTitle: "Financial services for your company",
@@ -116,7 +117,7 @@ const BENEFITS = [
     external: true,
   },
   {
-    id: "stocks" as const,
+    id: "stocks",
     partner: "Stocks",
     title: "Tokenized stocks are here!",
     logo: ExaLogo,
@@ -124,7 +125,7 @@ const BENEFITS = [
     linkText: "Start investing",
   },
   {
-    id: "pax" as const,
+    id: "pax",
     partner: "Pax Assistance",
     title: "Discounts on travel insurance",
     longTitle: "Exclusive discounts on travel insurance",
@@ -138,7 +139,7 @@ const BENEFITS = [
     external: true,
   },
   {
-    id: "visa" as const,
+    id: "visa",
     partner: "Visa",
     title: "Visa Signature benefits",
     longTitle: "Visa Signature Exa Card benefits",
@@ -163,7 +164,21 @@ const BENEFITS = [
   },
 ];
 
-export type Benefit = (typeof BENEFITS)[number];
+export type Benefit = {
+  Background: () => ReactNode;
+  buttonText?: ParseKeys;
+  descriptions?: ParseKeys[];
+  external?: boolean;
+  features?: { description: ParseKeys; icon: typeof Landmark; title: ParseKeys }[];
+  id: "accounts" | "business" | "exa" | "pax" | "stocks" | "visa";
+  image?: typeof BusinessImage;
+  linkText?: ParseKeys;
+  logo: typeof ExaLogo;
+  longTitle?: ParseKeys;
+  partner: ParseKeys;
+  title: ParseKeys;
+  url?: string;
+};
 
 const styles = StyleSheet.create({
   overflow: { overflow: "visible" },
@@ -202,7 +217,7 @@ export default function BenefitsSection({
       default:
         return isKYCApproved;
     }
-  }).map((benefit) =>
+  }).map((benefit): Benefit =>
     benefit.id === "accounts" && bridge === "ACTIVE" ? { ...benefit, linkText: "View accounts" } : benefit,
   );
   const [selectedBenefit, setSelectedBenefit] = useState<Benefit>();

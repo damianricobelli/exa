@@ -10,7 +10,6 @@ import { MATURITY_INTERVAL } from "@exactly/lib";
 
 import AssetLogo from "./AssetLogo";
 import ModalSheet, { Inset, ScrollView } from "./ModalSheet";
-import { X } from "../../generated/icons/X";
 import Loan from "../../utils/Loan";
 import useAsset from "../../utils/useAsset";
 import SafeView from "../shared/SafeView";

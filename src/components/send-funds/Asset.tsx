@@ -14,16 +14,14 @@ import chain, { alchemyChains, auditorAbi, auditorAddress, firewallAbi } from "@
 import { withdrawLimit } from "@exactly/lib";
 
 import NetworkSheet from "./NetworkSheet";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
 import { BriefcaseBusiness } from "../../generated/icons/BriefcaseBusiness";
 import { ChartNoAxesCombined } from "../../generated/icons/ChartNoAxesCombined";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Clock } from "../../generated/icons/Clock";
 import { Ellipsis } from "../../generated/icons/Ellipsis";
 import { Search } from "../../generated/icons/Search";
 import { TrendingUp } from "../../generated/icons/TrendingUp";
+import cn from "../../utils/cn";
 import { isUnsupported, revalidateUnsupported } from "../../utils/deployedOptions";
-import { presentArticle } from "../../utils/intercom";
 import { isSendable, isStock, lifiChainsOptions, lifiTokensOptions, reachOptions } from "../../utils/lifi";
 import { marketWETH } from "../../utils/networkOptions";
 import queryClient from "../../utils/queryClient";
@@ -40,7 +38,7 @@ import usePortfolio, { type PortfolioAsset } from "../../utils/usePortfolio";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
 import Chip from "../shared/Chip";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import NetworkFilter, { NetworkFilterSheet } from "../shared/NetworkFilter";
 import SafeView from "../shared/SafeView";
 import SearchInput from "../shared/SearchInput";
@@ -48,7 +46,6 @@ import SetupSheet from "../shared/SetupSheet";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
 import UnsupportedSheet from "../shared/UnsupportedSheet";
-import cn from "../../utils/cn";
 
 export default function AssetSelection() {
   const business = useIsBusiness();
@@ -304,30 +301,19 @@ export default function AssetSelection() {
   return (
     <SafeView className="size-full pb-0" keyboard>
       <View className="gap-5 size-full p-4 pb-0">
-        <View className="flex-row gap-3 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) router.back();
-              else
-                router.replace({
-                  pathname: "/send-funds/receiver",
-                  params: typeof receiver === "string" ? { receiver, network } : {},
-                });
-            }}
-          />
-          <Text emphasized subHeadline>
-            {t("Select asset to send")}
-          </Text>
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              presentArticle(business ? "18925786" : advanced ? "17069822" : "9056481").catch(reportError);
-            }}
-          />
-        </View>
+        <Header
+          className="-mt-2 px-0 py-0"
+          title={t("Select asset to send")}
+          article={business ? "18925786" : advanced ? "17069822" : "9056481"}
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else
+              router.replace({
+                pathname: "/send-funds/receiver",
+                params: typeof receiver === "string" ? { receiver, network } : {},
+              });
+          }}
+        />
         <View className="flex-row items-center gap-1 pl-3 border border-border rounded-xl overflow-hidden">
           <Search size={20} className="text-subtle" />
           <SearchInput

@@ -4,7 +4,6 @@ import { ScrollView, View } from "react-native";
 
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { useQuery } from "@tanstack/react-query";
 import { safeParse } from "valibot";
 import { encodeFunctionData, formatUnits } from "viem";
@@ -15,19 +14,17 @@ import { Address } from "@exactly/common/validation";
 import { WAD } from "@exactly/lib";
 
 import ReferenceSheet from "./ReferenceSheet";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Check } from "../../generated/icons/Check";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Info } from "../../generated/icons/Info";
 import { TriangleAlert } from "../../generated/icons/TriangleAlert";
+import cn from "../../utils/cn";
 import { bridgeFee, bridgeFiatCurrencies, bridgeRails, getSymbol } from "../../utils/currencies";
-import { presentArticle } from "../../utils/intercom";
 import parseAmount from "../../utils/parseAmount";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import sameName from "../../utils/sameName";
 import { APIError, getRampQuote, listExternalAccounts } from "../../utils/server";
+import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useCover from "../../utils/useCover";
 import useIsBusiness from "../../utils/useIsBusiness";
@@ -36,12 +33,12 @@ import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import AssetLogo from "../shared/AssetLogo";
+import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import ExaSpinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 function isFiatCurrency(value: string): value is (typeof bridgeFiatCurrencies)[number] {
   return (bridgeFiatCurrencies as readonly string[]).includes(value);
@@ -241,36 +238,25 @@ export default function Review() {
   return (
     <SafeView className="size-full bg-background">
       <View className="gap-6 size-full p-4">
-        <View className="flex-row gap-3 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) router.back();
-              else {
-                router.replace({
-                  pathname: "/send-funds/send-amount",
-                  params: {
-                    currency: currencyString,
-                    provider: providerString,
-                    contactId: contactString,
-                    amount: String(amountParameter),
-                  },
-                });
-              }
-            }}
-          />
-          <Text emphasized subHeadline>
-            {t("Review and confirm")}
-          </Text>
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              presentArticle(business ? "18925774" : "8950801").catch(reportError);
-            }}
-          />
-        </View>
+        <Header
+          className="-mt-2 px-0 py-0"
+          title={t("Review and confirm")}
+          article={business ? "18925774" : "8950801"}
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else {
+              router.replace({
+                pathname: "/send-funds/send-amount",
+                params: {
+                  currency: currencyString,
+                  provider: providerString,
+                  contactId: contactString,
+                  amount: String(amountParameter),
+                },
+              });
+            }
+          }}
+        />
 
         <ScrollView className="flex-1">
           <View className="flex-1">

@@ -13,8 +13,8 @@ import formatTokenAmount from "../../utils/formatTokenAmount";
 import { stockAbi, toShares } from "../../utils/lifi";
 import reportError from "../../utils/reportError";
 import { Trend } from "../shared/PriceChart";
-import Text from "../shared/Text";
 import Spinner from "../shared/Spinner";
+import Text from "../shared/Text";
 
 import type { PortfolioAsset } from "../../utils/usePortfolio";
 

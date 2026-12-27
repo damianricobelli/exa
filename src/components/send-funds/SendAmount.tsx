@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { useForm, useStore } from "@tanstack/react-form";
+import { useForm, useSelector } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { nonEmpty, pipe, string } from "valibot";
 import { formatUnits } from "viem";
@@ -13,17 +13,14 @@ import { marketUSDCAddress } from "@exactly/common/generated/chain";
 import { WAD } from "@exactly/lib";
 
 import MissingTransferSheet from "./MissingTransferSheet";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
 import { ArrowLeftRight } from "../../generated/icons/ArrowLeftRight";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Calendar } from "../../generated/icons/Calendar";
 import { CircleDollarSign } from "../../generated/icons/CircleDollarSign";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Info } from "../../generated/icons/Info";
 import { Percent } from "../../generated/icons/Percent";
 import { TriangleAlert } from "../../generated/icons/TriangleAlert";
+import cn from "../../utils/cn";
 import { bridgeFee, bridgeFiatCurrencies, bridgeRails, getSymbol } from "../../utils/currencies";
-import { presentArticle } from "../../utils/intercom";
 import parseAmount from "../../utils/parseAmount";
 import reportError from "../../utils/reportError";
 import { APIError, getRampQuote } from "../../utils/server";
@@ -32,12 +29,11 @@ import useDraft from "../../utils/useDraft";
 import useIsBusiness from "../../utils/useIsBusiness";
 import AmountInput from "../shared/AmountInput";
 import AssetLogo from "../shared/AssetLogo";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
+import Separator from "../shared/Separator";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
-import Separator from "../shared/Separator";
 
 const MINIMUM_USDC = 10;
 const DELIVERY_TIME = "2 business days";
@@ -97,7 +93,7 @@ export default function SendAmount() {
   });
 
   const [focused, setFocused] = useState(false);
-  const amountValue = useStore(form.store, ({ values }) => values.amount);
+  const amountValue = useSelector(form.store, ({ values }) => values.amount);
   const amountInTargetCurrency = parseAmount(amountValue);
   const usdcRequired = rate ? (amountInTargetCurrency * WAD + rate - 1n) / rate : 0n;
   const insufficient = usdcRequired > available;
@@ -110,23 +106,15 @@ export default function SendAmount() {
   return (
     <SafeView className="size-full bg-background" keyboard>
       <View className="gap-6 size-full p-4">
-        <View className="flex-row gap-3 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) router.back();
-              else router.replace("/send-funds");
-            }}
-          />
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              presentArticle(business ? "18925774" : "8950801").catch(reportError);
-            }}
-          />
-        </View>
+        <Header
+          className="-mt-2 px-0 py-0"
+          title={t("Amount")}
+          article={business ? "18925774" : "8950801"}
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/send-funds");
+          }}
+        />
 
         <ScrollView className="flex-1">
           <View className="flex-1 gap-6">

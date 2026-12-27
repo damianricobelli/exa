@@ -10,6 +10,8 @@ import { check, length, maxLength, minLength, pipe, regex, safeParse, string } f
 
 import { ChevronDown } from "../../generated/icons/ChevronDown";
 import { ClipboardPaste } from "../../generated/icons/ClipboardPaste";
+import runtimeKey from "../../i18n/runtimeKey";
+import cn from "../../utils/cn";
 import { countryCodes, countryLabels } from "../../utils/countries";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
@@ -17,26 +19,26 @@ import subdivisions, { subdivisionsOptions } from "../../utils/subdivisions";
 import NumberInput from "../shared/NumberInput";
 import Text from "../shared/Text";
 import TextInput from "../shared/TextInput";
-import cn from "../../utils/cn";
 
 import type { ArrowRight } from "../../generated/icons/ArrowRight";
+import type { ParseKeys } from "i18next";
 import type { GenericSchema } from "valibot";
 
 export type FieldConfig = Pick<ComponentProps<typeof TextInput>, "autoCapitalize" | "inputMode"> & {
   info?: boolean;
   kind: "country" | "option" | "select" | "subdivision" | "text";
-  label: string;
+  label: ParseKeys;
   multiline?: boolean;
   optional?: boolean;
   options?: {
     fee?: string;
     icon?: ComponentType<ComponentPropsWithoutRef<typeof ArrowRight>>;
-    label: string;
-    time?: string;
+    label: ParseKeys;
+    time?: ParseKeys;
     value: string;
   }[];
   path: string;
-  placeholder: string;
+  placeholder: ParseKeys;
   transient?: boolean;
   validate?: GenericSchema<string>;
   variant?: boolean;
@@ -210,7 +212,7 @@ export function Field({
       {children}
       {error && (
         <Text footnote className="text-danger">
-          {t(error)}
+          {t(runtimeKey(error))}
         </Text>
       )}
     </View>
@@ -296,7 +298,7 @@ export function OptionField({
   value,
   onChange,
 }: {
-  label: string;
+  label: ParseKeys;
   onChange: (value: string) => void;
   options: NonNullable<FieldConfig["options"]>;
   value: string;
@@ -422,7 +424,7 @@ export function FieldInput({
     <SelectField
       placeholder={t(field.placeholder)}
       value={value}
-      displayValue={value ? t(labelFor(field, value)) : undefined}
+      displayValue={value ? t(runtimeKey(labelFor(field, value))) : undefined}
       onPress={onOpen}
     />
   );

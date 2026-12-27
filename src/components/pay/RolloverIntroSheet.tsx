@@ -7,7 +7,6 @@ import { useRouter } from "expo-router";
 import chain from "@exactly/common/generated/chain";
 
 import calendarRollover from "../../assets/images/calendar-rollover.svg";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Calendar } from "../../generated/icons/Calendar";
 import { CirclePercent } from "../../generated/icons/CirclePercent";
 import { Siren } from "../../generated/icons/Siren";
@@ -15,10 +14,10 @@ import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import useRolloverCheck from "../../utils/useRolloverCheck";
 import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
+import Separator from "../shared/Separator";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import ThemedSvg from "../shared/ThemedSvg";
-import Separator from "../shared/Separator";
 
 export default function RolloverIntroSheet({
   payment,

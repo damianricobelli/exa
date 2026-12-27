@@ -114,7 +114,7 @@ export default function HTML({ children }: { children: ReactNode }) {
               z-index: 9999;
             }
 
-            .spinner {
+            .app-loader-ring {
               width: 50px;
               height: 50px;
               border: 5px solid var(--loader-track);
@@ -142,7 +142,7 @@ export default function HTML({ children }: { children: ReactNode }) {
       </head>
       <body {...bodyAttributes}>
         <div id="app-loader">
-          <div className="spinner" />
+          <div className="app-loader-ring" />
         </div>
         {children}
         {bodyNodes}

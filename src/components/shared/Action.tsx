@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type PressableProps } from "react-native";
 
 import Spinner from "./Spinner";
 import Text from "./Text";
@@ -10,20 +10,15 @@ import type icon from "./icon";
 export default function Action({
   busy = false,
   dimmed,
-  disabled,
   icon: Icon,
   label,
-  onPress,
-  onPressIn,
   primary,
-}: {
+  ...properties
+}: Omit<PressableProps, "children" | "style"> & {
   busy?: boolean;
   dimmed?: boolean;
-  disabled?: boolean;
   icon: ReturnType<typeof icon>;
   label: string;
-  onPress: () => void;
-  onPressIn?: () => void;
   primary?: boolean;
 }) {
   return (
@@ -32,9 +27,7 @@ export default function Action({
       aria-label={label}
       className={cn("flex-1 items-center gap-2 active:opacity-70 disabled:opacity-50", dimmed && "opacity-50")}
       aria-busy={busy}
-      disabled={disabled}
-      onPress={onPress}
-      onPressIn={onPressIn}
+      {...properties}
     >
       <View
         className={cn(

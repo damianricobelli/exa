@@ -5,23 +5,22 @@ import { SvgUri } from "react-native-svg";
 
 import { useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { useMutation } from "@tanstack/react-query";
 
 import SignatureCard from "../../assets/images/signature-full.svg";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Check } from "../../generated/icons/Check";
 import { X } from "../../generated/icons/X";
+import cn from "../../utils/cn";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { setCardStatus } from "../../utils/server";
+import { toast } from "../../utils/toast";
 import IconButton from "../shared/IconButton";
 import ModalSheet, { ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
+import Spinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
-import Spinner from "../shared/Spinner";
 
 const scrollContentContainerStyle = { flexGrow: 1, paddingTop: 50 };
 

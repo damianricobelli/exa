@@ -4,8 +4,8 @@ import { View, type ViewProps } from "react-native";
 import AssetLogo from "./AssetLogo";
 import ChainLogo from "./ChainLogo";
 import { ArrowRight } from "../../generated/icons/ArrowRight";
-import useMarkets from "../../utils/useMarkets";
 import cn from "../../utils/cn";
+import useMarkets from "../../utils/useMarkets";
 
 export default function Conversion({
   chainId,

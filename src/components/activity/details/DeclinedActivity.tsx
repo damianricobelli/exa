@@ -4,7 +4,6 @@ import { Pressable, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 
-import { toast } from "../../../utils/toast";
 import { format } from "date-fns";
 import { getName, registerLocale } from "i18n-iso-countries/index";
 import en from "i18n-iso-countries/langs/en.json";
@@ -16,10 +15,12 @@ import shortenHex from "@exactly/common/shortenHex";
 
 import { AlertTriangle } from "../../../generated/icons/AlertTriangle";
 import { Copy } from "../../../generated/icons/Copy";
+import runtimeKey from "../../../i18n/runtimeKey";
 import reportError from "../../../utils/reportError";
+import { toast } from "../../../utils/toast";
+import Separator from "../../shared/Separator";
 import Text from "../../shared/Text";
 import ActivityIcon from "../ActivityIcon";
-import Separator from "../../shared/Separator";
 
 import type { PandaActivity } from "@exactly/server/api/activity";
 
@@ -75,7 +76,7 @@ export default function DeclinedActivity({ item }: { item: PandaActivity }) {
           <View className="p-4 flex-1 justify-center">
             <Text subHeadline className="text-danger-soft-foreground">
               {t("There was an error when processing your payment: {{reason}}", {
-                reason: t(item.reason ?? "transaction declined"),
+                reason: t(runtimeKey(item.reason ?? "transaction declined")),
               })}
             </Text>
           </View>

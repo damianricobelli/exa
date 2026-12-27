@@ -4,22 +4,24 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import BridgeDisclaimer from "./BridgeDisclaimer";
 import MantecaDisclaimer from "./MantecaDisclaimer";
 import RampWebView from "./RampWebView";
 import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Check } from "../../generated/icons/Check";
+import cn from "../../utils/cn";
 import { bridgeMethods, isValidCurrency, fees as rampFees, type Currency } from "../../utils/currencies";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
+import { toast } from "../../utils/toast";
 import useRampOnboarding from "../../utils/useRampOnboarding";
+import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
+
+import type { TFunction } from "i18next";
 
 export default function Fees({ direction }: { direction: "offramp" | "onramp" }) {
   const {
@@ -79,19 +81,17 @@ export default function Fees({ direction }: { direction: "offramp" | "onramp" })
     <SafeView className="size-full">
       <View className="gap-5 size-full p-4">
         <View className="gap-5">
-          <View className="flex-row gap-3 justify-between items-center">
-            <IconButton
-              icon={ArrowLeft}
-              aria-label={t("Back")}
-              onBack={() => {
-                if (router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.dismissTo("/(main)/(home)");
-                }
-              }}
-            />
-          </View>
+          <Header
+            className="-mt-2 px-0 py-0"
+            title=""
+            onBack={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.dismissTo("/(main)/(home)");
+              }
+            }}
+          />
         </View>
         <ScrollView className="flex-1">
           <View className="flex-1 gap-6 p-4">
@@ -204,12 +204,7 @@ function FeeRow({ label, value, caption }: { caption?: string; label: string; va
   );
 }
 
-function rows(
-  provider?: string | string[],
-  currency?: string | string[],
-  network?: string | string[],
-  t?: ReturnType<typeof useTranslation>["t"],
-) {
+function rows(provider?: string | string[], currency?: string | string[], network?: string | string[], t?: TFunction) {
   if (!t) return [];
   if (network) {
     return [

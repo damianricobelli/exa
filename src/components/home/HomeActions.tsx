@@ -4,7 +4,6 @@ import { View } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { useReadContract } from "wagmi";
 import { readContractQueryOptions } from "wagmi/query";
 
@@ -17,6 +16,7 @@ import { HandCoins } from "../../generated/icons/HandCoins";
 import { Repeat } from "../../generated/icons/Repeat";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useExaPlugin from "../../utils/useExaPlugin";
 import { useProposalManagerQuery } from "../../utils/useProposalManager";
@@ -62,7 +62,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
       if (proposalManager === null && isPending) return;
       const found = plugin ?? (await refetchPlugin());
       const proposals = await queryClient
-        .fetchQuery({
+        .query({
           ...readContractQueryOptions(exa, {
             chainId: chain.id,
             functionName: "proposals",

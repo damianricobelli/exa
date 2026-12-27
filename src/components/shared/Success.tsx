@@ -4,14 +4,14 @@ import { Pressable, View } from "react-native";
 
 import chain, { marketUSDCAddress } from "@exactly/common/generated/chain";
 
-import ResultView from "./ResultView";
 import IconButton from "./IconButton";
+import ResultView from "./ResultView";
 import { Check } from "../../generated/icons/Check";
 import { X } from "../../generated/icons/X";
+import cn from "../../utils/cn";
 import AssetLogo from "../shared/AssetLogo";
 import Text from "../shared/Text";
 import TransactionDetails from "../shared/TransactionDetails";
-import cn from "../../utils/cn";
 
 import type { Hex } from "@exactly/common/validation";
 

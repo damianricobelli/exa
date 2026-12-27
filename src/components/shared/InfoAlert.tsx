@@ -5,13 +5,13 @@ import { Pressable, View } from "react-native";
 import { FadeIn, FadeOut } from "react-native-reanimated";
 
 import AnimatedView from "./AnimatedView";
+import Spinner from "./Spinner";
 import Text from "./Text";
 import { AlertTriangle } from "../../generated/icons/AlertTriangle";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { Info } from "../../generated/icons/Info";
 import { X } from "../../generated/icons/X";
 import cn from "../../utils/cn";
-import Spinner from "./Spinner";
 
 export default function InfoAlert({
   title,

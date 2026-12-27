@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import stocks from "../../assets/images/stocks.webp";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { X } from "../../generated/icons/X";
 import { presentArticle } from "../../utils/intercom";
 import reportError from "../../utils/reportError";

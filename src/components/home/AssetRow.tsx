@@ -6,10 +6,10 @@ import { alchemyChains } from "@exactly/common/generated/chain";
 
 import { Clock } from "../../generated/icons/Clock";
 import { Info } from "../../generated/icons/Info";
-import AssetLogo from "../shared/AssetLogo";
-import Text from "../shared/Text";
 import cn from "../../utils/cn";
+import AssetLogo from "../shared/AssetLogo";
 import Spinner from "../shared/Spinner";
+import Text from "../shared/Text";
 
 export default function AssetRow({
   balance,

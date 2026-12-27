@@ -12,9 +12,9 @@ import reportError from "../../utils/reportError";
 import { getPayAvailability, getPayQuotes } from "../../utils/server";
 import useTimeZone from "../../utils/useTimeZone";
 import ModalSheet from "../shared/ModalSheet";
+import Separator from "../shared/Separator";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
-import Separator from "../shared/Separator";
 
 registerLocale(en);
 registerLocale(es);

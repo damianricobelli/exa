@@ -11,13 +11,12 @@ import chain from "@exactly/common/generated/chain";
 import shortenHex from "@exactly/common/shortenHex";
 
 import ChainLogo from "./ChainLogo";
+import Separator from "./Separator";
 import { ExternalLink } from "../../generated/icons/ExternalLink";
 import { lifiChainsOptions } from "../../utils/lifi";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
-import Separator from "./Separator";
 
 export default function TransactionDetails({ chainId, fee, hash }: { chainId?: number; fee?: string; hash?: string }) {
   const { t } = useTranslation();

@@ -2,7 +2,6 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { ArrowRight } from "../../generated/icons/ArrowRight";
 import { Shuffle } from "../../generated/icons/Shuffle";
 import queryClient from "../../utils/queryClient";
 import AssetLogo from "../shared/AssetLogo";

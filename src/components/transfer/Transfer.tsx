@@ -5,10 +5,10 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
-
-import shortenHex from "@exactly/common/shortenHex";
 import { isAddress } from "viem";
 import { normalize } from "viem/ens";
+
+import shortenHex from "@exactly/common/shortenHex";
 
 import { ArrowDownToLine } from "../../generated/icons/ArrowDownToLine";
 import { Clock } from "../../generated/icons/Clock";
@@ -49,7 +49,6 @@ export default function Transfer() {
   const { data: payees } = useQuery<Payee[] | undefined>({ queryKey: ["contacts", "payees", exaAccount] });
   const { data: activity, isPending } = useQuery<ActivityItem[]>({ queryKey: ["activity"] });
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["activity"], exact: true });
   useTabPress("transfer", () => {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
     refresh().catch(reportError);
@@ -244,3 +243,7 @@ function named(text: string) {
 }
 
 type Contact = { address: string; ens: string };
+
+function refresh() {
+  return queryClient.invalidateQueries({ queryKey: ["activity"], exact: true });
+}

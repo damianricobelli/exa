@@ -5,7 +5,6 @@ import { View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 
 import OnHidden from "./OnHidden";
-import { Headset } from "../../generated/icons/Headset";
 import ModalSheet from "../shared/ModalSheet";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";

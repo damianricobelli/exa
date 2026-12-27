@@ -4,7 +4,6 @@ import { View } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import { ThumbsUp } from "../../generated/icons/ThumbsUp";
 import ModalSheet from "../shared/ModalSheet";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";

@@ -9,6 +9,7 @@ import { ChevronDown } from "../../generated/icons/ChevronDown";
 import { Network } from "../../generated/icons/Network";
 import { Search } from "../../generated/icons/Search";
 import { X } from "../../generated/icons/X";
+import cn from "../../utils/cn";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
 import IconButton from "../shared/IconButton";
@@ -16,7 +17,6 @@ import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import SearchInput from "../shared/SearchInput";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 import type { Chain, Token } from "@lifi/sdk";
 

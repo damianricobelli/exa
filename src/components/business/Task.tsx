@@ -2,9 +2,9 @@ import React from "react";
 import { Pressable, View } from "react-native";
 
 import { ChevronRight } from "../../generated/icons/ChevronRight";
-import Text from "../shared/Text";
 import cn from "../../utils/cn";
 import Spinner from "../shared/Spinner";
+import Text from "../shared/Text";
 
 export default function Task({
   icon,

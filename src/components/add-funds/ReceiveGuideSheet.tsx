@@ -4,8 +4,6 @@ import { Pressable, View } from "react-native";
 
 import chain from "@exactly/common/generated/chain";
 
-import { ArrowRight } from "../../generated/icons/ArrowRight";
-import { Check } from "../../generated/icons/Check";
 import Checkbox from "../shared/Checkbox";
 import Conversion from "../shared/Conversion";
 import ModalSheet, { Inset, ScrollView } from "../shared/ModalSheet";

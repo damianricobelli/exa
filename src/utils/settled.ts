@@ -2,8 +2,20 @@ import { AppState, Platform } from "react-native";
 
 import reportError from "./reportError";
 
-export default function settled<T>(request: Promise<T>, code: string, timeout?: number) {
-  if (Platform.OS === "web") return request;
+export default function settled<T>(request: () => Promise<T>, code: string, timeout?: number) {
+  if (Platform.OS === "web") return request();
+  const result = queue.then(() => settle(request, code, timeout));
+  queue = result.catch(() => undefined);
+  return result;
+}
+
+export function isStuck(error: unknown) {
+  return error instanceof Error && "stuck" in error && error.stuck === true;
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+
+function settle<T>(request: () => Promise<T>, code: string, timeout?: number) {
   return new Promise<T>((resolve, reject) => {
     let grace: ReturnType<typeof setTimeout> | undefined;
     const ceiling = setTimeout(
@@ -33,10 +45,10 @@ export default function settled<T>(request: Promise<T>, code: string, timeout?: 
       clearTimeout(grace);
       subscription?.remove();
     }
-    request.then(resolve, reject).finally(end);
+    request().then(resolve, reject).finally(end);
   }).catch((error: unknown) => {
     if (!(error instanceof Error && /\bTimeoutError\b/.test(error.message))) throw error;
     reportError(new Error("passkey request expired"), { level: "warning", fingerprint: [code, "ceiling"] });
-    throw Object.assign(new Error("UserCancelled"), { code, abandoned: true });
+    throw Object.assign(new Error("UserCancelled"), { code, abandoned: true, stuck: Platform.OS === "ios" });
   });
 }

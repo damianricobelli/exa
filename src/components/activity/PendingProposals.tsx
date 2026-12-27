@@ -1,4 +1,3 @@
-import cn from "../../utils/cn";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
@@ -19,16 +18,14 @@ import ProposalType, {
 } from "@exactly/common/ProposalType";
 import shortenHex from "@exactly/common/shortenHex";
 
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
 import { ArrowLeftRight } from "../../generated/icons/ArrowLeftRight";
 import { ArrowUpRight } from "../../generated/icons/ArrowUpRight";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
 import { Coins } from "../../generated/icons/Coins";
 import { RefreshCw } from "../../generated/icons/RefreshCw";
 import { SearchSlash } from "../../generated/icons/SearchSlash";
 import { Shuffle } from "../../generated/icons/Shuffle";
 import { X } from "../../generated/icons/X";
-import { presentArticle } from "../../utils/intercom";
+import cn from "../../utils/cn";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import useAccount from "../../utils/useAccount";
@@ -36,10 +33,12 @@ import useAsset from "../../utils/useAsset";
 import useBridges, { dismiss, formatAmount, useChainName } from "../../utils/useBridges";
 import useNow from "../../utils/useNow";
 import usePendingOperations from "../../utils/usePendingOperations";
+import useProposalPayee from "../../utils/useProposalPayee";
 import waitOf from "../../utils/waitOf";
 import AssetLogo from "../shared/AssetLogo";
 import { describe, palette, Progress, progressOf, short, toneOf, useLogoSize } from "../shared/BridgeBanner";
 import ChainLogo from "../shared/ChainLogo";
+import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
 import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
@@ -94,35 +93,35 @@ function getProposal(proposal: Proposal, t: TFunction): ProposalWithMetadata {
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <Coins className="text-info-soft-foreground" />,
+        icon: <Coins className="text-foreground" />,
         decoded: decodeBorrowAtMaturity(data),
       };
     case ProposalType.RepayAtMaturity:
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <Coins className="text-info-soft-foreground" />,
+        icon: <Coins className="text-foreground" />,
         decoded: decodeRepayAtMaturity(data),
       };
     case ProposalType.CrossRepayAtMaturity:
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <Coins className="text-info-soft-foreground" />,
+        icon: <Coins className="text-foreground" />,
         decoded: decodeCrossRepayAtMaturity(data),
       };
     case ProposalType.RollDebt:
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <RefreshCw className="text-info-soft-foreground" />,
+        icon: <RefreshCw className="text-foreground" />,
         decoded: decodeRollDebt(data),
       };
     case ProposalType.Swap:
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <ArrowLeftRight className="text-info-soft-foreground" />,
+        icon: <ArrowLeftRight className="text-foreground" />,
         decoded: undefined,
       };
     case ProposalType.Redeem:
@@ -130,14 +129,14 @@ function getProposal(proposal: Proposal, t: TFunction): ProposalWithMetadata {
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <ArrowUpRight className="text-info-soft-foreground" />,
+        icon: <ArrowUpRight className="text-foreground" />,
         decoded: { receiver: decodeWithdraw(data) },
       };
     default:
       return {
         ...proposal,
         label: getProposalLabel(proposalType, t),
-        icon: <SearchSlash className="text-info-soft-foreground" />,
+        icon: <SearchSlash className="text-foreground" />,
         decoded: undefined,
       };
   }
@@ -155,41 +154,30 @@ export default function PendingProposals() {
   return (
     <SafeView className="size-full">
       <View className="size-full p-4">
-        <View className="flex-row gap-3 pb-4 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) {
-                router.back();
-              } else {
-                router.dismissTo("/(main)/(home)");
-              }
-            }}
-          />
-          <View className="flex-row items-center">
-            <Text className="text-muted text-[15px] font-semibold">{t("Pending operations")}</Text>
-          </View>
-          <IconButton
-            icon={CircleHelp}
-            aria-label={t("Help")}
-            onPress={() => {
-              presentArticle("10752721").catch(reportError);
-            }}
-          />
-        </View>
+        <Header
+          className="-mt-2 px-0 py-0"
+          title={t("Pending operations")}
+          article="10752721"
+          onBack={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.dismissTo("/(main)/(home)");
+            }
+          }}
+        />
         <ScrollView
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
-              onRefresh={() =>
+              onRefresh={() => {
                 Promise.all([
-                  refetchPendingProposals(),
                   queryClient.refetchQueries({ queryKey: ["calls"], type: "active" }),
                   queryClient.refetchQueries({ queryKey: ["lifi", "status"], type: "active" }),
                   queryClient.refetchQueries({ queryKey: ["proposal", "execution"], type: "active" }),
-                ])
-              }
+                ]).catch(reportError);
+                return refetchPendingProposals();
+              }}
             />
           }
         >
@@ -318,6 +306,7 @@ function ProposalItem({ chainId, proposal, unlock }: { chainId: number; proposal
   const { label, icon, decoded, market: proposalMarket, proposalType } = getProposal(proposal, t);
   const { market } = useAsset(proposalMarket, chainId);
   const wait = waitOf(unlock, useNow(true), t);
+  const payee = useProposalPayee(proposal);
   const symbol = market ? (market.symbol.slice(3) === "WETH" ? "ETH" : market.symbol.slice(3)) : null;
   const amount =
     proposalType === ProposalType.Redeem && market && market.totalFloatingDepositShares > 0n
@@ -357,13 +346,13 @@ function ProposalItem({ chainId, proposal, unlock }: { chainId: number; proposal
 
   return (
     <View className="flex-row gap-4 py-2">
-      <View className="w-10 h-10 rounded-xl bg-info-soft justify-center items-center">{icon}</View>
+      <View className="size-10 items-center justify-center rounded-full bg-surface">{icon}</View>
       <View className="flex-row justify-between flex-1">
         <View className="flex-1">
           <Text subHeadline maxFontSizeMultiplier={1} numberOfLines={1}>
-            {label}
+            {payee ? t("Sending to {{name}}", { name: payee.name }) : label}
           </Text>
-          {maturityDisplay && (
+          {maturityDisplay && !payee && (
             <Text footnote maxFontSizeMultiplier={1} className="text-muted" numberOfLines={1}>
               {maturityDisplay}
             </Text>
@@ -374,7 +363,8 @@ function ProposalItem({ chainId, proposal, unlock }: { chainId: number; proposal
         </View>
         <View className="items-end">
           <Text emphasized subHeadline numberOfLines={1}>
-            {`$${(Number(usdValue) / 1e18).toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+            {payee?.amount ??
+              `$${(Number(usdValue) / 1e18).toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           </Text>
           {rendersAmount ? (
             <Text className="text-muted" footnote maxFontSizeMultiplier={1} numberOfLines={1}>
@@ -406,8 +396,8 @@ function MutationItem({
   // TODO map values to other supported mutations
   return (
     <View className="flex-row gap-4 py-2">
-      <View className="w-10 h-10 rounded-xl bg-info-soft justify-center items-center">
-        <Shuffle className="text-info-soft-foreground" />
+      <View className="size-10 items-center justify-center rounded-full bg-surface">
+        <Shuffle className="text-foreground" />
       </View>
       <View className="flex-row justify-between flex-1">
         <View className="flex-1">

@@ -217,7 +217,7 @@ export function balancesOptions(account: Address | undefined) {
       async *streamFn({ queryKey, signal }) {
         if (!account) return;
         ensureConfig();
-        const [chains, lifiTokens] = await Promise.all([config.getChains(), queryClient.fetchQuery(lifiTokensOptions)]);
+        const [chains, lifiTokens] = await Promise.all([config.getChains(), queryClient.query(lifiTokensOptions)]);
         const known =
           knownTokens.get(lifiTokens) ??
           new Map(lifiTokens.map((token) => [`${token.chainId}:${token.address.toLowerCase()}`, token]));
@@ -241,7 +241,9 @@ export function balancesOptions(account: Address | undefined) {
           if (!fresh) {
             repricing.push(
               Promise.all(
-                held.map((token) => queryClient.prefetchQuery(statsOptions(token.chainId, token.address))),
+                held.map((token) =>
+                  queryClient.query(statsOptions(token.chainId, token.address)).catch(() => undefined),
+                ),
               ).then(() => {
                 const repriced = held.map((token) => ({
                   ...token,
@@ -325,7 +327,7 @@ function ensureConfig() {
       reportError(error);
     });
   configured = true;
-  queryClient.prefetchQuery(lifiTokensOptions).catch(reportError);
+  queryClient.query(lifiTokensOptions).catch(reportError);
 }
 
 export async function getRoute(

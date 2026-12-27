@@ -1,9 +1,9 @@
-import useColor from "../../utils/useColor";
 import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import { Extrapolation, interpolate, useAnimatedStyle } from "react-native-reanimated";
 
+import useColor from "../../utils/useColor";
 import AnimatedView from "../shared/AnimatedView";
 
 /* istanbul ignore next */

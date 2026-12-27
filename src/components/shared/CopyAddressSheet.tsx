@@ -173,7 +173,7 @@ function Copied({
         <QR data={address} size={228}>
           {(size) => (
             <View className="rounded-xs bg-card items-center justify-center" style={{ width: size, height: size }}>
-              <Logo width={20} height={20} color={"white"} />
+              <Logo width={20} height={20} color="white" />
             </View>
           )}
         </QR>

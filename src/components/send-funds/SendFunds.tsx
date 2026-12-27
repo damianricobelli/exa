@@ -8,12 +8,8 @@ import { base } from "viem/chains";
 
 import chain from "@exactly/common/generated/chain";
 
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
 import { Banknote } from "../../generated/icons/Banknote";
 import { Blocks } from "../../generated/icons/Blocks";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
-import { presentArticle } from "../../utils/intercom";
-import reportError from "../../utils/reportError";
 import useBusiness from "../../utils/useBusiness";
 import useInsets from "../../utils/useInsets";
 import useIsBusiness from "../../utils/useIsBusiness";
@@ -21,10 +17,9 @@ import useRampProviders from "../../utils/useRampProviders";
 import AddFundsOption from "../add-funds/AddFundsOption";
 import Transfers from "../business/Transfers";
 import RampButton from "../ramp/RampButton";
-import IconButton from "../shared/IconButton";
+import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
-import Text from "../shared/Text";
 
 export default function SendFunds() {
   const business = useIsBusiness();
@@ -47,7 +42,7 @@ export default function SendFunds() {
     }
     if (!providers) return null;
     return (
-      <View className="gap-3">
+      <View>
         {Object.entries(providers).flatMap(([providerKey, provider]) => {
           if (!("off" in provider)) return [];
           return [
@@ -102,39 +97,26 @@ export default function SendFunds() {
     <SafeView className="size-full bg-background pb-0">
       <View className="gap-8 size-full p-4 pb-0">
         <View className="gap-5">
-          <View className="flex-row gap-3 justify-between items-center">
-            <IconButton
-              icon={ArrowLeft}
-              aria-label={t("Back")}
-              onBack={() => {
-                if (type === "fiat") {
-                  if (router.canGoBack()) router.back();
-                  else router.replace("/send-funds");
-                } else {
-                  router.dismissTo("/(main)/(home)");
-                }
-              }}
-            />
-            <Text emphasized subHeadline>
-              {t(type === "fiat" ? "Bank transfers" : "Send")}
-            </Text>
-            <IconButton
-              icon={CircleHelp}
-              aria-label={t("Help")}
-              onPress={() => {
-                presentArticle(
-                  type === "fiat" ? (business ? "18925774" : "8950801") : business ? "18925786" : "9056481",
-                ).catch(reportError);
-              }}
-            />
-          </View>
+          <Header
+            className="-mt-2 px-0 py-0"
+            title={t(type === "fiat" ? "Bank transfers" : "Send")}
+            article={type === "fiat" ? (business ? "18925774" : "8950801") : business ? "18925786" : "9056481"}
+            onBack={() => {
+              if (type === "fiat") {
+                if (router.canGoBack()) router.back();
+                else router.replace("/send-funds");
+              } else {
+                router.dismissTo("/(main)/(home)");
+              }
+            }}
+          />
         </View>
         <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
-          <View className="flex-1 gap-3">
+          <View className="flex-1">
             {type !== "fiat" && (
               <>
                 <AddFundsOption
-                  icon={<Blocks size={24} className="text-link" />}
+                  icon={<Blocks size={20} />}
                   title={t("Digital assets")}
                   subtitle={t("USDC, ETH, stocks, and more")}
                   onPress={() => {
@@ -152,7 +134,7 @@ export default function SendFunds() {
                 {(!business || transfers === "completed") &&
                   (business ? hasFiat : hasFiat !== false && chain.id !== base.id) && (
                     <AddFundsOption
-                      icon={<Banknote size={24} className="text-link" />}
+                      icon={<Banknote size={20} />}
                       title={t("Bank transfers")}
                       subtitle={t("Pesos, dollars, or euros")}
                       disabled={isKYCApproved && !hasFiat}

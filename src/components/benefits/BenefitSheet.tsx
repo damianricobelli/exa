@@ -1,9 +1,9 @@
-import cn from "../../utils/cn";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { ExternalLink } from "../../generated/icons/ExternalLink";
+import cn from "../../utils/cn";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import Image from "../shared/Image";

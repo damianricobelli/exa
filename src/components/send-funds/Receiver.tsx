@@ -1,15 +1,12 @@
-import cn from "../../utils/cn";
-import AnimatedView from "../shared/AnimatedView";
-import { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import React, { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Keyboard, Pressable, ScrollView, View } from "react-native";
+import { FadeInUp, FadeOutUp } from "react-native-reanimated";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { ChainType } from "@lifi/sdk";
-import { useForm, useStore } from "@tanstack/react-form";
+import { useForm, useSelector } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { safeParse } from "valibot";
 
@@ -19,9 +16,6 @@ import { Address } from "@exactly/common/validation";
 
 import AdvancedSheet from "./AdvancedSheet";
 import ContactSheet from "./ContactSheet";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { ArrowRight } from "../../generated/icons/ArrowRight";
-import { ArrowUp } from "../../generated/icons/ArrowUp";
 import { Check } from "../../generated/icons/Check";
 import { Contact as ContactIcon } from "../../generated/icons/Contact";
 import { Pencil } from "../../generated/icons/Pencil";
@@ -31,21 +25,25 @@ import { Search } from "../../generated/icons/Search";
 import { Settings } from "../../generated/icons/Settings";
 import { Wallet } from "../../generated/icons/Wallet";
 import { X } from "../../generated/icons/X";
+import cn from "../../utils/cn";
 import ensOptions, { ensName } from "../../utils/ensOptions";
 import { chainTypeOf, lifiChainsOptions, receiverSchema } from "../../utils/lifi";
 import queryClient, { migrateContacts } from "../../utils/queryClient";
+import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useDraft from "../../utils/useDraft";
 import useInsets from "../../utils/useInsets";
+import AnimatedView from "../shared/AnimatedView";
 import Blocky from "../shared/Blocky";
 import ChainLogo from "../shared/ChainLogo";
+import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
+import Spinner from "../shared/Spinner";
 import Spotlight from "../shared/Spotlight";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import TextInput from "../shared/TextInput";
-import Spinner from "../shared/Spinner";
 
 export default function ReceiverSelection() {
   const router = useRouter();
@@ -86,7 +84,7 @@ export default function ReceiverSelection() {
     scannedRef.current = typeof network === "string" ? { network, receiver } : undefined;
     router.setParams({ receiver: undefined, network: undefined });
   }, [form, network, receiver, router]);
-  const value = useStore(form.store, ({ values }) => values.receiver);
+  const value = useSelector(form.store, ({ values }) => values.receiver);
   const [settled, setSettled] = useState(value);
   useEffect(() => {
     const timer = setTimeout(() => setSettled(value), 300);
@@ -125,28 +123,25 @@ export default function ReceiverSelection() {
   return (
     <SafeView className="size-full pb-0" keyboard>
       <View className="gap-5 size-full p-4 pb-0">
-        <View className="flex-row gap-3 justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
-            onBack={() => {
-              if (router.canGoBack()) router.back();
-              else router.replace("/send-funds");
-            }}
-          />
-          <Text emphasized subHeadline>
-            {t("Send to")}
-          </Text>
-          <View ref={cogRef}>
-            <IconButton
-              icon={Settings}
-              aria-label={t("Send settings")}
-              onPress={() => {
-                setSettings(true);
-              }}
-            />
-          </View>
-        </View>
+        <Header
+          className="-mt-2 px-0 py-0"
+          title={t("Send to")}
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/send-funds");
+          }}
+          trailing={
+            <View ref={cogRef}>
+              <IconButton
+                icon={Settings}
+                aria-label={t("Send settings")}
+                onPress={() => {
+                  setSettings(true);
+                }}
+              />
+            </View>
+          }
+        />
         <ScrollView
           contentContainerClassName="grow"
           contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
@@ -159,10 +154,10 @@ export default function ReceiverSelection() {
                 <form.Field name="receiver">
                   {({ state: { meta }, handleBlur, handleChange }) => (
                     <View className="gap-1">
-                      <View className="flex-row items-center gap-1 pl-3 border border-border rounded-xl overflow-hidden">
+                      <View className="flex-row items-center gap-1 rounded-2xl bg-surface pl-4 pr-2">
                         <Search size={20} className="text-subtle" />
                         <TextInput
-                          className="flex-1 border-0"
+                          className="flex-1 bg-transparent px-2"
                           placeholder={t("Enter ENS or wallet address")}
 
                           value={value}
@@ -171,7 +166,7 @@ export default function ReceiverSelection() {
                           autoCapitalize="none"
                         />
                         {name && resolving ? (
-                          <View className="w-10 h-10 bg-background items-center justify-center">
+                          <View className="w-10 h-10 items-center justify-center">
                             <Spinner size="sm" className="text-link" />
                           </View>
                         ) : value ? (
@@ -345,7 +340,7 @@ export default function ReceiverSelection() {
                                 if (contact.ens) {
                                   const current = ++selectionRef.current;
                                   queryClient
-                                    .fetchQuery(ensOptions(contact.ens, chain.id))
+                                    .query(ensOptions(contact.ens, chain.id))
                                     .then((address) => {
                                       if (current === selectionRef.current)
                                         submit(address ?? contact.address, type, contact.ens);

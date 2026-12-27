@@ -13,11 +13,11 @@ import SignatureCard from "../../../assets/images/card-signature.svg";
 import Card from "../../../assets/images/card.svg";
 import { LockKeyhole } from "../../../generated/icons/LockKeyhole";
 import { Snowflake } from "../../../generated/icons/Snowflake";
+import cn from "../../../utils/cn";
 import useMarkets from "../../../utils/useMarkets";
 import AnimatedView from "../../shared/AnimatedView";
 import Spinner from "../../shared/Spinner";
 import Text from "../../shared/Text";
-import cn from "../../../utils/cn";
 
 export default function CardContents({
   isCredit,

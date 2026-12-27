@@ -6,7 +6,7 @@ import { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "
 import { selectionAsync } from "expo-haptics";
 import { useRouter } from "expo-router";
 import Head from "expo-router/head";
-import { TabSlot, TabTrigger, useTabsWithTriggers } from "expo-router/ui";
+import { TabSlot, TabTrigger, useTabsWithTriggers } from "expo-router/build/ui";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -125,7 +125,7 @@ const TabBar = memo(function TabBar({ focused, onHeight }: { focused: number; on
               >
                 <View className="flex-1 items-center justify-center gap-0.5">
                   <View>
-                    {name === "activity" && <Pending />}
+                    {name === "activity" && !banners.has(tabs[focused]?.name ?? "") && <Pending />}
                     <Icon
                       size={22}
                       strokeWidth={1.75}
@@ -162,6 +162,8 @@ const TabBar = memo(function TabBar({ focused, onHeight }: { focused: number; on
     </View>
   );
 });
+
+const banners = new Set(["index", "activity"]);
 
 function Pending() {
   const { pending } = usePendingOperations();

@@ -1,12 +1,11 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PixelRatio, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 import { selectionAsync } from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { toast } from "../../utils/toast";
 import { useQuery } from "@tanstack/react-query";
 
 import chain, { alchemyChains, chains } from "@exactly/common/generated/chain";
@@ -16,14 +15,15 @@ import EducationSheet from "./EducationSheet";
 import QR from "./QR";
 import { Copy } from "../../generated/icons/Copy";
 import { Info } from "../../generated/icons/Info";
-import { RefreshCw } from "../../generated/icons/RefreshCw";
 import { X } from "../../generated/icons/X";
+import cn from "../../utils/cn";
 import fundingExit from "../../utils/fundingExit";
 import { lifiChainsOptions } from "../../utils/lifi";
 import networkLogos from "../../utils/networkLogos";
 import openShare from "../../utils/openShare";
 import reportError from "../../utils/reportError";
 import { getRampQuote } from "../../utils/server";
+import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useMarkets from "../../utils/useMarkets";
@@ -39,12 +39,10 @@ import ShareButton from "../shared/ShareButton";
 import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import cn from "../../utils/cn";
 
 export default function AddCrypto() {
   const business = useIsBusiness();
   const router = useRouter();
-  const fontScale = PixelRatio.getFontScale();
   const { address: accountAddress } = useAccount();
   const { supportedAssets, isPending } = useMarkets();
   const { t } = useTranslation();
