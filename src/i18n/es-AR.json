@@ -339,5 +339,9 @@
   "Send to banks and wallets": "Enviá a bancos y wallets",
   "Add money to send": "Agregá dinero para enviar",
   "First verify your identity. It takes about 3 minutes.": "Primero verificá tu identidad. Tarda unos 3 minutos.",
-  "You can already receive": "Ya podés recibir"
+  "You can already receive": "Ya podés recibir",
+  "You have": "Tenés",
+  "Search for an action, a contact or an operation": "Buscá una acción, un contacto o una operación",
+  "Try another word or ask support.": "Probá con otra palabra o preguntale a soporte.",
+  "To use it with the card, swap it to USDC.": "Para usarlo con la tarjeta, convertilo a USDC."
 }

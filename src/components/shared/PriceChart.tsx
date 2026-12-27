@@ -1,23 +1,24 @@
 import React, { memo, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { LineChart } from "react-native-wagmi-charts";
 
 import { impactAsync, ImpactFeedbackStyle, selectionAsync } from "expo-haptics";
 
 import { useQuery } from "@tanstack/react-query";
-import { curveStep } from "d3-shape";
+import { curveLinear } from "d3-shape";
 import { formatDistanceToNowStrict } from "date-fns";
 
 import Chip from "./Chip";
+import Segments from "./Segments";
 import Skeleton from "./Skeleton";
 import Text from "./Text";
-import { ArrowLeftRight } from "../../generated/icons/ArrowLeftRight";
+import TextButton from "./TextButton";
 import { ChartLine } from "../../generated/icons/ChartLine";
 import date from "../../i18n/date";
 import cn from "../../utils/cn";
 import { isStock, marketOpen, statsOptions } from "../../utils/lifi";
-import { defaultRange, ranges, useFeed, useHistory } from "../../utils/prices";
+import { useFeed, useHistory } from "../../utils/prices";
 import reportError from "../../utils/reportError";
 import formatUsd, { dollar } from "../../utils/usd";
 import useAllowlists from "../../utils/useAllowlists";
@@ -25,12 +26,8 @@ import useColor from "../../utils/useColor";
 
 export default function PriceChart({
   token,
-  name,
   symbol,
-  logo,
 }: {
-  logo: React.ReactNode;
-  name: string;
   symbol: string;
   token: { address: string; chainId: number; priceUSD: string; symbol: string };
 }) {
@@ -38,12 +35,12 @@ export default function PriceChart({
     t,
     i18n: { language },
   } = useTranslation();
-  const success = useColor("success");
+  const success = useColor("link");
   const danger = useColor("danger");
   const muted = useColor("muted");
   const allowlists = useAllowlists();
-  const [picked, setPicked] = useState<keyof typeof ranges>();
-  const range = picked ?? defaultRange(allowlists, token);
+  const [picked, setPicked] = useState<keyof typeof periods>();
+  const range = picked ?? "1W";
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState(-1);
   const formats = useMemo(
@@ -79,62 +76,35 @@ export default function PriceChart({
       : ((point.timestamp - first.timestamp) / (last.timestamp - first.timestamp || 1)) * width;
   const spot = Number(token.priceUSD);
   const value = point?.value ?? (inverse && spot > 0 ? 1 / spot : spot);
-  const digits = decimals(value);
-  const price = usd(value, language).slice(dollar(language).length);
   const amount = (quote: number) =>
     inverse ? `${usd(quote, language).slice(dollar(language).length)} ${symbol}` : usd(quote, language);
   return (
-    <View className="gap-4">
-      <View className="gap-4">
-        <View className="flex-row items-center gap-4">
-          <View className="flex-1 gap-0.5">
-            <Text title3 numberOfLines={1} adjustsFontSizeToFit>
-              {name}
-            </Text>
-            <Text footnote className="text-muted">
-              {symbol}
-            </Text>
-          </View>
-          {logo}
-        </View>
+    <View className="gap-3">
+      <View className="min-h-10 flex-row items-center justify-between gap-4">
+        <Text headline emphasized role="heading">
+          {t("Price")}
+        </Text>
         {point || data === null || isError ? (
-          <View className="flex-row items-center" aria-label={amount(value)}>
-            {!inverse && (
-              <Text aria-hidden callout className="text-muted">
-                $
+          <Text subHeadline numberOfLines={1} className="shrink text-right tabular-nums">
+            {amount(value)}
+            {base !== undefined && point && !isPlaceholderData && (
+              <Text subHeadline className={tint(direction * change)}>
+                {` ${sign(change)}${percent(Math.abs(change), language)}`}
               </Text>
             )}
-            <Text aria-hidden largeTitle numberOfLines={1}>
-              {price.slice(0, -digits - 1)}
-            </Text>
-            <Text aria-hidden callout className="text-muted self-start">
-              {price.slice(-digits - 1)}
-            </Text>
-            {inverse && (
-              <Text aria-hidden callout className="text-muted">
-                {` ${symbol}`}
-              </Text>
-            )}
-          </View>
-        ) : (
-          <Skeleton width={140} height={47} />
-        )}
-        {data === null || (isError && !points) ? null : base !== undefined && point && !isPlaceholderData ? (
-          <Text subHeadline emphasized className={tint(direction * change)}>
-            {`${sign(rounded(point.value - base))}${amount(Math.abs(point.value - base))} (${sign(change)}${percent(Math.abs(change), language)})`}
           </Text>
         ) : (
-          <Skeleton width={180} height={21} />
-        )}
-        {closed && onchain !== undefined && last && (
-          <View className="flex-row gap-1 items-center flex-wrap">
-            <Text caption className="text-muted">
-              {t("Onchain price: {{price}}", { price: usd(onchain, language) })}
-            </Text>
-            <Change from={last.value} to={onchain} label={t("vs. last close")} />
-          </View>
+          <Skeleton width={140} height={20} />
         )}
       </View>
+      {closed && onchain !== undefined && last && (
+        <View className="flex-row flex-wrap items-center gap-1">
+          <Text caption className="text-muted">
+            {t("Onchain price: {{price}}", { price: usd(onchain, language) })}
+          </Text>
+          <Change from={last.value} to={onchain} label={t("vs. last close")} />
+        </View>
+      )}
       <View
         className={cn(isPlaceholderData && "opacity-50")}
         style={{ height: height + 16 }}
@@ -192,43 +162,26 @@ export default function PriceChart({
           <Skeleton width="100%" height={height} />
         )}
       </View>
-      <View className="flex-row gap-2 justify-center">
-        {(Object.keys(ranges) as (keyof typeof ranges)[]).map((key) => (
-          <Pressable
-            key={key}
-            className={cn(
-              "flex-row p-2 rounded-xl active:opacity-70",
-              key === range ? "bg-accent-soft" : "bg-transparent",
-            )}
-            role="button"
-            aria-label={t(key)}
-            onPress={() => {
-              selectionAsync().catch(reportError);
-              setPicked(key);
-            }}
-          >
-            <Text footnote className={key === range ? "text-accent-soft-foreground" : "text-muted"}>
-              {t(key)}
-            </Text>
-          </Pressable>
-        ))}
-        {invertible && (
-          <Pressable
-            className="flex-row p-2 gap-1 items-center rounded-xl active:opacity-70"
-            role="button"
-            aria-label={inverse ? `USD/${symbol}` : `${symbol}/USD`}
-            onPress={() => {
-              selectionAsync().catch(reportError);
-              setFlipped(!flipped);
-            }}
-          >
-            <ArrowLeftRight size={12} className="text-muted" />
-            <Text footnote className="text-muted">
-              {inverse ? `USD/${symbol}` : `${symbol}/USD`}
-            </Text>
-          </Pressable>
-        )}
-      </View>
+      <Segments
+        items={[
+          { key: "1D", label: t("1 day") },
+          { key: "1W", label: t("1 week") },
+          { key: "1M", label: t("1 month") },
+        ]}
+        value={range}
+        onChange={setPicked}
+      />
+      {invertible && (
+        <TextButton
+          footnote
+          aria-label={inverse ? `USD/${symbol}` : `${symbol}/USD`}
+          onPress={() => {
+            setFlipped(!flipped);
+          }}
+        >
+          {inverse ? t("See price in dollars") : t("See price in {{symbol}}", { symbol })}
+        </TextButton>
+      )}
       {data && (
         <Text caption2 className="text-subtle text-center">
           {t("Last updated: {{time}}", {
@@ -284,7 +237,6 @@ const Plot = memo(function Plot({
   points: { timestamp: number; value: number }[];
   width: number;
 }) {
-  const muted = useColor("muted");
   const subtle = useColor("subtle");
   return (
     <LineChart.Provider
@@ -295,14 +247,8 @@ const Plot = memo(function Plot({
         if (index !== -1) selectionAsync().catch(reportError);
       }}
     >
-      <LineChart width={width} height={height} yGutter={24} xAxisLabelHeight={0} shape={curveStep}>
-        <LineChart.Path color={color} width={2}>
-          <LineChart.HorizontalLine
-            at={{ value: points[0]?.value ?? 0 }}
-            color={muted}
-            lineProps={{ strokeWidth: 0.5, strokeDasharray: "6 4" }}
-          />
-        </LineChart.Path>
+      <LineChart width={width} height={height} yGutter={24} xAxisLabelHeight={0} shape={curveLinear}>
+        <LineChart.Path color={color} width={2} />
         <LineChart.CursorLine
           color={subtle}
           showLabel={false}
@@ -353,7 +299,7 @@ function sign(change: number) {
 }
 
 function tint(change: number) {
-  if (change > 0) return "text-success";
+  if (change > 0) return "text-link";
   if (change < 0) return "text-danger";
   return "text-muted";
 }

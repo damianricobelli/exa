@@ -4,6 +4,7 @@ import { Pressable, View, type PressableProps } from "react-native";
 import Spinner from "./Spinner";
 import Text from "./Text";
 import cn from "../../utils/cn";
+import useDesktop from "../../utils/useDesktop";
 
 import type icon from "./icon";
 
@@ -13,17 +14,56 @@ export default function Action({
   icon: Icon,
   label,
   neutral = false,
+  fill = false,
+  inline = false,
   primary,
   ...properties
 }: Omit<PressableProps, "children" | "style"> & {
   busy?: boolean;
   dimmed?: boolean;
+  fill?: boolean;
   icon: ReturnType<typeof icon>;
+  inline?: boolean;
   label: string;
   neutral?: boolean;
   primary?: boolean;
 }) {
   const color = primary ? "text-accent-foreground" : neutral ? "text-foreground" : "text-accent-soft-foreground";
+  if (useDesktop()) {
+    return (
+      <Pressable
+        role="button"
+        aria-label={label}
+        aria-busy={busy}
+        className={cn(
+          "items-center justify-center rounded-[14px] transition-[scale,background-color] duration-150 active:scale-[0.97]",
+          fill && "flex-1",
+          inline || fill ? "min-h-11.5 min-w-31 flex-row gap-2 px-4.5" : "min-h-18.5 flex-1 gap-1.5 px-1",
+          primary
+            ? "bg-accent web:hover:bg-accent-hover"
+            : neutral
+              ? "bg-surface web:hover:bg-surface-secondary"
+              : "bg-accent-soft web:hover:bg-accent-soft-hover",
+          properties.disabled && "bg-surface",
+          dimmed && "opacity-50",
+        )}
+        {...properties}
+      >
+        {busy ? (
+          <Spinner size="sm" className={color} />
+        ) : (
+          <Icon size={20} className={properties.disabled ? "text-subtle" : color} />
+        )}
+        <Text
+          emphasized={inline || fill}
+          numberOfLines={1}
+          className={cn(inline || fill ? "text-[1rem]" : "text-footnote", properties.disabled ? "text-subtle" : color)}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       role="button"

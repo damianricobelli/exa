@@ -6,17 +6,17 @@ import { selectionAsync } from "expo-haptics";
 import { Redirect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
-import { object, optional, pipe, regex, safeParse, string, transform } from "valibot";
+import { object, optional, pipe, regex, safeParse, string, transform, type InferOutput } from "valibot";
 import { formatUnits } from "viem";
 import { useReadContract } from "wagmi";
 
-import chain, { alchemyChains } from "@exactly/common/generated/chain";
+import chain, { alchemyChains, usdcAddress } from "@exactly/common/generated/chain";
 import { Address } from "@exactly/common/validation";
 
-import { ArrowDownToLine } from "../../generated/icons/ArrowDownToLine";
 import { ArrowUpRight } from "../../generated/icons/ArrowUpRight";
-import { CircleDollarSign } from "../../generated/icons/CircleDollarSign";
 import { Info } from "../../generated/icons/Info";
+import { Repeat } from "../../generated/icons/Repeat";
+import cn from "../../utils/cn";
 import deployedOptions, { revalidateUnsupported, stakedOptions } from "../../utils/deployedOptions";
 import formatTokenAmount from "../../utils/formatTokenAmount";
 import {
@@ -32,24 +32,27 @@ import {
 } from "../../utils/lifi";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
-import { dollar } from "../../utils/usd";
+import formatUsd, { dollar } from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
 import useDeposits, { useNetworkMarkets } from "../../utils/useDeposits";
 import useInsets from "../../utils/useInsets";
-import usePortfolio from "../../utils/usePortfolio";
+import usePortfolio, { valueOf } from "../../utils/usePortfolio";
 import exaConfig from "../../utils/wagmi/exa";
+import { assetTitle } from "../home/AssetRow";
 import Action from "../shared/Action";
-import Amount from "../shared/Amount";
 import AssetLogo from "../shared/AssetLogo";
+import ChainLogo from "../shared/ChainLogo";
 import Header from "../shared/Header";
-import InfoSheet from "../shared/InfoSheet";
 import MarketClosedBanner from "../shared/MarketClosedBanner";
 import PriceChart from "../shared/PriceChart";
 import SafeView from "../shared/SafeView";
 import SetupSheet from "../shared/SetupSheet";
 import Skeleton from "../shared/Skeleton";
+import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
+import TopicSheet from "../shared/TopicSheet";
 import UnsupportedSheet from "../shared/UnsupportedSheet";
 import { defaultSwap, sameToken, type Swap } from "../swaps/Swaps";
 
@@ -57,23 +60,74 @@ import type { Credential } from "@exactly/common/validation";
 import type { Token } from "@lifi/sdk";
 
 export default function Asset() {
+  const router = useRouter();
+  const params = safeParse(Search, useLocalSearchParams());
+  const { t } = useTranslation();
+  const { data: tokens } = useQuery(lifiTokensOptions);
+  const { allAssets } = usePortfolio();
+  const { bottom } = useInsets();
+  if (!params.success) return <Redirect href="/(main)/(tabs)" />;
+  const { address, chainId } = params.output;
+  const holding = allAssets.find(
+    (asset) =>
+      asset.chainId === chainId &&
+      (asset.type === "external" ? asset.address : asset.asset).toLowerCase() === address.toLowerCase(),
+  );
+  const token = tokens?.find(
+    (candidate) =>
+      (candidate.chainId as number) === chainId && candidate.address.toLowerCase() === address.toLowerCase(),
+  );
+  return (
+    <SafeView className="size-full bg-background pb-0">
+      <Header
+        title={
+          holding
+            ? assetTitle(holding, t("Dollars (USDC)"))
+            : token?.symbol === "USDC"
+              ? t("Dollars (USDC)")
+              : (token?.name ?? "")
+        }
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.dismissTo("/(main)/(tabs)");
+        }}
+      />
+      <ScrollView
+        className="flex-1 bg-background"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: bottom + 24 }}
+      >
+        <View className="px-5">
+          <AssetDetail {...params.output} />
+        </View>
+      </ScrollView>
+    </SafeView>
+  );
+}
+
+export function AssetDetail({
+  address,
+  chainId,
+  market: wanted,
+  pane = false,
+}: InferOutput<typeof Search> & { pane?: boolean }) {
   const {
     t,
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
-  const insets = useInsets();
   const navigation = useNavigation();
-  const params = safeParse(Search, useLocalSearchParams());
   const { data: tokens } = useQuery(lifiTokensOptions);
   const allowlists = useAllowlists();
   const { data: deposits } = useDeposits();
-  const { markets, externalAssets, crossChainAssets, isExternal, isBalancesPending } = usePortfolio({ deposits });
+  const { allAssets, markets, externalAssets, crossChainAssets, isExternal, isBalancesPending } = usePortfolio({
+    deposits,
+  });
   const { data: country } = useQuery<string>({ queryKey: ["user", "country"] });
   const { data: advanced } = useQuery<boolean>({ queryKey: ["settings", "advanced-mode"] });
   const { address: account } = useAccount({ config: exaConfig });
   const { data: credential } = useQuery<Credential>({ queryKey: ["credential"] });
-  const remote = params.success && params.output.chainId !== chain.id ? params.output.chainId : undefined;
+  const remote = chainId === chain.id ? undefined : chainId;
   const { data: deployed, isPending: checking } = useQuery(deployedOptions(account, remote));
   const { data: factory } = useQuery(deployedOptions(credential?.factory, remote));
   const {
@@ -83,23 +137,18 @@ export default function Asset() {
     isSuccess: stakeRead,
   } = useQuery({ ...stakedOptions(credential?.factory, remote), enabled: deployed === false });
   const settingUp = deployed === false && stakeChecked && stakeRead && !staked;
-  const { markets: networkMarkets, loading: networkMarketsLoading } = useNetworkMarkets();
-  const { data: market } = useQuery({
-    ...statsOptions(params.success ? params.output.chainId : 0, params.success ? params.output.address : ""),
-    enabled: params.success,
-  });
+  const { markets: networkMarkets, loading: networkMarketsLoading, rates } = useNetworkMarkets();
+  const { data: market } = useQuery(statsOptions(chainId, address));
   const { data: multiplier } = useReadContract({
-    chainId: params.success ? params.output.chainId : undefined,
-    address: params.success ? params.output.address : undefined,
+    chainId,
+    address,
     abi: stockAbi,
     functionName: "multiplier",
-    query: { enabled: params.success && isStock(allowlists, params.output) },
+    query: { enabled: isStock(allowlists, { address, chainId }) },
   });
-  const [info, setInfo] = useState<(typeof stats)[number]>();
+  const [topic, setTopic] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
   const [setup, setSetup] = useState(false);
-  if (!params.success) return <Redirect href="/(main)/(tabs)" />;
-  const { chainId, address } = params.output;
   const token = tokens?.find(
     (candidate) =>
       (candidate.chainId as number) === chainId && candidate.address.toLowerCase() === address.toLowerCase(),
@@ -107,7 +156,6 @@ export default function Asset() {
   const held = [...externalAssets, ...crossChainAssets].find(
     (asset) => asset.chainId === chainId && asset.address.toLowerCase() === address.toLowerCase(),
   );
-  const wanted = params.output.market;
   const protocol =
     wanted !== undefined || (!isBalancesPending && !held && !isExternal(chainId, address))
       ? networkMarkets
@@ -128,7 +176,7 @@ export default function Asset() {
     !protocol &&
     !external
   ) {
-    return <Redirect href="/(main)/(tabs)" />;
+    return pane ? null : <Redirect href="/(main)/(tabs)" />;
   }
   const entry = token ?? external;
   const amount = (protocol?.floatingDepositAssets ?? 0n) + (external?.amount ?? 0n);
@@ -152,214 +200,303 @@ export default function Asset() {
   }
   const priced =
     protocol && symbol ? { address, chainId, symbol, priceUSD: formatUnits(protocol.usdPrice, 18) } : entry;
+  const usdPrice = protocol ? Number(formatUnits(protocol.usdPrice, 18)) : Number(entry?.priceUSD ?? 0);
+  const worth = usdPrice * (Number(amount) / 10 ** decimals);
+  const has = amount > 0n;
+  const stable = symbol === "USDC";
+  const collateral = !!protocol && !protocol.nonCollateral;
+  const rate = protocol && rates.get(chainId)?.find((item) => item.market === protocol.market)?.rate;
+  const earns =
+    rate &&
+    (Number(rate) / 1e18).toLocaleString(language, {
+      style: "percent",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    });
+  const places = allAssets.filter((asset) => asset.symbol === symbol && valueOf(asset) > 0);
+  const away = stable
+    ? places
+        .filter((asset) => asset.type === "external" && valueOf(asset) > 0.05)
+        .toSorted((a, b) => valueOf(b) - valueOf(a))[0]
+    : undefined;
+  const buyable = !!token && !isRestricted(country, allowlists, token);
+  const reachable = chainId === chain.id || (!!alchemyChains.get(chainId)?.smartAccount && factory === true);
+  const quantity =
+    stock && shares !== undefined
+      ? t("{{amount}} shares", {
+          count: shares,
+          amount: shares.toLocaleString(language, { maximumFractionDigits: 4 }),
+        })
+      : `${formatTokenAmount(amount, decimals, language)} ${symbol}`;
+  const waiting = !!remote && (checking || (deployed === false && stakeFetching && !stakeChecked));
+  const logo = (
+    <AssetLogo
+      network={!pane}
+      height={pane ? 44 : 56}
+      width={pane ? 44 : 56}
+      chainId={chainId}
+      symbol={symbol}
+      uri={protocol ? undefined : entry?.logoURI}
+    />
+  );
+  const name = stable
+    ? t("Dollars (USDC)")
+    : protocol
+      ? protocol.assetName === "Wrapped Ether"
+        ? "Ether"
+        : protocol.assetName
+      : (entry?.name ?? "");
+  function guarded(action: () => void) {
+    return () => {
+      if (settingUp) {
+        revalidateUnsupported().catch(reportError);
+        setSetup(true);
+      } else action();
+    };
+  }
+  const sendable = !!advanced || chainId !== chain.id || !!protocol || isSendable(allowlists[chain.id], address);
+  const stat = (value?: null | number) => {
+    if (value == null) return;
+    const [divisor, suffix] = magnitudes.find(([threshold]) => Math.round((value / threshold) * 1e4) >= 1e4) ?? [1, ""];
+    return `${dollar(language)}${(value / divisor).toLocaleString(language, { maximumFractionDigits: 1 })}${suffix && ` ${t(suffix)}`}`;
+  };
+  const cap = stat(market?.marketCapUSD);
+  const volume = stat(market?.volumeUSD24H);
+  const gap = pane ? "mt-6" : "mt-8";
   return (
-    <SafeView className="size-full bg-background pb-0">
-      <Header
-        title=""
-        onBack={() => {
-          if (router.canGoBack()) {
-            router.back();
-          } else {
-            router.dismissTo("/(main)/(tabs)");
-          }
-        }}
-      />
-      <ScrollView
-        className="flex-1 bg-background"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom }}
-      >
-        <View className="px-5 py-4 gap-5 bg-background pb-6">
-          <MarketClosedBanner open={stock && !marketOpen()} />
-          {priced ? (
-            <PriceChart
-              key={`${chainId}:${address}`}
-              token={priced}
-              name={
-                protocol ? (protocol.assetName === "Wrapped Ether" ? "Ether" : protocol.assetName) : (entry?.name ?? "")
-              }
-              symbol={symbol ?? priced.symbol}
-              logo={
-                <AssetLogo
-                  network
-                  height={40}
-                  width={40}
-                  chainId={chainId}
-                  symbol={symbol}
-                  uri={protocol ? undefined : entry?.logoURI}
-                />
-              }
-            />
-          ) : (
-            <Skeleton width="100%" height={320} />
+    <View>
+      {pane ? (
+        <View className="flex-row items-center gap-3">
+          {logo}
+          <View className="min-w-0 flex-1">
+            <Text headline emphasized role="heading" numberOfLines={1}>
+              {name}
+            </Text>
+            <Text footnote sensitive={has} numberOfLines={1} className="text-muted tabular-nums">
+              {has ? quantity : symbol}
+            </Text>
+          </View>
+          {has && (
+            <Text sensitive emphasized className="text-[1.25rem] tabular-nums">
+              {formatUsd(worth, language)}
+            </Text>
           )}
-          {(chainId === chain.id || (alchemyChains.get(chainId)?.smartAccount && factory === true)) && (
-            <View className="flex-row gap-2">
-              {[
-                ...(!token || isRestricted(country, allowlists, token)
-                  ? []
-                  : [
-                      {
-                        key: "buy",
-                        title: t("Buy"),
-                        Icon: ArrowDownToLine,
-                        supported: tradable,
-                        onPress: () => {
-                          trade("toToken", token);
-                        },
-                      },
-                    ]),
-                ...(token
-                  ? [
-                      {
-                        key: "sell",
-                        title: t("Sell"),
-                        Icon: CircleDollarSign,
-                        supported: tradable,
-                        onPress: () => {
-                          if (settingUp) {
-                            revalidateUnsupported().catch(reportError);
-                            setSetup(true);
-                            return;
-                          }
-                          trade("fromToken", token);
-                        },
-                      },
-                    ]
-                  : []),
-                {
-                  key: "send",
-                  title: t("Send"),
-                  Icon: ArrowUpRight,
-                  supported:
-                    !!advanced || chainId !== chain.id || !!protocol || isSendable(allowlists[chain.id], address),
-                  onPress: () => {
-                    if (settingUp) {
-                      revalidateUnsupported().catch(reportError);
-                      setSetup(true);
-                      return;
-                    }
+        </View>
+      ) : (
+        <View className="items-center gap-3 py-7">
+          {logo}
+          {priced ? (
+            <Text
+              sensitive={has}
+              emphasized
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              className="text-[2.5rem] leading-11 tracking-[-0.02em] tabular-nums"
+            >
+              {formatUsd(has ? worth : usdPrice, language)}
+            </Text>
+          ) : (
+            <Skeleton width={180} height={44} />
+          )}
+          {has && !stable && (
+            <Text footnote sensitive className="text-muted tabular-nums">
+              {quantity}
+            </Text>
+          )}
+          {!!earns && (
+            <Text footnote className="text-muted">
+              {t("Earns {{rate}} yearly on {{chain}}", {
+                rate: earns,
+                chain: alchemyChains.get(chainId)?.name ?? chain.name,
+              })}
+            </Text>
+          )}
+        </View>
+      )}
+      {(has || buyable) && reachable && (
+        <View className={cn("flex-row gap-2.5", pane && "mt-4 gap-2")}>
+          {has ? (
+            <>
+              <Action
+                fill
+                inline={pane}
+                icon={ArrowUpRight}
+                label={t("Send", { context: "home" })}
+                primary={!pane}
+                dimmed={!sendable}
+                disabled={waiting}
+                onPress={() => {
+                  selectionAsync().catch(reportError);
+                  if (!sendable) {
+                    setUnsupported(true);
+                    return;
+                  }
+                  guarded(() => {
                     router.push({
                       pathname: "/send-funds",
                       params: { asset: protocol?.market ?? address, fromChain: String(chainId) },
                     });
-                  },
-                },
-              ].map(({ key, title, Icon, supported, onPress }) => {
-                const disabled =
-                  key !== "buy" &&
-                  ((supported && amount === 0n) ||
-                    (!!remote && (checking || (deployed === false && stakeFetching && !stakeChecked))));
-                return (
-                  <Action
-                    key={key}
-                    icon={Icon}
-                    label={title}
-                    primary={key === "buy"}
-                    dimmed={!supported}
-                    disabled={disabled}
-                    onPress={() => {
-                      selectionAsync().catch(reportError);
-                      if (supported) onPress();
-                      else setUnsupported(true);
-                    }}
-                  />
-                );
-              })}
-            </View>
-          )}
-        </View>
-        <View className="px-5 py-4 gap-6 pt-8">
-          {amount > 0n && (
-            <View className="rounded-xl bg-surface">
-              <Text headline emphasized className="px-5 py-4">
-                {t("Balance")}
-              </Text>
-              <View className="flex-row items-center gap-2 px-5 pt-4 pb-5">
-                <AssetLogo
-                  network
-                  height={32}
-                  width={32}
-                  chainId={chainId}
-                  symbol={symbol}
-                  uri={protocol ? undefined : entry?.logoURI}
-                />
-                <View className="gap-1">
-                  <Amount
-                    amount={
-                      (protocol
-                        ? Number(
-                            (protocol.floatingDepositAssets * protocol.usdPrice) / 10n ** BigInt(protocol.decimals),
-                          ) / 1e18
-                        : 0) + (external?.usdValue ?? 0)
+                  })();
+                }}
+              />
+              {token && (
+                <Action
+                  fill
+                  inline={pane}
+                  icon={Repeat}
+                  label={t("Swap", { context: "home" })}
+                  dimmed={!tradable}
+                  disabled={waiting}
+                  onPress={() => {
+                    selectionAsync().catch(reportError);
+                    if (!tradable) {
+                      setUnsupported(true);
+                      return;
                     }
-                  />
-                  <Text sensitive caption className="text-muted">
-                    {stock && shares !== undefined
-                      ? t("{{amount}} shares", {
-                          count: shares,
-                          amount: shares.toLocaleString(language, { maximumFractionDigits: 4 }),
-                        })
-                      : `${formatTokenAmount(amount, decimals, language)} ${symbol}`}
-                  </Text>
-                </View>
+                    guarded(() => {
+                      trade("fromToken", token);
+                    })();
+                  }}
+                />
+              )}
+            </>
+          ) : (
+            token && (
+              <View className="flex-1">
+                <Button
+                  onPress={() => {
+                    selectionAsync().catch(reportError);
+                    if (tradable) trade("toToken", token);
+                    else setUnsupported(true);
+                  }}
+                >
+                  <Button.Label>{t("Buy {{symbol}}", { symbol })}</Button.Label>
+                </Button>
               </View>
-            </View>
+            )
           )}
-          {market && stats.some((key) => market[key] != null) && (
-            <View className="rounded-xl bg-surface">
-              <Text headline emphasized className="px-5 py-4">
-                {t("Onchain stats")}
+        </View>
+      )}
+      {stock && !marketOpen() && (
+        <View className={gap}>
+          <MarketClosedBanner open />
+        </View>
+      )}
+      {!stable && (
+        <View className={gap}>
+          {priced ? (
+            <PriceChart key={`${chainId}:${address}`} token={priced} symbol={symbol ?? priced.symbol} />
+          ) : (
+            <Skeleton width="100%" height={320} />
+          )}
+        </View>
+      )}
+      {(places.length > 1 || (pane && stable && places.length > 0)) && (
+        <View className={gap}>
+          <Text headline emphasized role="heading" className="mb-1">
+            {t("Where it is")}
+          </Text>
+          {places.map((place) => (
+            <View
+              key={`${place.chainId}:${place.type === "external" ? place.address : place.market}`}
+              className={cn("min-h-15 flex-row items-center gap-3", pane && "min-h-13")}
+            >
+              {pane ? (
+                <ChainLogo chainId={place.chainId} size={36} />
+              ) : (
+                <AssetLogo network chainId={place.chainId} symbol={symbol} uri={place.logoURI} width={40} height={40} />
+              )}
+              <Text subHeadline className="flex-1" numberOfLines={1}>
+                {alchemyChains.get(place.chainId)?.name ?? chain.name}
               </Text>
-              <View className="flex-row flex-wrap gap-y-8 px-5 pt-4 pb-5">
-                {stats.map((key) => {
-                  const value = market[key];
-                  if (value == null) return null;
-                  const [divisor, suffix] = magnitudes.find(
-                    ([threshold]) => Math.round((value / threshold) * 1e4) >= 1e4,
-                  ) ?? [1, ""];
-                  return (
-                    <View key={key} className="w-1/2 gap-2 pr-2">
-                      <Text title2>
-                        {`${dollar(language)}${(value / divisor).toLocaleString(language, { maximumFractionDigits: 1 })}`}
-                        <Text title2 className="text-muted">
-                          {suffix}
-                        </Text>
-                      </Text>
-                      <Pressable
-                        className="flex-row items-center gap-1"
-                        role="button"
-                        aria-label={t(labels[key])}
-                        onPress={() => {
-                          setInfo(key);
-                        }}
-                      >
-                        <Text caption className="text-muted shrink" numberOfLines={1}>
-                          {t(labels[key])}
-                        </Text>
-                        <Info size={12} className="translate-y-px text-accent-soft-foreground" />
-                      </Pressable>
-                    </View>
-                  );
+              <Text subHeadline sensitive className="tabular-nums">
+                {formatUsd(valueOf(place), language)}
+              </Text>
+            </View>
+          ))}
+          {away && (
+            <View className="gap-3 pt-1">
+              <Text footnote className="text-muted">
+                {t("What's on {{chain}} can't be spent with the card.", {
+                  chain: alchemyChains.get(away.chainId)?.name ?? String(away.chainId),
                 })}
-              </View>
+              </Text>
+              <Button
+                variant="secondary"
+                onPress={() => {
+                  const from = tokens?.find(
+                    (item) =>
+                      (item.chainId as number) === away.chainId &&
+                      away.type === "external" &&
+                      item.address.toLowerCase() === away.address.toLowerCase(),
+                  );
+                  const to = tokens?.find(
+                    (item) =>
+                      (item.chainId as number) === chain.id && item.address.toLowerCase() === usdcAddress.toLowerCase(),
+                  );
+                  if (!from || !to) return;
+                  queryClient.setQueryData<Swap>(["swap"], {
+                    ...defaultSwap,
+                    fromToken: { external: true, token: from },
+                    toToken: { external: false, token: to },
+                  });
+                  router.push("/swaps");
+                }}
+              >
+                <Button.Label>{t("Move it to your card")}</Button.Label>
+              </Button>
             </View>
           )}
         </View>
-      </ScrollView>
-      <InfoSheet
-        open={info !== undefined}
-        title={info ? t(titles[info]) : ""}
-        onClose={() => {
-          setInfo(undefined);
-        }}
-      >
-        {info && (
-          <Text subHeadline className="text-muted">
-            {t(descriptions[info])}
+      )}
+      {stable ? (
+        <View className={gap}>
+          {pane && !!earns && <Term label={t("Earns")} value={t("{{rate}} yearly", { rate: earns })} />}
+          <Note
+            text={t("It's your card's currency and backs your installments.")}
+            onPress={() => {
+              setTopic(true);
+            }}
+          />
+        </View>
+      ) : (
+        <View className={gap}>
+          <Text headline emphasized role="heading" className="mb-1">
+            {stock ? t("Stock data") : t("Market data")}
           </Text>
-        )}
-      </InfoSheet>
+          {cap && <Term label={t("Market cap")} value={cap} />}
+          {volume && <Term label={t("1 day volume")} value={volume} />}
+          {stock ? (
+            <Term label={t("Network")} value={alchemyChains.get(chainId)?.name ?? chain.name} />
+          ) : (
+            <Term label={t("Works as collateral")} value={collateral ? t("Yes") : t("No")} />
+          )}
+          {pane && !!earns && <Term label={t("Earns")} value={t("{{rate}} yearly", { rate: earns })} />}
+          <View className="pt-2">
+            <Note
+              text={
+                stock
+                  ? t("It's a token that follows the price of the stock.")
+                  : collateral
+                    ? chainId === chain.id
+                      ? t("On {{chain}} it earns and backs your installments.", { chain: chain.name })
+                      : t("It earns separately and doesn't back your card.")
+                    : t("To use it with the card, swap it to USDC.")
+              }
+              onPress={() => {
+                setTopic(true);
+              }}
+            />
+          </View>
+        </View>
+      )}
+      <TopicSheet
+        open={topic}
+        topic={stock ? "stocks" : "collateral"}
+        onClose={() => {
+          setTopic(false);
+        }}
+      />
       <UnsupportedSheet
         reason="token"
         open={unsupported}
@@ -377,32 +514,34 @@ export default function Asset() {
           setSetup(false);
         }}
       />
-    </SafeView>
+    </View>
   );
 }
 
-const stats = ["marketCapUSD", "volumeUSD24H", "fdvUSD"] as const;
+function Note({ onPress, text }: { onPress: () => void; text: string }) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      role="button"
+      aria-label={`${text} ${t("More information")}`}
+      hitSlop={12}
+      className="flex-row items-center gap-1.5 active:opacity-70"
+      onPress={onPress}
+    >
+      <Text footnote className="shrink text-muted">
+        {text}
+      </Text>
+      <Info size={16} className="text-subtle" />
+    </Pressable>
+  );
+}
 
 const magnitudes = [
-  [1e12, "t"],
-  [1e9, "b"],
-  [1e6, "m"],
-  [1e3, "k"],
+  [1e12, "trillion"],
+  [1e9, "billion"],
+  [1e6, "million"],
+  [1e3, "thousand"],
 ] as const;
-
-const labels = { marketCapUSD: "Market cap", volumeUSD24H: "1 day volume", fdvUSD: "FDV" } as const;
-
-const titles = {
-  marketCapUSD: "Market capitalization",
-  volumeUSD24H: "1 day volume",
-  fdvUSD: "Fully diluted value",
-} as const;
-
-const descriptions = {
-  marketCapUSD: "Total value of the tokens in circulation at the current price.",
-  volumeUSD24H: "Total value of this token traded in the last 24 hours.",
-  fdvUSD: "Value of the maximum token supply at the current price.",
-} as const;
 
 const Search = object({
   chainId: pipe(string(), regex(/^\d+$/), transform(Number)),
