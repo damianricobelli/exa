@@ -3829,6 +3829,10 @@ describe("manteca utils", () => {
       ["MIN_SIZE", "invalid order size"],
       ["WITHDRAW_DESTINATION", "invalid destination"],
       ["ADDRESS_LOOP", "invalid destination"],
+      ["CUIT_MISMATCH", "invalid destination"],
+      ["INVALID_ADDRESS", "invalid destination"],
+      ["INVALID_COUNTERPARTY_LEGAL_ID", "invalid destination"],
+      ["INVALID_DESTINATION", "invalid destination"],
     ])("maps %s to %s", async (status, message) => {
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
         mockFetchError(400, JSON.stringify({ internalStatus: status })),
@@ -3837,7 +3841,7 @@ describe("manteca utils", () => {
       await expect(manteca.createOfframp(request)).rejects.toThrow(message);
     });
 
-    it("throws blocked uif on a third-party payout", async () => {
+    it("throws over remittance limit on a third-party payout", async () => {
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")
         .mockResolvedValueOnce(mockFetchError(400, JSON.stringify({ internalStatus: "BLOCKED_UIF" })));
@@ -3847,7 +3851,7 @@ describe("manteca utils", () => {
         recipient: { legalIdNationality: "ARGENTINA" },
       } as const;
 
-      await expect(manteca.createOfframp(payout)).rejects.toThrow("blocked uif");
+      await expect(manteca.createOfframp(payout)).rejects.toThrow("over remittance limit");
       expect(fetchSpy.mock.calls[0]?.[1]?.body).toBe(JSON.stringify(payout));
     });
 
@@ -3912,9 +3916,25 @@ describe("manteca utils", () => {
       expect(captureException).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ["RECIPIENT_BLOCKED", 400],
+      ["RISKY_WITHDRAW_ADDRESS", 403],
+      ["SENDER_BLOCKED", 400],
+      ["USER_BLOCKED", 409],
+      ["USER_NEEDS_EXTRA_DOC", 409],
+    ])("throws blocked uif on %s", async (internalStatus, status) => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(mockFetchError(status, JSON.stringify({ internalStatus })));
+
+      await expect(manteca.createOfframp(request)).rejects.toThrow("blocked uif");
+      expect(captureException).toHaveBeenCalledExactlyOnceWith(expect.any(ServiceError), {
+        level: "warning",
+        fingerprint: ["offramp-held"],
+      });
+    });
+
     it("throws another refusal of a third-party payout as a manteca error", async () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-        mockFetchError(400, JSON.stringify({ internalStatus: "INVALID_COUNTERPARTY_LEGAL_ID" })),
+        mockFetchError(400, JSON.stringify({ internalStatus: "OPERATION_BLOCKED" })),
       );
 
       await expect(

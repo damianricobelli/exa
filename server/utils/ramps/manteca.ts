@@ -75,8 +75,7 @@ export const transfer = "transfer-" as const;
 
 export default function manteca(key: string, url: string) {
   let company:
-    | undefined
-    | { expiry: number; response: Promise<{ at: number; value: InferOutput<typeof BankingResponse> }> };
+    undefined | { expiry: number; response: Promise<{ at: number; value: InferOutput<typeof BankingResponse> }> };
   let minimum: undefined | { expiry: number; response: Promise<undefined | { at: number; value?: string }> };
   let principals: undefined | { expiry: number; response: Promise<string[]> };
   let live: undefined | { at: number; value: string[] };
@@ -292,7 +291,24 @@ export default function manteca(key: string, url: string) {
         if (!(error instanceof ServiceError)) return shapeless(error);
         if (error.status < 500) {
           const refusal = safeParse(pipe(string(), parseJson(), object({ internalStatus: string() })), error.cause);
-          if (refusal.success && refusal.output.internalStatus === "BLOCKED_UIF") throw new Error("blocked uif");
+          if (refusal.success) {
+            switch (refusal.output.internalStatus) {
+              case "BLOCKED_UIF":
+                throw new Error(ramp.recipient ? "over remittance limit" : "blocked uif");
+              case "RECIPIENT_BLOCKED":
+              case "RISKY_WITHDRAW_ADDRESS":
+              case "SENDER_BLOCKED":
+              case "USER_BLOCKED":
+              case "USER_NEEDS_EXTRA_DOC":
+                captureException(error, { level: "warning", fingerprint: ["offramp-held"] });
+                throw new Error("blocked uif", { cause: error });
+              case "CUIT_MISMATCH":
+              case "INVALID_ADDRESS":
+              case "INVALID_COUNTERPARTY_LEGAL_ID":
+              case "INVALID_DESTINATION":
+                throw new Error("invalid destination");
+            }
+          }
           if (
             ramp.recipient &&
             error.status === 403 &&

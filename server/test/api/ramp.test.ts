@@ -4204,7 +4204,10 @@ describe("ramp api", () => {
       const response = await send();
 
       expect(response.status).toBe(409);
-      await expect(response.json()).resolves.toStrictEqual({ code: "offramp open" });
+      await expect(response.json()).resolves.toStrictEqual({
+        code: "offramp open",
+        expireAt: new Date(new Date(expireAt).getTime() + later).toISOString(),
+      });
     });
 
     it.each([
@@ -4720,7 +4723,7 @@ describe("ramp api", () => {
       const response = await post({}, { live: [{ ...synthetic, ...change } as never] });
 
       expect(response.status).toBe(409);
-      await expect(response.json()).resolves.toStrictEqual({ code: "offramp open" });
+      await expect(response.json()).resolves.toStrictEqual({ code: "offramp open", expireAt });
       expect(create).not.toHaveBeenCalled();
       await expect(stored()).resolves.toBeUndefined();
     });
@@ -5538,7 +5541,9 @@ describe("ramp api", () => {
 
         it.each([
           ["blocked uif", "offramp held"],
-          ["third party refused", "not owner"],
+          ["invalid destination", "invalid destination"],
+          ["over remittance limit", "over remittance limit"],
+          ["third party refused", "third party refused"],
         ])("maps %s from manteca to %s", async (message, code) => {
           const setAttribute = vi.fn<Span["setAttribute"]>();
           vi.mocked(getActiveSpan).mockReturnValueOnce({ setAttribute } as unknown as Span);

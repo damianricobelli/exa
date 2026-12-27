@@ -687,12 +687,10 @@ Returns \`pending\` while a verification is in review. When the provider needs m
               if (error instanceof Error && error.message === "manteca user inactive") {
                 return c.json({ code: "not approved" }, 400);
               }
-              if (
-                !(
-                  error instanceof Error &&
-                  is(picklist(["missing fields", "no document", "not supported chain id"]), error.message)
-                )
-              ) {
+              if (!(
+                error instanceof Error &&
+                is(picklist(["missing fields", "no document", "not supported chain id"]), error.message)
+              )) {
                 captureException(error, { level: "error", contexts: { credential } });
               }
               if (error instanceof Error) {
@@ -844,14 +842,12 @@ Returns \`pending\` while a verification is in review. When the provider needs m
                       })
                   : undefined;
               if (syncing(inquiry)) return c.json({ code: "pending" }, 200);
-              if (
-                !(
-                  error instanceof Error &&
-                  (error.message === "missing fields" ||
-                    error.message === "no document" ||
-                    error.message === "not available")
-                )
-              ) {
+              if (!(
+                error instanceof Error &&
+                (error.message === "missing fields" ||
+                  error.message === "no document" ||
+                  error.message === "not available")
+              )) {
                 captureException(error, { level: "error", contexts: { credential } });
               }
               if (error instanceof ServiceError && error.status === 422) return c.json({ code: "not supported" }, 400);
@@ -1254,11 +1250,11 @@ Start or resume the persona inquiry where the authenticated user adds a national
       describeRoute({
         summary: "Start offramp",
         description: `
-Start an offramp of \`amount\` USDC to \`currency\`, paid out to \`to\`, an account of the authenticated user: a CBU, CVU or alias for ARS, a pix key for BRL (cpf, phone with \`+55\`, email or random key), or a bre-b key for COP (\`@\` alias, id number, phone with \`+57\` or email). A phone key needs its country code: without it, it reads as an id number. Only users with an active manteca account in the country of \`currency\` (Argentina for ARS, Brazil for BRL, Colombia for COP) can offramp, and only to an account whose holder tax id matches the user's. A request may pay out to an account held by someone else, as a transfer from the user to its holder, by sending as \`recipient\` the holder's \`name\` and masked \`legalId\` exactly as manteca resolves them for \`to\`, once the user confirmed them: when the holder resolved for \`to\` is another one, or has no name or tax id, it returns \`not owner\`, as it does while manteca doesn't enable third-party payouts. When manteca's compliance holds the payout, such as one over the user's remittance limit or one that needs proof of the funds' origin, it returns \`400\` with \`offramp held\`.
+Start an offramp of \`amount\` USDC to \`currency\`, paid out to \`to\`, an account of the authenticated user: a CBU, CVU or alias for ARS, a pix key for BRL (cpf, phone with \`+55\`, email or random key), or a bre-b key for COP (\`@\` alias, id number, phone with \`+57\` or email). A phone key needs its country code: without it, it reads as an id number. Only users with an active manteca account in the country of \`currency\` (Argentina for ARS, Brazil for BRL, Colombia for COP) can offramp, and only to an account whose holder tax id matches the user's. A request may pay out to an account held by someone else, as a transfer from the user to its holder, by sending as \`recipient\` the holder's \`name\` and masked \`legalId\` exactly as manteca resolves them for \`to\`, once the user confirmed them: when the holder resolved for \`to\` is another one, or has no name or tax id, it returns \`not owner\`. While manteca doesn't enable third-party payouts, it returns \`third party refused\`. When it would exceed what the user can send to others in a day, month or year, it returns \`over remittance limit\`. When manteca's compliance holds the payout, such as one that needs proof of the funds' origin, it returns \`400\` with \`offramp held\`.
 
 The response carries the \`address\` to withdraw exactly \`amount\` USDC to, the quoted \`price\` in \`currency\` per USDC and \`expireAt\`. A withdraw that executes later than ~30 s before \`expireAt\` is skipped and the funds stay in the account. One that executes before it sells at the market price, which may differ from the quoted one.
 
-\`id\` identifies the attempt and is case-insensitive: a retry with the same \`id\` returns the same offramp, whatever \`amount\` and \`to\` it sends. A retry with the \`id\` of an offramp that can no longer execute, because it ended or expires before a withdraw signed in the next ~3 minutes could reach it, returns \`409\` with \`offramp expired\`: start a new attempt with a new \`id\`. A request with a new \`id\` returns \`409\` with \`offramp open\` while another offramp of the user could still take a withdraw signed in the next ~3 minutes, that is, until ~3 minutes before its \`expireAt\`, or \`409\` with \`offramp pending\` while funds are on their way to one, including a withdraw that already executed to an offramp manteca still lists. Of overlapping attempts, any whose offramp expires before another one answered for the user returns \`409\` with \`offramp open\`, retries included, since only the offramp that expires last can take the withdraw. A request with a new \`id\` also returns \`409\` with \`offramp pending\` when funds were withdrawn to the deposit address of a live offramp in the last ~2 minutes. When USDC of a previous offramp is still in the user's manteca balance, it returns \`409\` with \`balance pending\` and that \`amount\`. This request does not move it.
+\`id\` identifies the attempt and is case-insensitive: a retry with the same \`id\` returns the same offramp, whatever \`amount\` and \`to\` it sends. A retry with the \`id\` of an offramp that can no longer execute, because it ended or expires before a withdraw signed in the next ~3 minutes could reach it, returns \`409\` with \`offramp expired\`: start a new attempt with a new \`id\`. A request with a new \`id\` returns \`409\` with \`offramp open\` while another offramp of the user could still take a withdraw signed in the next ~3 minutes, that is, until ~3 minutes before the \`expireAt\` of the response, or \`409\` with \`offramp pending\` while funds are on their way to one, including a withdraw that already executed to an offramp manteca still lists. Of overlapping attempts, any whose offramp expires before another one answered for the user returns \`409\` with \`offramp open\`, retries included, since only the offramp that expires last can take the withdraw. A request with a new \`id\` also returns \`409\` with \`offramp pending\` when funds were withdrawn to the deposit address of a live offramp in the last ~2 minutes. When USDC of a previous offramp is still in the user's manteca balance, it returns \`409\` with \`balance pending\` and that \`amount\`. This request does not move it.
         `,
         tags: ["Ramp"],
         security: [{ credentialAuth: [] }],
@@ -1283,6 +1279,8 @@ The response carries the \`address\` to withdraw exactly \`amount\` USDC to, the
                       "not owner",
                       "not supported",
                       "offramp held",
+                      "over remittance limit",
+                      "third party refused",
                     ]),
                   }),
                   { errorMode: "ignore" },
@@ -1296,7 +1294,8 @@ The response carries the \`address\` to withdraw exactly \`amount\` USDC to, the
               "application/json": {
                 schema: resolver(
                   union([
-                    object({ code: picklist(["offramp expired", "offramp open", "offramp pending"]) }),
+                    object({ code: picklist(["offramp expired", "offramp pending"]) }),
+                    OfframpOpen,
                     BalancePending,
                   ]),
                   { errorMode: "ignore" },
@@ -1414,14 +1413,18 @@ The response carries the \`address\` to withdraw exactly \`amount\` USDC to, the
           root?.setAttribute("offramp.code", "offramp pending");
           return c.json({ code: "offramp pending" }, 409);
         }
-        if (
-          live.some((synthetic) => {
+        const open = Math.max(
+          ...live.map((synthetic) => {
             const expireAt = offrampExpiry(synthetic);
-            return !!expireAt && Date.now() + reach < new Date(expireAt).getTime();
-          })
-        ) {
+            return expireAt ? new Date(expireAt).getTime() : 0;
+          }),
+        );
+        if (Date.now() + reach < open) {
           root?.setAttribute("offramp.code", "offramp open");
-          return c.json({ code: "offramp open" }, 409);
+          return c.json(
+            { code: "offramp open", expireAt: new Date(open).toISOString() } satisfies InferOutput<typeof OfframpOpen>,
+            409,
+          );
         }
         using attempt = overlap([
           manteca.getMinimum(),
@@ -1596,8 +1599,12 @@ The response carries the \`address\` to withdraw exactly \`amount\` USDC to, the
             return c.json({ code: error.message }, 400);
           }
           if (error instanceof Error && error.message === "third party refused") {
-            root?.setAttribute("offramp.code", "not owner");
-            return c.json({ code: "not owner" }, 400);
+            root?.setAttribute("offramp.code", "third party refused");
+            return c.json({ code: "third party refused" }, 400);
+          }
+          if (error instanceof Error && error.message === "over remittance limit") {
+            root?.setAttribute("offramp.code", "over remittance limit");
+            return c.json({ code: "over remittance limit" }, 400);
           }
           if (error instanceof Error && error.message === "blocked uif") {
             root?.setAttribute("offramp.code", "offramp held");
@@ -1684,11 +1691,18 @@ The response carries the \`address\` to withdraw exactly \`amount\` USDC to, the
               sql`${transactions.payload}->>'type' = 'offramp'`,
               sql`((${transactions.payload}->>'expireAt')::bigint, ${transactions.id} COLLATE "C") > (${new Date(expireAt).getTime()}::bigint, ${externalId}::text COLLATE "C")`,
             ),
-            columns: { id: true },
+            orderBy: sql`(${transactions.payload}->>'expireAt')::bigint DESC`,
+            columns: { payload: true },
           });
           if (newer) {
             root?.setAttribute("offramp.code", "offramp open");
-            return c.json({ code: "offramp open" }, 409);
+            return c.json(
+              {
+                code: "offramp open",
+                expireAt: new Date(parse(object({ expireAt: number() }), newer.payload).expireAt).toISOString(),
+              } satisfies InferOutput<typeof OfframpOpen>,
+              409,
+            );
           }
           logger.info("offramp start", { "ramp.id": externalId, amount: order.amount, price, expireAt });
           return c.json(
@@ -2673,6 +2687,8 @@ const Recipient = optional(
 const OfframpRequest = { id: pipe(string(), uuid(), toLowerCase()), amount: Amount, recipient: Recipient };
 
 const BalancePending = object({ code: literal("balance pending"), amount: string() });
+
+const OfframpOpen = object({ code: literal("offramp open"), expireAt: string() });
 
 const PayPending = object({ code: literal("payment pending"), userOpHash: Hash });
 
