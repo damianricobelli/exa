@@ -36,6 +36,7 @@ import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useBusiness from "../../utils/useBusiness";
 import useColor from "../../utils/useColor";
+import useDesktop from "../../utils/useDesktop";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useLocalCurrency from "../../utils/useLocalCurrency";
 import { businessOrigin } from "../auth/SignInDialog";
@@ -55,6 +56,7 @@ export default function Settings() {
     t,
     i18n: { language },
   } = useTranslation();
+  const desktop = useDesktop();
   const router = useRouter();
   const background = useColor("background");
   const { address } = useAccount();
@@ -69,6 +71,114 @@ export default function Settings() {
   const close = () => {
     setSheet(undefined);
   };
+  const themes = !isBaseTheme && (
+    <Group
+      title={t("Theme")}
+      note={
+        theme === "system"
+          ? desktop
+            ? t("Automatic follows your computer's theme.")
+            : t("Automatic follows your phone's theme.")
+          : undefined
+      }
+    >
+      <Segments
+        className="bg-transparent p-0"
+        items={[
+          { key: "system", label: t("Automatic") },
+          { key: "light", label: t("Light") },
+          { key: "dark", label: t("Dark") },
+        ]}
+        value={theme}
+        onChange={(value) => {
+          queryClient.setQueryData(["settings", "theme"], value);
+        }}
+      />
+    </Group>
+  );
+  const localCurrency = (
+    <GroupRow
+      icon={Banknote}
+      title={t("Local currency")}
+      value={currency ? currencyName(currency, language) : undefined}
+      onPress={() => {
+        router.push("/currency");
+      }}
+    />
+  );
+  const amounts = (
+    <GroupRow
+      role="switch"
+      aria-checked={!!hidden}
+      icon={EyeOff}
+      title={t("Hide amounts")}
+      trailing={<Switch checked={!!hidden} />}
+      onPress={() => {
+        queryClient.setQueryData(["settings", "sensitive"], !hidden);
+      }}
+    />
+  );
+  const logout = (
+    <Group>
+      <GroupRow
+        icon={LogOut}
+        title={t("Log out")}
+        titleClassName="text-danger"
+        trailing={null}
+        onPress={() => {
+          setSheet("logout");
+        }}
+      />
+    </Group>
+  );
+  const coverage = process.env.EXPO_PUBLIC_ENV === "e2e" && (
+    <Group>
+      <GroupRow
+        icon={SendHorizontal}
+        title="Submit coverage"
+        value={submitted ? t("Finished") : undefined}
+        trailing={null}
+        onPress={() => {
+          submitCoverage();
+        }}
+      />
+    </Group>
+  );
+  const version = (
+    <Pressable
+      role="button"
+      hitSlop={12}
+      className="mt-6 self-center web:desktop:self-start web:desktop:ml-4 active:opacity-70"
+      onPress={() => {
+        setStringAsync(release)
+          .then(() => {
+            toast.success(t("Copied!"));
+          })
+          .catch(reportError);
+      }}
+    >
+      <Text footnote className="text-center text-muted">
+        {t("Version {{version}}", { version: release })}
+      </Text>
+    </Pressable>
+  );
+  if (desktop)
+    return (
+      <>
+        <Header title={t("Preferences")} />
+        <View className="-mt-6 px-5">
+          {themes}
+          <Group title={t("Amounts")}>
+            {localCurrency}
+            {amounts}
+          </Group>
+          {logout}
+          {coverage}
+          {version}
+        </View>
+        <LogoutSheet open={sheet === "logout"} onClose={close} />
+      </>
+    );
   return (
     <SafeView className="size-full bg-background pb-0">
       <Header
@@ -132,22 +242,7 @@ export default function Settings() {
             }}
           />
         </Group>
-        {!isBaseTheme && (
-          <Group title={t("Theme")} note={theme === "system" ? t("Automatic follows your phone's theme.") : undefined}>
-            <Segments
-              className="bg-transparent p-0"
-              items={[
-                { key: "system", label: t("Automatic") },
-                { key: "light", label: t("Light") },
-                { key: "dark", label: t("Dark") },
-              ]}
-              value={theme}
-              onChange={(value) => {
-                queryClient.setQueryData(["settings", "theme"], value);
-              }}
-            />
-          </Group>
-        )}
+        {themes}
         <Group title={t("Preferences")}>
           {Platform.OS !== "web" && (
             <GroupRow
@@ -158,24 +253,8 @@ export default function Settings() {
               }}
             />
           )}
-          <GroupRow
-            icon={Banknote}
-            title={t("Local currency")}
-            value={currency ? currencyName(currency, language) : undefined}
-            onPress={() => {
-              router.push("/currency");
-            }}
-          />
-          <GroupRow
-            role="switch"
-            aria-checked={!!hidden}
-            icon={EyeOff}
-            title={t("Hide amounts")}
-            trailing={<Switch checked={!!hidden} />}
-            onPress={() => {
-              queryClient.setQueryData(["settings", "sensitive"], !hidden);
-            }}
-          />
+          {localCurrency}
+          {amounts}
         </Group>
         <Group title={t("More from Exa")}>
           <GroupRow
@@ -211,46 +290,9 @@ export default function Settings() {
             }}
           />
         </Group>
-        <Group>
-          <GroupRow
-            icon={LogOut}
-            title={t("Log out")}
-            titleClassName="text-danger"
-            trailing={null}
-            onPress={() => {
-              setSheet("logout");
-            }}
-          />
-        </Group>
-        {process.env.EXPO_PUBLIC_ENV === "e2e" && (
-          <Group>
-            <GroupRow
-              icon={SendHorizontal}
-              title="Submit coverage"
-              value={submitted ? t("Finished") : undefined}
-              trailing={null}
-              onPress={() => {
-                submitCoverage();
-              }}
-            />
-          </Group>
-        )}
-        <Pressable
-          role="button"
-          hitSlop={12}
-          className="mt-6 self-center active:opacity-70"
-          onPress={() => {
-            setStringAsync(release)
-              .then(() => {
-                toast.success(t("Copied!"));
-              })
-              .catch(reportError);
-          }}
-        >
-          <Text footnote className="text-center text-muted">
-            {t("Version {{version}}", { version: release })}
-          </Text>
-        </Pressable>
+        {logout}
+        {coverage}
+        {version}
       </ScrollView>
       <LogoutSheet open={sheet === "logout"} onClose={close} />
     </SafeView>

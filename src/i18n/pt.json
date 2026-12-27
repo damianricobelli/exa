@@ -1568,5 +1568,15 @@
   "Paid on time": "Paga em dia",
   "Paid late": "Paga com atraso",
   "Full": "Completa",
-  "A part": "Uma parte"
+  "A part": "Uma parte",
+  "Automatic follows your computer's theme.": "Automático segue o tema do seu computador.",
+  "Contact": "Contato",
+  "There's no activity with this contact yet.": "Ainda não há movimentações com este contato.",
+  "Can't sign in?": "Não consegue entrar?",
+  "If you can't sign in": "Se você não consegue entrar",
+  "If your passkey is on your phone, choose “Sign in with passkey” and scan the QR code your browser shows.": "Se a sua passkey está no celular, escolha “Entrar com passkey” e escaneie o QR que o navegador mostra.",
+  "If you saved it in iCloud Keychain or Google, sign in to that account on this computer.": "Se você a salvou nas Chaves do iCloud ou no Google, entre nessa conta neste computador.",
+  "You sign in and confirm with your fingerprint, your face or the code of your computer or phone. There's no password to remember.": "Você entra e confirma com a sua digital, o seu rosto ou o código do computador ou celular. Não há senha para lembrar.",
+  "Save it in a manager that syncs, like iCloud Keychain or Google. If it lives on a single device and you lose it, you lose your access.": "Guarde-a em um gerenciador que sincronize, como as Chaves do iCloud ou o Google. Se ficar em um único aparelho e você o perder, perde o acesso.",
+  "Transactions": "Movimentações"
 }

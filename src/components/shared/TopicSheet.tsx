@@ -1,4 +1,4 @@
-import React from "react";
+import React, { use } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useRouter } from "expo-router";
@@ -13,10 +13,12 @@ import TextButton from "./TextButton";
 import { presentArticle } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
 import useMarkets from "../../utils/useMarkets";
+import PaneContext from "../context/PaneContext";
 
 export default function TopicSheet({ onClose, open, topic }: { onClose: () => void; open: boolean; topic?: Topic }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const pane = use(PaneContext) === "pane";
   const topics = useTopics();
   const content = topic && topics[topic];
   const article = content?.article;
@@ -30,7 +32,7 @@ export default function TopicSheet({ onClose, open, topic }: { onClose: () => vo
       {!!article && (
         <TextButton
           footnote
-          className="self-start"
+          align="start"
           onPress={() => {
             presentArticle(article).catch(reportError);
           }}
@@ -48,9 +50,11 @@ export default function TopicSheet({ onClose, open, topic }: { onClose: () => vo
           <Button.Label>{t("Add assets")}</Button.Label>
         </Button>
       )}
-      <Button variant="secondary" onPress={onClose}>
-        <Button.Label>{t("Got it")}</Button.Label>
-      </Button>
+      {!pane && (
+        <Button variant="secondary" onPress={onClose}>
+          <Button.Label>{t("Got it")}</Button.Label>
+        </Button>
+      )}
     </InfoSheet>
   );
 }

@@ -126,6 +126,10 @@
     & > * {
       border-inline: max(0px, calc((100cqw - 580px) / 2)) solid transparent;
     }
+
+    & :has(+ .page-footer) {
+      flex: 0 1 auto;
+    }
   }
 }
 

@@ -14,6 +14,7 @@ import currencyName from "../../utils/currencyName";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import searchText from "../../utils/searchText";
+import useDesktop from "../../utils/useDesktop";
 import useLocalCurrency, { localRatesOptions } from "../../utils/useLocalCurrency";
 import EmptyState from "../shared/EmptyState";
 import Header from "../shared/Header";
@@ -29,6 +30,7 @@ export default function Currency() {
     t,
     i18n: { language },
   } = useTranslation();
+  const desktop = useDesktop();
   const router = useRouter();
   const [search, setSearch] = useState("");
   const { currency: selected } = useLocalCurrency();
@@ -54,10 +56,10 @@ export default function Currency() {
     else router.replace("/settings");
   }
   return (
-    <SafeView className="size-full bg-background pb-0">
+    <SafeView className="size-full bg-background pb-0 web:desktop:h-[calc(100dvh-124px)]">
       <Header title={t("Local currency")} onBack={goBack} />
       <SearchInput
-        className="mx-5 mt-4"
+        className="mx-5 mt-4 web:desktop:mt-0"
         aria-label={t("Country or currency")}
         placeholder={t("Country or currency")}
         value={search}
@@ -121,7 +123,7 @@ export default function Currency() {
             onPress={() => {
               selectionAsync().catch(reportError);
               queryClient.setQueryData(["settings", "currency"], currency);
-              goBack();
+              if (!desktop) goBack();
             }}
           />
         )}

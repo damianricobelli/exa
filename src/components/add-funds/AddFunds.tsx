@@ -2,7 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, usePathname, useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 import { BaseError, CallExecutionError, ContractFunctionRevertedError, isAddress } from "viem";
@@ -12,6 +12,7 @@ import { useConnection, useEnsName } from "wagmi";
 import chain from "@exactly/common/generated/chain";
 import shortenHex from "@exactly/common/shortenHex";
 
+import AddCrypto from "./AddCrypto";
 import { ShieldCheck } from "../../generated/icons/ShieldCheck";
 import { Wallet } from "../../generated/icons/Wallet";
 import { byCurrency, currencies } from "../../utils/currencies";
@@ -19,11 +20,14 @@ import fundingExit from "../../utils/fundingExit";
 import { newMessage } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
 import useBusiness from "../../utils/useBusiness";
+import useDesktop from "../../utils/useDesktop";
 import useInsets from "../../utils/useInsets";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useRampProviders from "../../utils/useRampProviders";
 import ownerConfig from "../../utils/wagmi/owner";
 import Transfers from "../business/Transfers";
+import PaneContext from "../context/PaneContext";
+import Page from "../desktop/Page";
 import RampButton from "../ramp/RampButton";
 import CryptoRow from "../shared/CryptoRow";
 import Header from "../shared/Header";
@@ -36,9 +40,13 @@ import Section from "../shared/Section";
 import type { AuthMethod } from "../../utils/queryClient";
 import type { Credential } from "@exactly/common/validation";
 
-export default function AddFunds() {
+export default function AddFunds({ children }: { children?: React.ReactNode }) {
+  const desktop = useDesktop();
+  const pathname = usePathname();
+  const crypto = !pathname.startsWith("/add-funds/") || pathname === "/add-funds/add-crypto";
   const business = useIsBusiness();
-  const { type } = useLocalSearchParams();
+  const parameters = useLocalSearchParams();
+  const { type } = parameters;
   const router = useRouter();
   const insets = useInsets();
   const { t } = useTranslation();
@@ -76,7 +84,7 @@ export default function AddFunds() {
   const { isKYCApproved, hasFiat, isPending, providers } = useRampProviders("onramp");
   const { transfers: step, locked, profile } = useBusiness();
   const transfers = locked ? profile : step;
-  if (type === "crypto") return <Redirect href="/add-funds/add-crypto" />;
+  if (type === "crypto" && !children) return <Redirect href="/add-funds/add-crypto" />;
   const banks = (["manteca", "bridge"] as const)
     .flatMap((key) => {
       const provider = providers?.[key];
@@ -105,6 +113,107 @@ export default function AddFunds() {
     )
     .sort((a, b) => byCurrency(a.currency, b.currency));
 
+  const sources = (
+    <>
+      {business && transfers !== "completed" ? (
+        <View className="px-5">
+          <Transfers
+            step={transfers}
+            onPress={() => {
+              router.push("/business");
+            }}
+          />
+        </View>
+      ) : (
+        hasFiat !== false &&
+        (business || chain.id !== base.id) && (
+          <Section title={t("From a bank")} className="web:desktop:gap-2">
+            {!business && !isKYCApproved ? (
+              <Row
+                icon={ShieldCheck}
+                title={t("Verify your identity")}
+                subtitle={t("To have accounts in your name in {{total}} currencies", {
+                  total: Object.keys(currencies).length,
+                })}
+                onPress={() => {
+                  router.push("/identity");
+                }}
+              />
+            ) : isPending ? (
+              Array.from({ length: 4 }, (_, index) => <RowSkeleton key={index} trailing={false} />)
+            ) : (
+              <>
+                {banks.map(({ currency, key, status, verification }) => (
+                  <RampButton
+                    key={`${key}-${currency}`}
+                    currency={currency}
+                    direction="onramp"
+                    provider={key}
+                    status={status}
+                    verification={verification}
+                    selected={desktop ? parameters.currency === currency && !crypto : undefined}
+                  />
+                ))}
+                {providers?.bridge.status === "CONTACT_SUPPORT" && (
+                  <View className="px-5 pt-3">
+                    <InfoAlert
+                      title={t("Bank deposits aren’t available for your account.")}
+                      actionText={t("Contact support")}
+                      onPress={() => {
+                        newMessage(t("Bank deposits aren’t available for my account.")).catch(reportError);
+                      }}
+                    />
+                  </View>
+                )}
+              </>
+            )}
+          </Section>
+        )
+      )}
+      <Section title={t("From a wallet or exchange")} className="web:desktop:gap-2">
+        {method === "siwe" && (
+          <Row
+            icon={Wallet}
+            title={connector?.name ?? t("With connected wallet")}
+            subtitle={
+              ownerAccount && t("Connected, {{address}}", { address: ensName ?? shortenHex(ownerAccount, 4, 4) })
+            }
+            onPress={() => {
+              router.push("/add-funds/bridge");
+            }}
+          />
+        )}
+        <CryptoRow
+          selected={desktop ? crypto : undefined}
+          onPress={() => {
+            (desktop ? router.replace : router.push)("/add-funds/add-crypto");
+          }}
+        />
+      </Section>
+    </>
+  );
+  if (desktop)
+    return (
+      <Page
+        title={t("Deposit")}
+        topic="deposits"
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.dismissTo(fundingExit("/transfer"));
+        }}
+      >
+        <View className="gap-6 web:split:flex-row web:split:items-start">
+          <View className="gap-8 web:split:w-90 web:split:shrink-0">{sources}</View>
+          <View className="min-w-0 max-w-150 flex-1 px-5">
+            <View className="rounded-[22px] bg-surface">
+              <View className="pane-scope px-1 pt-4 pb-1">
+                <PaneContext value="section">{children ?? <AddCrypto />}</PaneContext>
+              </View>
+            </View>
+          </View>
+        </View>
+      </Page>
+    );
   return (
     <SafeView className="size-full bg-background pb-0">
       <Header
@@ -120,79 +229,7 @@ export default function AddFunds() {
         contentContainerClassName="gap-8 pt-4"
         contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
       >
-        {business && transfers !== "completed" ? (
-          <View className="px-5">
-            <Transfers
-              step={transfers}
-              onPress={() => {
-                router.push("/business");
-              }}
-            />
-          </View>
-        ) : (
-          hasFiat !== false &&
-          (business || chain.id !== base.id) && (
-            <Section title={t("From a bank")}>
-              {!business && !isKYCApproved ? (
-                <Row
-                  icon={ShieldCheck}
-                  title={t("Verify your identity")}
-                  subtitle={t("To have accounts in your name in {{total}} currencies", {
-                    total: Object.keys(currencies).length,
-                  })}
-                  onPress={() => {
-                    router.push("/identity");
-                  }}
-                />
-              ) : isPending ? (
-                Array.from({ length: 4 }, (_, index) => <RowSkeleton key={index} trailing={false} />)
-              ) : (
-                <>
-                  {banks.map(({ currency, key, status, verification }) => (
-                    <RampButton
-                      key={`${key}-${currency}`}
-                      currency={currency}
-                      direction="onramp"
-                      provider={key}
-                      status={status}
-                      verification={verification}
-                    />
-                  ))}
-                  {providers?.bridge.status === "CONTACT_SUPPORT" && (
-                    <View className="px-5 pt-3">
-                      <InfoAlert
-                        title={t("Bank deposits aren’t available for your account.")}
-                        actionText={t("Contact support")}
-                        onPress={() => {
-                          newMessage(t("Bank deposits aren’t available for my account.")).catch(reportError);
-                        }}
-                      />
-                    </View>
-                  )}
-                </>
-              )}
-            </Section>
-          )
-        )}
-        <Section title={t("From a wallet or exchange")}>
-          {method === "siwe" && (
-            <Row
-              icon={Wallet}
-              title={connector?.name ?? t("With connected wallet")}
-              subtitle={
-                ownerAccount && t("Connected, {{address}}", { address: ensName ?? shortenHex(ownerAccount, 4, 4) })
-              }
-              onPress={() => {
-                router.push("/add-funds/bridge");
-              }}
-            />
-          )}
-          <CryptoRow
-            onPress={() => {
-              router.push("/add-funds/add-crypto");
-            }}
-          />
-        </Section>
+        {sources}
       </ScrollView>
     </SafeView>
   );

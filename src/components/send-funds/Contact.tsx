@@ -21,9 +21,12 @@ import { UserX } from "../../generated/icons/UserX";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
 import useContacts, { type Contact as Person } from "../../utils/useContacts";
+import useDesktop from "../../utils/useDesktop";
 import useInsets from "../../utils/useInsets";
 import ActivityItem from "../activity/ActivityItem";
 import ActivitySheet from "../activity/ActivitySheet";
+import Page from "../desktop/Page";
+import Split from "../desktop/Split";
 import Avatar from "../shared/Avatar";
 import EmptyState from "../shared/EmptyState";
 import Header from "../shared/Header";
@@ -34,6 +37,7 @@ import RowSkeleton from "../shared/RowSkeleton";
 import SafeView from "../shared/SafeView";
 import Section from "../shared/Section";
 import Button from "../shared/StyledButton";
+import Switch from "../shared/Switch";
 import Text from "../shared/Text";
 import TextButton from "../shared/TextButton";
 
@@ -42,6 +46,7 @@ import type { ActivityItem as Item } from "../../utils/queryClient";
 export default function Contact() {
   const { t } = useTranslation();
   const router = useRouter();
+  const desktop = useDesktop();
   const insets = useInsets();
   const { id } = useLocalSearchParams();
   const { contacts, isPending, remove, update } = useContacts();
@@ -80,6 +85,226 @@ export default function Contact() {
         item.type === "sent" &&
         [item.receiver, item.offramp?.destination].some((value) => value && values.has(value.toLowerCase())),
     ) ?? [];
+  const sheets = (
+    <>
+      <ContactSheet open={sheet === "choose"} contact={contact} onClose={close} />
+      <NewAccountSheet open={sheet === "new"} contact={contact.id} onClose={close} />
+      <InfoSheet open={sheet === "account"} title={selected?.name ?? ""} onClose={close}>
+        {!!selected?.value && (
+          <Pressable
+            role="button"
+            aria-label={t("Copy {{value}}", { value: selected.value })}
+            className="min-h-14 flex-row items-center gap-3 rounded-2xl bg-surface px-4 py-3 active:opacity-70"
+            onPress={() => {
+              setStringAsync(selected.value ?? "")
+                .then(() => {
+                  toast.success(t("Copied"));
+                })
+                .catch(reportError);
+            }}
+          >
+            <Text subHeadline className="flex-1 wrap-anywhere">
+              {selected.value}
+            </Text>
+            <Copy size={20} />
+          </Pressable>
+        )}
+        <View className="gap-2">
+          <Button
+            onPress={() => {
+              close();
+              selected?.open();
+            }}
+          >
+            <Button.Label>{t("Send to this account")}</Button.Label>
+          </Button>
+          {selected?.edit && (
+            <Button
+              variant="secondary"
+              onPress={() => {
+                close();
+                selected.edit?.();
+              }}
+            >
+              <Button.Label>{t("Edit account")}</Button.Label>
+            </Button>
+          )}
+          {contact.accounts.length > 1 && (
+            <Button
+              variant="secondary"
+              onPress={() => {
+                close();
+                if (selected) remove({ accounts: [selected] });
+              }}
+            >
+              <Button.Label className="text-danger">{t("Delete account")}</Button.Label>
+            </Button>
+          )}
+        </View>
+      </InfoSheet>
+      <DeleteContactSheet
+        contact={contact}
+        open={sheet === "delete"}
+        onClose={close}
+        onDelete={() => {
+          close();
+          forget();
+        }}
+      />
+      <ActivitySheet />
+    </>
+  );
+  const activityRows = (
+    <>
+      {movements.slice(0, limit).map((item) => (
+        <ActivityItem key={item.id} columns={desktop ? "home" : undefined} item={item} />
+      ))}
+      {movements.length > limit && (
+        <TextButton
+          footnote
+          className="leading-11"
+          onPress={() => {
+            setLimit(limit + 10);
+          }}
+        >
+          {t("See {{count}} more", { count: Math.min(10, movements.length - limit) })}
+        </TextButton>
+      )}
+    </>
+  );
+  const accountRows = (
+    <>
+      {contact.accounts.map((account) => (
+        <AccountRow
+          key={account.id}
+          account={account}
+          onPress={() => {
+            setSelected(account);
+            setSheet("account");
+          }}
+        />
+      ))}
+      <Row
+        icon={Plus}
+        title={t("Add another account")}
+        trailing={null}
+        onPress={() => {
+          setSheet("new");
+        }}
+      />
+    </>
+  );
+  const deletion = (
+    <Row
+      icon={Trash2}
+      title={t("Delete contact")}
+      titleClassName="text-danger"
+      trailing={null}
+      onPress={() => {
+        if (contact.accounts.some(({ edit }) => edit)) setSheet("delete");
+        else forget();
+      }}
+    />
+  );
+  if (desktop) {
+    return (
+      <Page title={t("Contact")} onBack={goBack}>
+        <Split
+          aside={
+            <View className="gap-9 pt-2">
+              <Section title={t("Accounts")} className="gap-2">
+                {accountRows}
+              </Section>
+              <View>
+                <Row
+                  role="switch"
+                  aria-checked={contact.favorite}
+                  icon={Star}
+                  title={t("Show first")}
+                  trailing={<Switch checked={contact.favorite} />}
+                  onPress={() => {
+                    update(contact, { favorite: !contact.favorite });
+                  }}
+                />
+                {deletion}
+              </View>
+            </View>
+          }
+        >
+          <View className="gap-10">
+            <View className="min-h-18 flex-row items-center gap-4 px-5">
+              <Avatar name={contact.name} currency={contact.accounts[0]?.currency} size={72} />
+              {name === undefined ? (
+                <>
+                  <View className="min-w-0 flex-1 flex-row items-center gap-1">
+                    <Text title emphasized className="shrink" numberOfLines={1}>
+                      {contact.name}
+                    </Text>
+                    <IconButton
+                      icon={Pencil}
+                      size={18}
+                      className="text-subtle"
+                      aria-label={t("Change the name, {{name}}", { name: contact.name })}
+                      onPress={() => {
+                        setName(contact.name);
+                      }}
+                    />
+                  </View>
+                  <Button
+                    onPress={() => {
+                      if (contact.accounts.length > 1) setSheet("choose");
+                      else contact.accounts[0]?.open();
+                    }}
+                  >
+                    <ArrowUpRight size={20} className="text-accent-foreground" />
+                    <Button.Label>{t("Send", { context: "home" })}</Button.Label>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <TextInput
+                    ref={focus}
+                    selectTextOnFocus
+                    aria-label={t("Name")}
+                    autoComplete="off"
+                    enterKeyHint="done"
+                    className="h-11.5 min-w-0 flex-1 rounded-[14px] bg-surface px-4 font-semibold text-foreground ring-2 ring-focus outline-none"
+                    value={name}
+                    onChangeText={setName}
+                    onSubmitEditing={save}
+                    onKeyPress={({ nativeEvent: { key } }) => {
+                      if (key === "Escape") setName(undefined);
+                    }}
+                  />
+                  <Button
+                    variant="secondary"
+                    onPress={() => {
+                      setName(undefined);
+                    }}
+                  >
+                    <Button.Label>{t("Cancel")}</Button.Label>
+                  </Button>
+                  <Button disabled={!name.trim()} onPress={save}>
+                    <Button.Label>{t("Save")}</Button.Label>
+                  </Button>
+                </>
+              )}
+            </View>
+            <Section title={t("Transactions")} className="gap-2">
+              {movements.length > 0 ? (
+                activityRows
+              ) : (
+                <Text footnote className="px-5 text-muted">
+                  {t("There's no activity with this contact yet.")}
+                </Text>
+              )}
+            </Section>
+          </View>
+        </Split>
+        {sheets}
+      </Page>
+    );
+  }
   return (
     <SafeView className="size-full bg-background pb-0" keyboard>
       <Header
@@ -162,120 +387,11 @@ export default function Contact() {
             </View>
           )}
         </View>
-        <Section title={t("Accounts")}>
-          {contact.accounts.map((account) => (
-            <AccountRow
-              key={account.id}
-              account={account}
-              onPress={() => {
-                setSelected(account);
-                setSheet("account");
-              }}
-            />
-          ))}
-          <Row
-            icon={Plus}
-            title={t("Add another account")}
-            trailing={null}
-            onPress={() => {
-              setSheet("new");
-            }}
-          />
-        </Section>
-        {movements.length > 0 && (
-          <Section title={t("Activity")}>
-            {movements.slice(0, limit).map((item) => (
-              <ActivityItem key={item.id} item={item} />
-            ))}
-            {movements.length > limit && (
-              <TextButton
-                footnote
-                className="leading-11"
-                onPress={() => {
-                  setLimit(limit + 10);
-                }}
-              >
-                {t("See {{count}} more", { count: Math.min(10, movements.length - limit) })}
-              </TextButton>
-            )}
-          </Section>
-        )}
-        <Row
-          icon={Trash2}
-          title={t("Delete contact")}
-          titleClassName="text-danger"
-          trailing={null}
-          onPress={() => {
-            if (contact.accounts.some(({ edit }) => edit)) setSheet("delete");
-            else forget();
-          }}
-        />
+        <Section title={t("Accounts")}>{accountRows}</Section>
+        {movements.length > 0 && <Section title={t("Activity")}>{activityRows}</Section>}
+        {deletion}
       </ScrollView>
-      <ContactSheet open={sheet === "choose"} contact={contact} onClose={close} />
-      <NewAccountSheet open={sheet === "new"} contact={contact.id} onClose={close} />
-      <InfoSheet open={sheet === "account"} title={selected?.name ?? ""} onClose={close}>
-        {!!selected?.value && (
-          <Pressable
-            role="button"
-            aria-label={t("Copy {{value}}", { value: selected.value })}
-            className="min-h-14 flex-row items-center gap-3 rounded-2xl bg-surface px-4 py-3 active:opacity-70"
-            onPress={() => {
-              setStringAsync(selected.value ?? "")
-                .then(() => {
-                  toast.success(t("Copied"));
-                })
-                .catch(reportError);
-            }}
-          >
-            <Text subHeadline className="flex-1 wrap-anywhere">
-              {selected.value}
-            </Text>
-            <Copy size={20} />
-          </Pressable>
-        )}
-        <View className="gap-2">
-          <Button
-            onPress={() => {
-              close();
-              selected?.open();
-            }}
-          >
-            <Button.Label>{t("Send to this account")}</Button.Label>
-          </Button>
-          {selected?.edit && (
-            <Button
-              variant="secondary"
-              onPress={() => {
-                close();
-                selected.edit?.();
-              }}
-            >
-              <Button.Label>{t("Edit account")}</Button.Label>
-            </Button>
-          )}
-          {contact.accounts.length > 1 && (
-            <Button
-              variant="secondary"
-              onPress={() => {
-                close();
-                if (selected) remove({ accounts: [selected] });
-              }}
-            >
-              <Button.Label className="text-danger">{t("Delete account")}</Button.Label>
-            </Button>
-          )}
-        </View>
-      </InfoSheet>
-      <DeleteContactSheet
-        contact={contact}
-        open={sheet === "delete"}
-        onClose={close}
-        onDelete={() => {
-          close();
-          forget();
-        }}
-      />
-      <ActivitySheet />
+      {sheets}
     </SafeView>
   );
 

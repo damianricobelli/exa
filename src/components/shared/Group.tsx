@@ -19,7 +19,7 @@ export default function Group({
   return (
     <View className={cn("mt-7", className)}>
       {title && (
-        <Text footnote emphasized role="heading" className="mb-2 ml-4 text-muted">
+        <Text footnote emphasized role="heading" className="mb-2 ml-4 text-muted web:desktop:text-[1rem]">
           {title}
         </Text>
       )}

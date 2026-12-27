@@ -11,6 +11,7 @@ import { array, is, string } from "valibot";
 
 import tenants from "@exactly/common/tenants";
 
+import Door from "./Door";
 import SignInDialog from "./SignInDialog";
 import Logo from "../../assets/images/logo.svg";
 import { Fingerprint } from "../../generated/icons/Fingerprint";
@@ -20,6 +21,7 @@ import reportError from "../../utils/reportError";
 import { origin } from "../../utils/server";
 import useAuth, { isPasskeyEnabled } from "../../utils/useAuth";
 import useColor from "../../utils/useColor";
+import useDesktop from "../../utils/useDesktop";
 import Footer from "../shared/Footer";
 import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
@@ -32,6 +34,7 @@ import type { EmbeddingContext } from "../../utils/queryClient";
 export default function Auth() {
   const router = useRouter();
   const { t } = useTranslation();
+  const desktop = useDesktop();
   const foreground = useColor("foreground");
   const { data: isMiniApp } = useQuery({ queryKey: ["is-miniapp"] });
   const { data: isOwnerAvailable, isPending: loadingOwner } = useQuery({ queryKey: ["is-owner-available"] });
@@ -43,6 +46,65 @@ export default function Auth() {
   });
   const loading = isPending || loadingContext || loadingOwner;
   const passkey = !embeddingContext && isPasskeyEnabled;
+  const title = business ? t("One Visa card for every business expense") : t("Your assets earn while you spend them");
+  const description = business
+    ? t("Pay for ads, software, and cloud services worldwide.")
+    : t("With a free Visa Signature card and accounts in dollars and euros.");
+  const actions = (
+    <>
+      <Button
+        className="web:desktop:min-h-13.5"
+        loading={loading}
+        onPress={() => {
+          signIn({ method: passkey ? "webauthn" : "siwe" });
+        }}
+      >
+        {!loading && passkey && <Fingerprint size={20} className="text-accent-foreground" />}
+        <Button.Label>{passkey ? t("Sign in with passkey") : t("Sign in")}</Button.Label>
+      </Button>
+      {passkey && (
+        <Button
+          variant="secondary"
+          className="web:desktop:min-h-13.5"
+          disabled={loading}
+          onPress={() => {
+            router.push("/passkeys");
+          }}
+        >
+          <Button.Label>{t("Create account")}</Button.Label>
+        </Button>
+      )}
+      {passkey && !!isOwnerAvailable && (
+        <TextButton
+          footnote
+          className="leading-11"
+          disabled={loading}
+          onPress={() => {
+            signIn({ method: "siwe" });
+          }}
+        >
+          {t("Sign in with another wallet")}
+        </TextButton>
+      )}
+    </>
+  );
+  if (desktop) {
+    return (
+      <Door>
+        <Text
+          emphasized
+          role="heading"
+          className="text-[clamp(2.25rem,3.6vw,3.25rem)] leading-[1.08] tracking-tight web:text-balance"
+        >
+          {title}
+        </Text>
+        <Text className="text-[1.125rem] leading-[1.45] text-muted">{description}</Text>
+        <View className="mt-4 gap-2.5 self-stretch">{actions}</View>
+        <SignInDialog {...dialog} />
+        <TimeToFullDisplay ready={!loadingContext && !loadingOwner} />
+      </Door>
+    );
+  }
   return (
     <SafeView className="size-full bg-background pb-0">
       <View className="h-15 flex-row items-center justify-end px-4">
@@ -61,48 +123,13 @@ export default function Auth() {
           <Logo width={72} height={72} color={foreground} />
         </View>
         <Text title emphasized role="heading" className="max-w-80 text-center">
-          {business ? t("One Visa card for every business expense") : t("Your assets earn while you spend them")}
+          {title}
         </Text>
         <Text footnote className="max-w-80 text-center text-muted">
-          {business
-            ? t("Pay for ads, software, and cloud services worldwide.")
-            : t("With a free Visa Signature card and accounts in dollars and euros.")}
+          {description}
         </Text>
       </View>
-      <Footer>
-        <Button
-          loading={loading}
-          onPress={() => {
-            signIn({ method: passkey ? "webauthn" : "siwe" });
-          }}
-        >
-          {!loading && passkey && <Fingerprint size={20} className="text-accent-foreground" />}
-          <Button.Label>{passkey ? t("Sign in with passkey") : t("Sign in")}</Button.Label>
-        </Button>
-        {passkey && (
-          <Button
-            variant="secondary"
-            disabled={loading}
-            onPress={() => {
-              router.push("/passkeys");
-            }}
-          >
-            <Button.Label>{t("Create account")}</Button.Label>
-          </Button>
-        )}
-        {passkey && !!isOwnerAvailable && (
-          <TextButton
-            footnote
-            className="leading-11"
-            disabled={loading}
-            onPress={() => {
-              signIn({ method: "siwe" });
-            }}
-          >
-            {t("Sign in with another wallet")}
-          </TextButton>
-        )}
-      </Footer>
+      <Footer>{actions}</Footer>
       <SignInDialog {...dialog} />
       <TimeToFullDisplay ready={!loadingContext && !loadingOwner} />
     </SafeView>

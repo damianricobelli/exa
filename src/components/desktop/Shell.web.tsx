@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import Palette from "./Palette";
 import Sidebar from "./Sidebar";
+import moveFocus from "../../utils/moveFocus";
 import queryClient from "../../utils/queryClient";
 import useDesktop from "../../utils/useDesktop";
 
@@ -12,7 +13,12 @@ export default function Shell({ children }: ComponentProps<typeof NativeShell>) 
   const desktop = useDesktop();
   const [searching, setSearching] = useState(false);
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (!desktop || event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
+    if (!desktop) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (!event.defaultPrevented && moveFocus(event.key === "ArrowDown" ? 1 : -1)) event.preventDefault();
+      return;
+    }
+    if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
     event.preventDefault();
     if (searching || !queryClient.getQueryData<number>(["sheets"])) setSearching(!searching);
   });

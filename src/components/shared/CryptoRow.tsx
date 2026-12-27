@@ -7,11 +7,15 @@ import chain from "@exactly/common/generated/chain";
 import ChainLogo from "./ChainLogo";
 import CurrencyLogo from "./CurrencyLogo";
 import Row from "./Row";
+import cn from "../../utils/cn";
 
-export default function CryptoRow({ onPress }: { onPress: () => void }) {
+export default function CryptoRow({ onPress, selected }: { onPress: () => void; selected?: boolean }) {
   const { t } = useTranslation();
   return (
     <Row
+      aria-current={selected ? true : undefined}
+      className={cn(selected && "bg-surface")}
+      trailing={selected === undefined ? undefined : null}
       leading={
         <View className="size-10">
           <CurrencyLogo currency="USDC" />

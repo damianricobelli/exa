@@ -27,7 +27,14 @@ export default function ContactRow({ contact, onChoose }: { contact: Contact; on
   const open = accounts.length > 1 ? onChoose : account?.open;
   if (desktop) {
     return (
-      <View>
+      <View
+        {...{
+          onContextMenu: (event: Event) => {
+            event.preventDefault();
+            setMenu(true);
+          },
+        }}
+      >
         <Pressable
           role="button"
           className="mx-2 min-h-15 flex-row items-center gap-4 rounded-[14px] py-1.5 pr-16 pl-3 web:hover:bg-surface"

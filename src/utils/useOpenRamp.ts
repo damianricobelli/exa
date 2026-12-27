@@ -1,11 +1,15 @@
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 
+import useDesktop from "./useDesktop";
 import useIsBusiness from "./useIsBusiness";
 
 export default function useOpenRamp(direction: "offramp" | "onramp") {
   const business = useIsBusiness();
   const router = useRouter();
+  const pathname = usePathname();
+  const desktop = useDesktop();
   const offramp = direction === "offramp";
+  const go = desktop && pathname.startsWith("/add-funds") ? router.replace : router.push;
   return function open({
     contact,
     currency,
@@ -26,22 +30,22 @@ export default function useOpenRamp(direction: "offramp" | "onramp") {
     const params = { currency, provider, ...(network && { network }), ...(contact && { contact }) };
     switch (status) {
       case "NOT_STARTED":
-        router.push({ pathname: offramp ? "/send-funds/onboard" : "/add-funds/onboard", params });
+        go({ pathname: offramp ? "/send-funds/onboard" : "/add-funds/onboard", params });
         break;
       case "ONBOARDING":
       case "CONTACT_SUPPORT":
-        router.push({
+        go({
           pathname: offramp ? "/send-funds/status" : "/add-funds/status",
           params: { ...params, status, direction },
         });
         break;
       case "ACTIVE":
         if (offramp) {
-          router.push({
+          go({
             pathname: provider === "manteca" ? "/send-funds/destination" : "/send-funds/new-recipient",
             params,
           });
-        } else router.push({ pathname: network ? "/add-funds/add-crypto" : "/add-funds/ramp", params });
+        } else go({ pathname: network ? "/add-funds/add-crypto" : "/add-funds/ramp", params });
         break;
     }
   };

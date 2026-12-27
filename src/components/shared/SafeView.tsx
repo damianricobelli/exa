@@ -17,10 +17,18 @@ export default function SafeView({
 }: ViewProps & { className?: string; keyboard?: boolean }) {
   const insets = useInsets();
   const sheet = use(SheetContext);
-  const page = use(PaneContext) === "page" && !sheet;
+  const pane = use(PaneContext);
+  const page = pane === "page" && !sheet;
+  const section = pane === "section" && !sheet;
   return (
     <View
-      className={cn("bg-background", sheet && "shrink", page && "page-column web:desktop:pt-7", className)}
+      className={cn(
+        "bg-background",
+        sheet && "shrink",
+        page && "page-column web:desktop:pt-7",
+        className,
+        section && "bg-transparent",
+      )}
       style={[
         !overrides(className, "pt") && { paddingTop: insets.top },
         !overrides(className, "pb") && { paddingBottom: sheet ? 0 : insets.bottom },

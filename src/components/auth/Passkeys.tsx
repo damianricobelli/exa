@@ -4,10 +4,13 @@ import { ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
 
+import Door from "./Door";
 import SignInDialog from "./SignInDialog";
+import { ChevronLeft } from "../../generated/icons/ChevronLeft";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import useAuth from "../../utils/useAuth";
+import useDesktop from "../../utils/useDesktop";
 import Footer from "../shared/Footer";
 import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
@@ -19,17 +22,99 @@ import TopicSheet from "../shared/TopicSheet";
 export default function Passkeys() {
   const router = useRouter();
   const { t } = useTranslation();
+  const desktop = useDesktop();
   const { signIn, dialog, isPending } = useAuth();
   const [explaining, setExplaining] = useState(false);
-  return (
-    <SafeView className="size-full bg-background pb-0">
-      <Header
-        title=""
-        onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/(auth)");
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(auth)");
+  }
+  const actions = (
+    <>
+      <Text caption className="pb-1 text-center text-muted">
+        <Trans
+          i18nKey="By continuing, I accept the <terms>Terms & Conditions</terms>"
+          components={{
+            terms: (
+              <Text
+                caption
+                role="link"
+                className="text-link"
+                onPress={() => {
+                  openBrowser("https://intercom.help/exa-app/en/articles/9942510-exa-app-terms-and-conditions").catch(
+                    reportError,
+                  );
+                }}
+              />
+            ),
+          }}
+        />
+      </Text>
+      <Button
+        className="web:desktop:min-h-13.5"
+        loading={isPending}
+        onPress={() => {
+          signIn({ method: "webauthn", register: true });
+        }}
+      >
+        <Button.Label>{isPending ? t("Creating account") : t("Create passkey and account")}</Button.Label>
+      </Button>
+    </>
+  );
+  const dialogs = (
+    <>
+      <TopicSheet
+        topic="passkey"
+        open={explaining}
+        onClose={() => {
+          setExplaining(false);
         }}
       />
+      <SignInDialog {...dialog} />
+    </>
+  );
+  if (desktop) {
+    return (
+      <Door>
+        <View className="-ml-1">
+          <TextButton footnote align="start" icon={ChevronLeft} onPress={goBack}>
+            {t("Go back")}
+          </TextButton>
+        </View>
+        <Text
+          emphasized
+          role="heading"
+          className="text-[clamp(2.25rem,3.6vw,3.25rem)] leading-[1.08] tracking-tight web:text-balance"
+        >
+          {t("Create your account with a passkey")}
+        </Text>
+        <Text className="text-[1.125rem] leading-[1.45] text-muted">
+          {t(
+            "You sign in and confirm with your fingerprint, your face or the code of your computer or phone. There's no password to remember.",
+          )}
+        </Text>
+        <Text subHeadline className="text-muted">
+          {t(
+            "Save it in a manager that syncs, like iCloud Keychain or Google. If it lives on a single device and you lose it, you lose your access.",
+          )}
+        </Text>
+        <TextButton
+          footnote
+          align="start"
+          onPress={() => {
+            setExplaining(true);
+          }}
+        >
+          {t("How it works")}
+        </TextButton>
+        <View className="mt-4 gap-2.5 self-stretch">{actions}</View>
+        {dialogs}
+      </Door>
+    );
+  }
+  return (
+    <SafeView className="size-full bg-background pb-0">
+      <Header title="" onBack={goBack} />
       <ScrollView
         className="flex-1"
         contentContainerClassName="grow justify-center px-5 py-4"
@@ -62,43 +147,8 @@ export default function Passkeys() {
           </TextButton>
         </View>
       </ScrollView>
-      <Footer>
-        <Text caption className="pb-1 text-center text-muted">
-          <Trans
-            i18nKey="By continuing, I accept the <terms>Terms & Conditions</terms>"
-            components={{
-              terms: (
-                <Text
-                  caption
-                  role="link"
-                  className="text-link"
-                  onPress={() => {
-                    openBrowser("https://intercom.help/exa-app/en/articles/9942510-exa-app-terms-and-conditions").catch(
-                      reportError,
-                    );
-                  }}
-                />
-              ),
-            }}
-          />
-        </Text>
-        <Button
-          loading={isPending}
-          onPress={() => {
-            signIn({ method: "webauthn", register: true });
-          }}
-        >
-          <Button.Label>{isPending ? t("Creating account") : t("Create passkey and account")}</Button.Label>
-        </Button>
-      </Footer>
-      <TopicSheet
-        topic="passkey"
-        open={explaining}
-        onClose={() => {
-          setExplaining(false);
-        }}
-      />
-      <SignInDialog {...dialog} />
+      <Footer>{actions}</Footer>
+      {dialogs}
     </SafeView>
   );
 }

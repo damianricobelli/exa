@@ -348,5 +348,11 @@
   "You can spend up to": "Podés gastar hasta",
   "This purchase is more than you can spend in installments.": "Esta compra supera lo que podés gastar en cuotas.",
   "This purchase is more than you can spend paying now.": "Esta compra supera lo que podés gastar pagando ahora.",
-  "You don't sell your assets: they stay as collateral.": "No vendés tus activos: quedan como garantía."
+  "You don't sell your assets: they stay as collateral.": "No vendés tus activos: quedan como garantía.",
+  "Can't sign in?": "¿No podés entrar?",
+  "If you can't sign in": "Si no podés entrar",
+  "If your passkey is on your phone, choose “Sign in with passkey” and scan the QR code your browser shows.": "Si tu passkey está en el teléfono, elegí “Entrar con passkey” y escaneá el QR que muestra el navegador.",
+  "If you saved it in iCloud Keychain or Google, sign in to that account on this computer.": "Si la guardaste en el llavero de iCloud o en Google, iniciá sesión en esa cuenta en esta computadora.",
+  "You sign in and confirm with your fingerprint, your face or the code of your computer or phone. There's no password to remember.": "Entrás y confirmás con tu huella, tu cara o el código de tu computadora o teléfono. No hay contraseña que recordar.",
+  "Save it in a manager that syncs, like iCloud Keychain or Google. If it lives on a single device and you lose it, you lose your access.": "Guardala en un gestor que se sincronice, como el llavero de iCloud o Google. Si queda en un solo equipo y lo perdés, perdés el acceso."
 }

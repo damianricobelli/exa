@@ -8,6 +8,7 @@ import type icon from "./icon";
 
 export default function TextButton({
   "aria-label": label,
+  align = "center",
   className,
   disabled,
   hitSlop = 12,
@@ -15,12 +16,18 @@ export default function TextButton({
   onPress,
   ...properties
 }: Omit<ComponentProps<typeof Text>, "onPress"> &
-  Pick<PressableProps, "disabled" | "hitSlop" | "onPress"> & { icon?: ReturnType<typeof icon> }) {
+  Pick<PressableProps, "disabled" | "hitSlop" | "onPress"> & {
+    align?: "center" | "start";
+    icon?: ReturnType<typeof icon>;
+  }) {
   return (
     <Pressable
       role="button"
       aria-label={label}
-      className="flex-row items-center gap-1.5 self-center active:opacity-70 disabled:opacity-50"
+      className={cn(
+        "flex-row items-center gap-1.5 active:opacity-70 disabled:opacity-50",
+        align === "start" ? "self-start" : "self-center",
+      )}
       disabled={disabled}
       hitSlop={hitSlop}
       onPress={onPress}

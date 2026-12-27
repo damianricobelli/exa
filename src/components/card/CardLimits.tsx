@@ -56,7 +56,7 @@ export default function CardLimits({
           </Text>
         ) : (
           <View className="min-h-9 items-start justify-center">
-            <TextButton footnote className="self-start" onPress={onIncrease}>
+            <TextButton footnote align="start" onPress={onIncrease}>
               {t("Request an increase")}
             </TextButton>
           </View>

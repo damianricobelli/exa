@@ -29,10 +29,10 @@ export default function StatusView({
   const { t } = useTranslation();
   return (
     <SafeView className="size-full bg-background">
-      <View className="h-15 flex-row items-center justify-end px-4">
+      <View className="h-15 flex-row items-center justify-end px-4 web:desktop:hidden">
         {onClose && <IconButton icon={X} aria-label={t("Close")} onClose={onClose} />}
       </View>
-      <ScrollView className="flex-1" contentContainerClassName="gap-8 px-5 pt-16 pb-4">
+      <ScrollView className="flex-1" contentContainerClassName="gap-8 px-5 pt-16 pb-4 web:desktop:pt-12">
         <View className="items-center gap-2.5">
           <View
             className={cn(
