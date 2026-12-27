@@ -12,8 +12,8 @@ import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { selectBalance } from "../../utils/isProcessing";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
-import useTimeZone from "../../utils/useTimeZone";
-import { availabilityOptions, quotesOptions } from "../qr/RateSheet";
+import usd from "../../utils/usd";
+import useLocalCurrency from "../../utils/useLocalCurrency";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
 import TextButton from "../shared/TextButton";
@@ -41,23 +41,15 @@ export default function Balance({
     enabled: country === "US",
     select: selectBalance,
   });
-  const { data: currency } = useQuery({
-    ...availabilityOptions(useTimeZone()),
-    select: ({ currencies }) => currencies[0],
-  });
+  const { currency, rate } = useLocalCurrency();
   const { data: local } = useQuery<boolean>({ queryKey: ["settings", "local-balance"] });
-  const { data: rate } = useQuery({
-    ...quotesOptions(currency ? [currency] : undefined),
-    enabled: !!currency && local,
-    select: ({ rates }) => Number(currency && rates[currency]),
-  });
   const converted = !!local && !!currency && !!rate;
   const amount = Number(total) / 1e18;
   const text = converted
     ? (amount * rate).toLocaleString(language, { style: "currency", currency, maximumFractionDigits: 0 })
-    : `$${amount.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    : usd(amount, language);
   return (
-    <View className="gap-1 px-4">
+    <View className="gap-1.5 px-5 pt-3 pb-1">
       {pending ? (
         <View className="h-15 justify-center">
           <Skeleton height={46} width={220} radius={12} />
@@ -66,7 +58,7 @@ export default function Balance({
         <Pressable
           role="button"
           aria-label={`${t("Your money")}, ${hidden ? "***" : text}`}
-          className="h-15 flex-row items-center gap-1 self-start active:opacity-70"
+          className="-mx-3 flex-row items-center gap-1.5 self-start rounded-2xl px-3 py-1 active:bg-surface"
           onPress={() => {
             selectionAsync().catch(reportError);
             router.push("/portfolio");
@@ -78,14 +70,15 @@ export default function Balance({
             adjustsFontSizeToFit
             numberOfLines={1}
             maxFontSizeMultiplier={1.2}
-            className="shrink text-[46px] leading-[60px] tracking-tighter tabular-nums"
+            className="shrink leading-[51px] tracking-[-0.02em] tabular-nums"
+            style={{ fontSize: text.length > 17 ? 28 : text.length > 13 ? 36 : 46 }}
           >
             {text}
           </Text>
-          <ChevronRight size={24} className="text-subtle" />
+          <ChevronRight size={22} className="text-subtle" />
         </Pressable>
       )}
-      <View className="min-h-6 flex-row flex-wrap items-center gap-x-5 gap-y-2">
+      <View className="min-h-11 flex-row flex-wrap items-center gap-x-5">
         {pending ? (
           <Skeleton height={16} width={140} />
         ) : (
@@ -117,9 +110,13 @@ export default function Balance({
                 }}
               >
                 <Text footnote className="text-muted">
-                  {local ? t("See in dollars") : t("See in {{currency}}", { currency })}
+                  {local
+                    ? t("See in dollars")
+                    : currency === "ARS"
+                      ? t("See in pesos")
+                      : t("See in {{currency}}", { currency })}
                 </Text>
-                <ArrowUpDown size={14} className="text-muted" />
+                <ArrowUpDown size={16} className="text-muted" />
               </Pressable>
             )}
             {country === "US" && !!processing && (
@@ -131,7 +128,7 @@ export default function Balance({
                 }}
               >
                 {t("Processing balance {{amount}}", {
-                  amount: `$${processing.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                  amount: usd(processing, language),
                 })}
               </TextButton>
             )}

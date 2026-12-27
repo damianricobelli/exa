@@ -13,7 +13,7 @@ export default function LocalCurrencySheet({ open, onClose }: { onClose: () => v
   return (
     <ModalSheet open={open} onClose={onClose} queued>
       <SafeView className="pt-0 bg-background">
-        <View className="p-4 gap-4">
+        <View className="px-5 py-4 gap-4">
           <View className="items-center gap-6">
             <AlertTriangle size={48} className="text-warning-soft-foreground" strokeWidth={2} />
             <Text emphasized title className="text-center">

@@ -4,7 +4,7 @@ import { View } from "react-native";
 import CategoryIcon from "./CategoryIcon";
 import PayIcon from "./PayIcon";
 import { ArrowDownToLine } from "../../generated/icons/ArrowDownToLine";
-import { ArrowUpFromLine } from "../../generated/icons/ArrowUpFromLine";
+import { ArrowUpRight } from "../../generated/icons/ArrowUpRight";
 import { CircleDollarSign } from "../../generated/icons/CircleDollarSign";
 import { ClockAlert } from "../../generated/icons/ClockAlert";
 import { Import } from "../../generated/icons/Import";
@@ -57,11 +57,11 @@ export default function ActivityIcon({
       ) : item.type === "card" ? (
         <ShoppingCart {...size.icon} className="text-foreground" />
       ) : item.type === "received" ? (
-        <ArrowDownToLine {...size.icon} className="text-success-soft-foreground" />
+        <ArrowDownToLine {...size.icon} />
       ) : item.type === "sent" ? (
-        <ArrowUpFromLine {...size.icon} className="text-danger-soft-foreground" />
+        <ArrowUpRight {...size.icon} />
       ) : item.type === "repay" ? (
-        <CircleDollarSign {...size.icon} className="text-danger-soft-foreground" />
+        <CircleDollarSign {...size.icon} />
       ) : (
         <SquareDashed {...size.icon} className="text-foreground" />
       )}

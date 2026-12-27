@@ -1,0 +1,422 @@
+import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { View } from "react-native";
+
+import { useLocalSearchParams, useRouter } from "expo-router";
+
+import { useQuery } from "@tanstack/react-query";
+import { getName, registerLocale } from "i18n-iso-countries/index";
+import en from "i18n-iso-countries/langs/en.json";
+import es from "i18n-iso-countries/langs/es.json";
+import pt from "i18n-iso-countries/langs/pt.json";
+import { titleCase } from "title-case";
+
+import chain, { chains } from "@exactly/common/generated/chain";
+import shortenHex from "@exactly/common/shortenHex";
+
+import payState from "./payState";
+import runtimeKey from "../../i18n/runtimeKey";
+import cn from "../../utils/cn";
+import formatDate from "../../utils/formatDate";
+import { present } from "../../utils/intercom";
+import isProcessing from "../../utils/isProcessing";
+import openBrowser from "../../utils/openBrowser";
+import overcharge from "../../utils/overcharge";
+import queryClient, { type ActivityItem } from "../../utils/queryClient";
+import reportError from "../../utils/reportError";
+import usd from "../../utils/usd";
+import useSender from "../../utils/useSender";
+import LocalCurrencySheet from "../home/LocalCurrencySheet";
+import InfoSheet from "../shared/InfoSheet";
+import Spinner from "../shared/Spinner";
+import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
+import Text from "../shared/Text";
+
+import type { Activity } from "../../utils/server";
+import type { CreditActivity, DebitActivity, InstallmentsActivity } from "@exactly/server/api/activity";
+
+registerLocale(en);
+registerLocale(es);
+registerLocale(pt);
+
+export default function ActivitySheet() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { activity: id } = useLocalSearchParams();
+  const [shown, setShown] = useState(id);
+  if (id && id !== shown) setShown(id);
+  const {
+    data: activity,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery<Activity>({
+    queryKey: ["activity"],
+    enabled: !!id,
+    placeholderData: () => queryClient.getQueryData<Activity>(["activity", "card"]),
+  });
+  const item = activity?.find((entry) => entry.id === shown);
+  return (
+    <InfoSheet
+      open={!!id}
+      title={item ? activityTitle(item, t) : t("Activity")}
+      onClose={() => {
+        router.setParams({ activity: undefined });
+      }}
+    >
+      {item ? (
+        <>
+          {(item.type === "card" || item.type === "panda") && <Purchase item={item} />}
+          {item.type === "pay" && <QRPayment item={item} />}
+          {item.type === "received" && <Received activity={activity} item={item} />}
+          {(item.type === "sent" || item.type === "repay") && <Transfer item={item} />}
+          <Button
+            variant="secondary"
+            className="mt-2"
+            onPress={() => {
+              present().catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Get help")}</Button.Label>
+          </Button>
+        </>
+      ) : isFetching ? (
+        <View className="h-60 items-center justify-center">
+          <Spinner />
+        </View>
+      ) : (
+        <View className="gap-4 pb-2">
+          <Text subHeadline className="text-muted">
+            {isError ? t("Couldn't load this activity. Please try again.") : t("This activity is no longer available.")}
+          </Text>
+          <Button
+            variant="secondary"
+            onPress={() => {
+              refetch().catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Try again")}</Button.Label>
+          </Button>
+        </View>
+      )}
+    </InfoSheet>
+  );
+}
+
+function Purchase({ item }: { item: Extract<ActivityItem, { type: "card" | "panda" }> }) {
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
+  const [learn, setLearn] = useState(false);
+  const { data: country } = useQuery({ queryKey: ["user", "country"] });
+  const declined = item.type === "panda" && item.status === "declined";
+  const refund = item.usdAmount < 0;
+  const processing = !declined && country === "US" && isProcessing(item.timestamp);
+  const [operation] = item.type === "panda" ? item.operations : [item];
+  const { currency } = item;
+  const local = !!currency && !["USD", "USDC"].includes(currency);
+  const extra =
+    item.usdAmount > 0 && !declined && "markup" in item && item.markup
+      ? overcharge(item.usdAmount, item.markup, language)
+      : undefined;
+  const place = titleCase(
+    [
+      item.merchant.city,
+      item.merchant.state,
+      item.merchant.country && getName(item.merchant.country, language.split("-")[0] ?? "en"),
+    ]
+      .filter((field) => field && field !== "null")
+      .join(", ")
+      .toLowerCase(),
+  );
+  return (
+    <>
+      <Hero
+        amount={local ? money(Math.abs(item.amount), currency, language) : usd(Math.abs(item.usdAmount), language)}
+        tone={declined ? "failed" : undefined}
+        note={declined ? t("Declined") : refund ? t("Refund") : processing ? t("Processing...") : undefined}
+      />
+      {declined && (
+        <Text footnote className="text-danger">
+          {`${t(runtimeKey(item.reason ?? "transaction declined"))} ${t("Nothing was charged.")}`}
+        </Text>
+      )}
+      {extra && (
+        <View className="gap-3 rounded-2xl bg-surface p-4">
+          <Text subHeadline>
+            {extra.exact
+              ? t("It was charged in dollars and you paid about {{extra}} extra.", { extra: extra.low })
+              : t("It was charged in dollars and you paid {{low}} to {{high}} extra.", {
+                  low: extra.low,
+                  high: extra.high,
+                })}
+          </Text>
+          <Button
+            variant="secondary"
+            className="min-h-11 bg-surface-secondary"
+            onPress={() => {
+              setLearn(true);
+            }}
+          >
+            <Button.Label className="text-body">{t("How to avoid it")}</Button.Label>
+          </Button>
+        </View>
+      )}
+      <View>
+        {local && (
+          <Term
+            label={refund ? t("You received") : t("You paid")}
+            sensitive
+            value={usd(Math.abs(item.usdAmount), language)}
+          />
+        )}
+        {local && !refund && item.usdAmount > 0 && (
+          <Rate amount={item.amount} currency={currency} usdAmount={item.usdAmount} />
+        )}
+        <Moment timestamp={item.timestamp} />
+        {!!place && <Term label={t("Place")} value={place} />}
+        {!declined && !refund && <PaidWith operation={operation} />}
+        <Term label={t("Card")} value={t("Ends in {{lastFour}}", { lastFour: item.lastFour })} />
+        <Term label={t("Operation number")} copy={item.id} value={shortenHex(item.id)} />
+        <Receipt chainId={chain.id} hash={operation.transactionHash} />
+      </View>
+      <LocalCurrencySheet
+        open={learn}
+        onClose={() => {
+          setLearn(false);
+        }}
+      />
+    </>
+  );
+}
+
+function PaidWith({ operation }: { operation: CreditActivity | DebitActivity | InstallmentsActivity }) {
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
+  if (!("borrow" in operation)) return <Term label={t("Payment")} value={t("In full")} />;
+  const { borrow } = operation;
+  const count = "installments" in borrow ? borrow.installments.length : 1;
+  return (
+    <>
+      <Term
+        label={t("Payment")}
+        value={t("{{count}} installments of {{amount}}", {
+          count,
+          amount: usd((operation.usdAmount + borrow.fee) / count, language),
+        })}
+      />
+      <Term
+        label={t("Fixed annual rate")}
+        value={borrow.rate.toLocaleString(language, {
+          style: "percent",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+      />
+    </>
+  );
+}
+
+function QRPayment({ item }: { item: Extract<ActivityItem, { type: "pay" }> }) {
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
+  const state = payState(item);
+  const [operation] = item.operations;
+  const local = item.amount !== undefined && !!item.currency;
+  return (
+    <>
+      <Hero
+        amount={
+          local && item.amount !== undefined && item.currency
+            ? money(item.amount, item.currency, language)
+            : usd(item.usdAmount, language)
+        }
+        tone={state === "failed" || state === "refundFailed" ? "failed" : undefined}
+        note={
+          {
+            completed: undefined,
+            failed: t("Payment failed"),
+            processing: t("Processing..."),
+            refundFailed: t("Refund failed"),
+            refunded: t("Refunded to your account"),
+            refunding: t("Refunding..."),
+          }[state]
+        }
+      />
+      <View>
+        {local && <Term label={t("You paid")} sensitive value={usd(item.usdAmount, language)} />}
+        {item.rate !== undefined && item.currency && (
+          <Term
+            label={t("Exchange rate")}
+            value={`${usd(1, language, 0)} = ${money(item.rate, item.currency, language)}`}
+          />
+        )}
+        <Moment timestamp={item.timestamp} />
+        <Term label={t("Payment")} value={t("QR code")} />
+        <Term label={t("Operation number")} copy={item.id} value={shortenHex(item.id)} />
+        <Receipt chainId={operation ? Number(operation.id.split(":")[0]) : chain.id} hash={item.transactionHash} />
+      </View>
+    </>
+  );
+}
+
+function Received({ activity, item }: { activity?: Activity; item: Extract<ActivityItem, { type: "received" }> }) {
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
+  const { loading, name, sender } = useSender(item, activity);
+  return (
+    <>
+      <Hero amount={usd(item.usdAmount, language)} />
+      <View>
+        <Token amount={item.amount} currency={item.currency} label={t("You received")} />
+        {(loading || sender) && (
+          <Term
+            label={t("From")}
+            loading={loading}
+            copy={sender ?? undefined}
+            value={name ?? shortenHex(sender ?? "")}
+          />
+        )}
+        <Moment timestamp={item.timestamp} />
+        <Term label={t("Network")} value={chain.name} />
+        <Receipt chainId={chain.id} hash={item.transactionHash} />
+      </View>
+    </>
+  );
+}
+
+function Transfer({ item }: { item: Extract<ActivityItem, { type: "repay" | "sent" }> }) {
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
+  return (
+    <>
+      <Hero amount={usd(item.usdAmount, language)} />
+      <View>
+        <Token
+          amount={item.amount}
+          currency={item.currency}
+          label={item.type === "repay" ? t("You paid") : t("You sent")}
+        />
+        {item.type === "sent" && <Term label={t("To")} copy={item.receiver} value={shortenHex(item.receiver)} />}
+        <Moment timestamp={item.timestamp} />
+        <Term label={t("Network")} value={chain.name} />
+        <Receipt chainId={chain.id} hash={item.transactionHash} />
+      </View>
+    </>
+  );
+}
+
+function Hero({ amount, note, tone }: { amount: string; note?: string; tone?: "failed" }) {
+  return (
+    <View className="items-center gap-1 pt-2 pb-3">
+      <Text
+        sensitive
+        emphasized
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums"
+      >
+        {amount}
+      </Text>
+      {!!note && (
+        <Text subHeadline className={cn(tone === "failed" ? "text-danger" : "text-muted")}>
+          {note}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+function Moment({ timestamp }: { timestamp: string }) {
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
+  return (
+    <Term
+      label={t("Date")}
+      value={formatDate(timestamp, language, { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+    />
+  );
+}
+
+function Rate({ amount, currency, usdAmount }: { amount: number; currency: string; usdAmount: number }) {
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
+  return (
+    <Term
+      label={t("Exchange rate")}
+      value={`${usd(1, language, 0)} = ${money(Math.abs(amount / usdAmount), currency, language)}`}
+    />
+  );
+}
+
+function Token({ amount, currency, label }: { amount: number; currency: string; label: string }) {
+  const {
+    i18n: { language },
+  } = useTranslation();
+  return (
+    <Term
+      label={label}
+      sensitive
+      value={`${amount.toLocaleString(language, { maximumFractionDigits: 8 })} ${currency}`}
+    />
+  );
+}
+
+function Receipt({ chainId, hash }: { chainId: number; hash: string }) {
+  const { t } = useTranslation();
+  const explorer = (chains.get(chainId) ?? chain).blockExplorers?.default.url;
+  return (
+    <Term
+      label={t("Receipt")}
+      value={shortenHex(hash)}
+      onPress={
+        explorer
+          ? () => {
+              openBrowser(`${explorer}/tx/${hash}`).catch(reportError);
+            }
+          : undefined
+      }
+    />
+  );
+}
+
+export function activityTitle(item: ActivityItem, t: ReturnType<typeof useTranslation>["t"]) {
+  switch (item.type) {
+    case "card":
+    case "panda":
+      return item.merchant.name;
+    case "pay":
+      return item.merchant?.name ?? t("Payment");
+    case "received":
+      return t("Received");
+    case "repay":
+      return t("Debt payment");
+    case "sent":
+      return t("Sent");
+    default:
+      return t("Unknown");
+  }
+}
+
+function money(value: number, currency: string, language: string) {
+  return value.toLocaleString(language, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+}

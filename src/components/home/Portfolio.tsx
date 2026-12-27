@@ -1,97 +1,240 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
+import { formatUnits, getAddress } from "viem";
+import { useReadContracts } from "wagmi";
 
-import AssetList from "./AssetList";
+import chain, { alchemyChains, marketUSDCAddress } from "@exactly/common/generated/chain";
+import { borrowLimit, WAD } from "@exactly/lib";
+
+import AssetRow, { assetTitle } from "./AssetRow";
 import DepositsAlert from "./DepositsAlert";
-import ExternalAssets from "./ExternalAssets";
-import Stocks from "./Stocks";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { BriefcaseBusiness } from "../../generated/icons/BriefcaseBusiness";
-import { ChartNoAxesCombined } from "../../generated/icons/ChartNoAxesCombined";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
-import { ShieldCheck } from "../../generated/icons/ShieldCheck";
-import { revalidateUnsupported } from "../../utils/deployedOptions";
-import { presentArticle } from "../../utils/intercom";
-import { balancesOptions, isStock } from "../../utils/lifi";
+import SortSheet from "./SortSheet";
+import { Coins } from "../../generated/icons/Coins";
+import { Info } from "../../generated/icons/Info";
+import { Search } from "../../generated/icons/Search";
+import { SlidersHorizontal } from "../../generated/icons/SlidersHorizontal";
+import { isUnsupported, revalidateUnsupported } from "../../utils/deployedOptions";
+import { balancesOptions, isStock, lifiChainsOptions, stockAbi, toShares } from "../../utils/lifi";
 import { refreshNetworks } from "../../utils/networkOptions";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
+import searchText from "../../utils/searchText";
+import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
-import useDeposits from "../../utils/useDeposits";
+import useDebts from "../../utils/useDebts";
+import useDeployments from "../../utils/useDeployments";
+import useDeposits, { useNetworkMarkets } from "../../utils/useDeposits";
 import useInsets from "../../utils/useInsets";
+import useMarkets from "../../utils/useMarkets";
 import usePortfolio from "../../utils/usePortfolio";
-import Amount from "../shared/Amount";
+import exaConfig from "../../utils/wagmi/exa";
+import EmptyState from "../shared/EmptyState";
+import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
-import Rate from "../shared/Rate";
+import { Trend } from "../shared/PriceChart";
 import RefreshControl from "../shared/RefreshControl";
+import RowSkeleton from "../shared/RowSkeleton";
 import SafeView from "../shared/SafeView";
+import SearchInput from "../shared/SearchInput";
+import Section from "../shared/Section";
+import Segments from "../shared/Segments";
+import SetupSheet from "../shared/SetupSheet";
 import Skeleton from "../shared/Skeleton";
-import Tabs from "../shared/Tabs";
+import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
+import TextButton from "../shared/TextButton";
+import TopicSheet from "../shared/TopicSheet";
+import UnsupportedSheet from "../shared/UnsupportedSheet";
 
-import type { PortfolioAsset } from "../../utils/usePortfolio";
+import type { ExternalAsset, PortfolioAsset, ProtocolAsset } from "../../utils/usePortfolio";
 
 export default function Portfolio() {
-  const { address } = useAccount();
-  const deposits = useDeposits();
-  const { averageRate, collateralUSD, totalBalanceUSD, allAssets, isPending } = usePortfolio({
-    deposits: deposits.data,
-  });
-  const allowlists = useAllowlists();
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
   const router = useRouter();
   const insets = useInsets();
-  const { t } = useTranslation();
+  const { address } = useAccount();
+  const { address: exaAccount } = useAccount({ config: exaConfig });
   const { tab: selected } = useLocalSearchParams();
-  const tab = selected === "collateral" || selected === "stocks" ? selected : "all";
+  const tab = selected === "crypto" || selected === "collateral" || selected === "stocks" ? selected : "all";
+  const [yieldOpen, setYieldOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<Sort>("value");
+  const [network, setNetwork] = useState<number>();
+  const [sortOpen, setSortOpen] = useState(false);
+  const [small, setSmall] = useState(false);
+  const [unsupported, setUnsupported] = useState<ExternalAsset>();
+  const [setup, setSetup] = useState({ chainId: chain.id, open: false });
 
-  const { refetch: refetchBalances, isFetching: isBalancesFetching } = useQuery(balancesOptions(address));
+  const deposits = useDeposits();
+  const { averageRate, collateralUSD, allAssets, isPending } = usePortfolio({ deposits: deposits.data });
+  const allowlists = useAllowlists();
+  const { markets } = useMarkets();
+  const { rates, markets: networkMarkets } = useNetworkMarkets();
+  const { debts } = useDebts();
+  const { data: lifiChains } = useQuery(lifiChainsOptions);
+  const { refetch: refetchBalances } = useQuery(balancesOptions(address));
+  const crossChainIds = useMemo(
+    () => [
+      ...new Set(
+        allAssets.flatMap(({ type, chainId }) =>
+          type === "external" && chainId !== chain.id && alchemyChains.get(chainId)?.smartAccount ? [chainId] : [],
+        ),
+      ),
+    ],
+    [allAssets],
+  );
+  const { deployedChains, pendingChains, deployableChains } = useDeployments(exaAccount, crossChainIds);
 
-  const stocks = allAssets.flatMap<PortfolioAsset>((asset) => {
-    if (asset.type === "external") return isStock(allowlists, asset) ? [asset] : [];
-    if (tab !== "stocks" || !isStock(allowlists, { address: asset.asset, chainId: asset.chainId })) return [];
-    return [
-      {
-        ...asset,
-        usdValue: Number((asset.floatingDepositAssets * asset.usdPrice) / BigInt(10 ** asset.decimals)) / 1e18,
-      },
-    ];
+  const holdings = allAssets.map((asset) => ({
+    address: asset.type === "external" ? asset.address : asset.asset,
+    asset,
+    collateral: asset.type === "protocol" && !asset.nonCollateral,
+    key: `${asset.chainId}:${asset.type === "external" ? asset.address : asset.market}`,
+    rate:
+      asset.type === "protocol"
+        ? rates.get(asset.chainId)?.find(({ market }) => market === asset.market)?.rate
+        : undefined,
+    status:
+      asset.type === "protocol"
+        ? undefined
+        : pendingChains.has(asset.chainId)
+          ? ("pending" as const)
+          : deployableChains.has(asset.chainId)
+            ? ("setup" as const)
+            : isUnsupported(asset.chainId, deployedChains)
+              ? ("unsupported" as const)
+              : undefined,
+    stock: isStock(allowlists, asset.type === "external" ? asset : { address: asset.asset, chainId: asset.chainId }),
+    title: assetTitle(asset, t("Dollars (USDC)")),
+  }));
+  const stocks = holdings.filter(({ stock }) => stock);
+  const { data: multipliers } = useReadContracts({
+    contracts: stocks.map(({ address: stock, asset }) => ({
+      chainId: asset.chainId,
+      address: getAddress(stock),
+      abi: stockAbi,
+      functionName: "multiplier",
+    })),
   });
+
+  const query = searchText(search);
+  const scoped = holdings.filter(
+    ({ asset, collateral, stock }) =>
+      (network === undefined || asset.chainId === network) &&
+      (tab === "all" || (tab === "collateral" ? collateral : tab === "stocks" ? stock : !stock)),
+  );
+  const total = scoped.reduce((sum, { asset }) => sum + valueOf(asset), 0);
+  const visible = scoped
+    .filter(({ asset, title }) => searchText(title, asset.symbol).includes(query))
+    .sort((a, b) =>
+      sort === "name"
+        ? a.title.localeCompare(b.title, language)
+        : sort === "yield"
+          ? Number((b.rate ?? 0n) - (a.rate ?? 0n))
+          : valueOf(b.asset) - valueOf(a.asset),
+    );
+  const main = query ? visible : visible.filter(({ asset }) => valueOf(asset) >= 1);
+  const dust = query ? [] : visible.filter(({ asset }) => valueOf(asset) < 1);
+  const adjusted = sort !== "value" || network !== undefined;
+  const loading = isPending || deposits.isPending;
+  const amount = usd(total, language);
+  const percent = (rate: bigint) =>
+    (Number(rate) / 1e18).toLocaleString(language, { style: "percent", maximumFractionDigits: 2 });
+
+  const held = new Set(holdings.flatMap(({ asset, collateral }) => (collateral ? [asset.symbol] : [])));
+  const suggestions = [...networkMarkets].flatMap(([chainId, list = []]) =>
+    list
+      .filter(
+        ({ isFrozen, nonCollateral, reserveFactor, symbol }) =>
+          !nonCollateral && !isFrozen && reserveFactor < WAD && !held.has(symbolOf(symbol)),
+      )
+      .map((market) => ({
+        ...market,
+        chainId,
+        rate: rates.get(chainId)?.find((rate) => rate.market === market.market)?.rate,
+        symbol: symbolOf(market.symbol),
+        type: "protocol" as const,
+        usdValue: 0,
+      })),
+  );
+
+  function open(asset: PortfolioAsset, status: (typeof holdings)[number]["status"]) {
+    if (asset.type !== "external") return;
+    if (status === "setup") {
+      return () => {
+        revalidateUnsupported().catch(reportError);
+        setSetup({ chainId: asset.chainId, open: true });
+      };
+    }
+    if (status === "unsupported") {
+      return () => {
+        setUnsupported(asset);
+      };
+    }
+  }
+
+  const renderHolding = ({ address: token, asset, key, rate, status, stock }: (typeof holdings)[number]) => (
+    <AssetRow
+      key={key}
+      asset={{ ...asset, usdValue: valueOf(asset) }}
+      status={status}
+      shares={
+        stock
+          ? toShares(
+              asset.type === "external" ? (asset.amount ?? 0n) : asset.floatingDepositAssets,
+              asset.decimals,
+              multipliers?.[stocks.findIndex((item) => item.key === key)]?.result,
+            )
+          : undefined
+      }
+      detail={
+        tab === "collateral" || sort === "yield" ? (
+          rate ? (
+            t("Earns {{rate}}", { rate: percent(rate) })
+          ) : undefined
+        ) : asset.symbol === "USDC" ? undefined : (
+          <Trend chainId={asset.chainId} address={token} symbol={asset.symbol} />
+        )
+      }
+      onPress={open(asset, status)}
+    />
+  );
 
   return (
     <SafeView className="size-full bg-background pb-0">
-      <View className="p-4 flex-row gap-3 pb-4 items-center">
-        <IconButton
-          icon={ArrowLeft}
-          aria-label={t("Back")}
-          onBack={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.dismissTo("/(main)/(home)");
-            }
-          }}
-        />
-        <Text className="flex-1 text-center" emphasized subHeadline>
-          {t("Portfolio")}
-        </Text>
-        <IconButton
-          icon={CircleHelp}
-          aria-label={t("Help")}
-          onPress={() => {
-            presentArticle("10985188").catch(reportError);
-          }}
-        />
-      </View>
+      <Header
+        title={t("Your money")}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.dismissTo("/(main)/(home)");
+        }}
+        trailing={
+          <IconButton
+            icon={SlidersHorizontal}
+            aria-label={t("Sort and filter")}
+            className={adjusted ? "text-link" : undefined}
+            onPress={() => {
+              setSortOpen(true);
+            }}
+          />
+        }
+      />
       <ScrollView
         className="bg-background"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         refreshControl={
           <RefreshControl
             onRefresh={() =>
@@ -100,104 +243,226 @@ export default function Portfolio() {
           />
         }
       >
-        {deposits.failed.length > 0 && (
-          <View className="px-4 pt-6">
-            <DepositsAlert failed={deposits.failed} />
-          </View>
-        )}
-        <View className="pt-6 gap-8 items-center">
-          {isPending || deposits.isPending ? (
-            <View key="portfolio-skeleton" className="gap-5 items-center">
-              <Skeleton height={40} width={180} />
-              <Skeleton height={20} width={100} />
-            </View>
-          ) : (
-            <View key={tab} className="gap-5 items-center">
-              <Amount
-                amount={
-                  {
-                    all: Number(totalBalanceUSD) / 1e18,
-                    collateral: Number(collateralUSD) / 1e18,
-                    stocks: stocks.reduce((sum, asset) => sum + asset.usdValue, 0),
-                  }[tab]
-                }
-              />
-              {tab !== "stocks" && averageRate !== undefined ? (
-                <Rate
-                  rate={averageRate}
+        <View className="gap-4 px-5 pt-5">
+          {deposits.failed.length > 0 && <DepositsAlert failed={deposits.failed} />}
+          <View>
+            {loading ? (
+              <View className="h-13 justify-center">
+                <Skeleton height={46} width={220} radius={12} />
+              </View>
+            ) : (
+              <Text
+                sensitive
+                emphasized
+                adjustsFontSizeToFit
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.2}
+                className="leading-[51px] tracking-[-0.02em] tabular-nums"
+                style={{ fontSize: amount.length > 17 ? 28 : amount.length > 13 ? 36 : 46 }}
+              >
+                {amount}
+              </Text>
+            )}
+            {averageRate !== undefined && tab !== "stocks" && network === undefined && (
+              <View className="flex-row items-center gap-1.5">
+                <TextButton
+                  footnote
+                  className="leading-8"
+                  aria-label={t("How your yield is calculated")}
                   onPress={() => {
-                    presentArticle("12633694").catch(reportError);
+                    setYieldOpen(true);
                   }}
-                />
-              ) : null}
-            </View>
-          )}
-          <Tabs
+                >
+                  {t("Earns {{rate}} yearly", { rate: percent(averageRate) })}
+                </TextButton>
+                <Info size={16} className="text-subtle" />
+              </View>
+            )}
+          </View>
+          <Segments
             items={[
-              { key: "all", label: t("All"), Icon: BriefcaseBusiness },
-              { key: "collateral", label: t("Collateral"), Icon: ShieldCheck },
-              { key: "stocks", label: t("Stocks"), Icon: ChartNoAxesCombined },
+              { key: "all", label: t("All") },
+              { key: "crypto", label: t("Crypto") },
+              { key: "stocks", label: t("Stocks") },
+              { key: "collateral", label: t("Collateral") },
             ]}
             value={tab}
             onChange={(value) => {
               router.setParams({ tab: value === "all" ? undefined : value });
             }}
           />
-        </View>
-        {isPending ? (
-          <View key="list-skeleton" className="pr-4 pb-4 pl-4 pt-6 gap-8">
-            {Array.from({ length: 4 }, (_, index) => (
-              <View key={index} className="flex-row items-center gap-3">
-                <Skeleton height={40} width={40} radius="round" />
-                <View className="gap-1 flex-1">
-                  <Skeleton height={15} width={110} />
-                  <Skeleton height={12} width={70} />
-                </View>
-                <View className="gap-1 items-end">
-                  <Skeleton height={15} width={70} />
-                  <Skeleton height={12} width={40} />
-                </View>
-              </View>
-            ))}
-          </View>
-        ) : (
-          <>
-            {tab === "stocks" ? null : <AssetList titled={tab === "all"} />}
-            {tab === "collateral" ? null : (
-              <Stocks titled={tab === "all"} assets={stocks} pending={isBalancesFetching || deposits.isPending} />
-            )}
-            {tab === "all" ? (
-              <ExternalAssets
-                assets={allAssets.filter((asset) =>
-                  asset.type === "external" ? !isStock(allowlists, asset) : asset.nonCollateral,
-                )}
-              />
-            ) : null}
-          </>
-        )}
-        {tab === "stocks" ? null : (
-          <View className="p-4">
-            <Text caption2 className="text-subtle">
-              <Trans
-                i18nKey="Performance is variable, not guaranteed, and powered by <protocol>Exactly Protocol</protocol>. Yields depend on protocol performance and network activity. Past performance does not guarantee future results."
-                components={{
-                  protocol: (
-                    <Text
-                      className="text-subtle underline"
-                      caption2
-                      aria-label={t("Exactly protocol website")}
-                      role="link"
-                      onPress={() => {
-                        openBrowser(`https://exact.ly/`).catch(reportError);
-                      }}
-                    />
-                  ),
+          <View className="-mt-1 flex-row gap-2">
+            <SearchInput
+              className="flex-1"
+              aria-label={t("Search assets")}
+              placeholder={t("Search")}
+              value={search}
+              onChangeText={setSearch}
+            />
+            {tab !== "collateral" && (
+              <Button
+                variant="secondary"
+                className="px-4.5"
+                aria-label={t("Explore crypto and stocks")}
+                onPress={() => {
+                  router.push({ pathname: "/explore", params: tab === "stocks" ? { filter: "stocks" } : {} });
                 }}
-              />
-            </Text>
+              >
+                <Button.Label className="text-body">{t("Explore")}</Button.Label>
+              </Button>
+            )}
           </View>
+        </View>
+        {tab === "collateral" && !query && (
+          <View className="px-5 pt-3">
+            <Term label={t("Backing")} sensitive value={usd(Number(collateralUSD) / 1e18, language)} />
+            <Term
+              label={t("You owe")}
+              sensitive
+              value={usd(
+                debts.reduce((sum, { decimals, previewValue }) => sum + Number(previewValue) / 10 ** decimals, 0),
+                language,
+              )}
+            />
+            <Term
+              label={t("Available limit")}
+              sensitive
+              value={usd(markets ? Number(formatUnits(borrowLimit(markets, marketUSDCAddress), 6)) : 0, language)}
+            />
+          </View>
+        )}
+        {tab === "stocks" && !query && (
+          <Text footnote className="px-5 pt-3 text-muted">
+            {t("You can trade them all day. They don't back your installments.")}
+          </Text>
+        )}
+        <View className="pt-3">
+          {loading ? (
+            Array.from({ length: 4 }, (_, index) => <RowSkeleton key={index} />)
+          ) : (
+            <>
+              {main.map((holding) => renderHolding(holding))}
+              {dust.length > 0 && (
+                <TextButton
+                  footnote
+                  className="py-3"
+                  onPress={() => {
+                    setSmall(!small);
+                  }}
+                >
+                  {small
+                    ? t("Hide balances under $1 ({{total}})", { total: dust.length })
+                    : t("Show balances under $1 ({{total}})", { total: dust.length })}
+                </TextButton>
+              )}
+              {small && dust.map((holding) => renderHolding(holding))}
+              {visible.length === 0 && (
+                <EmptyState
+                  icon={query ? Search : Coins}
+                  title={query ? t("No results") : t("You don't have assets here yet")}
+                  description={query ? t("We couldn't find “{{search}}”.", { search }) : undefined}
+                >
+                  {!!query && (
+                    <TextButton
+                      footnote
+                      onPress={() => {
+                        setSearch("");
+                      }}
+                    >
+                      {t("Clear search")}
+                    </TextButton>
+                  )}
+                </EmptyState>
+              )}
+            </>
+          )}
+        </View>
+        {tab === "collateral" && !query && suggestions.length > 0 && (
+          <View className="pt-7">
+            <Section title={t("They also work as collateral")}>
+              {suggestions.map((asset: ProtocolAsset) => (
+                <AssetRow
+                  key={`${asset.chainId}:${asset.market}`}
+                  asset={asset}
+                  detail={asset.rate ? t("Earns {{rate}}", { rate: percent(asset.rate) }) : undefined}
+                />
+              ))}
+            </Section>
+          </View>
+        )}
+        {tab !== "stocks" && (
+          <Text caption2 className="px-5 pt-6 text-subtle">
+            <Trans
+              i18nKey="Performance is variable, not guaranteed, and powered by <protocol>Exactly Protocol</protocol>. Yields depend on protocol performance and network activity. Past performance does not guarantee future results."
+              components={{
+                protocol: (
+                  <Text
+                    className="text-subtle underline"
+                    caption2
+                    aria-label={t("Exactly protocol website")}
+                    role="link"
+                    onPress={() => {
+                      openBrowser(`https://exact.ly/`).catch(reportError);
+                    }}
+                  />
+                ),
+              }}
+            />
+          </Text>
         )}
       </ScrollView>
+      <SortSheet
+        open={sortOpen}
+        chains={[...new Set(allAssets.map(({ chainId }) => chainId))].map((id) => ({
+          id,
+          name: lifiChains?.find((item) => item.id === id)?.name ?? alchemyChains.get(id)?.name ?? String(id),
+        }))}
+        network={network}
+        sort={sort}
+        onClose={() => {
+          setSortOpen(false);
+        }}
+        onNetwork={setNetwork}
+        onSort={setSort}
+      />
+      <UnsupportedSheet
+        open={!!unsupported}
+        asset={unsupported}
+        chainName={
+          unsupported &&
+          (lifiChains?.find(({ id }) => id === unsupported.chainId)?.name ?? `Chain ${unsupported.chainId}`)
+        }
+        onClose={() => {
+          setUnsupported(undefined);
+        }}
+      />
+      <SetupSheet
+        open={setup.open}
+        account={exaAccount}
+        chainId={setup.chainId}
+        onClose={() => {
+          setSetup({ ...setup, open: false });
+        }}
+      />
+      <TopicSheet
+        open={yieldOpen}
+        topic="yield"
+        onClose={() => {
+          setYieldOpen(false);
+        }}
+      />
     </SafeView>
   );
 }
+
+function valueOf(asset: PortfolioAsset) {
+  return asset.type === "external"
+    ? asset.usdValue
+    : Number((asset.floatingDepositAssets * asset.usdPrice) / BigInt(10 ** asset.decimals)) / 1e18;
+}
+
+function symbolOf(market: string) {
+  return market.slice(3) === "WETH" ? "ETH" : market.slice(3);
+}
+
+export type Sort = "name" | "value" | "yield";

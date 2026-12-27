@@ -1,81 +1,107 @@
-import React, { type ReactNode } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
-import { alchemyChains } from "@exactly/common/generated/chain";
+import { selectionAsync } from "expo-haptics";
+import { useRouter } from "expo-router";
 
 import { Clock } from "../../generated/icons/Clock";
 import { Info } from "../../generated/icons/Info";
-import cn from "../../utils/cn";
+import { getTokenLogoURI } from "../../utils/assetLogos";
+import reportError from "../../utils/reportError";
+import usd from "../../utils/usd";
 import AssetLogo from "../shared/AssetLogo";
+import Row from "../shared/Row";
 import Spinner from "../shared/Spinner";
-import Text from "../shared/Text";
+
+import type { PortfolioAsset } from "../../utils/usePortfolio";
 
 export default function AssetRow({
-  balance,
-  chainId,
-  children,
-  disabled = false,
-  name,
+  asset,
+  detail,
   onPress,
-  pending = false,
-  setup = false,
-  symbol,
-  uri,
-  value,
+  shares,
+  status,
 }: {
-  balance: string;
-  chainId: number;
-  children: ReactNode;
-  disabled?: boolean;
-  name: string;
-  onPress: () => void;
-  pending?: boolean;
-  setup?: boolean;
-  symbol: string;
-  uri?: string;
-  value: number;
+  asset: PortfolioAsset;
+  detail?: React.ReactNode;
+  onPress?: () => void;
+  shares?: number;
+  status?: "pending" | "setup" | "unsupported";
 }) {
   const {
     t,
     i18n: { language },
   } = useTranslation();
-  const opacity = disabled ? 0.5 : 1;
+  const router = useRouter();
+  const { chainId, decimals, symbol, usdValue } = asset;
+  const external = asset.type === "external";
+  const amount = Number(external ? (asset.amount ?? 0n) : asset.floatingDepositAssets) / 10 ** decimals;
   return (
-    <Pressable
-      className={cn("flex-row items-center gap-3", pending ? "opacity-70" : "active:opacity-70")}
-      role="button"
-      aria-busy={pending}
-      onPress={pending ? undefined : onPress}
-    >
-      <View style={{ opacity }} role="img" aria-label={alchemyChains.get(chainId)?.name}>
-        <AssetLogo network chainId={chainId} symbol={symbol} uri={uri} width={40} height={40} />
-      </View>
-      <View className="gap-1 flex-1" style={{ opacity }}>
-        <Text callout numberOfLines={1}>
-          {name}
-        </Text>
-        <Text sensitive footnote className="text-muted" numberOfLines={1}>
-          {balance}
-        </Text>
-      </View>
-      <View className="gap-1 items-end" style={{ opacity }}>
-        <Text sensitive emphasized title3 className="text-right">
-          {`$${value.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-        </Text>
-        {children}
-      </View>
-      {pending ? (
-        <Spinner size="sm" className="text-accent-soft-foreground" />
-      ) : setup ? (
-        <View role="img" aria-label={t("Account setup in progress")}>
-          <Clock size={16} className="text-accent-soft-foreground" />
-        </View>
-      ) : disabled ? (
-        <View role="img" aria-label={t("Not available")}>
-          <Info size={16} className="text-accent-soft-foreground" />
-        </View>
-      ) : null}
-    </Pressable>
+    <Row
+      className={status === "unsupported" ? "opacity-50" : undefined}
+      disabled={status === "pending"}
+      leading={
+        <AssetLogo
+          network
+          chainId={chainId}
+          symbol={symbol}
+          uri={external ? asset.logoURI : (getTokenLogoURI([], symbol, chainId) ?? asset.logoURI)}
+          width={40}
+          height={40}
+        />
+      }
+      sensitive
+      title={assetTitle(asset, t("Dollars (USDC)"))}
+      subtitle={
+        shares === undefined
+          ? `${amount.toLocaleString(
+              language,
+              symbol === "USDC"
+                ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                : { maximumFractionDigits: usdValue && amount / usdValue < 0.1 ? 6 : 2 },
+            )} ${symbol}`
+          : t("{{amount}} shares", {
+              count: shares,
+              amount: shares.toLocaleString(language, { maximumFractionDigits: 4 }),
+            })
+      }
+      value={usd(usdValue, language)}
+      detail={detail}
+      trailing={
+        status === "pending" ? (
+          <Spinner size="sm" />
+        ) : status === "setup" ? (
+          <View role="img" aria-label={t("Account setup in progress")}>
+            <Clock size={16} className="text-muted" />
+          </View>
+        ) : status === "unsupported" ? (
+          <View role="img" aria-label={t("Not available")}>
+            <Info size={16} className="text-muted" />
+          </View>
+        ) : null
+      }
+      onPress={() => {
+        if (onPress) {
+          onPress();
+          return;
+        }
+        selectionAsync().catch(reportError);
+        router.push({
+          pathname: "/asset",
+          params: {
+            address: external ? asset.address : asset.asset,
+            chainId: String(chainId),
+            ...(!external && { market: asset.market }),
+          },
+        });
+      }}
+    />
   );
+}
+
+export function assetTitle(asset: PortfolioAsset, dollars: string) {
+  if (asset.symbol === "USDC") return dollars;
+  const name = asset.type === "external" ? asset.name : asset.assetName;
+  return name === "Wrapped Ether" ? "Ether" : name.charAt(0).toUpperCase() + name.slice(1);
 }

@@ -6,6 +6,7 @@ import exaPromo from "../../assets/images/exa-promo.svg";
 import { presentArticle } from "../../utils/intercom";
 import { getPromoMonths } from "../../utils/promo";
 import reportError from "../../utils/reportError";
+import usd from "../../utils/usd";
 import ModalSheet from "../shared/ModalSheet";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
@@ -56,7 +57,7 @@ export default function PromoSheet({
               {t(
                 "Pay in 1, 2, or 3 installments at 0% interest on Exa Card purchases up to {{limit}}, through {{promoEnd}}. Interest is reimbursed in early {{refund}}.",
                 {
-                  limit: `$${(5000).toLocaleString(language, { maximumFractionDigits: 0 })}`,
+                  limit: usd(5000, language, 0),
                   promoEnd,
                   refund,
                 },

@@ -32,6 +32,7 @@ import {
 } from "../../utils/lifi";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import { dollar } from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
 import useDeposits, { useNetworkMarkets } from "../../utils/useDeposits";
@@ -155,7 +156,6 @@ export default function Asset() {
     <SafeView className="size-full bg-background pb-0">
       <Header
         title=""
-        article={stock ? "17155255" : "10985188"}
         onBack={() => {
           if (router.canGoBack()) {
             router.back();
@@ -169,7 +169,7 @@ export default function Asset() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom }}
       >
-        <View className="p-4 gap-5 bg-background pb-6">
+        <View className="px-5 py-4 gap-5 bg-background pb-6">
           <MarketClosedBanner open={stock && !marketOpen()} />
           {priced ? (
             <PriceChart
@@ -269,13 +269,13 @@ export default function Asset() {
             </View>
           )}
         </View>
-        <View className="p-4 gap-6 pt-8">
+        <View className="px-5 py-4 gap-6 pt-8">
           {amount > 0n && (
             <View className="rounded-xl bg-surface">
-              <Text headline emphasized className="p-4">
+              <Text headline emphasized className="px-5 py-4">
                 {t("Balance")}
               </Text>
-              <View className="flex-row items-center gap-2 px-4 pt-4 pb-5">
+              <View className="flex-row items-center gap-2 px-5 pt-4 pb-5">
                 <AssetLogo
                   network
                   height={32}
@@ -308,10 +308,10 @@ export default function Asset() {
           )}
           {market && stats.some((key) => market[key] != null) && (
             <View className="rounded-xl bg-surface">
-              <Text headline emphasized className="p-4">
+              <Text headline emphasized className="px-5 py-4">
                 {t("Onchain stats")}
               </Text>
-              <View className="flex-row flex-wrap gap-y-8 px-4 pt-4 pb-5">
+              <View className="flex-row flex-wrap gap-y-8 px-5 pt-4 pb-5">
                 {stats.map((key) => {
                   const value = market[key];
                   if (value == null) return null;
@@ -321,7 +321,7 @@ export default function Asset() {
                   return (
                     <View key={key} className="w-1/2 gap-2 pr-2">
                       <Text title2>
-                        {`$${(value / divisor).toLocaleString(language, { maximumFractionDigits: 1 })}`}
+                        {`${dollar(language)}${(value / divisor).toLocaleString(language, { maximumFractionDigits: 1 })}`}
                         <Text title2 className="text-muted">
                           {suffix}
                         </Text>

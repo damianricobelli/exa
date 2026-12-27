@@ -1,4 +1,4 @@
-import React, { memo, use, useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
+import React, { memo, use, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PixelRatio, useWindowDimensions, View } from "react-native";
 
@@ -9,21 +9,27 @@ import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
 
 import ActivityItem from "./ActivityItem";
+import ActivitySheet from "./ActivitySheet";
 import Empty from "./Empty";
 import Filters from "./Filters";
 import Loading from "./Loading";
+import { Search } from "../../generated/icons/Search";
 import activityFilter, { type Filter } from "../../utils/activityFilter";
 import formatDay from "../../utils/formatDay";
 import { refreshNetworks } from "../../utils/networkOptions";
 import queryClient, { type ActivityItem as ActivityEvent } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import useScrolled from "../../utils/useScrolled";
 import useTabPress from "../../utils/useTabPress";
 import TabBarContext from "../context/TabBarContext";
+import EmptyState from "../shared/EmptyState";
+import PendingNotice from "../shared/PendingNotice";
 import ProcessingBalanceBanner from "../shared/ProcessingBalanceBanner";
-import ProposalBanner from "../shared/ProposalBanner";
 import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
 import Text from "../shared/Text";
+import TextButton from "../shared/TextButton";
+import TitleBar, { LargeTitle } from "../shared/TitleBar";
 
 export default function Activity() {
   const { data: activity, isPending } = useQuery<ActivityEvent[]>({ queryKey: ["activity"] });
@@ -31,36 +37,32 @@ export default function Activity() {
   const [limit, setLimit] = useState(page);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
-  const query = useDeferredValue(search);
   const {
     t,
     i18n: { language },
   } = useTranslation();
-  const matches = useMemo(() => activity?.filter(activityFilter(filter, query)), [activity, filter, query]);
+  const matches = useMemo(() => activity?.filter(activityFilter(filter, search)), [activity, filter, search]);
 
   const layout = useMemo(() => {
     const events = matches?.slice(0, limit) ?? [];
     const items: ActivityItemType[] = [];
-    const stickies: number[] = [];
-    const dateHeight = PixelRatio.roundToNearestPixel(21 * fontScale) + 16;
+    const dateHeight = PixelRatio.roundToNearestPixel(20 * fontScale) + 24;
     let currentDate: string | undefined;
 
-    for (const [index, event] of events.entries()) {
+    for (const event of events) {
       const date = formatDay(event.timestamp, language, t);
       if (date !== currentDate) {
-        stickies.push(items.length);
         items.push({ type: "header", date, height: dateHeight });
         currentDate = date;
       }
-      const isLast = index === events.length - 1;
-      const rowHeight = PixelRatio.roundToNearestPixel(Math.max(40, 38 * fontScale + 4)) + (isLast ? 24 : 16);
-      items.push({ type: "event", event, height: rowHeight, isLast });
+      items.push({ type: "event", event, height: Math.max(60, PixelRatio.roundToNearestPixel(60 * fontScale)) });
     }
 
-    return { items, stickies, dateHeight };
+    return { items, dateHeight };
   }, [fontScale, language, limit, matches, t]);
   const empty = !isPending && !activity?.length;
 
+  const { onScroll, scrolled } = useScrolled();
   const listRef = useRef<FlashListRef<ActivityItemType>>(null);
   useFocusEffect(
     useCallback(() => {
@@ -76,26 +78,8 @@ export default function Activity() {
 
   return (
     <SafeView className="size-full pb-0 bg-background">
-      <View className="flex-1 gap-4">
-        <Text role="heading" title2 emphasized className="px-4 pt-4">
-          {t("Activity")}
-        </Text>
-        {!empty && (
-          <Filters
-            filter={filter}
-            search={search}
-            onFilter={(value) => {
-              selectionAsync().catch(reportError);
-              setLimit(page);
-              setFilter(value);
-              listRef.current?.scrollToOffset({ offset: 0 });
-            }}
-            onSearch={(value) => {
-              setLimit(page);
-              setSearch(value);
-            }}
-          />
-        )}
+      <TitleBar title={t("Activity")} scrolled={scrolled} />
+      <View className="flex-1">
         <FlashList<ActivityItemType>
           ref={listRef}
           maintainVisibleContentPosition={{ disabled: true }}
@@ -103,18 +87,54 @@ export default function Activity() {
             flexGrow: 1,
             paddingBottom: use(TabBarContext),
           }}
+          scrollEventThrottle={32}
+          onScroll={onScroll}
           showsVerticalScrollIndicator={false}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl onRefresh={refresh} reloads />}
-          ListHeaderComponent={<ListHeader />}
+          ListHeaderComponent={
+            <View>
+              <LargeTitle>{t("Activity")}</LargeTitle>
+              {!empty && (
+                <Filters
+                  filter={filter}
+                  search={search}
+                  onFilter={(value) => {
+                    selectionAsync().catch(reportError);
+                    setLimit(page);
+                    setFilter(value);
+                    listRef.current?.scrollToOffset({ offset: 0 });
+                  }}
+                  onSearch={(value) => {
+                    setLimit(page);
+                    setSearch(value);
+                  }}
+                />
+              )}
+              <ListHeader />
+            </View>
+          }
           ListEmptyComponent={
             isPending ? (
               <Loading dateHeight={layout.dateHeight} />
             ) : activity?.length ? (
-              <Text subHeadline role="status" className="px-4 py-8 text-center text-muted">
-                {t("Nothing matches your search.")}
-              </Text>
+              <EmptyState
+                icon={Search}
+                title={t("No results")}
+                description={search ? t("There's no activity with “{{search}}”.", { search }) : undefined}
+              >
+                {!!search && (
+                  <TextButton
+                    footnote
+                    onPress={() => {
+                      setSearch("");
+                    }}
+                  >
+                    {t("Clear search")}
+                  </TextButton>
+                )}
+              </EmptyState>
             ) : (
               <Empty />
             )
@@ -125,9 +145,9 @@ export default function Activity() {
           getItemType={getItemType}
           onEndReachedThreshold={1}
           onEndReached={() => setLimit((current) => (matches && current < matches.length ? current + page : current))}
-          stickyHeaderIndices={layout.stickies}
         />
       </View>
+      <ActivitySheet />
     </SafeView>
   );
 }
@@ -135,13 +155,14 @@ export default function Activity() {
 const page = 40;
 
 type ActivityItemType =
-  | { date: string; height: number; type: "header" }
-  | { event: ActivityEvent; height: number; isLast: boolean; type: "event" };
+  { date: string; height: number; type: "header" } | { event: ActivityEvent; height: number; type: "event" };
 
 const ListHeader = memo(function ListHeader() {
   return (
     <View>
-      <ProposalBanner />
+      <View className="px-5 pb-2 empty:hidden">
+        <PendingNotice />
+      </View>
       <ProcessingBalanceBanner />
     </View>
   );
@@ -150,7 +171,7 @@ ListHeader.displayName = "ListHeader";
 
 const HeaderRow = memo(function HeaderRow({ date, height }: { date: string; height: number }) {
   return (
-    <View className="px-4 py-2 bg-background" style={{ height }}>
+    <View className="px-5 py-2 bg-background" style={{ height }}>
       <Text subHeadline className="text-muted">
         {date}
       </Text>
@@ -166,7 +187,7 @@ function refresh() {
 
 function renderItem({ item }: { item: ActivityItemType }) {
   if (item.type === "header") return <HeaderRow date={item.date} height={item.height} />;
-  return <MemoizedActivityItem grouped item={item.event} height={item.height} isLast={item.isLast} />;
+  return <MemoizedActivityItem item={item.event} height={item.height} />;
 }
 
 function getItemType(item: ActivityItemType) {

@@ -17,7 +17,7 @@ export default function VisaSignatureBanner({ onPress }: { onPress: () => void }
         className="relative min-h-30 flex-1 flex-row items-center overflow-hidden rounded-2xl bg-card active:opacity-70"
         onPress={onPress}
       >
-        <View className="p-4 gap-1 h-full flex-1">
+        <View className="px-5 py-4 gap-1 h-full flex-1">
           <View className="h-full justify-between items-start">
             <Text className="text-left text-white" maxFontSizeMultiplier={1} emphasized body>
               {t("Get your Visa Signature Exa Card")}

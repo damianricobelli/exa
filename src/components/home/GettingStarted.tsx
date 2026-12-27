@@ -1,68 +1,78 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import { View } from "react-native";
 
 import { useRouter } from "expo-router";
 
-import chain from "@exactly/common/generated/chain";
-
-import { ArrowDownToLine } from "../../generated/icons/ArrowDownToLine";
-import { IdCard } from "../../generated/icons/IdCard";
-import errorToast from "../../utils/errorToast";
-import reportError from "../../utils/reportError";
-import useOnboardingSteps from "../../utils/useOnboardingSteps";
-import AnimatedView from "../shared/AnimatedView";
+import { Check } from "../../generated/icons/Check";
+import cn from "../../utils/cn";
 import Row from "../shared/Row";
-import Spinner from "../shared/Spinner";
+import Section from "../shared/Section";
+import Text from "../shared/Text";
 
-import type useBeginKYC from "../../utils/useBeginKYC";
 import type { KYCState } from "../../utils/useKYC";
 
-export default function GettingStarted({
-  beginKYC,
-  beginning,
-  isDeployed,
-  kyc,
-}: {
-  beginKYC: ReturnType<typeof useBeginKYC>["mutate"];
-  beginning: boolean;
-  isDeployed: boolean;
-  kyc: KYCState;
-}) {
+export default function GettingStarted({ funded, kyc }: { funded: boolean; kyc: KYCState }) {
   const router = useRouter();
   const { t } = useTranslation();
-  const step = useOnboardingSteps({ kyc, isDeployed }).find(({ status }) => status !== "completed");
-  function handleStepPress() {
-    if (beginning) return;
-    switch (step?.status === "pending" ? step.id : undefined) {
-      case "add-funds":
+  const verified = kyc === "approved";
+  const steps = [
+    {
+      done: verified,
+      enabled: !verified,
+      onPress: () => {
+        router.push("/identity");
+      },
+      subtitle:
+        kyc === "review"
+          ? t("We're reviewing it. We'll let you know.")
+          : kyc === "failed"
+            ? t("We couldn't verify it. See what to do.")
+            : t("With your ID and a selfie. You have to be 18 or older."),
+      title: t("Verify your identity"),
+    },
+    {
+      done: funded,
+      enabled: !funded && (verified || kyc === "review"),
+      onPress: () => {
         router.push("/add-funds");
-        break;
-      case "verify-identity":
-        beginKYC(undefined, {
-          onError(error) {
-            errorToast(error, t("Error verifying identity"), { duration: 1000 });
-            reportError(error);
-          },
-        });
-        break;
-      default:
-        router.push("/getting-started");
-    }
-  }
-
-  if (!step) return null;
+      },
+      subtitle: t("From a bank or a wallet."),
+      title: t("Add money"),
+    },
+    {
+      done: false,
+      enabled: verified && funded,
+      onPress: () => {
+        router.push({ pathname: "/card", params: { activate: "true" } });
+      },
+      subtitle: t("It's virtual and has no cost."),
+      title: t("Activate your card"),
+    },
+  ];
   return (
-    <AnimatedView entering={FadeIn} exiting={FadeOut} layout={LinearTransition}>
-      <Row
-        className="bg-surface active:opacity-70"
-        icon={step.id === "add-funds" ? ArrowDownToLine : IdCard}
-        title={t(step.title, { chain: chain.name })}
-        subtitle={t("Next step to use your account")}
-        loading={beginning}
-        trailing={beginning ? <Spinner className="text-muted" /> : undefined}
-        onPress={handleStepPress}
-      />
-    </AnimatedView>
+    <Section title={t("Start using Exa")}>
+      {steps.map(({ done, enabled, onPress, subtitle, title }, index) => (
+        <Row
+          key={title}
+          disabled={!enabled}
+          leading={
+            <View className={cn("size-10 items-center justify-center rounded-full", done ? "bg-accent" : "bg-surface")}>
+              {done ? (
+                <Check size={20} className="text-accent-foreground" />
+              ) : (
+                <Text subHeadline className="tabular-nums">
+                  {index + 1}
+                </Text>
+              )}
+            </View>
+          }
+          title={title}
+          subtitle={enabled ? subtitle : undefined}
+          trailing={enabled ? undefined : null}
+          onPress={onPress}
+        />
+      ))}
+    </Section>
   );
 }

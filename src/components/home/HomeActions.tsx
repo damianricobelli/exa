@@ -7,7 +7,7 @@ import { useRouter } from "expo-router";
 import { useReadContract } from "wagmi";
 import { readContractQueryOptions } from "wagmi/query";
 
-import chain from "@exactly/common/generated/chain";
+import chain, { marketUSDCAddress } from "@exactly/common/generated/chain";
 import { upgradeableModularAccountAbi } from "@exactly/common/generated/hooks";
 
 import { ArrowDownToLine } from "../../generated/icons/ArrowDownToLine";
@@ -83,7 +83,6 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
   const settling = proposalManager === undefined ? !managerFailed || retrying : proposalManager === null && isPending;
   const send = (
     <Action
-      key="send"
       icon={ArrowUpRight}
       label={t("Send", { context: "home" })}
       primary={unlocked}
@@ -96,9 +95,8 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
   );
   const deposit = (
     <Action
-      key="deposit"
       icon={ArrowDownToLine}
-      label={t("Deposit")}
+      label={t("Deposit", { context: "home" })}
       primary={!unlocked}
       onPress={() => {
         router.push("/add-funds");
@@ -106,8 +104,9 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
     />
   );
   return (
-    <View className="flex-row gap-2.5 px-4">
-      {unlocked ? [send, deposit] : [deposit, send]}
+    <View className="flex-row gap-2.5 px-5">
+      {send}
+      {deposit}
       <Action
         icon={Repeat}
         label={t("Swap", { context: "home" })}
@@ -121,7 +120,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
         label={t("Borrow", { context: "home" })}
         disabled={!deployed}
         onPress={() => {
-          router.push("/loan");
+          router.push({ pathname: "/loan/amount", params: { market: marketUSDCAddress } });
         }}
       />
     </View>
