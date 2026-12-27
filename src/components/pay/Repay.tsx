@@ -50,6 +50,7 @@ import useSimulateProposal, { useProposalPreview } from "../../utils/useSimulate
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import waitForCalls from "../../utils/waitForCalls";
+import MoneyField from "../desktop/MoneyField";
 import AmountDisplay from "../shared/AmountDisplay";
 import AssetSelector from "../shared/AssetSelector";
 import Chip from "../shared/Chip";
@@ -58,19 +59,34 @@ import Header from "../shared/Header";
 import InfoSheet from "../shared/InfoSheet";
 import Keypad from "../shared/Keypad";
 import SafeView from "../shared/SafeView";
+import Segments from "../shared/Segments";
 import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
 import Text from "../shared/Text";
 
-export default function Repay() {
+export default function Repay({
+  installment,
+  page,
+}: {
+  installment?: {
+    chainId: number;
+    items: React.ReactNode;
+    maturity: bigint;
+    note: string;
+    processing: boolean;
+    roll: React.ReactNode;
+  };
+  page?: (content: React.ReactNode) => React.ReactNode;
+}) {
   const {
     t,
     i18n: { language },
   } = useTranslation();
   const { address: account } = useAccount();
   const router = useRouter();
-  const chainId = useNetwork();
+  const routeChainId = useNetwork();
+  const chainId = installment?.chainId ?? routeChainId;
   const { balancerVault, integrationPreviewer, marketUSDC, swapper } = network(chainId);
   const { assets } = usePortfolio({ chainId, sortBy: "usdcFirst" });
   const { market: exaUSDC, timestamp } = useAsset(marketUSDC, chainId);
@@ -83,11 +99,12 @@ export default function Repay() {
     {},
   );
   const {
-    maturity: maturityQuery,
+    maturity: maturityParameter,
     asset: assetQuery,
     external: externalQuery,
     partial: partialQuery,
   } = useLocalSearchParams();
+  const maturityQuery = installment ? String(installment.maturity) : maturityParameter;
   const manuallySelectedAsset = useMemo<{ address?: Address; external: boolean }>(() => {
     const parsed = safeParse(Address, assetQuery);
     return parsed.success ? { address: parsed.output, external: externalQuery === "true" } : { external: true };
@@ -107,6 +124,14 @@ export default function Repay() {
   );
   const [partial, setPartial] = useState(partialQuery === "true");
   const [input, setInput] = useState(() => (restored === undefined ? "" : formatUnits(restored, 6)));
+  const key = `${chainId}:${String(maturityQuery)}`;
+  const [shown, setShown] = useState(key);
+  if (key !== shown) {
+    setShown(key);
+    setPartial(partialQuery === "true");
+    setSelectedRepayAssets(partialQuery === "true" ? 0n : undefined);
+    setInput("");
+  }
   const {
     markets,
     externalAsset,
@@ -761,6 +786,191 @@ export default function Repay() {
     const full = !!repayAssetsForFullDebt && repayAssets >= repayAssetsForFullDebt;
     const payable = Number(repayAssetsForFullDebt ?? 0n) / 1e6;
     const exceeds = !!maxRepayInput && !!selectedRepayAssets && selectedRepayAssets > maxRepayInput;
+    const message = exceeds
+      ? repayAssetsForFullDebt && maxRepayInput >= repayAssetsForFullDebt
+        ? t("The full installment is {{amount}}", { amount: usd(payable, language) })
+        : t("You can pay up to {{amount}} with this asset", {
+            amount: usd(Number(maxRepayInput) / 1e6, language),
+          })
+      : partial
+        ? repayAssets === 0n
+          ? t("Of an installment of {{amount}}", { amount: usd(payable, language) })
+          : t("{{amount}} left to pay", {
+              amount: usd(Math.max(0, payable - Number(repayAssets) / 1e6), language),
+            })
+        : t("You owe {{amount}}", { amount: usd(debt, language) });
+    const actions = (
+      <>
+        {(!!shortfall || queued || (!!simulationError && repayAssets > 0n)) && (
+          <Text role="alert" footnote className={cn("text-center", queued ? "text-muted" : "text-danger")}>
+            {queued
+              ? t("You have another operation in progress. You can pay when it finishes.")
+              : (shortfall ?? t("You can't pay with this asset right now. Try another one."))}
+          </Text>
+        )}
+        <Button
+          loading={loading && positionAssets > 0n && !queued}
+          disabled={disabled || exceeds}
+          onPress={selectedAsset.external ? () => repayWithExternalAsset() : () => repay(pressed)}
+        >
+          <Button.Label>
+            {repayAssets === 0n
+              ? t("Enter an amount")
+              : t("Pay {{amount}}", { amount: usd(Number(repayAssets) / 1e6, language) })}
+          </Button.Label>
+        </Button>
+      </>
+    );
+    const retry = (
+      <Button
+        variant="secondary"
+        loading={retryingProposalPreview}
+        onPress={() => {
+          proposalPreviewToastedRef.current = false;
+          setRetryingProposalPreview(true);
+          proposalPreview
+            .refetch()
+            .catch(reportError)
+            .finally(() => setRetryingProposalPreview(false));
+        }}
+      >
+        <Button.Label>{t("Try again")}</Button.Label>
+      </Button>
+    );
+    const selector = (
+      <InfoSheet
+        open={assetSelectionOpen}
+        title={t("Pay with")}
+        onClose={() => {
+          setAssetSelectionOpen(false);
+        }}
+      >
+        <AssetSelector
+          chainId={chainId}
+          sortBy="usdcFirst"
+          onSubmit={(address, external) => {
+            setAssetSelectionOpen(false);
+            router.setParams({ asset: address, external: String(external) });
+          }}
+        />
+      </InfoSheet>
+    );
+    function choose(value: string) {
+      setInput(value);
+      setSelectedRepayAssets(parseAmount(value, 6));
+    }
+    if (installment && page) {
+      return (
+        <>
+          {page(
+            proposalPreviewFailed ? (
+              <>
+                <Text subHeadline className="text-muted">
+                  {t("An error occurred. Please try again later.")}
+                </Text>
+                {retry}
+              </>
+            ) : (
+              <>
+                <View>
+                  {installment.items}
+                  {!partial && !!repayAssets && Math.abs(difference) >= 0.005 && (
+                    <Term
+                      label={difference >= 0 ? t("Discount for paying early") : t("Late payment fee")}
+                      sensitive
+                      value={`${difference >= 0 ? "−" : "+"} ${usd(Math.abs(difference), language)}`}
+                    />
+                  )}
+                  <Term
+                    emphasized
+                    label={t("You pay today")}
+                    loading={proposalPreview.delay === undefined}
+                    sensitive
+                    value={usd(Number(repayAssets) / 1e6, language)}
+                  />
+                  {!partial && !!repayAssets && !full && (
+                    <Term
+                      label={t("Left to pay")}
+                      sensitive
+                      value={usd(Math.max(0, debt - Number(positionAssets) / 1e6), language)}
+                    />
+                  )}
+                  <Term
+                    label={t("Pay with")}
+                    loading={isFetchingAsset && !symbol}
+                    value={symbol === "USDC" ? t("Dollars (USDC)") : (symbol ?? "")}
+                    onPress={() => {
+                      setAssetSelectionOpen(true);
+                    }}
+                  />
+                  {route && symbol && !withUSDC && (
+                    <Term
+                      label={t("You will pay")}
+                      loading={isRouteFetching}
+                      sensitive
+                      value={`${(
+                        Number(route.fromAmount) /
+                        10 ** (externalAsset ? externalAsset.decimals : (repayMarket?.decimals ?? 18))
+                      ).toLocaleString(language, { maximumFractionDigits: 6 })} ${symbol}`}
+                    />
+                  )}
+                </View>
+                {installment.processing ? (
+                  <Text footnote className="text-muted">
+                    {t("Your payment is on its way. You don't need to do anything.")}
+                  </Text>
+                ) : (
+                  <>
+                    <Segments
+                      items={[
+                        { key: "full", label: t("Full") },
+                        { key: "part", label: t("A part") },
+                      ]}
+                      value={partial ? "part" : "full"}
+                      onChange={(value) => {
+                        setPartial(value === "part");
+                        setInput("");
+                        setSelectedRepayAssets(value === "part" ? 0n : undefined);
+                      }}
+                    />
+                    {partial && (
+                      <View className="gap-2">
+                        <MoneyField
+                          compact
+                          focused
+                          label={t("You pay")}
+                          prefix={dollar(language)}
+                          decimals={2}
+                          danger={exceeds}
+                          value={input}
+                          onChange={choose}
+                        />
+                        <Text
+                          footnote
+                          sensitive
+                          role="status"
+                          className={cn("tabular-nums", exceeds ? "text-danger" : "text-muted")}
+                        >
+                          {message}
+                        </Text>
+                      </View>
+                    )}
+                    <Text footnote className="text-muted">
+                      {installment.note}
+                    </Text>
+                    <View className="gap-2">
+                      {actions}
+                      {!partial && installment.roll}
+                    </View>
+                  </>
+                )}
+              </>
+            ),
+          )}
+          {selector}
+        </>
+      );
+    }
     return (
       <SafeView className="size-full bg-background">
         <Header
@@ -772,20 +982,7 @@ export default function Repay() {
             <Text subHeadline className="text-center text-muted">
               {t("An error occurred. Please try again later.")}
             </Text>
-            <Button
-              variant="secondary"
-              loading={retryingProposalPreview}
-              onPress={() => {
-                proposalPreviewToastedRef.current = false;
-                setRetryingProposalPreview(true);
-                proposalPreview
-                  .refetch()
-                  .catch(reportError)
-                  .finally(() => setRetryingProposalPreview(false));
-              }}
-            >
-              <Button.Label>{t("Try again")}</Button.Label>
-            </Button>
+            {retry}
           </View>
         ) : (
           <>
@@ -814,19 +1011,7 @@ export default function Repay() {
                 role={exceeds ? "alert" : undefined}
                 className={cn("text-center tabular-nums", exceeds ? "text-danger" : "text-muted")}
               >
-                {exceeds
-                  ? repayAssetsForFullDebt && maxRepayInput >= repayAssetsForFullDebt
-                    ? t("The full installment is {{amount}}", { amount: usd(payable, language) })
-                    : t("You can pay up to {{amount}} with this asset", {
-                        amount: usd(Number(maxRepayInput) / 1e6, language),
-                      })
-                  : partial
-                    ? repayAssets === 0n
-                      ? t("Of an installment of {{amount}}", { amount: usd(payable, language) })
-                      : t("{{amount}} left to pay", {
-                          amount: usd(Math.max(0, payable - Number(repayAssets) / 1e6), language),
-                        })
-                    : t("You owe {{amount}}", { amount: usd(debt, language) })}
+                {message}
               </Text>
               {balancerUSDCBalance !== undefined && positionValue > balancerUSDCBalance && (
                 <Text footnote className="text-center text-muted">
@@ -900,54 +1085,11 @@ export default function Repay() {
                 />
               )}
             </View>
-            {partial && (
-              <Keypad
-                decimals={6}
-                value={input}
-                onChange={(value) => {
-                  setInput(value);
-                  setSelectedRepayAssets(parseAmount(value, 6));
-                }}
-              />
-            )}
-            <Footer>
-              {(!!shortfall || queued || (!!simulationError && repayAssets > 0n)) && (
-                <Text role="alert" footnote className={cn("text-center", queued ? "text-muted" : "text-danger")}>
-                  {queued
-                    ? t("You have another operation in progress. You can pay when it finishes.")
-                    : (shortfall ?? t("You can't pay with this asset right now. Try another one."))}
-                </Text>
-              )}
-              <Button
-                loading={loading && positionAssets > 0n && !queued}
-                disabled={disabled || exceeds}
-                onPress={selectedAsset.external ? () => repayWithExternalAsset() : () => repay(pressed)}
-              >
-                <Button.Label>
-                  {repayAssets === 0n
-                    ? t("Enter an amount")
-                    : t("Pay {{amount}}", { amount: usd(Number(repayAssets) / 1e6, language) })}
-                </Button.Label>
-              </Button>
-            </Footer>
+            {partial && <Keypad decimals={6} value={input} onChange={choose} />}
+            <Footer>{actions}</Footer>
           </>
         )}
-        <InfoSheet
-          open={assetSelectionOpen}
-          title={t("Pay with")}
-          onClose={() => {
-            setAssetSelectionOpen(false);
-          }}
-        >
-          <AssetSelector
-            chainId={chainId}
-            sortBy="usdcFirst"
-            onSubmit={(address, external) => {
-              setAssetSelectionOpen(false);
-              router.setParams({ asset: address, external: String(external) });
-            }}
-          />
-        </InfoSheet>
+        {selector}
       </SafeView>
     );
   }

@@ -36,7 +36,7 @@ export default function ReceiverSheet({
     },
   });
   return (
-    <InfoSheet open={open} title={t("Where you receive it")} onClose={onClose}>
+    <InfoSheet popover open={open} title={t("Where you receive it")} onClose={onClose}>
       <Row
         role="radio"
         aria-checked={!receiver}

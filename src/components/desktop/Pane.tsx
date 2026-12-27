@@ -18,7 +18,7 @@ export default function Pane({
     <View className={cn("rounded-[22px] bg-surface", className)}>
       <View className="pane-scope gap-3 px-6 pt-5.5 pb-6">
         {!!title && (
-          <Text headline emphasized role="heading">
+          <Text headline emphasized role="heading" className="-mb-1">
             {title}
           </Text>
         )}

@@ -9,24 +9,29 @@ import Pane from "./Pane";
 import Split, { Sticky } from "./Split";
 import PaneContext from "../context/PaneContext";
 
+import type { Topic } from "../shared/TopicSheet";
+
 export default function SendPage({
   children,
   footer,
   form,
   options,
   title,
+  topic,
 }: {
   children: React.ReactNode;
   footer: React.ReactNode;
   form: React.ReactNode;
   options?: React.ReactNode;
   title?: string;
+  topic?: Topic;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
   return (
     <Page
       title={title ?? t("Send", { context: "home" })}
+      topic={topic}
       onBack={() => {
         if (router.canGoBack()) router.back();
         else router.replace("/send-funds");

@@ -8,7 +8,7 @@ import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { formatUnits } from "viem";
 
-import { marketUSDCAddress } from "@exactly/common/generated/chain";
+import chain, { marketUSDCAddress } from "@exactly/common/generated/chain";
 import { borrowLimit, MATURITY_INTERVAL, withdrawLimit } from "@exactly/lib";
 
 import cn from "../../utils/cn";
@@ -18,18 +18,26 @@ import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import formatUsd, { dollar } from "../../utils/usd";
 import useCardMode from "../../utils/useCardMode";
+import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
 import useInsets from "../../utils/useInsets";
 import useInstallmentRates from "../../utils/useInstallmentRates";
 import useMarkets from "../../utils/useMarkets";
+import MoneyField from "../desktop/MoneyField";
+import Page from "../desktop/Page";
+import Pane from "../desktop/Pane";
+import PlanTable, { PlanRow } from "../desktop/PlanTable";
+import Split, { Sticky } from "../desktop/Split";
 import ManualRepaymentSheet from "../pay/ManualRepaymentSheet";
 import AmountField from "../shared/AmountField";
 import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
 
 export default function NextPurchases() {
+  const desktop = useDesktop();
   const router = useRouter();
   const insets = useInsets();
   const {
@@ -52,6 +60,12 @@ export default function NextPurchases() {
   const { promoEnd } = getPromoMonths(language);
 
   const usd = (value: bigint) => formatUsd(Number(formatUnits(value, 6)), language);
+  const percent = (value: bigint) =>
+    (Number(value) / 1e18).toLocaleString(language, {
+      style: "percent",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
   const due = (count: number) =>
     rates &&
     new Date((rates.firstMaturity + (count - 1) * MATURITY_INTERVAL) * 1000).toLocaleDateString(language, {
@@ -64,6 +78,141 @@ export default function NextPurchases() {
     if (selected === mode) return;
     if (selected > 0 && mode === 0 && !acknowledged) setConfirming(selected);
     else select(selected);
+  }
+
+  const promo = isPromoActive() && (
+    <Text caption className="text-muted">
+      {t("Interest on 1, 2 or 3 installments is reimbursed in early {{month}}.", {
+        month: getPromoMonths(language).refund,
+      })}
+    </Text>
+  );
+  const sheet = (
+    <ManualRepaymentSheet
+      open={confirming !== undefined}
+      onClose={() => {
+        setConfirming(undefined);
+      }}
+      onAccept={() => {
+        queryClient.setQueryData(["manual-repayment-acknowledged"], true);
+        if (confirming !== undefined) select(confirming);
+        setConfirming(undefined);
+      }}
+      penaltyRate={markets?.find(({ market }) => market === marketUSDCAddress)?.penaltyRate}
+    />
+  );
+  if (desktop) {
+    const plan = rates?.installments.find(({ count }) => count === mode);
+    return (
+      <Page
+        title={t("Next purchases")}
+        topic="installments"
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.dismissTo("/card");
+        }}
+      >
+        <Split
+          layout="flow"
+          aside={
+            <Sticky>
+              <Pane
+                title={
+                  mode > 0
+                    ? t("Your purchases go in {{count}} installments", { count: mode })
+                    : t("Your purchases are paid right away")
+                }
+              >
+                <View>
+                  <Term
+                    sensitive
+                    label={t("You can spend up to")}
+                    loading={limit === undefined}
+                    value={usd(limit ?? 0n)}
+                  />
+                  {mode > 0 && (
+                    <>
+                      <Term
+                        label={t("Fixed annual rate")}
+                        loading={!plan}
+                        value={plan ? (isPromoted(mode) ? t("No interest") : percent(plan.rate)) : ""}
+                      />
+                      <Term
+                        label={mode === 1 ? t("Due") : t("First installment")}
+                        loading={!rates}
+                        value={due(1) ?? ""}
+                      />
+                      {mode > 1 && <Term label={t("Last installment")} loading={!rates} value={due(mode) ?? ""} />}
+                    </>
+                  )}
+                </View>
+                <Text footnote role="status" className={exceeds ? "text-danger" : "text-muted"}>
+                  {exceeds
+                    ? mode > 0
+                      ? t("This purchase is more than you can spend in installments.")
+                      : t("This purchase is more than you can spend paying now.")
+                    : mode === 0
+                      ? t("It's taken from your dollars on {{chain}}.", { chain: chain.name })
+                      : t("You don't sell your assets: they stay as collateral.")}
+                </Text>
+                <Text footnote className="text-muted">
+                  {t("It applies to what you buy from now on. Purchases you already made don't change.")}
+                </Text>
+                {promo}
+              </Pane>
+            </Sticky>
+          }
+        >
+          <View className="gap-5 px-5">
+            <MoneyField
+              label={t("Example with a purchase of")}
+              prefix={dollar(language)}
+              decimals={2}
+              danger={exceeds}
+              value={input}
+              onChange={setInput}
+            />
+            <PlanTable
+              label={t("Pay mode")}
+              labels={[t("Payment method"), t("Each installment"), t("Interest"), t("Total")]}
+            >
+              <PlanRow
+                selected={mode === 0}
+                title={t("Pay now")}
+                values={["", t("No interest"), usd(amount)]}
+                onPress={() => {
+                  choose(0);
+                }}
+              />
+              {rates
+                ? rates.installments.map(({ count, payments, total }) => (
+                    <PlanRow
+                      key={count}
+                      selected={mode === count}
+                      title={t("{{count}} installments", { count })}
+                      note={payments ? undefined : t("Not available")}
+                      values={[
+                        payments ? usd(payments[0] ?? 0n) : "",
+                        payments ? (isPromoted(count) ? t("No interest") : usd(total - amount)) : "",
+                        payments ? usd(isPromoted(count) ? amount : total) : "",
+                      ]}
+                      onPress={() => {
+                        choose(count);
+                      }}
+                    />
+                  ))
+                : Array.from({ length: 6 }, (_, index) => (
+                    <View key={index} className="min-h-12.5 flex-row items-center gap-3">
+                      <Skeleton width={24} height={24} radius="round" />
+                      <Skeleton width={90} height={16} />
+                    </View>
+                  ))}
+            </PlanTable>
+          </View>
+        </Split>
+        {sheet}
+      </Page>
+    );
   }
 
   return (
@@ -121,11 +270,7 @@ export default function NextPurchases() {
                     isPromoted(count)
                       ? t("0% yearly until {{month}}", { month: promoEnd })
                       : t("{{rate}} yearly", {
-                          rate: (Number(rate) / 1e18).toLocaleString(language, {
-                            style: "percent",
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          }),
+                          rate: percent(rate),
                         })
                   }
                   value={payments ? usd(total) : t("N/A")}
@@ -146,13 +291,7 @@ export default function NextPurchases() {
                 </View>
               ))}
         </View>
-        {isPromoActive() && (
-          <Text caption className="px-3 pt-4 text-muted">
-            {t("Interest on 1, 2 or 3 installments is reimbursed in early {{month}}.", {
-              month: getPromoMonths(language).refund,
-            })}
-          </Text>
-        )}
+        {promo && <View className="px-3 pt-4">{promo}</View>}
       </ScrollView>
       <View className="px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 20) }}>
         <Text footnote role="status" className={exceeds ? "text-danger" : "text-muted"}>
@@ -170,18 +309,7 @@ export default function NextPurchases() {
                   })}
         </Text>
       </View>
-      <ManualRepaymentSheet
-        open={confirming !== undefined}
-        onClose={() => {
-          setConfirming(undefined);
-        }}
-        onAccept={() => {
-          queryClient.setQueryData(["manual-repayment-acknowledged"], true);
-          if (confirming !== undefined) select(confirming);
-          setConfirming(undefined);
-        }}
-        penaltyRate={markets?.find(({ market }) => market === marketUSDCAddress)?.penaltyRate}
-      />
+      {sheet}
     </SafeView>
   );
 }

@@ -27,6 +27,7 @@ import { healthFactor, max, WAD } from "@exactly/lib";
 import Pair from "./Pair";
 import TokenSelectModal from "./SelectorModal";
 import SwapDetails from "./SwapDetails";
+import SwapPage, { SwapGate } from "./SwapPage";
 import SwapStatus from "./SwapStatus";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { IdCard } from "../../generated/icons/IdCard";
@@ -35,6 +36,7 @@ import { estimateCalls } from "../../utils/accountClient";
 import decodeProposal from "../../utils/decodeProposal";
 import deployedOptions, { deploymentMessage, stakedOptions } from "../../utils/deployedOptions";
 import errorToast from "../../utils/errorToast";
+import estimateArrival from "../../utils/estimate";
 import executionOptions from "../../utils/executionOptions";
 import { newMessage, present } from "../../utils/intercom";
 import {
@@ -58,6 +60,7 @@ import {
 import networkOptions from "../../utils/networkOptions";
 import openBrowser from "../../utils/openBrowser";
 import parseAmount from "../../utils/parseAmount";
+import plainAmount from "../../utils/plainAmount";
 import { display, format, trim } from "../../utils/precision";
 import queryClient, { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
@@ -68,6 +71,7 @@ import useBeginKYC from "../../utils/useBeginKYC";
 import { bundleId, fail, track } from "../../utils/useBridges";
 import useCover from "../../utils/useCover";
 import useDeposits from "../../utils/useDeposits";
+import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
 import useKYC from "../../utils/useKYC";
 import useMarkets from "../../utils/useMarkets";
@@ -88,6 +92,7 @@ import MarketClosedBanner from "../shared/MarketClosedBanner";
 import SafeView from "../shared/SafeView";
 import Spinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
 import TextButton from "../shared/TextButton";
 
@@ -1166,9 +1171,485 @@ export default function Swaps() {
       .end();
   });
 
+  const desktop = useDesktop();
   const focused = useIsFocused();
   useCover(focused && (isSwapping || isSwapSuccess || !!writeContractError));
-  if (!isSwapping && !isSwapSuccess && !writeContractError)
+  if (!isSwapping && !isSwapSuccess && !writeContractError) {
+    const gate =
+      chain.id === base.id && !isKYCFetched ? (
+        <View className="flex-1 justify-center items-center px-5 py-4">
+          <Spinner size="lg" className="text-link" />
+        </View>
+      ) : processing ? (
+        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
+          <IdCard size={48} className="text-link" />
+          <Text emphasized className="text-center" headline>
+            {t("Verification in review")}
+          </Text>
+          <Text className="text-muted text-center" footnote>
+            {t("Your identity verification is under review. We'll let you know once it's been processed.")}
+          </Text>
+        </View>
+      ) : failed ? (
+        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
+          <IdCard size={48} className="text-link" />
+          <Text emphasized className="text-center" headline>
+            {t("We couldn’t verify your identity")}
+          </Text>
+          <Text className="text-muted text-center" footnote>
+            {t("This may be due to missing or incorrect information. Please contact support to resolve it.")}
+          </Text>
+          <Button
+            className="mt-4"
+            onPress={() => {
+              present().catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Contact support")}</Button.Label>
+          </Button>
+        </View>
+      ) : unavailable ? (
+        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
+          <TriangleAlert size={48} className="text-muted" />
+          <Text emphasized className="text-center" headline>
+            {t("An error occurred. Please try again later.")}
+          </Text>
+          <Button
+            className="mt-4"
+            loading={isKYCFetching}
+            disabled={isKYCFetching}
+            onPress={() => {
+              refetchKYC().catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Retry")}</Button.Label>
+          </Button>
+        </View>
+      ) : unverified ? (
+        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
+          <IdCard size={48} className="text-link" />
+          <Text emphasized className="text-center" headline>
+            {t("Verify your identity")}
+          </Text>
+          <Text className="text-muted text-center" footnote>
+            {t("Complete identity verification to start swapping.")}
+          </Text>
+          <Button
+            className="mt-4"
+            loading={beginKYC.isPending}
+            disabled={beginKYC.isPending}
+            onPress={() => {
+              beginKYC.mutate(undefined, {
+                onSuccess(result) {
+                  if (result.status === "complete") router.dismissTo("/(main)/(tabs)");
+                  else if (result.status === "blocked") router.push("/identity");
+                },
+                onError(error) {
+                  if (error instanceof APIError && error.text === "failed") {
+                    refetchKYC().catch(reportError);
+                    return;
+                  }
+                  errorToast(error, t("Error verifying identity"));
+                  reportError(error);
+                },
+              });
+            }}
+          >
+            <Button.Label>{t("Begin verifying")}</Button.Label>
+          </Button>
+        </View>
+      ) : balancesUnavailable || chainsUnavailable ? (
+        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
+          <TriangleAlert size={48} className="text-muted" />
+          <Text emphasized className="text-center" headline>
+            {t("An error occurred. Please try again later.")}
+          </Text>
+          <Button
+            className="mt-4"
+            loading={isBalancesFetching || isChainsFetching}
+            disabled={isBalancesFetching || isChainsFetching}
+            onPress={() => {
+              (balancesUnavailable ? refetchBalances() : refetchChains()).catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Retry")}</Button.Label>
+          </Button>
+        </View>
+      ) : empty ? (
+        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
+          <TriangleAlert size={48} className="text-muted" />
+          <Text emphasized className="text-center" headline>
+            {t("Nothing to swap yet")}
+          </Text>
+          <Text className="text-muted text-center" footnote>
+            {t("Deposit assets to start swapping.")}
+          </Text>
+        </View>
+      ) : null;
+    const value =
+      whole && fromToken ? formatUnits(trim(fromAmount, fromToken.token.decimals), fromToken.token.decimals) : input;
+    const onFlip = locked
+      ? undefined
+      : () => {
+          selectionAsync().catch(reportError);
+          clearInput();
+          updateSwap((old) => ({
+            ...old,
+            fromAmount: 0n,
+            toAmount: 0n,
+            whole: false,
+            denied: [],
+            fromToken: old.toToken,
+            toToken: old.fromToken,
+            mode: undefined,
+          }));
+        };
+    function select(side: "from" | "to") {
+      updateSwap((old) => ({ ...old, tokenSelectionType: side, tokenModalOpen: true }));
+      setAcknowledged(false);
+    }
+    function change(next: string) {
+      setAcknowledged(false);
+      handleAmountChange(next);
+    }
+    function portion(percent: number) {
+      if (!fromToken) return;
+      if (percent === 100) {
+        maximize();
+        return;
+      }
+      change(
+        formatUnits(trim((available * BigInt(percent)) / 100n, fromToken.token.decimals), fromToken.token.decimals),
+      );
+    }
+    const header = (
+      <>
+        {tabs && (
+          <View role="tablist" className="flex-row gap-2">
+            {(["crypto", "stocks"] as const).map((key) => (
+              <Chip
+                key={key}
+                role="tab"
+                label={t(key === "crypto" ? "Crypto" : "Stocks")}
+                selected={stocks === (key === "stocks")}
+                onPress={() => {
+                  if (stocks === (key === "stocks")) return;
+                  selectionAsync().catch(reportError);
+                  changeMode(key);
+                }}
+              />
+            ))}
+          </View>
+        )}
+        <MarketClosedBanner
+          open={[fromToken, toToken].some((side) => !!side && isStock(allowlists, side.token)) && !marketOpen()}
+        />
+      </>
+    );
+    const message = (!!failure || insufficientGas || isInsufficientBalance || rerouting || transient || !!kept) && (
+      <View className="gap-1">
+        <Text
+          role={severe ? "alert" : "status"}
+          footnote
+          className={severe || isInsufficientBalance ? "text-danger" : "text-muted"}
+        >
+          {failure === "collateral"
+            ? t("This swap would leave your collateral below what your debt requires. Try a smaller amount.")
+            : failure === "route"
+              ? t("No route available for this swap. Try a different asset or network.")
+              : failure === "liquidity"
+                ? t("Not enough liquidity for this amount currently. Try a different amount.")
+                : failure === "account"
+                  ? t(
+                      "Your account on {{network}} is being set up automatically. Your funds are safe, and you can swap them as soon as setup ends.",
+                      { network: alchemyChains.get(fromChain)?.name ?? fromNetworkName ?? String(fromChain) },
+                    )
+                  : failure === "queued"
+                    ? t("Another operation is still in progress. You can swap as soon as it finishes.")
+                    : failure === "balance"
+                      ? t("Your balance changed. Check the amount and try again.")
+                      : failure
+                        ? t("We can’t get a quote right now. Try again in a moment.")
+                        : (shortfall ??
+                          (isInsufficientBalance
+                            ? t("You have {{amount}}", {
+                                amount: `${display(available, fromToken.token.decimals, language)} ${fromToken.token.symbol}`,
+                              })
+                            : rerouting
+                              ? t("Trying another route...")
+                              : transient
+                                ? t("Retrying quote...")
+                                : kept))}
+        </Text>
+        {!failure && reducible && !gasReserve && (
+          <TextButton footnote onPress={maximize}>
+            {t("Use max")}
+          </TextButton>
+        )}
+      </View>
+    );
+    const slip = impact >= 0.02 && (
+      <Text footnote role="alert" className="text-warning">
+        {t("High price impact: you receive {{percent}}% less value than you pay.", {
+          percent: (impact * 100).toFixed(1),
+        })}
+      </Text>
+    );
+    const acknowledgement = showWarning && (
+      <View className="gap-3">
+        {danger && (
+          <Text footnote role="alert" className="text-danger">
+            {t("Swapping this much of your collateral could instantly trigger liquidation.")}
+          </Text>
+        )}
+        <Pressable
+          role="checkbox"
+          aria-checked={acknowledged}
+          className="min-h-11 flex-row items-center gap-3"
+          onPress={() => {
+            setAcknowledged(!acknowledged);
+          }}
+        >
+          <Checkbox danger={danger} checked={acknowledged} />
+          <Text footnote className="flex-1">
+            {t("I acknowledge the risks of swapping this much of my collateral assets.")}
+          </Text>
+        </Pressable>
+      </View>
+    );
+    const actions = (
+      <>
+        <Button
+          variant={caution && acknowledged ? "danger-soft" : "primary"}
+          disabled={settling || disabled || (caution && !acknowledged)}
+          loading={
+            !failure &&
+            !isInsufficientBalance &&
+            !insufficientGas &&
+            fromAmount > 0n &&
+            (settling || quoteExpired || (route ? isSimulating : isRouteFetching || transient))
+          }
+          onPress={() => {
+            swap();
+          }}
+        >
+          <Button.Label>{buttonLabel}</Button.Label>
+        </Button>
+        {failure === "account" && account && (
+          <Button
+            variant="ghost"
+            onPress={() => {
+              newMessage(deploymentMessage(t, account, fromChain)).catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Contact support")}</Button.Label>
+          </Button>
+        )}
+      </>
+    );
+    const sheets = (
+      <>
+        <InfoSheet
+          open={detailsOpen}
+          title={t("Swap details")}
+          onClose={() => {
+            setDetailsOpen(false);
+          }}
+        >
+          {fromToken && toToken && route && (
+            <SwapDetails
+              pay={`${display(fromAmount, fromToken.token.decimals, language)} ${fromToken.token.symbol}`}
+              receive={`${display(toAmount, toToken.token.decimals, language)} ${toToken.token.symbol}`}
+              minimum={`${display(BigInt(route.estimate.toAmountMin), toToken.token.decimals, language)} ${toToken.token.symbol}`}
+              exchange={tool}
+              fee={route.estimate.feeCosts?.reduce((sum, { percentage }) => sum + Number(percentage), 0)}
+              slippage={crossChain || routed ? BigInt(bridgeSlippage * 1000) : SLIPPAGE_PERCENT}
+              networkFeeUSD={networkFeeUSD}
+              ownerPays={estimate?.owner}
+              duration={
+                crossChain || !fromToken.external ? (duration ?? (isInsufficientBalance ? undefined : null)) : undefined
+              }
+            />
+          )}
+          <Text footnote className="text-muted">
+            {t("The price moves. If you'd get less than the minimum when you confirm, the swap is canceled.")}
+          </Text>
+          <Text caption className="text-muted">
+            <Trans
+              i18nKey="Swaps are provided via <provider>LI.FI</provider> on decentralized networks. Some assets may not be available in every country, so please check your local regulations before swapping."
+              components={{
+                provider: (
+                  <Text
+                    role="link"
+                    className="text-muted underline"
+                    caption
+                    onPress={() => {
+                      openBrowser(`https://li.fi/`).catch(reportError);
+                    }}
+                  />
+                ),
+              }}
+            />
+          </Text>
+          <Button
+            variant="secondary"
+            onPress={() => {
+              setDetailsOpen(false);
+            }}
+          >
+            <Button.Label>{t("Got it")}</Button.Label>
+          </Button>
+        </InfoSheet>
+        <TokenSelectModal
+          key={tokenSelectionType}
+          withBalanceOnly={tokenSelectionType === "from"}
+          open={tokenModalOpen}
+          tokens={selectableTokens}
+          networks={tokenSelectionType === "to" && stocks ? undefined : networks}
+          onStocks={
+            tokenSelectionType === "to" && tabs && !stocks
+              ? () => {
+                  changeMode("stocks");
+                }
+              : undefined
+          }
+          selected={tokenSelectionType === "from" ? fromToken : toToken}
+          onSelect={handleTokenSelect}
+          onClose={() => updateSwap((old) => ({ ...old, tokenModalOpen: false }))}
+          isLoading={isLifiLoading || (tokenSelectionType === "to" && !toToken)}
+          title={
+            tokenSelectionType === "from"
+              ? t("Choose what you pay")
+              : stocks
+                ? t("Choose what you receive")
+                : t("Choose what you receive")
+          }
+        />
+      </>
+    );
+    if (desktop) {
+      if (gate) return <SwapGate>{gate}</SwapGate>;
+      const paid = fromToken?.token;
+      const received = toToken?.token;
+      const quoting = settling || isRouteLoading;
+      const rate =
+        paid && received
+          ? route && !settling
+            ? getExchangeRate(paid, received, fromAmount, toAmount)
+            : Number(paid.priceUSD) / Number(received.priceUSD)
+          : undefined;
+      const fee = route?.estimate.feeCosts?.reduce((sum, { percentage }) => sum + Number(percentage), 0);
+      const zero = `0 ${received?.symbol ?? ""}`;
+      const quoted = !!route && !settling && fromAmount > 0n;
+      return (
+        <>
+          <SwapPage
+            header={header}
+            invalid={isInsufficientBalance || showWarning === true}
+            message={
+              message || (
+                <Text footnote sensitive className="text-muted tabular-nums" numberOfLines={1}>
+                  {paid
+                    ? t("Available {{amount}}", {
+                        amount: `${display(available, paid.decimals, language)} ${paid.symbol}`,
+                      })
+                    : " "}
+                </Text>
+              )
+            }
+            pay={{ input: value, token: paid, whole }}
+            portions={!!fromToken && available > 0n}
+            receive={{
+              loading: isRouteLoading || (settling && !!input),
+              token: received,
+              value: quoted && received ? plainAmount(toAmount, received.decimals, 6) : "",
+            }}
+            onChange={change}
+            onFlip={onFlip}
+            onPortion={portion}
+            onSelect={select}
+            footer={actions}
+          >
+            <View>
+              <Term
+                label={t("Price")}
+                loading={rate === undefined || (quoting && !!input)}
+                value={
+                  rate === undefined
+                    ? ""
+                    : `1 ${paid?.symbol} = ${rate.toLocaleString(language, { maximumSignificantDigits: 4 })} ${received?.symbol}`
+                }
+              />
+              <Term
+                label={
+                  fee === undefined
+                    ? t("Fee")
+                    : t("Fee, {{percent}}", {
+                        percent: fee.toLocaleString(language, { style: "percent", maximumFractionDigits: 3 }),
+                      })
+                }
+                loading={quoting && !!input}
+                value={usd(quoted ? (quotedUSD(route.estimate, "from") ?? 0) * (fee ?? 0) : 0, language)}
+              />
+              <Term
+                label={t("Network fee")}
+                loading={!estimate?.owner && !!input && !failure && networkFeeUSD === undefined}
+                value={
+                  estimate?.owner ? t("Paid by your wallet") : networkFeeUSD ? usd(networkFeeUSD, language) : t("Free")
+                }
+              />
+              <Term
+                label={t("Minimum you receive")}
+                loading={quoting && !!input}
+                dimmed={!quoted}
+                value={
+                  quoted && received
+                    ? `${display(BigInt(route.estimate.toAmountMin), received.decimals, language)} ${received.symbol}`
+                    : zero
+                }
+              />
+              <Term
+                label={t("Arrives")}
+                loading={quoting && !!input}
+                dimmed={!quoted}
+                value={
+                  quoted && duration !== undefined
+                    ? t("In about {{count}} minutes", { count: estimateArrival(duration).minutes })
+                    : "—"
+                }
+              />
+              <Term
+                emphasized
+                label={t("You receive")}
+                loading={quoting && !!input}
+                dimmed={!quoted}
+                value={
+                  quoted && received ? `${display(toAmount, received.decimals, language)} ${received.symbol}` : zero
+                }
+              />
+            </View>
+            {!slip && !acknowledgement && (
+              <Text footnote className="text-muted">
+                {t("The price moves. If you'd get less than the minimum when you confirm, the swap is canceled.")}{" "}
+                <Text
+                  role="button"
+                  footnote
+                  className="text-link"
+                  onPress={() => {
+                    setDetailsOpen(true);
+                  }}
+                >
+                  {t("See details")}
+                </Text>
+              </Text>
+            )}
+            {slip}
+            {acknowledgement}
+          </SwapPage>
+          {sheets}
+        </>
+      );
+    }
     return (
       <SafeView className="size-full bg-background">
         <Header
@@ -1178,116 +1659,7 @@ export default function Swaps() {
             else router.dismissTo("/");
           }}
         />
-        {chain.id === base.id && !isKYCFetched ? (
-          <View className="flex-1 justify-center items-center px-5 py-4">
-            <Spinner size="lg" className="text-link" />
-          </View>
-        ) : processing ? (
-          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-            <IdCard size={48} className="text-link" />
-            <Text emphasized className="text-center" headline>
-              {t("Verification in review")}
-            </Text>
-            <Text className="text-muted text-center" footnote>
-              {t("Your identity verification is under review. We'll let you know once it's been processed.")}
-            </Text>
-          </View>
-        ) : failed ? (
-          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-            <IdCard size={48} className="text-link" />
-            <Text emphasized className="text-center" headline>
-              {t("We couldn’t verify your identity")}
-            </Text>
-            <Text className="text-muted text-center" footnote>
-              {t("This may be due to missing or incorrect information. Please contact support to resolve it.")}
-            </Text>
-            <Button
-              className="mt-4"
-              onPress={() => {
-                present().catch(reportError);
-              }}
-            >
-              <Button.Label>{t("Contact support")}</Button.Label>
-            </Button>
-          </View>
-        ) : unavailable ? (
-          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-            <TriangleAlert size={48} className="text-muted" />
-            <Text emphasized className="text-center" headline>
-              {t("An error occurred. Please try again later.")}
-            </Text>
-            <Button
-              className="mt-4"
-              loading={isKYCFetching}
-              disabled={isKYCFetching}
-              onPress={() => {
-                refetchKYC().catch(reportError);
-              }}
-            >
-              <Button.Label>{t("Retry")}</Button.Label>
-            </Button>
-          </View>
-        ) : unverified ? (
-          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-            <IdCard size={48} className="text-link" />
-            <Text emphasized className="text-center" headline>
-              {t("Verify your identity")}
-            </Text>
-            <Text className="text-muted text-center" footnote>
-              {t("Complete identity verification to start swapping.")}
-            </Text>
-            <Button
-              className="mt-4"
-              loading={beginKYC.isPending}
-              disabled={beginKYC.isPending}
-              onPress={() => {
-                beginKYC.mutate(undefined, {
-                  onSuccess(result) {
-                    if (result.status === "complete") router.dismissTo("/(main)/(tabs)");
-                    else if (result.status === "blocked") router.push("/identity");
-                  },
-                  onError(error) {
-                    if (error instanceof APIError && error.text === "failed") {
-                      refetchKYC().catch(reportError);
-                      return;
-                    }
-                    errorToast(error, t("Error verifying identity"));
-                    reportError(error);
-                  },
-                });
-              }}
-            >
-              <Button.Label>{t("Begin verifying")}</Button.Label>
-            </Button>
-          </View>
-        ) : balancesUnavailable || chainsUnavailable ? (
-          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-            <TriangleAlert size={48} className="text-muted" />
-            <Text emphasized className="text-center" headline>
-              {t("An error occurred. Please try again later.")}
-            </Text>
-            <Button
-              className="mt-4"
-              loading={isBalancesFetching || isChainsFetching}
-              disabled={isBalancesFetching || isChainsFetching}
-              onPress={() => {
-                (balancesUnavailable ? refetchBalances() : refetchChains()).catch(reportError);
-              }}
-            >
-              <Button.Label>{t("Retry")}</Button.Label>
-            </Button>
-          </View>
-        ) : empty ? (
-          <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-            <TriangleAlert size={48} className="text-muted" />
-            <Text emphasized className="text-center" headline>
-              {t("Nothing to swap yet")}
-            </Text>
-            <Text className="text-muted text-center" footnote>
-              {t("Deposit assets to start swapping.")}
-            </Text>
-          </View>
-        ) : (
+        {gate ?? (
           <>
             <ScrollView
               ref={swapsScrollReference}
@@ -1295,33 +1667,11 @@ export default function Swaps() {
               className="flex-1"
               contentContainerClassName="gap-3 px-5 pb-2"
             >
-              {tabs && (
-                <View role="tablist" className="flex-row gap-2">
-                  {(["crypto", "stocks"] as const).map((key) => (
-                    <Chip
-                      key={key}
-                      role="tab"
-                      label={t(key === "crypto" ? "Crypto" : "Stocks")}
-                      selected={stocks === (key === "stocks")}
-                      onPress={() => {
-                        if (stocks === (key === "stocks")) return;
-                        selectionAsync().catch(reportError);
-                        changeMode(key);
-                      }}
-                    />
-                  ))}
-                </View>
-              )}
-              <MarketClosedBanner
-                open={[fromToken, toToken].some((side) => !!side && isStock(allowlists, side.token)) && !marketOpen()}
-              />
+              {header}
               <Pair
                 invalid={isInsufficientBalance || showWarning === true}
                 pay={{
-                  input:
-                    whole && fromToken
-                      ? formatUnits(trim(fromAmount, fromToken.token.decimals), fromToken.token.decimals)
-                      : input,
+                  input: value,
                   token: fromToken?.token,
                 }}
                 receive={{
@@ -1329,28 +1679,8 @@ export default function Swaps() {
                   loading: isRouteLoading || (settling && !!input),
                   token: toToken?.token,
                 }}
-                onFlip={
-                  locked
-                    ? undefined
-                    : () => {
-                        selectionAsync().catch(reportError);
-                        clearInput();
-                        updateSwap((old) => ({
-                          ...old,
-                          fromAmount: 0n,
-                          toAmount: 0n,
-                          whole: false,
-                          denied: [],
-                          fromToken: old.toToken,
-                          toToken: old.fromToken,
-                          mode: undefined,
-                        }));
-                      }
-                }
-                onSelect={(side) => {
-                  updateSwap((old) => ({ ...old, tokenSelectionType: side, tokenModalOpen: true }));
-                  setAcknowledged(false);
-                }}
+                onFlip={onFlip}
+                onSelect={select}
               />
               {fromToken && toToken && route && !settling && (
                 <Pressable
@@ -1372,225 +1702,34 @@ export default function Swaps() {
                   </View>
                 </Pressable>
               )}
-              {(!!failure || insufficientGas || isInsufficientBalance || rerouting || transient || !!kept) && (
-                <View className="gap-1">
-                  <Text
-                    role={severe ? "alert" : "status"}
-                    footnote
-                    className={severe || isInsufficientBalance ? "text-danger" : "text-muted"}
-                  >
-                    {failure === "collateral"
-                      ? t("This swap would leave your collateral below what your debt requires. Try a smaller amount.")
-                      : failure === "route"
-                        ? t("No route available for this swap. Try a different asset or network.")
-                        : failure === "liquidity"
-                          ? t("Not enough liquidity for this amount currently. Try a different amount.")
-                          : failure === "account"
-                            ? t(
-                                "Your account on {{network}} is being set up automatically. Your funds are safe, and you can swap them as soon as setup ends.",
-                                { network: alchemyChains.get(fromChain)?.name ?? fromNetworkName ?? String(fromChain) },
-                              )
-                            : failure === "queued"
-                              ? t("Another operation is still in progress. You can swap as soon as it finishes.")
-                              : failure === "balance"
-                                ? t("Your balance changed. Check the amount and try again.")
-                                : failure
-                                  ? t("We can’t get a quote right now. Try again in a moment.")
-                                  : (shortfall ??
-                                    (isInsufficientBalance
-                                      ? t("You have {{amount}}", {
-                                          amount: `${display(available, fromToken.token.decimals, language)} ${fromToken.token.symbol}`,
-                                        })
-                                      : rerouting
-                                        ? t("Trying another route...")
-                                        : transient
-                                          ? t("Retrying quote...")
-                                          : kept))}
-                  </Text>
-                  {!failure && reducible && !gasReserve && (
-                    <TextButton footnote onPress={maximize}>
-                      {t("Use max")}
-                    </TextButton>
-                  )}
-                </View>
-              )}
-              {impact >= 0.02 && (
-                <Text footnote role="alert" className="text-warning">
-                  {t("High price impact: you receive {{percent}}% less value than you pay.", {
-                    percent: (impact * 100).toFixed(1),
-                  })}
-                </Text>
-              )}
-              {showWarning && (
-                <View className="gap-3">
-                  {danger && (
-                    <Text footnote role="alert" className="text-danger">
-                      {t("Swapping this much of your collateral could instantly trigger liquidation.")}
-                    </Text>
-                  )}
-                  <Pressable
-                    role="checkbox"
-                    aria-checked={acknowledged}
-                    className="min-h-11 flex-row items-center gap-3"
-                    onPress={() => {
-                      setAcknowledged(!acknowledged);
-                    }}
-                  >
-                    <Checkbox danger={danger} checked={acknowledged} />
-                    <Text footnote className="flex-1">
-                      {t("I acknowledge the risks of swapping this much of my collateral assets.")}
-                    </Text>
-                  </Pressable>
-                </View>
-              )}
+              {message}
+              {slip}
+              {acknowledgement}
             </ScrollView>
             <View>
               <View className="mb-2 flex-row gap-2 px-5">
-                {[25, 50, 75].map((percent) => (
+                {[25, 50, 75, 100].map((percent) => (
                   <Chip
                     fill
                     key={percent}
-                    label={`${percent}%`}
+                    label={percent === 100 ? t("Max") : `${percent}%`}
+                    selected={percent === 100 && whole}
                     disabled={!fromToken || available === 0n}
                     onPress={() => {
-                      if (!fromToken) return;
-                      setAcknowledged(false);
-                      const portion = trim((available * BigInt(percent)) / 100n, fromToken.token.decimals);
-                      handleAmountChange(formatUnits(portion, fromToken.token.decimals));
+                      portion(percent);
                     }}
                   />
                 ))}
-                <Chip
-                  fill
-                  label={t("Max")}
-                  selected={whole}
-                  disabled={!fromToken || available === 0n}
-                  onPress={maximize}
-                />
               </View>
-              <Keypad
-                decimals={fromToken?.token.decimals ?? 18}
-                value={
-                  whole && fromToken
-                    ? formatUnits(trim(fromAmount, fromToken.token.decimals), fromToken.token.decimals)
-                    : input
-                }
-                onChange={(value) => {
-                  setAcknowledged(false);
-                  handleAmountChange(value);
-                }}
-              />
-              <Footer>
-                <Button
-                  variant={caution && acknowledged ? "danger-soft" : "primary"}
-                  disabled={settling || disabled || (caution && !acknowledged)}
-                  loading={
-                    !failure &&
-                    !isInsufficientBalance &&
-                    !insufficientGas &&
-                    fromAmount > 0n &&
-                    (settling || quoteExpired || (route ? isSimulating : isRouteFetching || transient))
-                  }
-                  onPress={() => {
-                    swap();
-                  }}
-                >
-                  <Button.Label>{buttonLabel}</Button.Label>
-                </Button>
-                {failure === "account" && account && (
-                  <Button
-                    variant="ghost"
-                    onPress={() => {
-                      newMessage(deploymentMessage(t, account, fromChain)).catch(reportError);
-                    }}
-                  >
-                    <Button.Label>{t("Contact support")}</Button.Label>
-                  </Button>
-                )}
-              </Footer>
+              <Keypad decimals={fromToken?.token.decimals ?? 18} value={value} onChange={change} />
+              <Footer>{actions}</Footer>
             </View>
-            <InfoSheet
-              open={detailsOpen}
-              title={t("Swap details")}
-              onClose={() => {
-                setDetailsOpen(false);
-              }}
-            >
-              {fromToken && toToken && route && (
-                <SwapDetails
-                  pay={`${display(fromAmount, fromToken.token.decimals, language)} ${fromToken.token.symbol}`}
-                  receive={`${display(toAmount, toToken.token.decimals, language)} ${toToken.token.symbol}`}
-                  minimum={`${display(BigInt(route.estimate.toAmountMin), toToken.token.decimals, language)} ${toToken.token.symbol}`}
-                  exchange={tool}
-                  fee={route.estimate.feeCosts?.reduce((sum, { percentage }) => sum + Number(percentage), 0)}
-                  slippage={crossChain || routed ? BigInt(bridgeSlippage * 1000) : SLIPPAGE_PERCENT}
-                  networkFeeUSD={networkFeeUSD}
-                  ownerPays={estimate?.owner}
-                  duration={
-                    crossChain || !fromToken.external
-                      ? (duration ?? (isInsufficientBalance ? undefined : null))
-                      : undefined
-                  }
-                />
-              )}
-              <Text footnote className="text-muted">
-                {t("The price moves. If you'd get less than the minimum when you confirm, the swap is canceled.")}
-              </Text>
-              <Text caption className="text-muted">
-                <Trans
-                  i18nKey="Swaps are provided via <provider>LI.FI</provider> on decentralized networks. Some assets may not be available in every country, so please check your local regulations before swapping."
-                  components={{
-                    provider: (
-                      <Text
-                        role="link"
-                        className="text-muted underline"
-                        caption
-                        onPress={() => {
-                          openBrowser(`https://li.fi/`).catch(reportError);
-                        }}
-                      />
-                    ),
-                  }}
-                />
-              </Text>
-              <Button
-                variant="secondary"
-                onPress={() => {
-                  setDetailsOpen(false);
-                }}
-              >
-                <Button.Label>{t("Got it")}</Button.Label>
-              </Button>
-            </InfoSheet>
-            <TokenSelectModal
-              key={tokenSelectionType}
-              withBalanceOnly={tokenSelectionType === "from"}
-              open={tokenModalOpen}
-              tokens={selectableTokens}
-              networks={tokenSelectionType === "to" && stocks ? undefined : networks}
-              onStocks={
-                tokenSelectionType === "to" && tabs && !stocks
-                  ? () => {
-                      changeMode("stocks");
-                    }
-                  : undefined
-              }
-              selected={tokenSelectionType === "from" ? fromToken : toToken}
-              onSelect={handleTokenSelect}
-              onClose={() => updateSwap((old) => ({ ...old, tokenModalOpen: false }))}
-              isLoading={isLifiLoading || (tokenSelectionType === "to" && !toToken)}
-              title={
-                tokenSelectionType === "from"
-                  ? t("Choose what you pay")
-                  : stocks
-                    ? t("Choose what you receive")
-                    : t("Choose what you receive")
-              }
-            />
+            {sheets}
           </>
         )}
       </SafeView>
     );
+  }
   {
     const { fromAmount: resultFromAmount, fromToken: paid } = resultRef.current;
     const settled =

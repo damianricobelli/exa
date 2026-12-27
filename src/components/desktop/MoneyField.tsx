@@ -7,6 +7,7 @@ import Skeleton from "../shared/Skeleton";
 
 export default function MoneyField({
   focused = false,
+  compact = false,
   danger = false,
   decimals,
   disabled = false,
@@ -19,6 +20,7 @@ export default function MoneyField({
   trailing,
   value,
 }: {
+  compact?: boolean;
   danger?: boolean;
   decimals: number;
   disabled?: boolean;
@@ -40,7 +42,13 @@ export default function MoneyField({
   const tailRef = useRef<number>(undefined);
   const text = group(value, language, decimal);
   useLayoutEffect(() => {
-    if (focused) inputRef.current?.focus();
+    if (!focused) return;
+    const frame = requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, [focused]);
   useLayoutEffect(() => {
     if (tailRef.current === undefined) return;
@@ -65,8 +73,8 @@ export default function MoneyField({
         <span className="text-footnote text-muted">{label}</span>
         <span
           className={cn(
-            "relative flex items-baseline gap-[0.25em] font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums",
-            text.length > 12 ? "text-[1.625rem] leading-[1.57]" : "text-[2.125rem] leading-[1.2]",
+            "relative flex items-baseline gap-[0.18em] font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums",
+            compact || text.length > 12 ? "text-[1.625rem] leading-[1.57]" : "text-[2.125rem] leading-[1.2]",
             danger ? "text-danger" : "text-foreground",
           )}
         >
@@ -75,7 +83,7 @@ export default function MoneyField({
               <Skeleton width={120} height={28} />
             </span>
           )}
-          {!!prefix && <span>{prefix}</span>}
+          {!!prefix && <span>{prefix.trim()}</span>}
           <input
             ref={inputRef}
             aria-invalid={danger}
@@ -112,7 +120,7 @@ function significant(character: string, decimal: string) {
 }
 
 function count(text: string, decimal: string) {
-  return text.split("").filter((character) => significant(character, decimal)).length;
+  return text.replaceAll(decimal === "." ? /[^\d.]/g : /[^\d,]/g, "").length;
 }
 
 function group(value: string, language: string, decimal: string) {

@@ -38,5 +38,7 @@
   "With {{count}} installments or fewer_one": "With {{count}} installment",
   "With {{count}} installments or fewer_other": "With {{count}} installments or fewer",
   "Late fee, {{count}} days_one": "Late fee, {{count}} day",
-  "Late fee, {{count}} days_other": "Late fee, {{count}} days"
+  "Late fee, {{count}} days_other": "Late fee, {{count}} days",
+  "Your purchases go in {{count}} installments_one": "Your purchases go in {{count}} installment",
+  "Your purchases go in {{count}} installments_other": "Your purchases go in {{count}} installments"
 }

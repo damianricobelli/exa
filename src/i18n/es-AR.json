@@ -344,5 +344,9 @@
   "Search for an action, a contact or an operation": "Buscá una acción, un contacto o una operación",
   "Try another word or ask support.": "Probá con otra palabra o preguntale a soporte.",
   "To use it with the card, swap it to USDC.": "Para usarlo con la tarjeta, convertilo a USDC.",
-  "You send": "Enviás"
+  "You send": "Enviás",
+  "You can spend up to": "Podés gastar hasta",
+  "This purchase is more than you can spend in installments.": "Esta compra supera lo que podés gastar en cuotas.",
+  "This purchase is more than you can spend paying now.": "Esta compra supera lo que podés gastar pagando ahora.",
+  "You don't sell your assets: they stay as collateral.": "No vendés tus activos: quedan como garantía."
 }

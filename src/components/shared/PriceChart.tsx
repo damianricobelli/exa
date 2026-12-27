@@ -23,12 +23,15 @@ import reportError from "../../utils/reportError";
 import formatUsd, { dollar } from "../../utils/usd";
 import useAllowlists from "../../utils/useAllowlists";
 import useColor from "../../utils/useColor";
+import useDesktop from "../../utils/useDesktop";
 
 export default function PriceChart({
   token,
   symbol,
+  title,
 }: {
   symbol: string;
+  title?: string;
   token: { address: string; chainId: number; priceUSD: string; symbol: string };
 }) {
   const {
@@ -38,6 +41,8 @@ export default function PriceChart({
   const success = useColor("link");
   const danger = useColor("danger");
   const muted = useColor("muted");
+  const desktop = useDesktop();
+  const height = desktop ? heights.desktop : heights.mobile;
   const allowlists = useAllowlists();
   const [picked, setPicked] = useState<keyof typeof periods>();
   const range = picked ?? "1W";
@@ -64,6 +69,19 @@ export default function PriceChart({
     () => (invertible && !inverse ? data?.points.map((p) => ({ ...p, value: 1 / p.value })) : data?.points),
     [data, invertible, inverse],
   );
+  const extremes = useMemo(
+    () =>
+      points?.length
+        ? points.reduce(
+            ({ high, low }, { value: quote }) => ({ high: Math.max(high, quote), low: Math.min(low, quote) }),
+            {
+              high: -Infinity,
+              low: Infinity,
+            },
+          )
+        : undefined,
+    [points],
+  );
   const first = points?.[0];
   const last = points?.at(-1);
   const point = points?.[selected] ?? last;
@@ -82,7 +100,7 @@ export default function PriceChart({
     <View className="gap-3">
       <View className="min-h-10 flex-row items-center justify-between gap-4">
         <Text headline emphasized role="heading">
-          {t("Price")}
+          {title ?? t("Price")}
         </Text>
         {point || data === null || isError ? (
           <Text subHeadline numberOfLines={1} className="shrink text-right tabular-nums">
@@ -155,6 +173,7 @@ export default function PriceChart({
           <Plot
             points={points}
             width={width}
+            height={height}
             color={direction * change > 0 ? success : direction * change < 0 ? danger : muted}
             onSelect={setSelected}
           />
@@ -162,7 +181,22 @@ export default function PriceChart({
           <Skeleton width="100%" height={height} />
         )}
       </View>
+      {desktop && (
+        <View className="min-h-5 flex-row justify-between gap-4">
+          {extremes && (
+            <>
+              <Text footnote className="text-muted tabular-nums">
+                {t("Low {{amount}}", { amount: amount(extremes.low) })}
+              </Text>
+              <Text footnote className="text-muted tabular-nums">
+                {t("High {{amount}}", { amount: amount(extremes.high) })}
+              </Text>
+            </>
+          )}
+        </View>
+      )}
       <Segments
+        className="web:desktop:max-w-85"
         items={[
           { key: "1D", label: t("1 day") },
           { key: "1W", label: t("1 week") },
@@ -183,7 +217,7 @@ export default function PriceChart({
         </TextButton>
       )}
       {data && (
-        <Text caption2 className="text-subtle text-center">
+        <Text caption2 className="text-subtle web:desktop:text-left text-center">
           {t("Last updated: {{time}}", {
             time: formatDistanceToNowStrict(data.updated, { addSuffix: true, locale: date() }),
           })}
@@ -229,10 +263,12 @@ export function Trend({
 const Plot = memo(function Plot({
   points,
   width,
+  height,
   color,
   onSelect,
 }: {
   color: string;
+  height: number;
   onSelect: (index: number) => void;
   points: { timestamp: number; value: number }[];
   width: number;
@@ -326,6 +362,6 @@ function percent(value: number, language: string) {
 
 const precision = 2;
 
-const height = 173;
+const heights = { desktop: 146, mobile: 173 };
 
 const periods = { "1D": "Past day", "1W": "Past week", "1M": "Past month" } as const;

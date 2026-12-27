@@ -28,6 +28,7 @@ import useProposalManager from "../../utils/useProposalManager";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import waitForCalls from "../../utils/waitForCalls";
+import SendPage from "../desktop/SendPage";
 import AssetLogo from "../shared/AssetLogo";
 import Footer from "../shared/Footer";
 import Header from "../shared/Header";
@@ -39,7 +40,21 @@ import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
 import Text from "../shared/Text";
 
-export default function Review() {
+export default function Review({
+  acknowledgement,
+  blocked = false,
+  form,
+  onMaturity,
+  options,
+  params,
+}: {
+  acknowledgement?: React.ReactNode;
+  blocked?: boolean;
+  form?: React.ReactNode;
+  onMaturity?: () => void;
+  options?: React.ReactNode;
+  params?: { amount: bigint; installments: number; maturity: bigint };
+}) {
   const router = useRouter();
   const {
     t,
@@ -48,7 +63,16 @@ export default function Review() {
   const { address } = useAccount();
   const [receiverShown, setReceiverShown] = useState(false);
   const [paymentScheduleShown, setPaymentScheduleShown] = useState(false);
-  const { amount, installments: count, maturity, market, receiver = address } = parse(Loan, useLocalSearchParams());
+  const {
+    amount,
+    installments: count,
+    maturity,
+    market,
+    receiver = address,
+  } = {
+    ...parse(Loan, useLocalSearchParams()),
+    ...params,
+  };
   const { market: assetMarket, markets, firstMaturity, borrowAvailable, maxInstallments } = useAsset(market);
   const { isFetching: isMarketsFetching, isFetchedAfterMount: isMarketsFetchedAfterMount } = useMarkets({
     refetchInterval: 20_000,
@@ -72,7 +96,7 @@ export default function Review() {
     total,
     unavailable,
   } = useLoan({
-    amount: amount ?? 0n,
+    amount: amount === undefined || amount === 0n ? 100n * 10n ** BigInt(assetMarket?.decimals ?? 6) : amount,
     installments: count ?? 1,
     market,
     maturity: maturity ?? 0n,
@@ -157,6 +181,96 @@ export default function Review() {
   const focused = useIsFocused();
   useCover(focused && (processing || success || error));
 
+  const conditions =
+    count === 1
+      ? t("Paying late adds {{rate}} per day.", { rate: late })
+      : t("One installment is due every 28 days. Paying late adds {{rate}} per day.", { rate: late });
+  const collateral = t(
+    "Your assets are the collateral. If they lose a lot of value, part of them can be sold to cover the debt.",
+  );
+  const fixedRate =
+    rate?.toLocaleString(language, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }) ?? "—";
+  const receiverSheet = (
+    <ReceiverSheet
+      open={receiverShown}
+      receiver={receiver === address ? undefined : receiver}
+      onChange={(value) => {
+        router.setParams({ receiver: value });
+      }}
+      onClose={() => {
+        setReceiverShown(false);
+      }}
+    />
+  );
+  if (form && market && count && maturity && !processing && !error && !success)
+    return (
+      <>
+        <SendPage
+          title={t("Loan")}
+          topic="loan"
+          form={form}
+          options={options}
+          footer={
+            <>
+              {acknowledgement}
+              <Button
+                loading={!!amount && !blocked && pending}
+                disabled={!amount || blocked || disabled}
+                onPress={() => {
+                  propose(undefined, {}).catch(reportError);
+                }}
+              >
+                <Button.Label>
+                  {amount ? t("Borrow {{amount}}", { amount: money(amount) }) : t("Request loan")}
+                </Button.Label>
+              </Button>
+            </>
+          }
+        >
+          <View>
+            <Term
+              label={t("You repay")}
+              loading={!!amount && pending}
+              value={
+                amount
+                  ? t("{{count}} installments of {{amount}}", {
+                      count,
+                      amount: money(singleInstallment ? total : installment),
+                    })
+                  : t("{{count}} installments", { count })
+              }
+            />
+            <Term label={t("Fixed annual rate")} loading={pending} value={fixedRate} />
+            <Term
+              label={singleInstallment ? t("Due") : t("First installment")}
+              value={due(Number(maturity))}
+              onPress={onMaturity}
+            />
+            {!singleInstallment && (
+              <Term label={t("Last installment")} value={due(Number(maturity) + (count - 1) * MATURITY_INTERVAL)} />
+            )}
+            <Term
+              label={t("Receive in")}
+              value={receiver === address ? t("Your Exa account") : shortenHex(receiver ?? "", 4, 4)}
+              onPress={() => {
+                setReceiverShown(true);
+              }}
+            />
+            <Term
+              emphasized
+              dimmed={!amount}
+              label={t("Total")}
+              loading={!!amount && pending}
+              value={money(amount ? total : 0n)}
+            />
+          </View>
+          <Text footnote className="text-muted">
+            {acknowledgement ? conditions : `${conditions} ${collateral}`}
+          </Text>
+        </SendPage>
+        {receiverSheet}
+      </>
+    );
   if (!market || !amount || !count || !maturity || (markets && !assetMarket)) return <Redirect href="/loan" />;
   if (!processing && !error && !success) {
     const maturityIndex = (Number(maturity) - firstMaturity) / MATURITY_INTERVAL;
@@ -212,17 +326,7 @@ export default function Review() {
               }
             />
             <Term label={t("Total")} value={money(total)} loading={pending} />
-            <Term
-              label={t("Fixed annual rate")}
-              loading={pending}
-              value={
-                rate?.toLocaleString(language, {
-                  style: "percent",
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }) ?? "—"
-              }
-            />
+            <Term label={t("Fixed annual rate")} loading={pending} value={fixedRate} />
             <Term label={singleInstallment ? t("Due") : t("First installment")} value={due(Number(maturity))} />
             {!singleInstallment && (
               <Term label={t("Last installment")} value={due(Number(maturity) + (count - 1) * MATURITY_INTERVAL)} />
@@ -236,14 +340,10 @@ export default function Review() {
             />
           </View>
           <Text footnote className="text-muted">
-            {singleInstallment
-              ? t("Paying late adds {{rate}} per day.", { rate: late })
-              : t("One installment is due every 28 days. Paying late adds {{rate}} per day.", { rate: late })}
+            {conditions}
           </Text>
           <Text footnote className="text-muted">
-            {t(
-              "Your assets are the collateral. If they lose a lot of value, part of them can be sold to cover the debt.",
-            )}
+            {collateral}
           </Text>
           {unavailable && !pending && (
             <Text role="alert" footnote className="text-center text-danger">
@@ -262,16 +362,7 @@ export default function Review() {
             <Button.Label>{t("Borrow {{amount}}", { amount: money(amount) })}</Button.Label>
           </Button>
         </Footer>
-        <ReceiverSheet
-          open={receiverShown}
-          receiver={receiver === address ? undefined : receiver}
-          onChange={(value) => {
-            router.setParams({ receiver: value });
-          }}
-          onClose={() => {
-            setReceiverShown(false);
-          }}
-        />
+        {receiverSheet}
         {singleInstallment ? null : (
           <PaymentScheduleSheet
             installmentsAmount={installment ?? 0n}
@@ -290,7 +381,8 @@ export default function Review() {
       title={error ? t("The loan wasn't requested") : t("Requesting your loan")}
       note={error ? t("Nothing was borrowed.") : t("You receive {{amount}}", { amount: money(amount) })}
       onClose={() => {
-        if (error && router.canGoBack()) router.back();
+        if (error && form) resetProposal();
+        else if (error && router.canGoBack()) router.back();
         else router.dismissTo("/(main)/(tabs)");
       }}
       footer={
@@ -298,6 +390,7 @@ export default function Review() {
           <Button
             onPress={() => {
               if (success) router.navigate("/pending-proposals");
+              else if (form) resetProposal();
               else if (router.canGoBack()) router.back();
               else router.dismissTo("/(main)/(tabs)");
             }}
