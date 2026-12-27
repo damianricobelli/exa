@@ -10,6 +10,7 @@ import { MATURITY_INTERVAL } from "@exactly/lib";
 import ExportSheet from "./ExportSheet";
 import { CalendarCheck } from "../../generated/icons/CalendarCheck";
 import { Check } from "../../generated/icons/Check";
+import { HandCoins } from "../../generated/icons/HandCoins";
 import { Share } from "../../generated/icons/Share";
 import { ShoppingBag } from "../../generated/icons/ShoppingBag";
 import formatDate from "../../utils/formatDate";
@@ -63,17 +64,19 @@ export default function Statement() {
 
   const summary = useMemo(() => statement(data ?? []), [data]);
   const { cards, payments, paid, due } = summary;
-  const empty = cards.length === 0 && payments.length === 0;
+  const debt = debts.find((item) => item.chainId === chain.id && Number(item.maturity) === maturity);
+  const owed = debt ? Number(debt.owed) / 10 ** debt.decimals : 0;
+  const loan = debt ? Number(debt.position) / 10 ** debt.decimals - Math.max(due, 0) : 0;
+  const empty = cards.length === 0 && payments.length === 0 && !debt;
   const ready = !isLoading && !empty;
 
-  const debt = debts.find((item) => item.chainId === chain.id && Number(item.maturity) === maturity);
   const periods = [
     ...new Set([
       ...upcoming,
       ...[...(past ?? []), ...(maturity === undefined ? [] : [maturity])].toSorted((a, b) => b - a),
     ]),
   ];
-  const paidAt = due < 0.005 ? payments.at(-1)?.timestamp : undefined;
+  const paidAt = !debt && due < 0.005 ? payments.at(-1)?.timestamp : undefined;
   const short = (value: number | string) =>
     formatDate(typeof value === "number" ? value * 1000 : value, language, { month: "long", day: "numeric" });
 
@@ -169,7 +172,7 @@ export default function Statement() {
                 numberOfLines={1}
                 className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums"
               >
-                {usd(paidAt ? paid : debt?.overdue ? Number(debt.owed) / 10 ** debt.decimals : due, language)}
+                {usd(paidAt ? paid : debt ? owed : due, language)}
               </Text>
             </View>
             {cards.map((card) => (
@@ -198,6 +201,9 @@ export default function Statement() {
                 )}
               </View>
             ))}
+            {loan >= 0.01 && (
+              <Row icon={HandCoins} title={t("Loan")} sensitive value={usd(loan, language)} trailing={null} />
+            )}
             {payments.map((payment) => {
               const off =
                 payment.positionAmount > 0 ? (payment.positionAmount - payment.amount) / payment.positionAmount : 0;
