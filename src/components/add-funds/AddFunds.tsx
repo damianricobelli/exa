@@ -116,14 +116,9 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
   const sources = (
     <>
       {business && transfers !== "completed" ? (
-        <View className="px-5">
-          <Transfers
-            step={transfers}
-            onPress={() => {
-              router.push("/business");
-            }}
-          />
-        </View>
+        <Section title={t("From a bank")} className="web:desktop:gap-2">
+          <Transfers />
+        </Section>
       ) : (
         hasFiat !== false &&
         (business || chain.id !== base.id) && (

@@ -1,7 +1,7 @@
 import React, { use, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
-import { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import { LinearTransition } from "react-native-reanimated";
 
 import { useFocusEffect, useRouter } from "expo-router";
 
@@ -48,7 +48,7 @@ import useOnline from "../../utils/useOnline";
 import usePendingOperations from "../../utils/usePendingOperations";
 import usePortfolio from "../../utils/usePortfolio";
 import useTabPress from "../../utils/useTabPress";
-import Banner from "../business/Banner";
+import Steps from "../business/Steps";
 import CardPreview from "../card/CardPreview";
 import TabBarContext from "../context/TabBarContext";
 import Page from "../desktop/Page";
@@ -65,6 +65,7 @@ import PluginUpgrade from "../shared/PluginUpgrade";
 import ProfileHeader from "../shared/ProfileHeader";
 import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
+import Section from "../shared/Section";
 
 import type { ActivityItem } from "../../utils/queryClient";
 import type { CardDetails } from "../../utils/server";
@@ -125,7 +126,7 @@ export default function Home() {
     queryKey: ["card", "details"],
     enabled: !!account && !!bytecode,
   });
-  const { current, approved, requirement, refresh: refreshBusiness } = useBusiness();
+  const { current, refresh: refreshBusiness } = useBusiness();
   useFocusEffect(refreshBusiness);
   const {
     usage,
@@ -139,6 +140,14 @@ export default function Home() {
         ? [item.merchant.country]
         : [],
     ) ?? [];
+  function openBusiness() {
+    router.push("/business");
+  }
+  const setup = business && !!current && current.step !== "unavailable" && (
+    <Section title={t("Set up your business account")}>
+      <Steps onPress={({ step }) => (step === "completed" ? undefined : openBusiness)} />
+    </Section>
+  );
   const onboarding = !business && isKYCFetched && (!isKYCApproved || !bytecode || card === null);
 
   const due = useDebts().debts.find(({ chainId, maturity }) => !isProcessing(maturity, chainId));
@@ -193,40 +202,7 @@ export default function Home() {
         ) : pendingOperations + settledOperations > 0 ? (
           <PendingNotice />
         ) : (
-          <PluginUpgrade>
-            {current ? (
-              <AnimatedView entering={FadeIn} exiting={FadeOut}>
-                <Banner
-                  step={current.step}
-                  title={
-                    current.id === "profile"
-                      ? t("Business profile")
-                      : current.id === "card"
-                        ? t("Get a business Exa Card")
-                        : t("Enable bank transfers")
-                  }
-                  description={
-                    current.step === "pending"
-                      ? current.id === "card" && requirement === "terms"
-                        ? t("Your business is approved. Accept the terms to continue.")
-                        : current.id === "card" && requirement === "representative"
-                          ? t("Add the details of the person who will use the card.")
-                          : t("Verify your business")
-                      : current.step === "review"
-                        ? current.id === "card" && approved
-                          ? t("We’re reviewing the card user. Your card will be issued once approved.")
-                          : t("Review takes 3 to 5 business days.")
-                        : current.step === "failed" || current.step === "unavailable"
-                          ? t("Contact support to continue.")
-                          : t("We need more information before we can continue.")
-                  }
-                  onPress={() => {
-                    router.push("/business");
-                  }}
-                />
-              </AnimatedView>
-            ) : null}
-          </PluginUpgrade>
+          <PluginUpgrade />
         )
       ) : (
         <InfoAlert icon={WifiOff} title={t("You're offline. You see the last saved data.")} />
@@ -281,8 +257,9 @@ export default function Home() {
           }
         >
           <View className="gap-9">
+            {setup}
             {onboarding && <GettingStarted funded={!!bytecode || funded} kyc={kycStatus} />}
-            {(!onboarding || !!activity?.length) && (
+            {((!onboarding && !setup) || !!activity?.length) && (
               <LatestActivity columns="home" activity={activity} loading={activityPending} />
             )}
           </View>
@@ -311,6 +288,7 @@ export default function Home() {
               <Balance averageRate={averageRate} pending={isPending || deposits.isPending} total={totalBalanceUSD} />
               <HomeActions deployed={!!bytecode} funded={funded} />
             </AnimatedView>
+            {setup}
             {onboarding && <GettingStarted funded={!!bytecode || funded} kyc={kycStatus} />}
             {(!!card || !!due) && (
               <View>
@@ -328,7 +306,9 @@ export default function Home() {
               </View>
             )}
             <Money assets={allAssets} pending={isPending} />
-            {(!onboarding || !!activity?.length) && <LatestActivity activity={activity} loading={activityPending} />}
+            {((!onboarding && !setup) || !!activity?.length) && (
+              <LatestActivity activity={activity} loading={activityPending} />
+            )}
             <View className="px-5">
               <HomeDisclaimer />
             </View>

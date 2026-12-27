@@ -1,27 +1,35 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import Banner from "./Banner";
-import Skeleton from "../shared/Skeleton";
+import { useRouter } from "expo-router";
 
-import type { Step } from "../../utils/useBusiness";
+import useSetupSteps from "./useSetupSteps";
+import { Landmark } from "../../generated/icons/Landmark";
+import Row from "../shared/Row";
+import RowSkeleton from "../shared/RowSkeleton";
 
-export default function Transfers({ step, onPress }: { onPress: () => void; step?: Step }) {
+export default function Transfers({ onNavigate }: { onNavigate?: () => void }) {
+  const router = useRouter();
   const { t } = useTranslation();
-  if (step === undefined) return <Skeleton width="100%" height={82} />;
-  if (step !== "pending" && step !== "review" && step !== "action") return null;
+  const steps = useSetupSteps();
+  const transfers = steps.find(({ id }) => id === "transfers");
+  const profile = steps.find(({ id }) => id === "profile");
+  const pending = transfers?.locked ? profile : transfers;
+  if (!pending || pending.step === "completed") return null;
+  if (pending.step === undefined) return <RowSkeleton trailing={false} />;
   return (
-    <Banner
-      step={step}
-      title={t("Enable USD and EUR bank transfers")}
-      description={
-        step === "pending"
-          ? t("Verify your business")
-          : step === "review"
-            ? t("Review takes 3 to 5 business days.")
-            : t("We need more information before we can continue.")
+    <Row
+      icon={Landmark}
+      title={transfers?.title ?? pending.title}
+      subtitle={
+        pending === profile && pending.step === "review"
+          ? t("First we have to finish reviewing your company.")
+          : pending.subtitle
       }
-      onPress={onPress}
+      onPress={() => {
+        onNavigate?.();
+        router.push("/business");
+      }}
     />
   );
 }

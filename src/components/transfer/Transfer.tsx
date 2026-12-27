@@ -17,6 +17,7 @@ import reportError from "../../utils/reportError";
 import { schedulesOptions } from "../../utils/schedules";
 import useContacts, { type Contact } from "../../utils/useContacts";
 import useDesktop from "../../utils/useDesktop";
+import useIsBusiness from "../../utils/useIsBusiness";
 import useNewcomer from "../../utils/useNewcomer";
 import useScrolled from "../../utils/useScrolled";
 import useTabPress from "../../utils/useTabPress";
@@ -34,6 +35,7 @@ import TitleBar, { LargeTitle } from "../shared/TitleBar";
 export default function Transfer() {
   const { t } = useTranslation();
   const router = useRouter();
+  const hint = useIsBusiness() ? t("Name, IBAN or 0x") : t("Name, alias, CVU, IBAN, PIX or 0x");
   const desktop = useDesktop();
   const { contacts } = useContacts();
   const [chosen, setChosen] = useState<Contact>();
@@ -77,8 +79,8 @@ export default function Transfer() {
           ) : (
             <SearchInput
               className="mx-5 -mb-3"
-              placeholder={t("Name, alias, CVU, IBAN, PIX or 0x")}
-              aria-label={t("Name, alias, CVU, IBAN, PIX or 0x")}
+              placeholder={hint}
+              aria-label={hint}
               value={search}
               onChangeText={setSearch}
             />

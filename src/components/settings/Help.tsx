@@ -7,11 +7,12 @@ import { useRouter } from "expo-router";
 import { Headset } from "../../generated/icons/Headset";
 import { Search } from "../../generated/icons/Search";
 import cn from "../../utils/cn";
-import { present } from "../../utils/intercom";
+import { present, presentCollection } from "../../utils/intercom";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import searchText from "../../utils/searchText";
 import useDesktop from "../../utils/useDesktop";
+import useIsBusiness from "../../utils/useIsBusiness";
 import PaneContext from "../context/PaneContext";
 import Page from "../desktop/Page";
 import Split, { Sticky } from "../desktop/Split";
@@ -34,6 +35,7 @@ export default function Help() {
   const [selected, setSelected] = useState<Topic>("networks");
   const [open, setOpen] = useState(false);
   const topics = useTopics();
+  const business = useIsBusiness();
   const matches = listed.filter((topic) =>
     [topics[topic].title, ...topics[topic].paragraphs].some((text) => searchText(text).includes(query)),
   );
@@ -64,7 +66,7 @@ export default function Help() {
         footnote
         align={desktop ? "start" : "center"}
         onPress={() => {
-          openBrowser("https://help.exactly.app").catch(reportError);
+          (business ? presentCollection("19829680") : openBrowser("https://help.exactly.app")).catch(reportError);
         }}
       >
         {t("See the whole help center")}

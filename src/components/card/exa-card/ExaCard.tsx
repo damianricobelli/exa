@@ -8,6 +8,7 @@ import { BASE_PRODUCT_ID, CLASSIC_PRODUCT_ID, PLATINUM_PRODUCT_ID } from "@exact
 
 import CardContents from "./CardContents";
 import cn from "../../../utils/cn";
+import useIsBusiness from "../../../utils/useIsBusiness";
 
 import type { CardDetails } from "../../../utils/server";
 
@@ -27,6 +28,8 @@ export default function ExaCard({
   revealing: boolean;
 }) {
   const { data: card } = useQuery<CardDetails>({ queryKey: ["card", "details"] });
+  const business = useIsBusiness();
+  const product = card?.productId ?? (business ? CLASSIC_PRODUCT_ID : undefined);
   const { t } = useTranslation();
   return (
     <View className="w-full">
@@ -34,18 +37,18 @@ export default function ExaCard({
         aria-label={t("Exa Card")}
         className={cn(
           "aspect-[1.4375] w-full overflow-hidden rounded-[20px] transition-transform active:scale-[0.99]",
-          card?.productId === PLATINUM_PRODUCT_ID
+          product === PLATINUM_PRODUCT_ID
             ? "bg-black"
-            : card?.productId === BASE_PRODUCT_ID
+            : product === BASE_PRODUCT_ID
               ? "bg-base"
-              : card?.productId === CLASSIC_PRODUCT_ID
+              : product === CLASSIC_PRODUCT_ID
                 ? "bg-card-business"
                 : "bg-card",
           className,
         )}
         onPress={onPress}
       >
-        <CardContents disabled={disabled} frozen={frozen} revealing={revealing} productId={card?.productId} />
+        <CardContents disabled={disabled} frozen={frozen} revealing={revealing} productId={product} />
       </Pressable>
       {children}
     </View>

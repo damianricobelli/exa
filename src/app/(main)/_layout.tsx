@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 
 import { Stack } from "expo-router";
 
@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import Intro from "../../components/business/Intro";
 import Shell from "../../components/desktop/Shell";
+import Spinner from "../../components/shared/Spinner";
 import { enablePrompt } from "../../utils/onesignal";
 import useBackgroundColor from "../../utils/useBackgroundColor";
 import useBeginKYC from "../../utils/useBeginKYC";
@@ -29,7 +30,7 @@ export default function AppLayout() {
   if (business && isPending) {
     return (
       <View className="size-full justify-center items-center bg-background">
-        {Platform.OS === "web" && React.createElement("div", { className: "spinner" })}
+        <Spinner size="lg" className="text-foreground" />
       </View>
     );
   }

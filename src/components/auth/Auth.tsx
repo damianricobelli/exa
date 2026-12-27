@@ -48,7 +48,7 @@ export default function Auth() {
   const passkey = !embeddingContext && isPasskeyEnabled;
   const title = business ? t("One Visa card for every business expense") : t("Your assets earn while you spend them");
   const description = business
-    ? t("Pay for ads, software, and cloud services worldwide.")
+    ? t("Pay for ads, software and cloud services, with accounts in dollars and euros. You don't need a US company.")
     : t("With a free Visa Signature card and accounts in dollars and euros.");
   const actions = (
     <>
@@ -90,7 +90,7 @@ export default function Auth() {
   );
   if (desktop) {
     return (
-      <Door>
+      <Door business={business}>
         <Text
           emphasized
           role="heading"

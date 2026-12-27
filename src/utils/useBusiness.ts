@@ -97,7 +97,7 @@ export default function useBusiness(poll = false) {
         [profile, application, providers].filter(({ isError }) => isError).map(({ refetch }) => refetch()),
       );
     },
-    current: (["action", "review", "failed", "unavailable", "pending"] as const)
+    current: (["action", "review", "failed", "pending", "unavailable"] as const)
       .flatMap((step) =>
         tasks
           .filter((task) => task.step === step && (task.id === "profile" || !locked))

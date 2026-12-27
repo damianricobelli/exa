@@ -1,14 +1,17 @@
 import React, { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
+
+import tenants from "@exactly/common/tenants";
 
 import Door from "./Door";
 import SignInDialog from "./SignInDialog";
 import { ChevronLeft } from "../../generated/icons/ChevronLeft";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
+import { origin } from "../../utils/server";
 import useAuth from "../../utils/useAuth";
 import useDesktop from "../../utils/useDesktop";
 import Footer from "../shared/Footer";
@@ -75,7 +78,7 @@ export default function Passkeys() {
   );
   if (desktop) {
     return (
-      <Door>
+      <Door business={Platform.OS === "web" && Object.hasOwn(tenants, origin)}>
         <View className="-ml-1">
           <TextButton footnote align="start" icon={ChevronLeft} onPress={goBack}>
             {t("Go back")}

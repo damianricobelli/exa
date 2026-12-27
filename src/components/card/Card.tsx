@@ -1,7 +1,6 @@
 import React, { use, useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
-import { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { selectionAsync } from "expo-haptics";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -53,12 +52,10 @@ import useIsBusiness from "../../utils/useIsBusiness";
 import useKYC from "../../utils/useKYC";
 import useScrolled from "../../utils/useScrolled";
 import useTabPress from "../../utils/useTabPress";
-import Banner from "../business/Banner";
 import TabBarContext from "../context/TabBarContext";
 import Page from "../desktop/Page";
 import Split from "../desktop/Split";
 import Action from "../shared/Action";
-import AnimatedView from "../shared/AnimatedView";
 import InfoAlert from "../shared/InfoAlert";
 import InfoSheet from "../shared/InfoSheet";
 import InstallmentRow from "../shared/InstallmentRow";
@@ -379,61 +376,90 @@ export default function Card() {
   });
 
   const offboarded = unavailableShown || isOffboarded(cardError);
+  const unfunded =
+    isBytecodeFetched && !bytecode
+      ? {
+          title: t("Add money to get your card"),
+          description: t("It's virtual and has no cost."),
+          action: t("Deposit"),
+          href: "/add-funds" as const,
+        }
+      : undefined;
   const pendingCard = offboarded
     ? {
         title: t("Your Exa Card is unavailable"),
         description: t("You can't make purchases for now. Support can tell you what happened."),
       }
-    : business || !isKYCFetched
-      ? undefined
-      : isKYCInReview
-        ? {
-            title: t("We're reviewing your identity"),
-            description: t("It usually takes a few minutes. We'll let you know when your card is ready."),
-          }
-        : isKYCApproved
-          ? isBytecodeFetched && !bytecode
-            ? {
-                title: t("Add money to get your card"),
+    : business
+      ? cardDetails || application === undefined
+        ? undefined
+        : application === "completed"
+          ? {
+              title: t("We're issuing your card"),
+              description: t("It appears here as soon as it's ready."),
+            }
+          : application === "review"
+            ? companyApproved
+              ? {
+                  title: t("We're reviewing the card user"),
+                  description: t("The card is issued once they're approved. We'll let you know."),
+                }
+              : {
+                  title: t("We're reviewing your business"),
+                  description: t("It takes 3 to 5 business days. We'll let you know."),
+                }
+            : application === "pending"
+              ? {
+                  title:
+                    requirement === "terms"
+                      ? t("Accept the terms to get the card")
+                      : requirement === "representative"
+                        ? t("Add the person who will use the card")
+                        : t("Get the company card"),
+                  description: t("To pay for ads, software and vendors."),
+                  action:
+                    requirement === "terms"
+                      ? t("Accept the card terms")
+                      : requirement === "representative"
+                        ? t("Add card user")
+                        : t("Request the card"),
+                  href: "/business" as const,
+                }
+              : application === "action"
+                ? {
+                    title: t("We need more information"),
+                    description: t("Fix it to continue with your card."),
+                    action: t("See what to fix"),
+                    href: "/business" as const,
+                  }
+                : {
+                    title: t("The card isn't available"),
+                    description:
+                      application === "failed"
+                        ? t("It wasn't approved. Contact support to continue.")
+                        : t("Not available for your business yet. Contact support to continue."),
+                    action: t("See details"),
+                    href: "/business" as const,
+                  }
+      : isKYCFetched
+        ? isKYCInReview
+          ? {
+              title: t("We're reviewing your identity"),
+              description: t("It usually takes a few minutes. We'll let you know when your card is ready."),
+            }
+          : isKYCApproved
+            ? unfunded
+            : {
+                title: t("Verify your identity to get your card"),
                 description: t("It's virtual and has no cost."),
-                action: t("Deposit"),
-                href: "/add-funds" as const,
+                action: t("Verify identity"),
+                href: "/identity" as const,
               }
-            : undefined
-          : {
-              title: t("Verify your identity to get your card"),
-              description: t("It's virtual and has no cost."),
-              action: t("Verify identity"),
-              href: "/identity" as const,
-            };
+        : undefined;
   const displayStatus = isSettingCardStatus ? optimisticCardStatus : cardDetails?.status;
   const eye = !!cardDetails && <SensitiveButton />;
   const panel = (
     <View className="gap-4 px-5">
-      {!cardDetails && (application === "pending" || application === "review" || application === "action") && (
-        <AnimatedView entering={FadeIn} exiting={FadeOut} className="self-stretch">
-          <Banner
-            step={application}
-            title={t("Get a business Exa Card")}
-            description={
-              application === "pending"
-                ? requirement === "terms"
-                  ? t("Your business is approved. Accept the terms to continue.")
-                  : requirement === "representative"
-                    ? t("Add the details of the person who will use the card.")
-                    : t("Finish your business account set up")
-                : application === "review"
-                  ? companyApproved
-                    ? t("We’re reviewing the card user. Your card will be issued once approved.")
-                    : t("Review takes 3 to 5 business days.")
-                  : t("We need more information before we can continue.")
-            }
-            onPress={() => {
-              router.push("/business");
-            }}
-          />
-        </AnimatedView>
-      )}
       <PluginUpgrade />
       <View className="items-center web:desktop:max-split:max-w-100">
         <ExaCard

@@ -136,7 +136,7 @@ export default function Sidebar({ onSearch }: { onSearch: () => void }) {
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground">
           <Logo width={14} height={14} color={background} />
         </span>
-        <span className={label}>{t("Your Exa account")}</span>
+        <span className={label}>{business ? t("Your business") : t("Your Exa account")}</span>
       </button>
       <InfoSheet popover open={sheet === "account"} title={t("Your account")} onClose={close}>
         <Text footnote className="font-mono text-muted">

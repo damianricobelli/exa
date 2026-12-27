@@ -62,15 +62,7 @@ export default function NewAccountSheet({
     <InfoSheet popover open={open} title={t("New account")} onClose={onClose}>
       <View className="-mx-5">
         {business && transfers !== "completed" ? (
-          <View className="px-5">
-            <Transfers
-              step={transfers}
-              onPress={() => {
-                onClose();
-                router.push("/business");
-              }}
-            />
-          </View>
+          <Transfers onNavigate={onClose} />
         ) : hasFiat === false || (!business && chain.id === base.id) ? null : !isKYCApproved && !business ? (
           <Row
             icon={Landmark}

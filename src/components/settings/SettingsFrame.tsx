@@ -16,7 +16,6 @@ import { KeyRound } from "../../generated/icons/KeyRound";
 import { ShieldCheck } from "../../generated/icons/ShieldCheck";
 import { SlidersHorizontal } from "../../generated/icons/SlidersHorizontal";
 import cn from "../../utils/cn";
-import useBusiness from "../../utils/useBusiness";
 import useDesktop from "../../utils/useDesktop";
 import useIsBusiness from "../../utils/useIsBusiness";
 import { businessOrigin } from "../auth/SignInDialog";
@@ -36,22 +35,23 @@ export default function SettingsFrame({
   const { t } = useTranslation();
   const router = useRouter();
   const desktop = useDesktop();
-  const isBusiness = useIsBusiness();
-  const { current: business } = useBusiness();
+  const business = useIsBusiness();
   const { data: card } = useQuery<CardDetails>({ queryKey: ["card", "details"] });
   if (!desktop) return children;
   const sections: { href: Href; icon: typeof Gift; key: typeof section; shown?: boolean; title: string }[] = [
     { key: "preferences", href: "/settings", icon: SlidersHorizontal, title: t("Preferences") },
-    { key: "identity", href: "/identity", icon: ShieldCheck, title: t("Identity") },
+    business
+      ? { key: "business", href: "/business", icon: Building2, title: t("Your business") }
+      : { key: "identity", href: "/identity", icon: ShieldCheck, title: t("Identity") },
     { key: "access", href: "/access", icon: KeyRound, title: t("Passkey and access") },
     { key: "limits", href: "/card-limits", icon: CreditCard, shown: !!card, title: t("Card limits") },
     { key: "currency", href: "/currency", icon: Banknote, title: t("Local currency") },
     { key: "benefits", href: "/benefits", icon: Gift, title: t("Benefits") },
     {
       key: "business",
-      href: business ? "/business" : "/companies",
+      href: "/companies",
       icon: Building2,
-      shown: !!business || (!isBusiness && !isBase && !!businessOrigin),
+      shown: !business && !isBase && !!businessOrigin,
       title: t("Exa for business"),
     },
   ];

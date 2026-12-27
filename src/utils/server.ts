@@ -280,7 +280,7 @@ queryClient.setQueryDefaults(["card", "details"], {
   retry: retryUnlessOffboarded,
   meta: {
     dropError: isOffboarded,
-    events: ["card"],
+    events: ["card", "kyc"],
     persist: (card: Card) => ({
       cardId: card.cardId,
       limit: card.limit,

@@ -6,20 +6,13 @@ import { useRouter } from "expo-router";
 
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 
-import Article from "./Article";
 import Handoff from "./Handoff";
-import Help from "./Help";
-import Question from "./Question";
-import Task from "./Task";
-import { CircleAlert } from "../../generated/icons/CircleAlert";
-import { CircleCheck } from "../../generated/icons/CircleCheck";
-import { CircleX } from "../../generated/icons/CircleX";
-import { CreditCard } from "../../generated/icons/CreditCard";
-import { Hourglass } from "../../generated/icons/Hourglass";
-import { Landmark } from "../../generated/icons/Landmark";
+import Questions from "./Questions";
+import Steps from "./Steps";
+import useSetupSteps, { type SetupStep } from "./useSetupSteps";
 import { X } from "../../generated/icons/X";
 import errorToast from "../../utils/errorToast";
-import { present } from "../../utils/intercom";
+import { present, presentArticle } from "../../utils/intercom";
 import openBrowser from "../../utils/openBrowser";
 import { startBusinessKYC } from "../../utils/persona";
 import queryClient, { APIError } from "../../utils/queryClient";
@@ -27,41 +20,30 @@ import reportError from "../../utils/reportError";
 import { startApplication, startRampOnboarding } from "../../utils/server";
 import { toast } from "../../utils/toast";
 import useBusiness, { kybLink } from "../../utils/useBusiness";
+import useDesktop from "../../utils/useDesktop";
 import RampWebView from "../add-funds/RampWebView";
 import Retry from "../send-funds/Retry";
+import Footer from "../shared/Footer";
+import Group from "../shared/Group";
 import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
-import Row from "../shared/Row";
+import InfoSheet from "../shared/InfoSheet";
 import SafeView from "../shared/SafeView";
-import Section from "../shared/Section";
+import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-
-import type { Step } from "../../utils/useBusiness";
+import TextButton from "../shared/TextButton";
 
 export default function Setup() {
   const { t } = useTranslation();
   const router = useRouter();
   const [terms, setTerms] = useState<string>();
   const [handoff, setHandoff] = useState<string>();
-  const {
-    profile,
-    card: cardStep,
-    cardLink,
-    reasons,
-    approved,
-    locked,
-    redirectURL,
-    requirement,
-    transfers: transfersStep,
-    tosLink,
-    kycLink,
-    getKYCLink,
-    failed,
-    retry,
-  } = useBusiness(true);
-  const blocked = locked && profile !== undefined;
-  const card = blocked ? "pending" : cardStep;
-  const transfers = blocked ? "pending" : transfersStep;
+  const [problem, setProblem] = useState<SetupStep>();
+  const [explaining, setExplaining] = useState(false);
+  const desktop = useDesktop();
+  const steps = useSetupSteps();
+  const { card, cardLink, reasons, redirectURL, requirement, tosLink, kycLink, getKYCLink, failed, retry } =
+    useBusiness(true);
   const onboarding = useIsMutating({ mutationKey: ["ramp", "onboarding"] }) > 0;
   function close() {
     setTerms(undefined);
@@ -148,29 +130,88 @@ export default function Setup() {
       </SafeView>
     );
   }
+  function continueCard() {
+    if (application.isPending) return;
+    if (cardLink) setHandoff(cardLink);
+    else application.mutate();
+  }
+  function continueTransfers() {
+    if (onboarding || continuingKYC) return;
+    if (kycLink !== undefined) {
+      continueKYC(undefined, {
+        onSuccess: (uri) => {
+          if (uri) verify(uri);
+        },
+      });
+    } else if (tosLink) setTerms(tosLink);
+  }
+  const fixes = {
+    details: t(
+      "Some business or owner details don’t match the documents. Check names, registration and tax ID numbers, and addresses.",
+    ),
+    documents: t("Some documents are missing or can’t be accepted. Upload them to continue."),
+    owners: t("Some owners or directors haven’t passed their ID check. Ask each of them to complete or retry it."),
+    ownership: t(
+      "We couldn’t confirm who owns and runs your business. Add every owner with 25% or more and the people who run it.",
+    ),
+    photos: t("Some documents are hard to read. Upload clear, full-color photos or scans."),
+    selfie: t("One of the selfies couldn’t be verified. Ask whoever took it to retake it in good light."),
+  };
+  const actionable = ({ locked, step }: SetupStep) => !locked && (step === "action" || step === "pending");
+  const next =
+    steps.find((step) => actionable(step) && step.step === "action") ?? steps.find((step) => actionable(step));
+  const ready = steps.every(({ step }) => step === "completed");
+  const busy = application.isPending ? "card" : onboarding || continuingKYC ? "transfers" : undefined;
+  const introduction = ready
+    ? t("You can pay with the card and move dollars and euros.")
+    : steps.some(({ locked }) => locked)
+      ? steps.some(({ step }) => step === "failed" || step === "unavailable")
+        ? undefined
+        : t("Once we verify your company, you can request the card and open the accounts.")
+      : steps.filter(({ step }) => step === "pending").length > 1
+        ? t("The card and the bank accounts are reviewed separately. You can start with either.")
+        : undefined;
+  const issues = card === "action" && !steps.some(({ id, locked }) => id === "card" && locked) ? reasons : [];
+  const action = next && !failed && (
+    <Button loading={!!busy} onPress={next.id === "card" ? continueCard : continueTransfers}>
+      <Button.Label>
+        {next.step === "action"
+          ? next.id === "card"
+            ? t("Fix card verification")
+            : t("Fix account verification")
+          : next.id === "transfers"
+            ? t("Open accounts")
+            : requirement === "terms"
+              ? t("Accept the card terms")
+              : requirement === "representative"
+                ? t("Add card user")
+                : t("Request the card")}
+      </Button.Label>
+    </Button>
+  );
   return (
     <SafeView className="size-full bg-background pb-0">
       <Header
-        title={t("Business")}
+        title={t("Your business")}
         onBack={() => {
           if (router.canGoBack()) router.back();
           else router.replace("/(main)/(tabs)");
         }}
       />
-      <ScrollView
-        className="flex-1"
-        showsVerticalScrollIndicator={false}
-        contentContainerClassName="grow gap-8 pt-2 pb-8"
-      >
-        <View className="gap-1.5 px-5">
-          <Text title emphasized role="heading">
-            {t("Set up your business account")}
-          </Text>
-          <Text subHeadline className="text-muted">
-            {t("A few more details about your business and you're ready to spend and transfer.")}
-          </Text>
-        </View>
-        {failed && (
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerClassName="gap-8 pt-4 pb-8">
+        {!desktop && (
+          <View className="gap-3 px-5">
+            <Text title emphasized role="heading">
+              {ready ? t("Your business account is ready") : t("Set up your business account")}
+            </Text>
+            {introduction && (
+              <Text footnote className="text-muted">
+                {introduction}
+              </Text>
+            )}
+          </View>
+        )}
+        {failed ? (
           <View className="px-5">
             <Retry
               message={t("Couldn't load your verification status.")}
@@ -179,159 +220,56 @@ export default function Setup() {
               }}
             />
           </View>
+        ) : (
+          <View>
+            <Steps
+              busy={busy}
+              onPress={(step) =>
+                step.step === "failed" || step.step === "unavailable"
+                  ? () => {
+                      setProblem(step);
+                      setExplaining(true);
+                    }
+                  : step.step === "completed" && !step.locked && step.id !== "profile"
+                    ? () => {
+                        router.push(step.id === "card" ? "/card" : "/add-funds");
+                      }
+                    : actionable(step)
+                      ? step.id === "card"
+                        ? continueCard
+                        : step.id === "transfers"
+                          ? continueTransfers
+                          : undefined
+                      : undefined
+              }
+            />
+          </View>
         )}
-        <View className="gap-3 empty:hidden">
-          {(card === undefined || card === "pending" || card === "action") && (
-            <Task
-              disabled={card === undefined}
-              icon={card === "action" ? CircleAlert : CreditCard}
-              issue={card === "action"}
-              title={t("Get an Exa Card for your business")}
-              link={
-                card === "action" ? (
-                  <Article id="18925764" label={t("Learn more")} />
-                ) : requirement === "representative" ? (
-                  <Article id="18925767" label={t("Who can be the card user?")} />
-                ) : undefined
-              }
-              description={
-                card === "action"
-                  ? reasons.length > 0
-                    ? reasons
-                        .map(
-                          (reason) =>
-                            ({
-                              details: t(
-                                "Some business or owner details don’t match the documents. Check names, registration and tax ID numbers, and addresses.",
-                              ),
-                              documents: t("Some documents are missing or can’t be accepted. Upload them to continue."),
-                              owners: t(
-                                "Some owners or directors haven’t passed their ID check. Ask each of them to complete or retry it.",
-                              ),
-                              ownership: t(
-                                "We couldn’t confirm who owns and runs your business. Add every owner with 25% or more and the people who run it.",
-                              ),
-                              photos: t("Some documents are hard to read. Upload clear, full-color photos or scans."),
-                              selfie: t(
-                                "One of the selfies couldn’t be verified. Ask whoever took it to retake it in good light.",
-                              ),
-                            })[reason],
-                        )
-                        .join("\n")
-                    : t("We need more information before we can continue.")
-                  : requirement === "terms"
-                    ? t("Your business is approved. Accept the terms to continue.")
-                    : requirement === "representative"
-                      ? t("Add the details of the person who will use the card.")
-                      : t("Verify your business to get a Visa Business Exa Card.")
-              }
-              action={
-                card === "action"
-                  ? t("Continue verification")
-                  : requirement === "terms"
-                    ? t("Accept terms")
-                    : requirement === "representative"
-                      ? t("Add card user")
-                      : t("Start verification")
-              }
-              loading={application.isPending}
-              onPress={
-                locked
-                  ? undefined
-                  : () => {
-                      if (application.isPending) return;
-                      if (cardLink) setHandoff(cardLink);
-                      else application.mutate();
-                    }
-              }
-            />
-          )}
-          {(transfers === undefined || transfers === "pending" || transfers === "action") && (
-            <Task
-              disabled={transfers === undefined}
-              secondary={card === undefined || card === "pending" || card === "action"}
-              icon={transfers === "action" ? CircleAlert : Landmark}
-              issue={transfers === "action"}
-              title={t("Enable USD and EUR transfers")}
-              description={
-                transfers === "action"
-                  ? t("We need more information before we can continue.")
-                  : t("Get USD and EUR account details to transfer funds in and out of your Exa Account.")
-              }
-              action={transfers === "action" ? t("Continue verification") : t("Start verification")}
-              loading={onboarding || continuingKYC}
-              onPress={
-                locked
-                  ? undefined
-                  : () => {
-                      if (onboarding || continuingKYC) return;
-                      if (kycLink !== undefined) {
-                        continueKYC(undefined, {
-                          onSuccess: (uri) => {
-                            if (uri) verify(uri);
-                          },
-                        });
-                      } else if (tosLink) setTerms(tosLink);
-                    }
-              }
-            />
-          )}
-        </View>
-        <View>
-          {[
-            {
-              step: card,
-              title: t("Exa Card for your business"),
-              review: approved
-                ? t("We’re reviewing the card user. Your card will be issued once approved.")
-                : undefined,
-            },
-            { step: transfers, title: t("USD and EUR transfers") },
-            { step: profile, title: t("Business profile"), loading: true },
-          ]
-            .filter(({ step, loading }) => (step !== undefined || loading) && step !== "pending" && step !== "action")
-            .map(({ step, title, review }) => (
-              <Progress key={title} step={step} title={title} review={review} />
-            ))}
-        </View>
-        <Section title={t("Frequently asked questions")}>
-          {[
-            {
-              article: "18925751",
-              question: t("Which documents do I need to verify my business?"),
-              answer: t(
-                "Have ready your company’s formation document (such as the certificate of incorporation), a document showing who owns 25% or more (shareholder register, operating agreement or signed cap table), proof of your business address from the last 90 days, and your company’s tax ID. Each owner with 25% or more also completes an ID check with a selfie.",
-              ),
-            },
-            {
-              article: "18925766",
-              question: t("How do I get an Exa Business Card?"),
-              answer: t(
-                "Tap “Get an Exa Card for your business” and verify your company. Once it’s approved, accept the card terms and add the name and email of the person who will use the card. After a short review of that person, the card is issued in the app.",
-              ),
-            },
-            {
-              article: "18925772",
-              question: t("What types of accounts can I open?"),
-              answer: t(
-                "Two virtual accounts: one in USD (account and routing number) for ACH and wires, and one in EUR (IBAN) for SEPA. Money you receive is converted to USDC in your Exa account, and you can withdraw to your company’s bank account in USD or EUR.",
-              ),
-            },
-            {
-              article: "18925762",
-              question: t("How long does verification take?"),
-              answer: t(
-                "Usually 3 to 5 business days once you’ve submitted everything. The card and the USD/EUR transfers are reviewed separately, so one can be approved before the other.",
-              ),
-            },
-          ].map((question) => (
-            <Question key={question.article} more={t("Read more")} {...question} />
-          ))}
-        </Section>
-        <Help />
+        {desktop && action && <View className="px-5">{action}</View>}
+        {issues.length > 0 && (
+          <Group className="mt-0 px-5" title={t("What you need to fix")}>
+            <View className="gap-3 px-4 py-3">
+              {issues.map((reason) => (
+                <Text key={reason} footnote>
+                  {fixes[reason]}
+                </Text>
+              ))}
+              <TextButton
+                footnote
+                align="start"
+                onPress={() => {
+                  presentArticle("18925764").catch(reportError);
+                }}
+              >
+                {t("Read more in the help center")}
+              </TextButton>
+            </View>
+          </Group>
+        )}
+        <Questions />
       </ScrollView>
+      {!desktop && action && <Footer>{action}</Footer>}
       <Handoff
-        kyb={!approved}
         open={!!handoff}
         onClose={() => {
           setHandoff(undefined);
@@ -341,6 +279,32 @@ export default function Setup() {
           setHandoff(undefined);
         }}
       />
+      <InfoSheet
+        open={explaining}
+        title={problem?.title ?? ""}
+        onClose={() => {
+          setExplaining(false);
+        }}
+      >
+        <Text subHeadline>{problem?.subtitle}</Text>
+        <TextButton
+          footnote
+          align="start"
+          onPress={() => {
+            presentArticle(problem?.step === "failed" ? "18925764" : "18925746").catch(reportError);
+          }}
+        >
+          {t("Read more in the help center")}
+        </TextButton>
+        <Button
+          onPress={() => {
+            setExplaining(false);
+            present().catch(reportError);
+          }}
+        >
+          <Button.Label>{t("Talk to support")}</Button.Label>
+        </Button>
+      </InfoSheet>
     </SafeView>
   );
 }
@@ -352,57 +316,4 @@ function verify(uri: string) {
   }
   if (Platform.OS === "web") window.location.assign(uri);
   else openBrowser(uri).catch(reportError);
-}
-
-function Progress({ step, title, review }: { review?: string; step?: Step; title: string }) {
-  const { t } = useTranslation();
-  switch (step) {
-    case undefined:
-      return <Row disabled icon={Hourglass} title={title} subtitle={t("Loading")} />;
-    case "review":
-      return (
-        <Row
-          role="none"
-          icon={Hourglass}
-          title={title}
-          subtitle={review ?? t("Review takes 3 to 5 business days.")}
-          className="active:bg-transparent web:hover:bg-transparent"
-        />
-      );
-    case "completed":
-      return (
-        <Row
-          role="none"
-          icon={CircleCheck}
-          title={title}
-          subtitle={t("Ready")}
-          className="active:bg-transparent web:hover:bg-transparent"
-        />
-      );
-    case "failed":
-    case "unavailable":
-      return (
-        <>
-          <Row
-            icon={CircleX}
-            title={title}
-            subtitle={
-              <Text footnote className="text-danger">
-                {step === "failed"
-                  ? t("It wasn't approved. Contact support to continue.")
-                  : t("Not available for your business yet. Contact support to continue.")}
-              </Text>
-            }
-            onPress={() => {
-              present().catch(reportError);
-            }}
-          />
-          <View className="pl-18">
-            <Article id={step === "failed" ? "18925764" : "18925746"} label={t("Learn more")} />
-          </View>
-        </>
-      );
-    default:
-      return null;
-  }
 }

@@ -24,12 +24,14 @@ import recipient from "../../utils/recipient";
 import reportError from "../../utils/reportError";
 import { APIError } from "../../utils/server";
 import useAccount from "../../utils/useAccount";
+import useBusiness from "../../utils/useBusiness";
 import useContacts, { payeeId, type Contact } from "../../utils/useContacts";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useRampProviders from "../../utils/useRampProviders";
 import useSendCrypto from "../../utils/useSendCrypto";
 import useSettled from "../../utils/useSettled";
 import exa from "../../utils/wagmi/exa";
+import Transfers from "../business/Transfers";
 import RampButton from "../ramp/RampButton";
 import ContactSheet from "../send-funds/ContactSheet";
 import Retry from "../send-funds/Retry";
@@ -50,13 +52,16 @@ export default function Destinations({ search }: { search: string }) {
   const { countryCode, isKYCApproved, isPending, providers } = useRampProviders("offramp");
   const business = useIsBusiness();
   const verified = isKYCApproved || business;
+  const { locked, transfers } = useBusiness();
   const loading = (business || !!countryCode) && isPending;
   const { data: chains } = useQuery(lifiChainsOptions);
   const [chosen, setChosen] = useState<Contact>();
   const [choosing, setChoosing] = useState(false);
   const settled = useSettled(search) === search;
 
-  const { banks = [], code, crypto, form, hint, name, problem } = recipient(search, t);
+  const { banks = [], code: pix, crypto, form, hint, name, problem } = recipient(search, t);
+  const code = business ? undefined : pix;
+  const setup = business && (locked || transfers !== "completed") && (!!form || banks.length > 0);
   const accounts = new Set(contacts.flatMap((contact) => contact.accounts.map(({ id }) => id)));
   const manteca = providers?.manteca;
   const supported = manteca?.off.currencies ?? [];
@@ -88,7 +93,8 @@ export default function Destinations({ search }: { search: string }) {
   const matched = found.length > 0 || !!resolved || !!code || (!!crypto && !own && !known) || !!foreign;
   const gated = !active && reachable.length > 0;
   const unverified = !verified && (!!form || banks.length > 0) && contacts.length === 0;
-  const missing = settled && !pending && !matched && !gated && !unverified && !failed && contacts.length === 0;
+  const missing =
+    settled && !pending && !matched && !gated && !unverified && !setup && !failed && contacts.length === 0;
   const message = own
     ? t("This is your own account's address.")
     : (problem ??
@@ -96,11 +102,19 @@ export default function Destinations({ search }: { search: string }) {
         ? t("Sending to {{currency}} accounts isn't available for you yet.", {
             currency: t(currencies[form.currency].shortName),
           })
-        : missing && reachable.length > 0
-          ? t("We couldn't find that account. Check how it's written.")
-          : missing && ens
-            ? t("No address found for {{name}}", { name: ens })
-            : undefined));
+        : missing && banks.length > 0 && reachable.length === 0 && !loading && !ens
+          ? banks[0] && banks.length === 1
+            ? t("Sending to {{currency}} accounts isn't available for you yet.", {
+                currency: t(currencies[banks[0]].shortName),
+              })
+            : t("We couldn't find that account. Check how it's written.")
+          : pix && business
+            ? t("Paying with PIX codes isn't available for businesses yet.")
+            : missing && reachable.length > 0
+              ? t("We couldn't find that account. Check how it's written.")
+              : missing && ens
+                ? t("No address found for {{name}}", { name: ens })
+                : undefined));
 
   function choose(currency: OfframpCurrency) {
     queryClient.setQueryData(["offramp", "destination"], search);
@@ -109,7 +123,7 @@ export default function Destinations({ search }: { search: string }) {
 
   return (
     <View className="gap-5">
-      {(matched || pending || gated || unverified || !!failed) && (
+      {(matched || pending || gated || unverified || setup || !!failed) && (
         <View role="status" aria-busy={pending}>
           {crypto && !own && !known && (
             <Row
@@ -196,7 +210,8 @@ export default function Destinations({ search }: { search: string }) {
               }}
             />
           )}
-          {pending && <RowSkeleton trailing={false} />}
+          {setup && <Transfers />}
+          {pending && !setup && <RowSkeleton trailing={false} />}
           {failed && !pending && (
             <View className="px-5">
               <Retry
@@ -235,6 +250,7 @@ export default function Destinations({ search }: { search: string }) {
         !pending &&
         !gated &&
         !unverified &&
+        !setup &&
         !failed &&
         contacts.length === 0 && (
           <Text footnote role="status" className="px-5 py-6 text-center text-muted">

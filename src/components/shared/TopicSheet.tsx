@@ -12,6 +12,7 @@ import Text from "./Text";
 import TextButton from "./TextButton";
 import { presentArticle } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
+import useIsBusiness from "../../utils/useIsBusiness";
 import useMarkets from "../../utils/useMarkets";
 import PaneContext from "../context/PaneContext";
 
@@ -65,6 +66,7 @@ export function useTopics(): Record<Topic, { article?: string; paragraphs: strin
     i18n: { language },
   } = useTranslation();
   const { markets } = useMarkets();
+  const business = useIsBusiness();
   const penaltyRate = markets?.find(({ market }) => market === marketUSDCAddress)?.penaltyRate;
   const late = penaltyRate
     ? [
@@ -78,7 +80,7 @@ export function useTopics(): Record<Topic, { article?: string; paragraphs: strin
     : [];
   return {
     networks: {
-      article: "9056481",
+      article: business ? "18925786" : "9056481",
       title: t("Supported networks"),
       paragraphs: [
         t("The card uses assets on OP Mainnet."),
@@ -89,7 +91,7 @@ export function useTopics(): Record<Topic, { article?: string; paragraphs: strin
       ],
     },
     deposits: {
-      article: "8950801",
+      article: business ? "18925772" : "8950801",
       title: t("How deposits work"),
       paragraphs: [
         t("Bank transfers arrive as USDC on OP Mainnet, ready to spend."),

@@ -347,16 +347,25 @@ export default function Ramp() {
               <Text footnote className="pt-3 text-muted">
                 {typedProvider === "manteca"
                   ? t("Transfer from an account in your name. If it comes from someone else, it's returned.")
-                  : typedCurrency === "USD"
-                    ? t(
-                        "You can receive from your own account, a relative with your last name or a company. From other people, up to {{amount}} at a time.",
-                        { amount: `US$ ${(4000).toLocaleString(language)}` },
-                      )
-                    : typedCurrency === "EUR"
+                  : business
+                    ? typedCurrency === "USD"
                       ? t(
-                          "You can receive from your own account, a relative with your last name or a company. Money from other people is returned.",
+                          "You can receive from your company's account or from another company. From individuals, up to {{amount}} at a time.",
+                          { amount: `US$ ${(4000).toLocaleString(language)}` },
                         )
-                      : t("You can receive from your own account or a company.")}
+                      : t(
+                          "You can receive from your company's account or from another company. Money from individuals is returned.",
+                        )
+                    : typedCurrency === "USD"
+                      ? t(
+                          "You can receive from your own account, a relative with your last name or a company. From other people, up to {{amount}} at a time.",
+                          { amount: `US$ ${(4000).toLocaleString(language)}` },
+                        )
+                      : typedCurrency === "EUR"
+                        ? t(
+                            "You can receive from your own account, a relative with your last name or a company. Money from other people is returned.",
+                          )
+                        : t("You can receive from your own account or a company.")}
               </Text>
               <View className="pt-5">
                 <ShareButton

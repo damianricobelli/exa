@@ -2,9 +2,10 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
-import { SIGNATURE_PRODUCT_ID } from "@exactly/common/panda";
+import { CLASSIC_PRODUCT_ID, SIGNATURE_PRODUCT_ID } from "@exactly/common/panda";
 
 import Logo from "../../assets/images/logo.svg";
+import cn from "../../utils/cn";
 import useColor from "../../utils/useColor";
 import CardContents from "../card/exa-card/CardContents";
 import InfoSheet from "../shared/InfoSheet";
@@ -12,7 +13,15 @@ import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 import TextButton from "../shared/TextButton";
 
-export default function Door({ children }: { children: React.ReactNode }) {
+export default function Door({
+  business = false,
+  children,
+  footer,
+}: {
+  business?: boolean;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
   const { t } = useTranslation();
   const foreground = useColor("foreground");
   const [help, setHelp] = useState(false);
@@ -30,23 +39,33 @@ export default function Door({ children }: { children: React.ReactNode }) {
           </Text>
         </View>
         <View className="my-auto max-w-110 items-start gap-4 py-8">{children}</View>
-        <TextButton
-          footnote
-          align="start"
-          onPress={() => {
-            setHelp(true);
-          }}
-        >
-          {t("Can't sign in?")}
-        </TextButton>
+        {footer ?? (
+          <TextButton
+            footnote
+            align="start"
+            onPress={() => {
+              setHelp(true);
+            }}
+          >
+            {t("Can't sign in?")}
+          </TextButton>
+        )}
       </ScrollView>
       <View className="w-1/2 items-center justify-center bg-accent p-10">
         <View
           role="img"
           aria-label={t("Exa Card")}
-          className="aspect-[1.586] w-full max-w-115 overflow-hidden rounded-3xl bg-card shadow-dialog"
+          className={cn(
+            "aspect-[1.586] w-full max-w-115 overflow-hidden rounded-3xl shadow-dialog",
+            business ? "bg-card-business" : "bg-card",
+          )}
         >
-          <CardContents disabled={false} frozen={false} revealing={false} productId={SIGNATURE_PRODUCT_ID} />
+          <CardContents
+            disabled={false}
+            frozen={false}
+            revealing={false}
+            productId={business ? CLASSIC_PRODUCT_ID : SIGNATURE_PRODUCT_ID}
+          />
         </View>
       </View>
       <InfoSheet

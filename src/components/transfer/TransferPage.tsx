@@ -19,6 +19,7 @@ import { Users } from "../../generated/icons/Users";
 import reportError from "../../utils/reportError";
 import useContacts, { type Contact } from "../../utils/useContacts";
 import useDraft from "../../utils/useDraft";
+import useIsBusiness from "../../utils/useIsBusiness";
 import useNewcomer from "../../utils/useNewcomer";
 import Page from "../desktop/Page";
 import Split from "../desktop/Split";
@@ -34,6 +35,7 @@ import TextButton from "../shared/TextButton";
 export default function TransferPage() {
   const { fresh, kyc } = useNewcomer();
   const { t } = useTranslation();
+  const business = useIsBusiness();
   const router = useRouter();
   const { receiver, scheduled, type } = useLocalSearchParams();
   const { contacts, isPending } = useContacts();
@@ -69,7 +71,7 @@ export default function TransferPage() {
           }}
         >
           <QrCode size={20} />
-          <Button.Label>{t("Pay with QR")}</Button.Label>
+          <Button.Label>{business ? t("Scan QR code") : t("Pay with QR")}</Button.Label>
         </Button>
       }
     >
@@ -91,7 +93,7 @@ export default function TransferPage() {
               ref={focus}
               className="mx-5"
               aria-label={t("Recipient")}
-              placeholder={t("Name, alias, CVU, IBAN, PIX or 0x")}
+              placeholder={business ? t("Name, IBAN or 0x") : t("Name, alias, CVU, IBAN, PIX or 0x")}
               value={value}
               onChangeText={setValue}
               trailing={

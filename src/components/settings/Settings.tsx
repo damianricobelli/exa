@@ -34,7 +34,6 @@ import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
-import useBusiness from "../../utils/useBusiness";
 import useColor from "../../utils/useColor";
 import useDesktop from "../../utils/useDesktop";
 import useIsBusiness from "../../utils/useIsBusiness";
@@ -61,8 +60,7 @@ export default function Settings() {
   const background = useColor("background");
   const { address } = useAccount();
   const { currency } = useLocalCurrency();
-  const isBusiness = useIsBusiness();
-  const { current: business } = useBusiness();
+  const business = useIsBusiness();
   const { data: card } = useQuery<CardDetails>({ queryKey: ["card", "details"] });
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   const { data: theme = "system" } = useQuery<"dark" | "light" | "system">({ queryKey: ["settings", "theme"] });
@@ -199,7 +197,7 @@ export default function Settings() {
             </View>
           }
           emphasized
-          title={t("Your Exa account")}
+          title={business ? t("Your business account") : t("Your Exa account")}
           subtitle={
             <Text footnote className="font-mono text-muted">
               {address ? shortenHex(address, 4, 4) : ""}
@@ -212,10 +210,10 @@ export default function Settings() {
         />
         <Group title={t("Account")}>
           <GroupRow
-            icon={ShieldCheck}
-            title={t("Identity verification")}
+            icon={business ? Building2 : ShieldCheck}
+            title={business ? t("Your business") : t("Identity verification")}
             onPress={() => {
-              router.push("/identity");
+              router.push(business ? "/business" : "/identity");
             }}
           />
           <GroupRow
@@ -264,12 +262,12 @@ export default function Settings() {
               router.push("/benefits");
             }}
           />
-          {(!!business || (!isBusiness && !isBase && !!businessOrigin)) && (
+          {!business && !isBase && !!businessOrigin && (
             <GroupRow
               icon={Building2}
               title={t("Exa for business")}
               onPress={() => {
-                router.push(business ? "/business" : "/companies");
+                router.push("/companies");
               }}
             />
           )}

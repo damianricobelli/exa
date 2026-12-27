@@ -11,6 +11,7 @@ import { marketUSDCAddress } from "@exactly/common/generated/chain";
 import { ArrowDownToLine } from "../../generated/icons/ArrowDownToLine";
 import { ArrowUpRight } from "../../generated/icons/ArrowUpRight";
 import { Banknote } from "../../generated/icons/Banknote";
+import { Building2 } from "../../generated/icons/Building2";
 import { CreditCard } from "../../generated/icons/CreditCard";
 import { HandCoins } from "../../generated/icons/HandCoins";
 import { Headset } from "../../generated/icons/Headset";
@@ -25,6 +26,7 @@ import reportError from "../../utils/reportError";
 import searchText from "../../utils/searchText";
 import usd from "../../utils/usd";
 import useContacts from "../../utils/useContacts";
+import useIsBusiness from "../../utils/useIsBusiness";
 import useOpenRoot from "../../utils/useOpenRoot";
 import usePortfolio, { valueOf } from "../../utils/usePortfolio";
 import useSheet from "../../utils/useSheet";
@@ -68,6 +70,7 @@ function Results({ onClose }: { onClose: () => void }) {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const business = useIsBusiness();
   const openRoot = useOpenRoot();
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   const { data: activity } = useQuery<ActivityItem[]>({ queryKey: ["activity"] });
@@ -111,14 +114,27 @@ function Results({ onClose }: { onClose: () => void }) {
           router.push({ pathname: "/loan/amount", params: { market: marketUSDCAddress } });
         },
       },
-      {
-        Icon: QrCode,
-        title: t("Pay with QR"),
-        words: t("scan"),
-        open: () => {
-          router.push("/qr");
-        },
-      },
+      ...(business
+        ? [
+            {
+              Icon: Building2,
+              title: t("Your business"),
+              words: t("company verification"),
+              open: () => {
+                router.push("/business");
+              },
+            },
+          ]
+        : [
+            {
+              Icon: QrCode,
+              title: t("Pay with QR"),
+              words: t("scan"),
+              open: () => {
+                router.push("/qr");
+              },
+            },
+          ]),
       {
         Icon: CreditCard,
         title: t("Next purchases"),
@@ -152,7 +168,7 @@ function Results({ onClose }: { onClose: () => void }) {
         },
       },
     ],
-    [router, t],
+    [business, router, t],
   );
   const groups: { items: Option[]; title: string }[] = [
     {

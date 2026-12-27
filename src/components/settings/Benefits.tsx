@@ -16,6 +16,7 @@ import { restrictedCountries } from "../../utils/lifi";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import { getRampProviders, origin } from "../../utils/server";
+import useIsBusiness from "../../utils/useIsBusiness";
 import useKYC from "../../utils/useKYC";
 import Header from "../shared/Header";
 import InfoSheet from "../shared/InfoSheet";
@@ -30,6 +31,7 @@ export default function Benefits() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const business = useIsBusiness();
   const { approved } = useKYC();
   const { data: country } = useQuery<string>({ queryKey: ["user", "country"] });
   const redirectURL = `${origin}/add-funds`;
@@ -42,7 +44,7 @@ export default function Benefits() {
   const [selected, setSelected] = useState(0);
   const [open, setOpen] = useState(false);
   const benefits = [
-    ...(approved
+    ...(approved && !business
       ? [
           {
             action: t("Go to Visa"),

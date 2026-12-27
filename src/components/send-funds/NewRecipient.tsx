@@ -43,6 +43,7 @@ import { APIError, createExternalAccount, type ErrorCode } from "../../utils/ser
 import { toast } from "../../utils/toast";
 import useContacts from "../../utils/useContacts";
 import useDraft from "../../utils/useDraft";
+import useIsBusiness from "../../utils/useIsBusiness";
 import Footer from "../shared/Footer";
 import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
@@ -60,6 +61,7 @@ export default function NewRecipient() {
   } = useTranslation();
   const router = useRouter();
   const { account, contact, currency, provider, scan } = useLocalSearchParams();
+  const business = useIsBusiness();
   const { link } = useContacts();
 
   const scanning = scan === "1";
@@ -92,6 +94,7 @@ export default function NewRecipient() {
     }
   }
 
+  if (business && "accountOwnerType" in defaultValues) defaultValues.accountOwnerType = "business";
   if ("address_country" in defaultValues) defaultValues.address_country = homes[currencyKey] ?? "";
 
   const createMutation = useMutation({
