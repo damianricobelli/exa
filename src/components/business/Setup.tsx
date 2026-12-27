@@ -180,7 +180,7 @@ export default function Setup() {
             />
           </View>
         )}
-        <View className="gap-3">
+        <View className="gap-3 empty:hidden">
           {(card === undefined || card === "pending" || card === "action") && (
             <Task
               disabled={card === undefined}

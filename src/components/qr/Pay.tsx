@@ -48,11 +48,14 @@ import { APIError, getPayment, lockPayment } from "../../utils/server";
 import useAccount from "../../utils/useAccount";
 import useBeginKYC from "../../utils/useBeginKYC";
 import useCover from "../../utils/useCover";
+import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
 import useSingleMutation from "../../utils/useSingleMutation";
 import useTimeZone from "../../utils/useTimeZone";
 import exa from "../../utils/wagmi/exa";
 import waitForCalls from "../../utils/waitForCalls";
+import MoneyField from "../desktop/MoneyField";
+import Page from "../desktop/Page";
 import AmountDisplay from "../shared/AmountDisplay";
 import CurrencyLogo from "../shared/CurrencyLogo";
 import Footer from "../shared/Footer";
@@ -78,6 +81,7 @@ export default function Pay() {
   } = useTranslation();
   const router = useRouter();
   const { qr } = useLocalSearchParams();
+  const desktop = useDesktop();
   const code = typeof qr === "string" ? qr : "";
   const scanned = useMemo(() => parsePay(code), [code]);
   const restored = useDraft(`qr/pay/${code}`, (): string => amount);
@@ -913,6 +917,12 @@ export default function Pay() {
     else router.replace("/qr");
   }
 
+  function change(value: string) {
+    if (locking && submitted !== undefined) return;
+    setReviewed(undefined);
+    setAmount(value);
+  }
+
   if (open && !valid) {
     const problem = over
       ? t("You don't have enough USDC for this payment.")
@@ -925,6 +935,48 @@ export default function Pay() {
               ? t("This amount is above the maximum. Try a lower amount.")
               : t("This amount can't be paid. Try a different one.")
         : undefined;
+    const alert = problem ? (
+      <Text role="alert" footnote className="text-danger">
+        {problem}
+      </Text>
+    ) : null;
+    const submit = (
+      <Button
+        loading={locking && submitted !== undefined}
+        disabled={parseAmount(amount) === 0n || small || over || !account}
+        onPress={() => {
+          if (submitted === amount) refresh().catch(reportError);
+          else setSubmitted(amount);
+        }}
+      >
+        <Button.Label>{t("Review payment")}</Button.Label>
+      </Button>
+    );
+    if (desktop) {
+      return (
+        <Page narrow title={recipient || t("Pay with QR")} onBack={leave}>
+          <MoneyField
+            focused
+            label={t("{{name}} receives", { name: recipientName })}
+            prefix={prefix.trim()}
+            decimals={2}
+            danger={!!problem}
+            value={amount}
+            trailing={currency && <CurrencyLogo currency={currency} size={32} />}
+            onChange={change}
+          />
+          <View className="min-h-9 justify-center px-1">{alert}</View>
+          <Term label={t("You pay")} dimmed={!spent} value={spent ?? "0 USDC"} />
+          <Term
+            sensitive
+            label={t("Your balance")}
+            loading={spendable === undefined}
+            value={`${dollars(spendable ?? 0n)} USDC`}
+          />
+          <View className="pt-5">{submit}</View>
+        </Page>
+      );
+    }
     return (
       <SafeView className="size-full bg-background">
         <Header title={recipient || t("Pay with QR")} onBack={leave} />
@@ -933,13 +985,7 @@ export default function Pay() {
           <Text footnote className="text-muted tabular-nums">
             {spent ? `≈ ${spent}` : " "}
           </Text>
-          <View className="min-h-11 justify-center">
-            {problem ? (
-              <Text role="alert" footnote className="text-center text-danger">
-                {problem}
-              </Text>
-            ) : null}
-          </View>
+          <View className="min-h-11 justify-center">{alert}</View>
         </View>
         <View className="flex-row gap-2 px-5 pb-2">
           <View className="min-h-15 flex-1 flex-row items-center gap-3 rounded-2xl bg-surface px-3.5 py-2">
@@ -956,27 +1002,8 @@ export default function Pay() {
             </View>
           </View>
         </View>
-        <Keypad
-          decimals={2}
-          value={amount}
-          onChange={(value) => {
-            if (locking && submitted !== undefined) return;
-            setReviewed(undefined);
-            setAmount(value);
-          }}
-        />
-        <Footer>
-          <Button
-            loading={locking && submitted !== undefined}
-            disabled={parseAmount(amount) === 0n || small || over || !account}
-            onPress={() => {
-              if (submitted === amount) refresh().catch(reportError);
-              else setSubmitted(amount);
-            }}
-          >
-            <Button.Label>{t("Review payment")}</Button.Label>
-          </Button>
-        </Footer>
+        <Keypad decimals={2} value={amount} onChange={change} />
+        <Footer>{submit}</Footer>
       </SafeView>
     );
   }
