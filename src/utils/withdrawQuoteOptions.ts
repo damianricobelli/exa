@@ -14,7 +14,8 @@ export default function withdrawQuoteOptions(currency: BridgeCurrency | undefine
 }
 
 export function isBridgeCurrency(value: unknown): value is BridgeCurrency {
-  return typeof value === "string" && bridgeFiatCurrencies.includes(value);
+  const supported: readonly unknown[] = bridgeFiatCurrencies;
+  return supported.includes(value);
 }
 
 export const minimumWithdraw = 10_000_000n;
