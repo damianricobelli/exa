@@ -25,7 +25,15 @@ export default function InstallmentRow({
   return (
     <Row
       icon={CalendarCheck}
-      title={overdue ? t("Overdue since {{date}}", { date }) : named ? t("Installment due {{date}}", { date }) : date}
+      title={
+        overdue
+          ? named
+            ? t("Overdue installment")
+            : t("Overdue since {{date}}", { date })
+          : named
+            ? t("Installment due {{date}}", { date })
+            : date
+      }
       sensitive
       value={usd(Number(owed) / 10 ** decimals, language)}
       onPress={onPress}

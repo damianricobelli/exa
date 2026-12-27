@@ -59,7 +59,7 @@ export default function InfoAlert({
         ) : loading ? (
           <Spinner className={text} />
         ) : (
-          onPress && <ChevronRight size={18} className="text-subtle" />
+          onPress && <ChevronRight size={18} className={variant === "info" ? "text-subtle" : text} />
         )}
       </Pressable>
     </AnimatedView>

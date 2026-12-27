@@ -24,6 +24,8 @@ import Money from "./Money";
 import PromoSheet from "./PromoSheet";
 import VisaSignatureBanner from "./VisaSignatureBanner";
 import VisaSignatureModal from "./VisaSignatureSheet";
+import { ClockArrowUp } from "../../generated/icons/ClockArrowUp";
+import { CreditCard } from "../../generated/icons/CreditCard";
 import { WifiOff } from "../../generated/icons/WifiOff";
 import { isUnsupported, revalidateUnsupported } from "../../utils/deployedOptions";
 import { balancesOptions } from "../../utils/lifi";
@@ -121,7 +123,6 @@ export default function Home() {
   const { current, approved, requirement, refresh: refreshBusiness } = useBusiness();
   useFocusEffect(refreshBusiness);
   const {
-    increase: increaseLimit,
     usage,
     pending: cardLimitPending,
     processing: cardLimitProcessing,
@@ -168,11 +169,12 @@ export default function Home() {
           refreshControl={<RefreshControl onRefresh={refresh} reloads />}
         >
           <ProfileHeader />
-          <View className="gap-2 px-5 empty:hidden">
+          <View className="gap-2 px-5 pb-2 empty:hidden">
             {online ? (
               due?.overdue ? (
                 <InfoAlert
                   variant="error"
+                  icon={ClockArrowUp}
                   title={t("You have an overdue payment. Pay now to avoid additional interest.")}
                   actionText={t("Pay now")}
                   onPress={() => {
@@ -185,10 +187,11 @@ export default function Home() {
                 <DepositsAlert failed={deposits.failed} />
               ) : usage >= 0.9 && !cardLimitPending && !cardLimitProcessing ? (
                 <InfoAlert
-                  variant="warning"
+                  icon={CreditCard}
                   title={cardLimitPeriod.warning}
-                  actionText={t("Increase spending limit")}
-                  onPress={increaseLimit}
+                  onPress={() => {
+                    router.push("/card-limits");
+                  }}
                 />
               ) : pendingOperations + settledOperations > 0 ? (
                 <PendingNotice />

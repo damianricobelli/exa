@@ -36,5 +36,7 @@
   "Copied_address": "Copied",
   "Review loan_action": "Review loan",
   "With {{count}} installments or fewer_one": "With {{count}} installment",
-  "With {{count}} installments or fewer_other": "With {{count}} installments or fewer"
+  "With {{count}} installments or fewer_other": "With {{count}} installments or fewer",
+  "Late fee, {{count}} days_one": "Late fee, {{count}} day",
+  "Late fee, {{count}} days_other": "Late fee, {{count}} days"
 }

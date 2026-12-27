@@ -5,6 +5,7 @@ import { useIsFetching } from "@tanstack/react-query";
 
 import { chains } from "@exactly/common/generated/chain";
 
+import { RefreshCw } from "../../generated/icons/RefreshCw";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import InfoAlert from "../shared/InfoAlert";
@@ -16,7 +17,7 @@ export default function DepositsAlert({ failed }: { failed: number[] }) {
   const predicate = ({ queryKey }: Query) => queryKey[0] === "network" && failed.includes(Number(queryKey[1]));
   return (
     <InfoAlert
-      variant="error"
+      icon={RefreshCw}
       title={t("Couldn't load your deposits on {{networks}}. Your balance may be incomplete.", {
         networks: failed.map((id) => chains.get(id)?.name).join(", "),
       })}

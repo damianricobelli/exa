@@ -169,7 +169,7 @@ export default function Statement() {
                 numberOfLines={1}
                 className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums"
               >
-                {usd(paidAt ? paid : due, language)}
+                {usd(paidAt ? paid : debt?.overdue ? Number(debt.owed) / 10 ** debt.decimals : due, language)}
               </Text>
             </View>
             {cards.map((card) => (

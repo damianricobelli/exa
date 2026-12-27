@@ -71,7 +71,9 @@ export default function PaymentSheet() {
                 day: "numeric",
               }),
             })
-          : t("Installment due {{date}}", { date })
+          : debt?.overdue
+            ? t("Overdue installment")
+            : t("Installment due {{date}}", { date })
       }
     >
       {debt && rolling ? (
@@ -89,9 +91,15 @@ export default function PaymentSheet() {
             <Term label={t("Installment")} sensitive value={usd(owed, language)} />
             {difference >= 0.005 && (
               <Term
-                label={debt.overdue ? t("Late payment fee") : t("Discount for paying early")}
+                label={
+                  debt.overdue
+                    ? t("Late fee, {{count}} days", {
+                        count: Math.max(1, Math.ceil(Number(debt.now - debt.maturity) / 86_400)),
+                      })
+                    : t("Discount for paying early")
+                }
                 sensitive
-                value={`${debt.overdue ? "+" : "−"} ${usd(difference, language)}`}
+                value={debt.overdue ? usd(difference, language) : `− ${usd(difference, language)}`}
               />
             )}
             <Term emphasized label={t("You pay today")} sensitive value={usd(total, language)} />
@@ -99,11 +107,11 @@ export default function PaymentSheet() {
               <Term label={t("Network")} value={alchemyChains.get(debt.chainId)?.name ?? ""} />
             )}
           </View>
-          <Text footnote className={debt.overdue ? "text-danger" : "text-muted"}>
+          <Text footnote className="text-muted">
             {processing
               ? t("Your payment is on its way. You don't need to do anything.")
               : debt.overdue
-                ? t("It's overdue. {{rate}} is added every day until you pay.", {
+                ? t("{{rate}} is added for each day late, on the total.", {
                     rate: penalty.toLocaleString(language, { style: "percent", maximumFractionDigits: 2 }),
                   })
                 : t("If you don't pay before {{date}}, {{rate}} is added per day.", {

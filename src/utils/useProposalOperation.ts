@@ -84,7 +84,7 @@ export default function useProposalOperation({
           action: t("Paying {{amount}}", { amount }),
           icon: CalendarCheck,
           outcome: t("Installment paid"),
-          subject: t("Due {{date}}", {
+          subject: t("Installment due {{date}}", {
             date: maturity(
               type === ProposalType.RepayAtMaturity
                 ? decodeRepayAtMaturity(proposal.data).maturity
@@ -96,8 +96,8 @@ export default function useProposalOperation({
         return {
           action: t("Moving your installment"),
           icon: CalendarCheck,
-          outcome: t("Due {{date}}", { date: maturity(decodeRollDebt(proposal.data).borrowMaturity) }),
-          subject: t("Due {{date}}", { date: maturity(decodeRollDebt(proposal.data).repayMaturity) }),
+          outcome: t("Installment due {{date}}", { date: maturity(decodeRollDebt(proposal.data).borrowMaturity) }),
+          subject: t("Installment due {{date}}", { date: maturity(decodeRollDebt(proposal.data).repayMaturity) }),
         };
       default:
         return {

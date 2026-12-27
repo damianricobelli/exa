@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import Destinations from "./Destinations";
 import Scheduled from "./Scheduled";
+import Welcome from "./Welcome";
 import { Clock } from "../../generated/icons/Clock";
 import { Plus } from "../../generated/icons/Plus";
 import { formatFiat, useOpenOfframp } from "../../utils/offramp";
@@ -16,6 +17,7 @@ import queryClient, { type ActivityItem } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { schedulesOptions } from "../../utils/schedules";
 import useContacts, { type Contact } from "../../utils/useContacts";
+import useKYC from "../../utils/useKYC";
 import useRampProviders from "../../utils/useRampProviders";
 import useScrolled from "../../utils/useScrolled";
 import useTabPress from "../../utils/useTabPress";
@@ -62,6 +64,8 @@ export default function Transfer() {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
     refresh().catch(reportError);
   });
+  const { isFetched: known, status: kyc } = useKYC();
+  const fresh = known && activity?.length === 0 && contacts.length === 0 && !unfinished;
   const text = search.trim();
   const banks = (["manteca", "bridge"] as const)
     .flatMap((provider) =>
@@ -86,64 +90,70 @@ export default function Transfer() {
       >
         <LargeTitle>{t("Transfer")}</LargeTitle>
         <View className="gap-8 pb-8">
-          <SearchInput
-            className="mx-5 -mb-3"
-            placeholder={t("Name, alias, CVU, IBAN, PIX or 0x")}
-            aria-label={t("Name, alias, CVU, IBAN, PIX or 0x")}
-            value={search}
-            onChangeText={setSearch}
-          />
+          {fresh ? (
+            <Welcome kyc={kyc} />
+          ) : (
+            <SearchInput
+              className="mx-5 -mb-3"
+              placeholder={t("Name, alias, CVU, IBAN, PIX or 0x")}
+              aria-label={t("Name, alias, CVU, IBAN, PIX or 0x")}
+              value={search}
+              onChangeText={setSearch}
+            />
+          )}
           {text ? (
             <Destinations search={text} />
           ) : (
             <>
-              <Section
-                title={t("Send to")}
-                action={t("See everyone")}
-                onPress={() => {
-                  router.push("/send-funds");
-                }}
-              >
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-5">
-                  {contacts.slice(0, 12).map((contact) => (
+              {!fresh && (
+                <Section
+                  title={t("Send to")}
+                  action={t("See everyone")}
+                  onPress={() => {
+                    router.push("/send-funds");
+                  }}
+                >
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-5">
+                    {contacts.slice(0, 12).map((contact) => (
+                      <Pressable
+                        key={contact.id}
+                        role="button"
+                        aria-label={contact.name}
+                        className="-mx-1 w-20 items-center gap-2 rounded-2xl py-2 active:bg-surface"
+                        onPress={() => {
+                          if (contact.accounts.length > 1) {
+                            setChosen(contact);
+                            setSheet("account");
+                          } else contact.accounts[0]?.open();
+                        }}
+                        onLongPress={() => {
+                          router.push({ pathname: "/send-funds/contact", params: { id: contact.id } });
+                        }}
+                      >
+                        <Avatar name={contact.name} currency={contact.accounts[0]?.currency} size={56} />
+                        <Text caption numberOfLines={1} className="px-1">
+                          {contact.name.split(" ")[0]}
+                        </Text>
+                      </Pressable>
+                    ))}
                     <Pressable
-                      key={contact.id}
                       role="button"
-                      aria-label={contact.name}
+                      aria-label={t("New account")}
                       className="-mx-1 w-20 items-center gap-2 rounded-2xl py-2 active:bg-surface"
                       onPress={() => {
-                        if (contact.accounts.length > 1) {
-                          setChosen(contact);
-                          setSheet("account");
-                        } else contact.accounts[0]?.open();
-                      }}
-                      onLongPress={() => {
-                        router.push({ pathname: "/send-funds/contact", params: { id: contact.id } });
+                        setSheet("new");
                       }}
                     >
-                      <Avatar name={contact.name} currency={contact.accounts[0]?.currency} size={56} />
-                      <Text caption numberOfLines={1} className="px-1">
-                        {contact.name.split(" ")[0]}
+                      <View className="size-14 items-center justify-center rounded-full bg-surface">
+                        <Plus size={22} />
+                      </View>
+                      <Text caption numberOfLines={1}>
+                        {t("New")}
                       </Text>
                     </Pressable>
-                  ))}
-                  <Pressable
-                    role="button"
-                    aria-label={t("New account")}
-                    className="-mx-1 w-20 items-center gap-2 rounded-2xl py-2 active:bg-surface"
-                    onPress={() => {
-                      setSheet("new");
-                    }}
-                  >
-                    <View className="size-14 items-center justify-center rounded-full bg-surface">
-                      <Plus size={22} />
-                    </View>
-                    <Text caption numberOfLines={1}>
-                      {t("New")}
-                    </Text>
-                  </Pressable>
-                </ScrollView>
-              </Section>
+                  </ScrollView>
+                </Section>
+              )}
               {unfinished && (
                 <Row
                   icon={Clock}
@@ -162,8 +172,8 @@ export default function Transfer() {
               )}
               <Scheduled />
               <Section
-                title={t("Receive")}
-                action={t("View all", { context: "items" })}
+                title={fresh ? t("You can already receive") : t("Receive")}
+                action={fresh ? undefined : t("View all", { context: "items" })}
                 onPress={() => {
                   router.push("/add-funds");
                 }}
@@ -186,11 +196,13 @@ export default function Transfer() {
                   }}
                 />
               </Section>
-              <LatestActivity
-                title={t("Latest transfers")}
-                loading={isPending}
-                activity={activity?.filter(({ type }) => type === "sent" || type === "received")}
-              />
+              {!fresh && (
+                <LatestActivity
+                  title={t("Latest transfers")}
+                  loading={isPending}
+                  activity={activity?.filter(({ type }) => type === "sent" || type === "received")}
+                />
+              )}
             </>
           )}
         </View>

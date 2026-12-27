@@ -110,13 +110,8 @@
   "We need a passport, national ID or driver’s license. Please verify one to continue.": "Necesitamos un pasaporte, DNI o licencia de conducir. Verificá uno para continuar.",
   "You don't have enough USDC for this amount.": "No tenés suficiente USDC para este monto.",
   "You don't have enough USDC for this payment.": "No tenés suficientes USDC para este pago.",
-  "You have an overdue payment. Pay now to avoid additional interest.": "Tenés un pago vencido. Pagá ahora para evitar intereses adicionales.",
+  "You have an overdue payment. Pay now to avoid additional interest.": "Tenés una cuota vencida. Pagala para frenar el recargo.",
   "You need ~{{amount}} {{symbol}} on {{network}} for network fees.": "Necesitás ~{{amount}} {{symbol}} en {{network}} para comisiones de red.",
-  "You've reached 90% of your weekly card spending limit.": "Alcanzaste el 90% de tu límite de gasto semanal.",
-  "You've reached 90% of your daily card spending limit.": "Alcanzaste el 90% de tu límite de gasto diario.",
-  "You've reached 90% of your monthly card spending limit.": "Alcanzaste el 90% de tu límite de gasto mensual.",
-  "You've reached 90% of your yearly card spending limit.": "Alcanzaste el 90% de tu límite de gasto anual.",
-  "You've reached 90% of your total card spending limit.": "Alcanzaste el 90% de tu límite de gasto total.",
   "Your account has pending requests. Try upgrading again in a moment.": "Tu cuenta tiene solicitudes pendientes. Intentá actualizar de nuevo en un momento.",
   "Your account on {{network}} is being set up automatically, at no cost to you. We wait for low network fees, so this can take a while.": "Tu cuenta en {{network}} se está configurando automáticamente, sin costo para vos. Esperamos a que bajen las comisiones de red, así que puede tardar un poco.",
   "Your balance changed. Check the amount and try again.": "Tu saldo cambió. Revisá el monto e intentalo de nuevo.",
@@ -340,5 +335,9 @@
   "You can pay up to {{amount}} with this asset": "Podés pagar hasta {{amount}} con este activo",
   "Review loan_action": "Revisar préstamo",
   "Receive in": "Recibís en",
-  "Where you receive it": "Dónde lo recibís"
+  "Where you receive it": "Dónde lo recibís",
+  "Send to banks and wallets": "Enviá a bancos y wallets",
+  "Add money to send": "Agregá dinero para enviar",
+  "First verify your identity. It takes about 3 minutes.": "Primero verificá tu identidad. Tarda unos 3 minutos.",
+  "You can already receive": "Ya podés recibir"
 }
