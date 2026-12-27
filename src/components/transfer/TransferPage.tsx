@@ -10,7 +10,6 @@ import Destinations from "./Destinations";
 import LatestTransfers from "./LatestTransfers";
 import Receive from "./Receive";
 import Scheduled from "./Scheduled";
-import Unfinished from "./Unfinished";
 import Welcome from "./Welcome";
 import { ClipboardPaste } from "../../generated/icons/ClipboardPaste";
 import { Plus } from "../../generated/icons/Plus";
@@ -78,7 +77,6 @@ export default function TransferPage() {
       <Split
         aside={
           <View className="gap-8">
-            <Unfinished />
             <Scheduled />
             <Receive fresh={fresh} />
             {!fresh && <LatestTransfers limit={3} />}

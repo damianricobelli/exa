@@ -1,26 +1,14 @@
-import { useEffect, useState } from "react";
-
 import { useQuery } from "@tanstack/react-query";
-import { getPublicClient, readContract } from "@wagmi/core/actions";
 import { is } from "valibot";
-import { formatUnits, isAddressEqual, zeroAddress, type Address } from "viem";
+import { formatUnits, type Address, type Hex } from "viem";
 
-import chain, {
-  appPreviewerAbi,
-  appPreviewerCode,
-  marketUSDCAddress,
-  proposalManagerAddress,
-} from "@exactly/common/generated/chain";
-import { marketAbi, useReadProposalManagerDelay } from "@exactly/common/generated/hooks";
-import { BrebKey, CbuKey, offrampReach, PixKey } from "@exactly/common/offramp";
-import ProposalType, { decodeWithdraw } from "@exactly/common/ProposalType";
+import { BrebKey, CbuKey, PixKey } from "@exactly/common/offramp";
 import { WAD } from "@exactly/lib";
 
 import parseAmount from "./parseAmount";
 import reportError from "./reportError";
 import { APIError, getRampQuote, getRecipient } from "./server";
-import useAccount from "./useAccount";
-import exa from "./wagmi/exa";
+import useNow from "./useNow";
 
 export const offrampCurrencies = ["ARS", "BRL", "COP"] as const;
 
@@ -82,29 +70,12 @@ export function destinationLabel(destination: string, currency: OfframpCurrency)
   return destination.startsWith("000") ? "CVU" : "CBU";
 }
 
-export function useReach() {
-  const { data: delay } = useReadProposalManagerDelay({
-    address: proposalManagerAddress,
-    chainId: chain.id,
-    query: { staleTime: Infinity },
-  });
-  return offrampReach(Number(delay ?? 60n));
-}
+export const reach = 30_000;
 
 export function useRetainedOrder<T extends { expireAt: number }>(order: T | undefined) {
-  const reach = useReach();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!order) return;
-    const timer = setTimeout(
-      () => {
-        setNow(Date.now());
-      },
-      Math.max(0, order.expireAt - reach - Date.now()),
-    );
-    return () => clearTimeout(timer);
-  }, [order, reach]);
-  return order && order.expireAt - reach > now ? order : undefined;
+  const until = order && order.expireAt - reach;
+  const now = useNow(until !== undefined, 1000, until);
+  return until !== undefined && until > now ? order : undefined;
 }
 
 export type Payee = {
@@ -117,19 +88,8 @@ export type Payee = {
 
 export type OfframpAttempt = {
   id: string;
-  order?: { address: Address; amount: string; expireAt: number; price: string };
+  order?: { amount: string; expireAt: number; nonceKey: Hex; price: string; receiver: Address };
 };
-
-export type OpenOfframp = OfframpAttempt & {
-  amount: string;
-  currency: OfframpCurrency;
-  destination: string;
-  name: string;
-};
-
-export function openOfframpKey(account: Address | undefined) {
-  return ["offramp", "open", account];
-}
 
 export type SentOfframp = { address: Address; amount: string; contact?: string; currency: string; name: string };
 
@@ -137,45 +97,6 @@ export function sentOfframpsKey(account: Address | undefined) {
   return ["offramp", "sent", account];
 }
 
-export function useOpenOfframp() {
-  const { address } = useAccount({ config: exa });
-  const { data } = useQuery<null | OpenOfframp>({ queryKey: openOfframpKey(address) });
-  return useRetainedOrder(data?.order) && data ? data : undefined;
-}
-
-export async function hasWithdraw(account: Address, receiver: Address) {
-  const client = getPublicClient(exa, { chainId: chain.id });
-  if (!client) throw new Error("no public client");
-  const [{ wallet }, head] = await Promise.all([
-    readContract(exa, {
-      chainId: chain.id,
-      abi: appPreviewerAbi,
-      functionName: "preview",
-      code: appPreviewerCode,
-      args: [account, [], { auditor: zeroAddress, previewer: zeroAddress, ratePreviewer: zeroAddress }],
-    }),
-    client.getBlockNumber({ cacheTime: 0 }),
-  ]);
-  if (
-    wallet.proposals.some(
-      ({ proposal: { data, proposalType } }) =>
-        proposalType === (ProposalType.Withdraw as number) && isAddressEqual(decodeWithdraw(data), receiver),
-    )
-  ) {
-    return true;
-  }
-  const withdraws = await client.getContractEvents({
-    abi: marketAbi,
-    eventName: "Withdraw",
-    address: marketUSDCAddress,
-    args: { owner: account, receiver },
-    fromBlock: head > lookback ? head - lookback : 0n,
-    toBlock: "latest",
-  });
-  return withdraws.length > 0;
-}
-
-const lookback = 1800n;
 const refresh = 30_000;
 
 export function useOfframpQuote(currency: OfframpCurrency | undefined) {
@@ -252,15 +173,12 @@ export function useOfframpAttempt({
   fiat: bigint;
   restored?: { amount: string; attempt?: OfframpAttempt; currency: string; destination: string };
 }) {
-  const open = useOpenOfframp();
-  function matches(saved?: { amount: string; currency: string; destination: string }) {
-    return saved?.destination === destination && saved.currency === currency && parseAmount(saved.amount) === fiat;
-  }
   const { data } = useQuery<OfframpAttempt>({
     queryKey: attemptKey(currency, destination, fiat),
     initialData: () =>
-      (matches(restored) ? restored?.attempt : undefined) ??
-      (open && matches(open) ? { id: open.id, order: open.order } : { id: crypto.randomUUID() }),
+      (restored?.destination === destination && restored.currency === currency && parseAmount(restored.amount) === fiat
+        ? restored.attempt
+        : undefined) ?? { id: crypto.randomUUID() },
   });
   return data;
 }

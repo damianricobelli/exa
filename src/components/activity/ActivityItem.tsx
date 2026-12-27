@@ -37,10 +37,12 @@ export default function ActivityItem({
   const pay = item.type === "pay" ? payState(item) : undefined;
   const declined = (item.type === "panda" && item.status === "declined") || pay === "failed";
   const refundFailed = pay === "refundFailed";
+  const payout = item.type === "sent" ? item.offramp?.status : undefined;
   const processing =
     (item.type === "panda" && !declined && country === "US" && isProcessing(item.timestamp)) ||
     pay === "processing" ||
-    pay === "refunding";
+    pay === "refunding" ||
+    (!!payout && payout !== "CANCELLED" && payout !== "COMPLETED");
   const refund = (item.type === "panda" && item.usdAmount < 0) || pay === "refunded";
   const {
     t,
@@ -69,7 +71,9 @@ export default function ActivityItem({
           ? extra.exact
             ? t("Likely {{extra}} extra", { extra: extra.low })
             : t("Likely {{low}} to {{high}} extra", { low: extra.low, high: extra.high })
-          : undefined;
+          : payout === "CANCELLED"
+            ? t("Returned")
+            : undefined;
   const incoming = item.type === "received" || refund;
   const local = columns && localAmount(item, language);
   return (

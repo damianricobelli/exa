@@ -20,12 +20,9 @@ import {
   isDestination,
   offrampCurrency,
   usdcFor,
-  useOfframpAttempt,
   useOfframpDestination,
   useOfframpHolder,
   useOfframpQuote,
-  useRetainedOrder,
-  type OfframpAttempt,
 } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
 import plainAmount from "../../utils/plainAmount";
@@ -60,7 +57,6 @@ export default function OfframpAmount() {
     currency: currency ?? "",
     destination,
     amount,
-    attempt,
   }));
   const destination = useOfframpDestination(restored?.destination);
   const { account, name, refused, failed: holderFailed, retry: retryHolder } = useOfframpHolder(destination, currency);
@@ -75,12 +71,10 @@ export default function OfframpAmount() {
   const [dollars, setDollars] = useState<string>();
   const settled = useSettled(amount);
   const fiat = parseAmount(amount);
-  const attempt = useOfframpAttempt({ currency, destination, fiat, restored });
-  const order = useRetainedOrder(attempt.order);
-  const shownRate = order ? parseAmount(order.price, 18) : rate;
-  const usdc = order ? BigInt(order.amount) : usdcFor(fiat, rate);
+
+  const usdc = usdcFor(fiat, rate);
   const insufficient = usdc > available;
-  const hasError = insufficient || (!order && usdc > 0n && minimum !== undefined && usdc < minimum);
+  const hasError = insufficient || (usdc > 0n && minimum !== undefined && usdc < minimum);
 
   if (!currency || !isDestination(destination, currency) || refused) {
     return <Redirect href="/send-funds" />;
@@ -119,7 +113,7 @@ export default function OfframpAmount() {
               message={
                 holderFailed ? (
                   <Retry message={t("Couldn't load the account holder.")} onRetry={retryHolder} />
-                ) : quoteError && !order ? (
+                ) : quoteError ? (
                   <Retry message={t("Couldn't load the exchange rate.")} onRetry={retryQuote} />
                 ) : (
                   hasError && (
@@ -135,7 +129,7 @@ export default function OfframpAmount() {
                 prefix={fiatPrefix("USD", language).trim()}
                 decimals={2}
                 danger={hasError}
-                disabled={!!order || !shownRate}
+                disabled={!rate}
                 value={dollars ?? (usdc > 0n ? plainAmount(usdc, 6, 2) : "")}
                 onChange={(value) => {
                   setDollars(value);
@@ -148,7 +142,6 @@ export default function OfframpAmount() {
                 prefix={fiatPrefix(currency, language).trim()}
                 decimals={2}
                 danger={hasError}
-                disabled={!!order}
                 value={amount}
                 trailing={<CurrencyLogo currency={currency} size={32} />}
                 onChange={(value) => {
@@ -157,7 +150,7 @@ export default function OfframpAmount() {
                 }}
               />
             </Fields>
-            <PayWith available={available} disabled={!most || !!order} onAll={spendAll} />
+            <PayWith available={available} disabled={!most} onAll={spendAll} />
           </>
         }
       />
@@ -175,18 +168,17 @@ export default function OfframpAmount() {
       />
       <View className="flex-1 items-center justify-center gap-2 px-5">
         <AmountDisplay
-          editable={!order}
           prefix={fiatPrefix(currency, language)}
           value={amount}
           className={hasError ? "text-danger" : undefined}
         />
         <Text footnote className="text-muted tabular-nums">
-          {shownRate ? usd(Number(formatUnits(usdc, 6)), language) : " "}
+          {rate ? usd(Number(formatUnits(usdc, 6)), language) : " "}
         </Text>
         <View className="min-h-11 justify-center">
           {holderFailed ? (
             <Retry message={t("Couldn't load the account holder.")} onRetry={retryHolder} />
-          ) : quoteError && !order ? (
+          ) : quoteError ? (
             <Retry message={t("Couldn't load the exchange rate.")} onRetry={retryQuote} />
           ) : hasError ? (
             <Text role="alert" footnote className="text-center text-danger">
@@ -194,7 +186,7 @@ export default function OfframpAmount() {
             </Text>
           ) : (
             <Text footnote className="text-center text-muted">
-              {t("Arrives in about 1 minute")}
+              {t("Arrives in seconds")}
             </Text>
           )}
         </View>
@@ -209,14 +201,14 @@ export default function OfframpAmount() {
             </Text>
           </View>
         </View>
-        <Button variant="secondary" disabled={!most || !!order} onPress={spendAll}>
+        <Button variant="secondary" disabled={!most} onPress={spendAll}>
           <Button.Label>{t("Use all")}</Button.Label>
         </Button>
       </View>
       <Keypad decimals={2} value={amount} onChange={setAmount} />
       <Footer>
         <Button
-          disabled={!name || !shownRate || !entered || hasError || (!order && !!quoteError)}
+          disabled={!name || !rate || !entered || hasError || !!quoteError}
           onPress={() => {
             router.push({ pathname: "/send-funds/offramp-review", params: { currency, amount } });
           }}
@@ -228,4 +220,4 @@ export default function OfframpAmount() {
   );
 }
 
-type AmountDraft = { amount: string; attempt?: OfframpAttempt; currency: string; destination: string };
+type AmountDraft = { amount: string; currency: string; destination: string };

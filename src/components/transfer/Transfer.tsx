@@ -9,7 +9,6 @@ import LatestTransfers from "./LatestTransfers";
 import Receive from "./Receive";
 import Scheduled from "./Scheduled";
 import TransferPage from "./TransferPage";
-import Unfinished from "./Unfinished";
 import Welcome from "./Welcome";
 import { Plus } from "../../generated/icons/Plus";
 import queryClient from "../../utils/queryClient";
@@ -138,7 +137,6 @@ export default function Transfer() {
                   </ScrollView>
                 </Section>
               )}
-              <Unfinished />
               <Scheduled />
               <Receive fresh={fresh} />
               {!fresh && <LatestTransfers />}

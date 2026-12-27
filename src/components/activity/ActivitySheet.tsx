@@ -318,6 +318,7 @@ function Transfer({ item }: { item: Extract<ActivityItem, { type: "repay" | "sen
   } = useTranslation();
   const payout = item.type === "sent" ? item.offramp : undefined;
   const recipient = useRecipients()(item);
+  const returned = payout?.status === "CANCELLED";
   const { data: account } = useQuery({
     queryKey: ["ramp", "external-accounts"],
     queryFn: listExternalAccounts,
@@ -326,7 +327,10 @@ function Transfer({ item }: { item: Extract<ActivityItem, { type: "repay" | "sen
   });
   return (
     <>
-      <Hero amount={usd(item.usdAmount, language)} />
+      <Hero
+        amount={usd(item.usdAmount, language)}
+        note={returned ? t("The bank couldn't be paid. Your money is coming back to your account.") : undefined}
+      />
       <View>
         <Token
           amount={item.amount}
