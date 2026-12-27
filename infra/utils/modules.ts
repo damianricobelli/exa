@@ -127,6 +127,7 @@ export default define({
       shared: ["panda-api-url", "redis-url", "sardine-api-url"],
       signers: ["refunder"],
     },
+    schedule: { secrets: ["onesignal-api-key", "postgres-url"], shared: ["redis-url"] },
     subscribe: { secrets: ["alchemy-webhooks-key", "postgres-url"], shared: ["redis-url"], timeout: "1800s" },
   },
 });
