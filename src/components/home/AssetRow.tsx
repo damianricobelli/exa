@@ -20,12 +20,14 @@ export default function AssetRow({
   asset,
   detail,
   onPress,
+  plain = false,
   shares,
   status,
 }: {
   asset: PortfolioAsset;
   detail?: React.ReactNode;
   onPress?: () => void;
+  plain?: boolean;
   shares?: number;
   status?: "pending" | "setup" | "unsupported";
 }) {
@@ -54,17 +56,19 @@ export default function AssetRow({
       sensitive
       title={assetTitle(asset, t("Dollars (USDC)"))}
       subtitle={
-        shares === undefined
-          ? `${amount.toLocaleString(
-              language,
-              symbol === "USDC"
-                ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-                : { maximumFractionDigits: usdValue && amount / usdValue < 0.1 ? 6 : 2 },
-            )} ${symbol}`
-          : t("{{amount}} shares", {
-              count: shares,
-              amount: shares.toLocaleString(language, { maximumFractionDigits: 4 }),
-            })
+        plain
+          ? undefined
+          : shares === undefined
+            ? `${amount.toLocaleString(
+                language,
+                symbol === "USDC"
+                  ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                  : { maximumFractionDigits: usdValue && amount / usdValue < 0.1 ? 6 : 2 },
+              )} ${symbol}`
+            : t("{{amount}} shares", {
+                count: shares,
+                amount: shares.toLocaleString(language, { maximumFractionDigits: 4 }),
+              })
       }
       value={usd(usdValue, language)}
       detail={detail}

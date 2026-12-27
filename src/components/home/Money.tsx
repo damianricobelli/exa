@@ -29,6 +29,7 @@ export default function Money({ assets, pending }: { assets: PortfolioAsset[]; p
               <AssetRow
                 key={`${asset.chainId}:${asset.type === "external" ? asset.address : asset.market}`}
                 asset={asset}
+                plain={asset.symbol === "USDC"}
               />
             ))}
     </Section>

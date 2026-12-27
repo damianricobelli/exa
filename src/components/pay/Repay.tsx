@@ -101,7 +101,9 @@ export default function Repay() {
     };
   }, [manuallySelectedAsset, assets]);
   const restored = useDraft(`pay/${String(maturityQuery)}`, (): bigint | undefined => selectedRepayAssets);
-  const [selectedRepayAssets, setSelectedRepayAssets] = useState(restored);
+  const [selectedRepayAssets, setSelectedRepayAssets] = useState(
+    restored ?? (partialQuery === "true" ? 0n : undefined),
+  );
   const [partial, setPartial] = useState(partialQuery === "true");
   const [input, setInput] = useState(() => (restored === undefined ? "" : formatUnits(restored, 6)));
   const {
@@ -756,9 +758,14 @@ export default function Repay() {
     const debt = Number(positionValue) / 1e6;
     const difference = Number(positionAssets - repayAssets) / 1e6;
     const full = !!repayAssetsForFullDebt && repayAssets >= repayAssetsForFullDebt;
+    const payable = Number(repayAssetsForFullDebt ?? 0n) / 1e6;
+    const exceeds = !!maxRepayInput && !!selectedRepayAssets && selectedRepayAssets > maxRepayInput;
     return (
       <SafeView className="size-full bg-background">
-        <Header title={t("Pay installment due {{date}}", { date: dueDateFormatted })} onBack={leaveScreen} />
+        <Header
+          title={partial ? t("Pay a part") : t("Pay installment due {{date}}", { date: dueDateFormatted })}
+          onBack={leaveScreen}
+        />
         {proposalPreviewFailed ? (
           <View className="flex-1 items-center justify-center gap-4 px-5">
             <Text subHeadline className="text-center text-muted">
@@ -796,11 +803,33 @@ export default function Repay() {
                 <AmountDisplay
                   editable={partial}
                   prefix={dollar(language)}
-                  value={partial ? input : formatUnits(repayAssets, 6).replace(/(\.\d{2})\d+$/, "$1")}
+                  className={exceeds ? "text-danger" : undefined}
+                  value={
+                    partial && selectedRepayAssets !== undefined
+                      ? input
+                      : formatUnits(repayAssets, 6).replace(/(\.\d{2})\d+$/, "$1")
+                  }
                 />
               )}
-              <Text footnote sensitive className="text-muted tabular-nums">
-                {t("You owe {{amount}}", { amount: usd(debt, language) })}
+              <Text
+                footnote
+                sensitive
+                role={exceeds ? "alert" : undefined}
+                className={cn("text-center tabular-nums", exceeds ? "text-danger" : "text-muted")}
+              >
+                {exceeds
+                  ? repayAssetsForFullDebt && maxRepayInput >= repayAssetsForFullDebt
+                    ? t("The full installment is {{amount}}", { amount: usd(payable, language) })
+                    : t("You can pay up to {{amount}} with this asset", {
+                        amount: usd(Number(maxRepayInput) / 1e6, language),
+                      })
+                  : partial
+                    ? repayAssets === 0n
+                      ? t("Of an installment of {{amount}}", { amount: usd(payable, language) })
+                      : t("{{amount}} left to pay", {
+                          amount: usd(Math.max(0, payable - Number(repayAssets) / 1e6), language),
+                        })
+                    : t("You owe {{amount}}", { amount: usd(debt, language) })}
               </Text>
               {balancerUSDCBalance !== undefined && positionValue > balancerUSDCBalance && (
                 <Text footnote className="text-center text-muted">
@@ -813,7 +842,8 @@ export default function Repay() {
             {partial && (
               <View className="flex-row gap-2 px-5">
                 {[25, 50, 75, 100].map((percent) => {
-                  const portion = (maxRepayInput * BigInt(percent)) / 100n;
+                  const share = (maxRepayInput * BigInt(percent)) / 100n;
+                  const portion = percent === 100 ? share : share - (share % 10_000n);
                   return (
                     <Chip
                       fill
@@ -839,7 +869,7 @@ export default function Repay() {
                   setAssetSelectionOpen(true);
                 }}
               />
-              {!!repayAssets && Math.abs(difference) >= 0.005 && (
+              {!partial && !!repayAssets && Math.abs(difference) >= 0.005 && (
                 <Term
                   label={difference >= 0 ? t("Discount for paying early") : t("Late payment fee")}
                   sensitive
@@ -857,19 +887,21 @@ export default function Repay() {
                   ).toLocaleString(language, { maximumFractionDigits: 6 })} ${symbol}`}
                 />
               )}
-              {!!repayAssets && !full && (
+              {!partial && !!repayAssets && !full && (
                 <Term
                   label={t("Left to pay")}
                   sensitive
                   value={usd(Math.max(0, debt - Number(positionAssets) / 1e6), language)}
                 />
               )}
-              <Term
-                label={t("Available")}
-                loading={isRouteFromFetching}
-                sensitive
-                value={usd(Number(effectiveAvailable) / 1e6, language)}
-              />
+              {!partial && (
+                <Term
+                  label={t("Available")}
+                  loading={isRouteFromFetching}
+                  sensitive
+                  value={usd(Number(effectiveAvailable) / 1e6, language)}
+                />
+              )}
             </View>
             {partial && (
               <Keypad
@@ -891,7 +923,7 @@ export default function Repay() {
               )}
               <Button
                 loading={loading && positionAssets > 0n && !queued}
-                disabled={disabled}
+                disabled={disabled || exceeds}
                 onPress={selectedAsset.external ? () => repayWithExternalAsset() : () => repay(pressed)}
               >
                 <Button.Label>

@@ -233,7 +233,7 @@ export default function Home() {
             )}
           </View>
           <View className="gap-8 pb-8">
-            <AnimatedView layout={LinearTransition} className="gap-3">
+            <AnimatedView layout={LinearTransition} className="gap-1.5">
               <Balance averageRate={averageRate} pending={isPending || deposits.isPending} total={totalBalanceUSD} />
               <HomeActions deployed={!!bytecode} funded={funded} />
             </AnimatedView>

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { useRouter } from "expo-router";
 
-import { marketUSDCAddress } from "@exactly/common/generated/chain";
+import chain, { marketUSDCAddress } from "@exactly/common/generated/chain";
 import MAX_INSTALLMENTS from "@exactly/common/MAX_INSTALLMENTS";
 
 import InfoSheet from "./InfoSheet";
@@ -140,6 +140,16 @@ export function useTopics(): Record<Topic, { article?: string; paragraphs: strin
         t("The yield is variable and isn't guaranteed."),
       ],
     },
+    credit: {
+      title: t("Credit limit"),
+      paragraphs: [
+        t("It adds up what each collateral asset on {{chain}} backs, minus what you already owe.", {
+          chain: chain.name,
+        }),
+        t("Each asset backs a different share: $100 in USDC gives you more limit than $100 in OP."),
+        t("It changes with the value of your assets."),
+      ],
+    },
     loan: {
       article: "11541409",
       title: t("How the loan works"),
@@ -192,6 +202,7 @@ export function useTopics(): Record<Topic, { article?: string; paragraphs: strin
 
 export type Topic =
   | "collateral"
+  | "credit"
   | "deposits"
   | "fees"
   | "installments"

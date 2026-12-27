@@ -49,7 +49,7 @@ export default function Balance({
     ? (amount * rate).toLocaleString(language, { style: "currency", currency, maximumFractionDigits: 0 })
     : usd(amount, language);
   return (
-    <View className="gap-1.5 px-5 pt-3 pb-1">
+    <View className="gap-1.5 px-5 pt-3">
       {pending ? (
         <View className="h-15 justify-center">
           <Skeleton height={46} width={220} radius={12} />
@@ -78,7 +78,7 @@ export default function Balance({
           <ChevronRight size={22} className="text-subtle" />
         </Pressable>
       )}
-      <View className="min-h-11 flex-row flex-wrap items-center gap-x-5">
+      <View className="mt-5 min-h-8 flex-row flex-wrap items-center gap-x-5">
         {pending ? (
           <Skeleton height={16} width={140} />
         ) : (

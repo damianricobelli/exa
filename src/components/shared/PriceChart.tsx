@@ -1,4 +1,4 @@
-import React, { memo, useMemo, useState } from "react";
+import React, { memo, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { LineChart } from "react-native-wagmi-charts";
@@ -240,17 +240,31 @@ export default function PriceChart({
   );
 }
 
-export function Trend({ chainId, address, symbol }: { address: string; chainId: number; symbol: string }) {
+export function Trend({
+  address,
+  chainId,
+  onChange,
+  symbol,
+}: {
+  address: string;
+  chainId: number;
+  onChange?: (change: number) => void;
+  symbol: string;
+}) {
   const {
     t,
     i18n: { language },
   } = useTranslation();
   const { data, isPending } = useHistory({ address, chainId, symbol }, "1D", { count: 2 });
-  if (isPending) return <Skeleton height={17} width={48} />;
   const first = data?.points[0];
   const last = data?.points.at(-1);
-  if (!first || !last) return null;
-  const change = delta(first.value, last.value);
+  const change = first && last ? delta(first.value, last.value) : undefined;
+  const report = useEffectEvent((value: number) => onChange?.(value));
+  useEffect(() => {
+    if (change !== undefined) report(change);
+  }, [change]);
+  if (isPending) return <Skeleton height={17} width={48} />;
+  if (change === undefined) return null;
   const text = `${sign(change)}${percent(Math.abs(change), language)}`;
   return (
     <Text footnote aria-label={`${text}, ${t("24h")}`} className={cn("tabular-nums", tint(change))}>

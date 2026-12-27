@@ -17,19 +17,19 @@ export default function EmptyState({
   title: string;
 }) {
   return (
-    <View className="flex-1 items-center justify-center gap-3 px-8 py-10" role="status">
+    <View className="flex-1 items-center justify-center gap-2 px-8 py-10" role="status">
       <View className="size-14 items-center justify-center rounded-full bg-surface">
         <Icon size={24} className="text-muted" />
       </View>
-      <Text headline emphasized className="text-center">
+      <Text headline emphasized className="mt-1 text-center web:text-balance">
         {title}
       </Text>
       {!!description && (
-        <Text footnote className="text-center text-muted">
+        <Text footnote className="max-w-70 text-center text-muted web:text-balance">
           {description}
         </Text>
       )}
-      {children}
+      <View className="mt-3 items-center empty:hidden">{children}</View>
     </View>
   );
 }

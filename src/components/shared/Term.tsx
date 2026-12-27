@@ -8,24 +8,29 @@ import Skeleton from "./Skeleton";
 import Text from "./Text";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
 import { Copy } from "../../generated/icons/Copy";
+import { Info } from "../../generated/icons/Info";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
 
 export default function Term({
   copy,
   emphasized,
+  info,
   label,
   leading,
   loading = false,
+  onInfo,
   onPress,
   sensitive,
   value,
 }: {
   copy?: string;
   emphasized?: boolean;
+  info?: string;
   label: string;
   leading?: React.ReactNode;
   loading?: boolean;
+  onInfo?: () => void;
   onPress?: () => void;
   sensitive?: boolean;
   value: string;
@@ -51,9 +56,16 @@ export default function Term({
       className="-mx-3 min-h-12 flex-row items-center justify-between gap-4 rounded-2xl px-3 active:bg-surface"
       onPress={press}
     >
-      <Text subHeadline className="text-muted">
-        {label}
-      </Text>
+      <View className="flex-row items-center gap-1.5">
+        <Text subHeadline className="text-muted">
+          {label}
+        </Text>
+        {onInfo && (
+          <Pressable role="button" aria-label={info} hitSlop={12} className="active:opacity-70" onPress={onInfo}>
+            <Info size={16} className="text-subtle" />
+          </Pressable>
+        )}
+      </View>
       <View className="shrink flex-row items-center gap-2">
         {loading ? (
           <Skeleton width={96} height={18} />

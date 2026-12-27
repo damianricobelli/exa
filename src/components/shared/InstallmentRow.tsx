@@ -9,7 +9,7 @@ import usd from "../../utils/usd";
 import type useDebts from "../../utils/useDebts";
 
 export default function InstallmentRow({
-  debt: { decimals, maturity, overdue, previewValue },
+  debt: { decimals, maturity, overdue, owed },
   named = false,
   onPress,
 }: {
@@ -27,7 +27,7 @@ export default function InstallmentRow({
       icon={CalendarCheck}
       title={overdue ? t("Overdue since {{date}}", { date }) : named ? t("Installment due {{date}}", { date }) : date}
       sensitive
-      value={usd(Number(previewValue) / 10 ** decimals, language)}
+      value={usd(Number(owed) / 10 ** decimals, language)}
       onPress={onPress}
     />
   );

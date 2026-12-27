@@ -48,22 +48,22 @@ export default function useCardLimit(card?: CardDetails, enabled = false) {
     period: frequency
       ? {
           per24HourPeriod: {
-            title: t("Daily"),
+            title: t("Today"),
             limit: t("Daily spending limit"),
             warning: t("You've reached 90% of your daily card spending limit."),
           },
           per7DayPeriod: {
-            title: t("Weekly"),
+            title: t("This week"),
             limit: t("Weekly spending limit"),
             warning: t("You've reached 90% of your weekly card spending limit."),
           },
           per30DayPeriod: {
-            title: t("Monthly"),
+            title: t("This month"),
             limit: t("Monthly spending limit"),
             warning: t("You've reached 90% of your monthly card spending limit."),
           },
           perYearPeriod: {
-            title: t("Yearly"),
+            title: t("This year"),
             limit: t("Yearly spending limit"),
             warning: t("You've reached 90% of your yearly card spending limit."),
           },

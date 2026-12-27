@@ -27,7 +27,7 @@ export default function LatestActivity({
   return (
     <Section
       title={title ?? t("Activity")}
-      action={activity?.length ? t("View all") : undefined}
+      action={activity?.length ? (title ? t("View all", { context: "items" }) : t("View all")) : undefined}
       onPress={() => {
         router.push("/activity");
       }}

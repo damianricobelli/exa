@@ -59,7 +59,7 @@ export default function Pay() {
                 className="text-[46px] leading-[51px] tracking-[-0.02em] tabular-nums"
               >
                 {usd(
-                  debts.reduce((sum, { decimals, previewValue }) => sum + Number(previewValue) / 10 ** decimals, 0),
+                  debts.reduce((sum, { decimals, owed }) => sum + Number(owed) / 10 ** decimals, 0),
                   language,
                 )}
               </Text>

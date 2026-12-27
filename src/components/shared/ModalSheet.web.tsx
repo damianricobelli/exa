@@ -64,7 +64,7 @@ export default function ModalSheet({
 }
 
 export function Inset({ offset = 0 }: { offset?: number }) {
-  return <View className="shrink-0" style={{ height: 20 - offset }} />;
+  return <View className="shrink-0" style={{ height: Math.max(20, 32 - offset) }} />;
 }
 
 export function ScrollView(properties: ComponentProps<typeof NativeScrollView>) {

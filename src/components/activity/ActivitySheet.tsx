@@ -18,7 +18,7 @@ import Note from "./Note";
 import payState from "./payState";
 import runtimeKey from "../../i18n/runtimeKey";
 import cn from "../../utils/cn";
-import formatDate from "../../utils/formatDate";
+import formatMoment from "../../utils/formatMoment";
 import { present } from "../../utils/intercom";
 import isProcessing from "../../utils/isProcessing";
 import openBrowser from "../../utils/openBrowser";
@@ -354,12 +354,7 @@ function Moment({ timestamp }: { timestamp: string }) {
     t,
     i18n: { language },
   } = useTranslation();
-  return (
-    <Term
-      label={t("Date")}
-      value={formatDate(timestamp, language, { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-    />
-  );
+  return <Term label={t("Date")} value={formatMoment(timestamp, language)} />;
 }
 
 function Rate({ amount, currency, usdAmount }: { amount: number; currency: string; usdAmount: number }) {

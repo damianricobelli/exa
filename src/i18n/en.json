@@ -30,5 +30,11 @@
   "See {{count}} more_one": "See {{count}} more",
   "See {{count}} more_other": "See {{count}} more",
   "Arrives in about {{count}} minutes_one": "Arrives in about {{count}} minute",
-  "Arrives in about {{count}} minutes_other": "Arrives in about {{count}} minutes"
+  "Arrives in about {{count}} minutes_other": "Arrives in about {{count}} minutes",
+  "All_network": "All",
+  "View all_items": "View all",
+  "Copied_address": "Copied",
+  "Review loan_action": "Review loan",
+  "With {{count}} installments or fewer_one": "With {{count}} installment",
+  "With {{count}} installments or fewer_other": "With {{count}} installments or fewer"
 }

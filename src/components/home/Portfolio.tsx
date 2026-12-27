@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
@@ -14,6 +14,7 @@ import { borrowLimit, WAD } from "@exactly/lib";
 import AssetRow, { assetTitle } from "./AssetRow";
 import DepositsAlert from "./DepositsAlert";
 import SortSheet from "./SortSheet";
+import TokenRow from "./TokenRow";
 import { Coins } from "../../generated/icons/Coins";
 import { Info } from "../../generated/icons/Info";
 import { Search } from "../../generated/icons/Search";
@@ -33,6 +34,7 @@ import useDeposits, { useNetworkMarkets } from "../../utils/useDeposits";
 import useInsets from "../../utils/useInsets";
 import useMarkets from "../../utils/useMarkets";
 import usePortfolio from "../../utils/usePortfolio";
+import useTradable from "../../utils/useTradable";
 import exaConfig from "../../utils/wagmi/exa";
 import EmptyState from "../shared/EmptyState";
 import Header from "../shared/Header";
@@ -50,7 +52,7 @@ import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
 import Text from "../shared/Text";
 import TextButton from "../shared/TextButton";
-import TopicSheet from "../shared/TopicSheet";
+import TopicSheet, { type Topic } from "../shared/TopicSheet";
 import UnsupportedSheet from "../shared/UnsupportedSheet";
 
 import type { ExternalAsset, PortfolioAsset, ProtocolAsset } from "../../utils/usePortfolio";
@@ -66,7 +68,9 @@ export default function Portfolio() {
   const { address: exaAccount } = useAccount({ config: exaConfig });
   const { tab: selected } = useLocalSearchParams();
   const tab = selected === "crypto" || selected === "collateral" || selected === "stocks" ? selected : "all";
-  const [yieldOpen, setYieldOpen] = useState(false);
+  const [topic, setTopic] = useState<Topic>("yield");
+  const [topicOpen, setTopicOpen] = useState(false);
+  const [changes, setChanges] = useState<Record<string, number>>({});
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("value");
   const [network, setNetwork] = useState<number>();
@@ -79,6 +83,7 @@ export default function Portfolio() {
   const { averageRate, collateralUSD, allAssets, isPending } = usePortfolio({ deposits: deposits.data });
   const allowlists = useAllowlists();
   const { markets } = useMarkets();
+  const tradable = useTradable();
   const { rates, markets: networkMarkets } = useNetworkMarkets();
   const { debts } = useDebts();
   const { data: lifiChains } = useQuery(lifiChainsOptions);
@@ -141,7 +146,9 @@ export default function Portfolio() {
         ? a.title.localeCompare(b.title, language)
         : sort === "yield"
           ? Number((b.rate ?? 0n) - (a.rate ?? 0n))
-          : valueOf(b.asset) - valueOf(a.asset),
+          : sort === "change"
+            ? (changes[b.key] ?? 0) - (changes[a.key] ?? 0)
+            : valueOf(b.asset) - valueOf(a.asset),
     );
   const main = query ? visible : visible.filter(({ asset }) => valueOf(asset) >= 1);
   const dust = query ? [] : visible.filter(({ asset }) => valueOf(asset) < 1);
@@ -168,6 +175,40 @@ export default function Portfolio() {
       })),
   );
 
+  const names = new Map(
+    [...new Set(allAssets.map(({ chainId }) => chainId))].map((id) => [
+      id,
+      lifiChains?.find((item) => item.id === id)?.name ?? alchemyChains.get(id)?.name ?? String(id),
+    ]),
+  );
+  const elsewhere = [
+    ...new Set(
+      holdings.flatMap(({ asset, collateral }) =>
+        collateral && asset.chainId !== chain.id ? [names.get(asset.chainId)] : [],
+      ),
+    ),
+  ].join(", ");
+  const owned = new Set(holdings.map(({ address: token, asset }) => `${asset.chainId}:${token.toLowerCase()}`));
+  const offers = (
+    network !== undefined || tab === "collateral" || (tab === "all" && !query)
+      ? []
+      : tab === "stocks"
+        ? tradable.stocks
+        : tab === "crypto"
+          ? tradable.crypto
+          : [...tradable.crypto, ...tradable.stocks]
+  )
+    .filter(
+      ({ address: token, chainId, name, symbol }) =>
+        !owned.has(`${chainId}:${token.toLowerCase()}`) && searchText(name, symbol).includes(query),
+    )
+    .slice(0, 4);
+
+  function explain(value: Topic) {
+    setTopic(value);
+    setTopicOpen(true);
+  }
+
   function open(asset: PortfolioAsset, status: (typeof holdings)[number]["status"]) {
     if (asset.type !== "external") return;
     if (status === "setup") {
@@ -182,6 +223,18 @@ export default function Portfolio() {
       };
     }
   }
+
+  function reset() {
+    setSort("value");
+    setNetwork(undefined);
+  }
+
+  const orders = {
+    value: t("Highest balance"),
+    name: t("Name"),
+    change: t("Today's change"),
+    yield: t("Yield"),
+  };
 
   const renderHolding = ({ address: token, asset, key, rate, status, stock }: (typeof holdings)[number]) => (
     <AssetRow
@@ -203,7 +256,14 @@ export default function Portfolio() {
             t("Earns {{rate}}", { rate: percent(rate) })
           ) : undefined
         ) : asset.symbol === "USDC" ? undefined : (
-          <Trend chainId={asset.chainId} address={token} symbol={asset.symbol} />
+          <Trend
+            chainId={asset.chainId}
+            address={token}
+            symbol={asset.symbol}
+            onChange={(change) => {
+              setChanges((current) => (current[key] === change ? current : { ...current, [key]: change }));
+            }}
+          />
         )
       }
       onPress={open(asset, status)}
@@ -270,7 +330,7 @@ export default function Portfolio() {
                   className="leading-8"
                   aria-label={t("How your yield is calculated")}
                   onPress={() => {
-                    setYieldOpen(true);
+                    explain("yield");
                   }}
                 >
                   {t("Earns {{rate}} yearly", { rate: percent(averageRate) })}
@@ -313,6 +373,18 @@ export default function Portfolio() {
             )}
           </View>
         </View>
+        {adjusted && (
+          <View className="flex-row flex-wrap items-center gap-x-2 px-5 pt-3">
+            <Text footnote className="text-muted">
+              {network === undefined
+                ? orders[sort]
+                : t("{{order}} on {{chain}}", { order: orders[sort], chain: names.get(network) })}
+            </Text>
+            <TextButton footnote onPress={reset}>
+              {t("Remove")}
+            </TextButton>
+          </View>
+        )}
         {tab === "collateral" && !query && (
           <View className="px-5 pt-3">
             <Term label={t("Backing")} sensitive value={usd(Number(collateralUSD) / 1e18, language)} />
@@ -320,21 +392,44 @@ export default function Portfolio() {
               label={t("You owe")}
               sensitive
               value={usd(
-                debts.reduce((sum, { decimals, previewValue }) => sum + Number(previewValue) / 10 ** decimals, 0),
+                debts.reduce((sum, { decimals, owed }) => sum + Number(owed) / 10 ** decimals, 0),
                 language,
               )}
             />
             <Term
               label={t("Available limit")}
+              info={t("What the credit limit is")}
+              onInfo={() => {
+                explain("credit");
+              }}
               sensitive
               value={usd(markets ? Number(formatUnits(borrowLimit(markets, marketUSDCAddress), 6)) : 0, language)}
             />
+            {!!elsewhere && (
+              <Text footnote className="text-muted">
+                {t("Only what's on {{chain}} backs your card. What's on {{chains}} earns separately.", {
+                  chain: chain.name,
+                  chains: elsewhere,
+                })}
+              </Text>
+            )}
           </View>
         )}
         {tab === "stocks" && !query && (
-          <Text footnote className="px-5 pt-3 text-muted">
-            {t("You can trade them all day. They don't back your installments.")}
-          </Text>
+          <Pressable
+            role="button"
+            aria-label={t("What tokenized stocks are")}
+            hitSlop={12}
+            className="flex-row items-center gap-1.5 px-5 pt-3 active:opacity-70"
+            onPress={() => {
+              explain("stocks");
+            }}
+          >
+            <Text footnote className="shrink text-muted">
+              {t("You can trade them all day. They don't back your installments.")}
+            </Text>
+            <Info size={16} className="text-subtle" />
+          </Pressable>
         )}
         <View className="pt-3">
           {loading ? (
@@ -356,13 +451,19 @@ export default function Portfolio() {
                 </TextButton>
               )}
               {small && dust.map((holding) => renderHolding(holding))}
-              {visible.length === 0 && (
+              {visible.length === 0 && !(query && offers.length > 0) && (
                 <EmptyState
-                  icon={query ? Search : Coins}
-                  title={query ? t("No results") : t("You don't have assets here yet")}
-                  description={query ? t("We couldn't find “{{search}}”.", { search }) : undefined}
+                  icon={query || network !== undefined ? Search : Coins}
+                  title={query || network !== undefined ? t("No results") : t("You don't have assets here yet")}
+                  description={
+                    query
+                      ? t("We couldn't find “{{search}}”.", { search })
+                      : network === undefined
+                        ? undefined
+                        : t("You don't have assets on {{chain}}.", { chain: names.get(network) })
+                  }
                 >
-                  {!!query && (
+                  {query ? (
                     <TextButton
                       footnote
                       onPress={() => {
@@ -371,12 +472,40 @@ export default function Portfolio() {
                     >
                       {t("Clear search")}
                     </TextButton>
+                  ) : network === undefined ? (
+                    <Button
+                      variant="secondary"
+                      className="mt-1 min-w-50"
+                      onPress={() => {
+                        router.push("/add-funds");
+                      }}
+                    >
+                      <Button.Label>{t("Deposit")}</Button.Label>
+                    </Button>
+                  ) : (
+                    <TextButton footnote onPress={reset}>
+                      {t("See all networks")}
+                    </TextButton>
                   )}
                 </EmptyState>
               )}
             </>
           )}
         </View>
+        {!loading && offers.length > 0 && (
+          <Section
+            className="pt-8"
+            title={t("To buy")}
+            action={query ? undefined : t("View all", { context: "items" })}
+            onPress={() => {
+              router.push({ pathname: "/explore", params: tab === "stocks" ? { filter: "stocks" } : {} });
+            }}
+          >
+            {offers.map((token) => (
+              <TokenRow key={`${token.chainId}:${token.address}`} token={token} />
+            ))}
+          </Section>
+        )}
         {tab === "collateral" && !query && suggestions.length > 0 && (
           <View className="pt-7">
             <Section title={t("They also work as collateral")}>
@@ -413,10 +542,8 @@ export default function Portfolio() {
       </ScrollView>
       <SortSheet
         open={sortOpen}
-        chains={[...new Set(allAssets.map(({ chainId }) => chainId))].map((id) => ({
-          id,
-          name: lifiChains?.find((item) => item.id === id)?.name ?? alchemyChains.get(id)?.name ?? String(id),
-        }))}
+        chains={[...names].map(([id, name]) => ({ id, name }))}
+        orders={orders}
         network={network}
         sort={sort}
         onClose={() => {
@@ -445,10 +572,10 @@ export default function Portfolio() {
         }}
       />
       <TopicSheet
-        open={yieldOpen}
-        topic="yield"
+        open={topicOpen}
+        topic={topic}
         onClose={() => {
-          setYieldOpen(false);
+          setTopicOpen(false);
         }}
       />
     </SafeView>
@@ -465,4 +592,4 @@ function symbolOf(market: string) {
   return market.slice(3) === "WETH" ? "ETH" : market.slice(3);
 }
 
-export type Sort = "name" | "value" | "yield";
+export type Sort = "change" | "name" | "value" | "yield";

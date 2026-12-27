@@ -131,7 +131,8 @@ export default function Amount() {
       </View>
       <View className="flex-row gap-2 px-5">
         {[5, 25, 50, 75].map((percent) => {
-          const portion = (borrowAvailable * BigInt(percent)) / 100n;
+          const share = (borrowAvailable * BigInt(percent)) / 100n;
+          const portion = symbol === "USDC" ? share - (share % 10n ** BigInt(decimals - 2)) : share;
           return (
             <Chip
               fill
@@ -198,19 +199,22 @@ export default function Amount() {
             });
           }}
         >
-          <Button.Label>{t("Review loan")}</Button.Label>
+          <Button.Label>{t("Review loan", { context: "action" })}</Button.Label>
         </Button>
       </Footer>
       <InfoSheet
         open={sheet === "installments"}
-        title={t("Installments")}
+        title={t("How many installments")}
         onClose={() => {
           setSheet(undefined);
         }}
       >
         <InstallmentSelector
           value={installments}
+          count={maxInstallments}
+          format={money}
           market={market}
+          maturity={maturity}
           totalAmount={quoted}
           onSelect={(value) => {
             setChosen(value);
@@ -220,20 +224,25 @@ export default function Amount() {
       </InfoSheet>
       <InfoSheet
         open={sheet === "maturity"}
-        title={t("First payment")}
+        title={t("First installment")}
         onClose={() => {
           setSheet(undefined);
         }}
       >
         <View role="radiogroup" className="-mx-5">
-          {Array.from({ length: maxInstallments - installments + 1 }, (_, index) => {
+          {Array.from({ length: maxInstallments }, (_, index) => {
             const option = BigInt(firstMaturity + index * MATURITY_INTERVAL);
+            const allowed = maxInstallments - index;
             return (
               <Row
                 key={option}
                 role="radio"
                 aria-checked={option === maturity}
+                disabled={installments > allowed}
                 title={date(option)}
+                subtitle={
+                  installments > allowed ? t("With {{count}} installments or fewer", { count: allowed }) : undefined
+                }
                 trailing={option === maturity ? <Check size={20} className="text-link" /> : null}
                 onPress={() => {
                   setFirst(option);

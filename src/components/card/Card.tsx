@@ -562,6 +562,7 @@ export default function Card() {
                   onPress={() => {
                     if (isFetchingCard || queryClient.isMutating({ mutationKey: ["card", "status"] })) return;
                     selectionAsync().catch(reportError);
+                    if (cardDetails.status !== "FROZEN") hideDetails();
                     changeCardStatus(cardDetails.status === "FROZEN" ? "ACTIVE" : "FROZEN");
                   }}
                 />

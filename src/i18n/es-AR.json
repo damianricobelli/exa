@@ -29,7 +29,6 @@
   "Couldn't load your statement. Please try again.": "No se pudo cargar tu resumen. Intentá de nuevo.",
   "Couldn't update the contact. Please try again.": "No se pudo actualizar el contacto. Intentá de nuevo.",
   "Deposit assets to start swapping.": "Depositá activos para empezar a convertir.",
-  "Enter receiver address": "Ingresá la dirección del receptor",
   "Enter the beneficiary's complete new address. This replaces the current one.": "Ingresá la nueva dirección completa del beneficiario. Reemplazá la actual.",
   "Get fixed-interest funding using your assets as collateral, no credit check needed. Choose an amount and repayment plan to receive USDC.": "Obtené financiamiento a tasa fija usando tus activos como garantía, sin necesidad de verificación de crédito. Elegí un monto y un plan de pago para recibir USDC.",
   "Get your Visa Signature Exa Card": "Obtené tu Exa Card Visa Signature",
@@ -61,7 +60,6 @@
   "Select asset to send": "Seleccioná el activo a enviar",
   "Select network": "Seleccioná la red",
   "Send any asset to any network, even ones you don't hold. We'll handle the swap or bridge and show the full cost before you confirm.": "Enviá cualquier activo a cualquier red, incluso los que no tenés. Nos encargamos del intercambio o la transferencia y te mostramos el costo total antes de confirmar.",
-  "Send funds only to {{chain}} addresses. Sending assets to any other network will cause irreversible loss of funds. Arrival time ≈ 5 min.<learn> Learn more about sending funds.</learn>": "Enviá fondos solo a direcciones de {{chain}}. Enviar activos a cualquier otra red causará una pérdida irreversible de fondos. Tiempo de llegada ≈ 5 min.<learn> Aprendé más sobre cómo enviar fondos.</learn>",
   "Session expired, please log in again": "Sesión expirada, iniciá sesión de nuevo",
   "Something went wrong. Please try again.": "Algo salió mal. Por favor, intentá de nuevo.",
   "Swap failed. Please try again.": "La conversión falló. Intentalo de nuevo.",
@@ -333,5 +331,14 @@
   "Check your connection and try again.": "Revisá tu conexión e intentá de nuevo.",
   "You can't convert or send this token from the app yet. Write to us and we'll help you.": "Todavía no podés convertir ni enviar este token desde la app. Escribinos y te ayudamos.",
   "The app can't recover assets on this network yet. Write to us and we'll help you.": "La app todavía no puede recuperar activos en esta red. Escribinos y te ayudamos.",
-  "Your current card is deactivated. Remove it from your phone's wallet and add the new one.": "Tu tarjeta actual se da de baja. Quitala de la wallet del teléfono y agregá la nueva."
+  "Your current card is deactivated. Remove it from your phone's wallet and add the new one.": "Tu tarjeta actual se da de baja. Quitala de la wallet del teléfono y agregá la nueva.",
+  "You don't have assets on {{chain}}.": "No tenés activos en {{chain}}.",
+  "It adds up what each collateral asset on {{chain}} backs, minus what you already owe.": "Suma lo que respalda cada activo en garantía en {{chain}}, menos lo que ya debés.",
+  "Couldn't copy. Please try again.": "No se pudo copiar. Intentá de nuevo.",
+  "You can also receive on other networks": "También recibís por otras redes",
+  "Only send on supported networks. On another network, the funds can be lost.": "Enviá solo por redes compatibles. Por otra red, los fondos se pueden perder.",
+  "You can pay up to {{amount}} with this asset": "Podés pagar hasta {{amount}} con este activo",
+  "Review loan_action": "Revisar préstamo",
+  "Receive in": "Recibís en",
+  "Where you receive it": "Dónde lo recibís"
 }

@@ -8,7 +8,7 @@ import chain from "@exactly/common/generated/chain";
 import shortenHex from "@exactly/common/shortenHex";
 
 import Term from "./Term";
-import formatDate from "../../utils/formatDate";
+import formatMoment from "../../utils/formatMoment";
 import { lifiChainsOptions } from "../../utils/lifi";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
@@ -38,10 +38,7 @@ export default function TransactionDetails({
       {children}
       <Term label={t("Network fee")} value={fee ?? t("Free")} />
       <Term label={t("Network")} value={chainId === chain.id ? chain.name : (found?.name ?? String(chainId))} />
-      <Term
-        label={t("Date")}
-        value={formatDate(now, language, { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-      />
+      <Term label={t("Date")} value={formatMoment(now, language)} />
       {hash && (
         <Term
           label={t("Receipt")}

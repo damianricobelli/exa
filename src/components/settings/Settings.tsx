@@ -218,6 +218,7 @@ export default function Settings() {
           <GroupRow
             icon={LogOut}
             title={t("Log out")}
+            titleClassName="text-danger"
             trailing={null}
             onPress={() => {
               setSheet("logout");
@@ -255,12 +256,12 @@ export default function Settings() {
         </Pressable>
       </ScrollView>
       <InfoSheet open={sheet === "logout"} title={t("Log out?")} onClose={close}>
-        <Text subHeadline className="text-muted">
+        <Text footnote className="text-muted">
           {t("You'll need your passkey to come back.")}
         </Text>
         <View className="gap-2">
           <Button
-            variant="danger"
+            variant="secondary"
             onPress={() => {
               const idle = queryClient.isMutating() === 0;
               close();
@@ -273,7 +274,7 @@ export default function Settings() {
                 .catch(reportError);
             }}
           >
-            <Button.Label>{t("Log out")}</Button.Label>
+            <Button.Label className="text-danger">{t("Log out")}</Button.Label>
           </Button>
           <Button variant="secondary" onPress={close}>
             <Button.Label>{t("Stay in Exa")}</Button.Label>

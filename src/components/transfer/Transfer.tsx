@@ -163,7 +163,7 @@ export default function Transfer() {
               <Scheduled />
               <Section
                 title={t("Receive")}
-                action={t("See all")}
+                action={t("View all", { context: "items" })}
                 onPress={() => {
                   router.push("/add-funds");
                 }}

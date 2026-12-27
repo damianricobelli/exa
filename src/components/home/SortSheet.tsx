@@ -18,6 +18,7 @@ export default function SortSheet({
   onNetwork,
   onSort,
   open,
+  orders,
   sort,
 }: {
   chains: { id: number; name: string }[];
@@ -26,14 +27,10 @@ export default function SortSheet({
   onNetwork: (network?: number) => void;
   onSort: (sort: Sort) => void;
   open: boolean;
+  orders: Record<Sort, string>;
   sort: Sort;
 }) {
   const { t } = useTranslation();
-  const orders = [
-    { key: "value", label: t("Highest balance") },
-    { key: "name", label: t("Name") },
-    { key: "yield", label: t("Yield") },
-  ] as const;
   return (
     <InfoSheet open={open} title={t("Sort and filter")} onClose={onClose}>
       <View>
@@ -41,10 +38,10 @@ export default function SortSheet({
           {t("Order")}
         </Text>
         <View className="-mx-5">
-          {orders.map(({ key, label }) => (
+          {(Object.keys(orders) as Sort[]).map((key) => (
             <Row
               key={key}
-              title={label}
+              title={orders[key]}
               aria-selected={sort === key}
               trailing={sort === key ? <Check size={20} /> : null}
               onPress={() => {
@@ -60,7 +57,7 @@ export default function SortSheet({
         </Text>
         <View className="flex-row flex-wrap gap-2">
           <Chip
-            label={t("All")}
+            label={t("All", { context: "network" })}
             selected={network === undefined}
             onPress={() => {
               onNetwork();

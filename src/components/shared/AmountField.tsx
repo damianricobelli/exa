@@ -24,7 +24,7 @@ export default function AmountField({
   const [digits, setDigits] = useState(0);
   const [unit, setUnit] = useState(0);
   const [line, setLine] = useState(0);
-  const size = room && digits ? Math.min(56, Math.max(20, Math.floor((probe * room * 0.9) / (digits + unit)))) : 56;
+  const size = room && digits ? Math.min(46, Math.max(20, Math.floor((probe * room * 0.9) / (digits + unit)))) : 46;
   const label = !!symbol && (
     <Text style={{ fontSize: size }} className={className} maxFontSizeMultiplier={1}>
       {symbol}
@@ -82,7 +82,7 @@ export default function AmountField({
           ref.current?.focus();
         }}
       >
-        <View className="flex-row gap-1 items-baseline justify-center">
+        <View className="flex-row gap-1 items-baseline justify-center border-b-2 border-surface-secondary">
           {!suffix && label}
           <AmountInput
             ref={ref}

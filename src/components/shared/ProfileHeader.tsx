@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 
+import AccountSheet from "./AccountSheet";
 import IconButton from "./IconButton";
 import Logo from "../../assets/images/logo.svg";
 import { Eye } from "../../generated/icons/Eye";
@@ -20,6 +21,7 @@ export default function ProfileHeader() {
   const { address } = useAccount();
   const router = useRouter();
   const background = useColor("background");
+  const [open, setOpen] = useState(false);
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   function toggle() {
     queryClient.setQueryData(["settings", "sensitive"], !hidden);
@@ -33,7 +35,7 @@ export default function ProfileHeader() {
         disabled={!address}
         className="size-11 items-center justify-center rounded-full bg-foreground active:opacity-70"
         onPress={() => {
-          router.push("/add-funds/add-crypto");
+          setOpen(true);
         }}
       >
         <Logo width={18} height={18} color={background} />
@@ -52,6 +54,12 @@ export default function ProfileHeader() {
           }}
         />
       </View>
+      <AccountSheet
+        open={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+      />
     </View>
   );
 }

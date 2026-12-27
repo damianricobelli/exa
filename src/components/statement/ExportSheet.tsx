@@ -132,7 +132,8 @@ export default function ExportSheet({
         <Row
           icon={Copy}
           title={t("Copy as plain text")}
-          subtitle={t("Paste as text in a chat, mail or notes")}
+          subtitle={t("For a chat, an email or notes")}
+          trailing={null}
           onPress={() => {
             copy(text());
           }}
@@ -140,12 +141,13 @@ export default function ExportSheet({
         <Row
           icon={Table}
           title={t("Copy as a table")}
-          subtitle={t("Paste on Excel or Google Sheets")}
+          subtitle={t("For Excel or Google Sheets")}
+          trailing={null}
           onPress={() => {
             copy(table());
           }}
         />
-        {Platform.OS === "web" && <Row icon={Download} title={t("Download PDF")} onPress={download} />}
+        {Platform.OS === "web" && <Row icon={Download} title={t("Download PDF")} trailing={null} onPress={download} />}
       </View>
     </InfoSheet>
   );

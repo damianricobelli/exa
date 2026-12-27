@@ -31,6 +31,7 @@ export default function useDebts(query?: { refetchInterval?: number }) {
                         maturity,
                         previewValue,
                         position: principal + fee,
+                        owed: maturity < now ? previewValue : principal + fee,
                         overdue: maturity < now,
                         now,
                         decimals,

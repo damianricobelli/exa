@@ -14,6 +14,7 @@ import ProposalType from "@exactly/common/ProposalType";
 import shortenHex from "@exactly/common/shortenHex";
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
+import ReceiverSheet from "./ReceiverSheet";
 import formatDate from "../../utils/formatDate";
 import Loan from "../../utils/Loan";
 import reportError from "../../utils/reportError";
@@ -45,6 +46,7 @@ export default function Review() {
     i18n: { language },
   } = useTranslation();
   const { address } = useAccount();
+  const [receiverShown, setReceiverShown] = useState(false);
   const [paymentScheduleShown, setPaymentScheduleShown] = useState(false);
   const { amount, installments: count, maturity, market, receiver = address } = parse(Loan, useLocalSearchParams());
   const { market: assetMarket, markets, firstMaturity, borrowAvailable, maxInstallments } = useAsset(market);
@@ -229,16 +231,7 @@ export default function Review() {
               label={t("Receive in")}
               value={receiver === address ? t("Your Exa account") : shortenHex(receiver ?? "", 4, 4)}
               onPress={() => {
-                router.push({
-                  pathname: "/loan/receiver",
-                  params: {
-                    market,
-                    amount: String(amount),
-                    installments: String(count),
-                    maturity: String(maturity),
-                    receiver,
-                  },
-                });
+                setReceiverShown(true);
               }}
             />
           </View>
@@ -269,6 +262,16 @@ export default function Review() {
             <Button.Label>{t("Borrow {{amount}}", { amount: money(amount) })}</Button.Label>
           </Button>
         </Footer>
+        <ReceiverSheet
+          open={receiverShown}
+          receiver={receiver === address ? undefined : receiver}
+          onChange={(value) => {
+            router.setParams({ receiver: value });
+          }}
+          onClose={() => {
+            setReceiverShown(false);
+          }}
+        />
         {singleInstallment ? null : (
           <PaymentScheduleSheet
             installmentsAmount={installment ?? 0n}

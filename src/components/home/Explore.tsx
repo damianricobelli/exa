@@ -2,27 +2,17 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { selectionAsync } from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { FlashList } from "@shopify/flash-list";
-import { useQuery } from "@tanstack/react-query";
 
-import chain, { factoryChains } from "@exactly/common/generated/chain";
-
+import TokenRow from "./TokenRow";
 import { Search } from "../../generated/icons/Search";
-import { allowTokens, isSendable, isStock, lifiTokensOptions, restrictedCountries } from "../../utils/lifi";
-import reportError from "../../utils/reportError";
 import searchText from "../../utils/searchText";
-import usd from "../../utils/usd";
-import useAllowlists from "../../utils/useAllowlists";
 import useInsets from "../../utils/useInsets";
-import useMarkets from "../../utils/useMarkets";
-import AssetLogo from "../shared/AssetLogo";
+import useTradable from "../../utils/useTradable";
 import EmptyState from "../shared/EmptyState";
 import Header from "../shared/Header";
-import { Trend } from "../shared/PriceChart";
-import Row from "../shared/Row";
 import RowSkeleton from "../shared/RowSkeleton";
 import SafeView from "../shared/SafeView";
 import SearchInput from "../shared/SearchInput";
@@ -31,34 +21,16 @@ import Text from "../shared/Text";
 import TextButton from "../shared/TextButton";
 
 export default function Explore() {
-  const {
-    t,
-    i18n: { language },
-  } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useInsets();
   const { filter } = useLocalSearchParams();
   const [search, setSearch] = useState("");
-  const { data: tokens, isPending } = useQuery(lifiTokensOptions);
-  const { data: country } = useQuery<string>({ queryKey: ["user", "country"] });
-  const { markets } = useMarkets();
-  const allowlists = useAllowlists();
-  const restricted = restrictedCountries.has(country ?? "");
+  const { crypto, isPending, restricted, stocks } = useTradable();
   const segment = filter === "stocks" && !restricted ? "stocks" : "crypto";
   const query = searchText(search);
-  const home = allowTokens(tokens ?? [], allowlists[chain.id], markets);
-  const listed = [
-    ...(home.length > 0 ? home : (tokens ?? []).filter(({ chainId }) => (chainId as number) === chain.id)),
-    ...(tokens ?? []).filter(
-      ({ address, chainId }) =>
-        (chainId as number) !== chain.id &&
-        factoryChains.has(chainId as number) &&
-        isSendable(allowlists[chainId], address),
-    ),
-  ].filter(
-    (token) =>
-      isStock(allowlists, token) === (segment === "stocks") &&
-      searchText(token.name, token.symbol, token.address).includes(query),
+  const listed = (segment === "stocks" ? stocks : crypto).filter(({ address, name, symbol }) =>
+    searchText(name, symbol, address).includes(query),
   );
   return (
     <SafeView className="size-full bg-background pb-0">
@@ -127,22 +99,7 @@ export default function Explore() {
             </EmptyState>
           )
         }
-        renderItem={({ item: { address, chainId, logoURI, name, priceUSD, symbol } }) => (
-          <Row
-            leading={
-              <AssetLogo recycling network chainId={chainId} symbol={symbol} uri={logoURI} width={40} height={40} />
-            }
-            title={symbol === "USDC" ? t("Dollars (USDC)") : name.charAt(0).toUpperCase() + name.slice(1)}
-            subtitle={symbol}
-            value={usd(Number(priceUSD), language)}
-            detail={symbol === "USDC" ? undefined : <Trend chainId={chainId} address={address} symbol={symbol} />}
-            trailing={null}
-            onPress={() => {
-              selectionAsync().catch(reportError);
-              router.push({ pathname: "/asset", params: { address, chainId: String(chainId) } });
-            }}
-          />
-        )}
+        renderItem={({ item }) => <TokenRow token={item} />}
       />
     </SafeView>
   );
