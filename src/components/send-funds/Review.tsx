@@ -66,7 +66,12 @@ export default function Review() {
 
   const { data: recipients } = useQuery({ queryKey: ["ramp", "external-accounts"], queryFn: listExternalAccounts });
   const recipient = recipients?.find(({ id }) => id === contact);
-  const { data: quote, error: quoteError, refetch: refetchQuote } = useQuery(withdrawQuoteOptions(currency, contact));
+  const {
+    data: quote,
+    error: quoteError,
+    isRefetching: isRefetchingQuote,
+    refetch: refetchQuote,
+  } = useQuery(withdrawQuoteOptions(currency, contact));
   const rate = quote?.quote?.buy ? parseAmount(quote.quote.buy, 18) : undefined;
   const usdc = rate ? (fiat * WAD + rate - 1n) / rate : undefined;
   const deposit = quote?.depositInfo[0];
@@ -280,14 +285,7 @@ export default function Review() {
           </Text>
         </View>
         {terms}
-        {quoteError && !missing && (
-          <Retry
-            message={t("Couldn't load the exchange rate.")}
-            onRetry={() => {
-              refetchQuote().catch(reportError);
-            }}
-          />
-        )}
+        {quoteError && !missing && <Warning danger>{t("We can't get a quote right now. Nothing was sent.")}</Warning>}
         {((insufficient && !when) || low) && (
           <Retry
             message={low ? t("This amount is below the minimum.") : t("You don't have enough USDC for this amount.")}
@@ -336,6 +334,15 @@ export default function Review() {
             }}
           >
             <Button.Label>{editing ? t("Save changes") : t("Schedule transfer")}</Button.Label>
+          </Button>
+        ) : quoteError && !missing ? (
+          <Button
+            loading={isRefetchingQuote}
+            onPress={() => {
+              refetchQuote().catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Get a new quote")}</Button.Label>
           </Button>
         ) : (
           <Button

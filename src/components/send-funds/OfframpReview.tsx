@@ -97,7 +97,13 @@ export default function OfframpReview() {
   const nameString = holderName ?? "";
   const fiat = parseAmount(amountString);
 
-  const { rate, minimum, error: quoteError, retry: retryQuote } = useOfframpQuote(currency);
+  const {
+    rate,
+    minimum,
+    error: quoteError,
+    isRefetching: isRefetchingQuote,
+    retry: retryQuote,
+  } = useOfframpQuote(currency);
   const usdc = usdcFor(fiat, rate);
 
   const { address: userAddress } = useAccount({ config: exa });
@@ -503,7 +509,7 @@ export default function OfframpReview() {
         <MantecaDisclaimer brief />
 
         {holderFailed && <Retry message={t("Couldn't load the account holder.")} onRetry={retryHolder} />}
-        {!kept && !!quoteError && <Retry message={t("Couldn't load the exchange rate.")} onRetry={retryQuote} />}
+        {!kept && !!quoteError && <Warning danger>{t("We can't get a quote right now. Nothing was sent.")}</Warning>}
         {!!shownRate && !meetsMinimum && (
           <Retry
             message={t("Minimum amount is {{minimum}}.", {
@@ -565,6 +571,10 @@ export default function OfframpReview() {
             }}
           >
             <Button.Label>{t("View activity")}</Button.Label>
+          </Button>
+        ) : !kept && !!quoteError ? (
+          <Button loading={isRefetchingQuote} onPress={retryQuote}>
+            <Button.Label>{t("Get a new quote")}</Button.Label>
           </Button>
         ) : waiting?.order ? (
           <>

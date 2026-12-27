@@ -226,7 +226,12 @@ export default function Status() {
       root?.setAttribute("ramp.state", "active").setStatus({ code: 1 }).end();
       queryClient.removeQueries({ queryKey: onboardingIntentKey(typedProvider, offramp ? "offramp" : "onramp") });
       if (offramp && typedProvider === "manteca") {
-        router.replace({ pathname: "/send-funds/destination", params: { currency } });
+        router.replace({
+          pathname: queryClient.getQueryData<string>(["offramp", "destination"])
+            ? "/send-funds/offramp-amount"
+            : "/send-funds/destination",
+          params: { currency },
+        });
       } else if (offramp) {
         router.replace({ pathname: "/send-funds/new-recipient", params: { currency, provider: typedProvider } });
       } else if (isCrypto) {

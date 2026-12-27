@@ -141,9 +141,9 @@ export default function ArrivalSheet({ focused }: { focused: boolean }) {
     <InfoSheet queued open title={t("{{amount}} arrived", { amount: usd(arrival.usdValue, language) })} onClose={close}>
       <View className="items-center gap-3 pt-3 pb-4">
         <AssetLogo network symbol={arrival.symbol} chainId={arrival.chainId} width={56} height={56} />
-        <Text>{t("{{symbol}} on {{network}}", { symbol: arrival.symbol, network })}</Text>
+        <Text subHeadline>{t("{{symbol}} on {{network}}", { symbol: arrival.symbol, network })}</Text>
       </View>
-      <Text subHeadline className="text-muted">
+      <Text footnote className="text-muted">
         {copy.description}
       </Text>
       <Button

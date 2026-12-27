@@ -172,7 +172,7 @@ const lookback = 1800n;
 const refresh = 30_000;
 
 export function useOfframpQuote(currency: OfframpCurrency | undefined) {
-  const { data, error, isPending, dataUpdatedAt, refetch } = useQuery({
+  const { data, error, isPending, isRefetching, dataUpdatedAt, refetch } = useQuery({
     queryKey: ["ramp", "quote", "offramp", "manteca", currency],
     queryFn: () => getRampQuote({ provider: "manteca", currency: currency ?? "ARS", direction: "off" }),
     enabled: !!currency,
@@ -187,6 +187,7 @@ export function useOfframpQuote(currency: OfframpCurrency | undefined) {
     minimum,
     error,
     isPending,
+    isRefetching,
     refreshAt: data ? dataUpdatedAt + refresh : undefined,
     retry: () => {
       refetch().catch(reportError);

@@ -1480,5 +1480,6 @@
   "Late fee, {{count}} days_many": "Recargo, {{count}} días",
   "Late fee, {{count}} days_other": "Recargo, {{count}} días",
   "{{rate}} is added for each day late, on the total.": "Se suma {{rate}} por cada día de atraso, sobre el total.",
-  "The balance available for the card wasn't enough.": "No alcanzaba el saldo disponible para la tarjeta."
+  "The balance available for the card wasn't enough.": "No alcanzaba el saldo disponible para la tarjeta.",
+  "We can't get a quote right now. Nothing was sent.": "No podemos obtener una cotización ahora. No se envió nada."
 }
