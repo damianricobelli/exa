@@ -31,7 +31,7 @@ export default function QR() {
             setInvalid(true);
             return false;
           }
-          router.dismissTo({ pathname: "/send-funds/receiver", params: scanned });
+          router.dismissTo({ pathname: "/send-funds", params: scanned });
           return true;
         }}
       >

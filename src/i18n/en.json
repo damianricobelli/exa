@@ -22,5 +22,13 @@
   "In about {{count}} minutes_one": "In about {{count}} minute",
   "In about {{count}} minutes_other": "In about {{count}} minutes",
   "Total of {{count}} installments_one": "Total of {{count}} installment",
-  "Total of {{count}} installments_other": "Total of {{count}} installments"
+  "Total of {{count}} installments_other": "Total of {{count}} installments",
+  "{{count}} characters to go._one": "{{count}} character to go.",
+  "{{count}} characters to go._other": "{{count}} characters to go.",
+  "There are {{count}} extra characters._one": "There is {{count}} extra character.",
+  "There are {{count}} extra characters._other": "There are {{count}} extra characters.",
+  "{{count}} accounts_one": "{{count}} account",
+  "{{count}} accounts_other": "{{count}} accounts",
+  "See {{count}} more_one": "See {{count}} more",
+  "See {{count}} more_other": "See {{count}} more"
 }

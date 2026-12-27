@@ -17,6 +17,7 @@ export default function Row({
   sensitive = false,
   subtitle,
   title,
+  titleClassName,
   trailing,
   value,
   ...properties
@@ -30,6 +31,7 @@ export default function Row({
   sensitive?: boolean;
   subtitle?: React.ReactNode;
   title: string;
+  titleClassName?: string;
   trailing?: React.ReactNode;
   value?: string;
 }) {
@@ -50,7 +52,7 @@ export default function Row({
           </View>
         ))}
       <View className="flex-1">
-        <Text subHeadline emphasized={emphasized} numberOfLines={2}>
+        <Text subHeadline emphasized={emphasized} className={titleClassName} numberOfLines={2}>
           {title}
         </Text>
         {typeof subtitle === "string" ? (

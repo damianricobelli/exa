@@ -5,8 +5,8 @@ import { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "
 
 import { selectionAsync } from "expo-haptics";
 import { useRouter } from "expo-router";
-import { TabSlot, TabTrigger, useTabsWithTriggers } from "expo-router/ui";
 import Head from "expo-router/head";
+import { TabSlot, TabTrigger, useTabsWithTriggers } from "expo-router/ui";
 
 import { useQuery } from "@tanstack/react-query";
 

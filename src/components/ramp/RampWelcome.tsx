@@ -86,7 +86,7 @@ export default function RampWelcome({ direction }: { direction: "offramp" | "onr
                   queryClient.invalidateQueries({ queryKey: ["ramp", "providers"] }).catch(reportError);
                   router.replace({
                     pathname: direction === "offramp" ? "/send-funds" : "/add-funds",
-                    params: { type: "fiat" },
+                    params: { type: direction === "offramp" ? "new" : "fiat" },
                   });
                 } else {
                   router.dismissTo("/(main)/(tabs)");

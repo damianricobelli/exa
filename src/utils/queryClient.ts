@@ -302,13 +302,6 @@ queryClient.setQueryDefaults<boolean>(["settings", "advanced-mode"], {
   gcTime: Infinity,
   queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? false,
 });
-queryClient.setQueryDefaults<boolean>(["settings", "advanced-spotlight"], {
-  initialData: false,
-  retry: false,
-  staleTime: Infinity,
-  gcTime: Infinity,
-  queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? false,
-});
 queryClient.setQueryDefaults<boolean>(["settings", "card-support-contacted"], {
   initialData: false,
   retry: false,
@@ -370,6 +363,15 @@ queryClient.setQueryDefaults(["contacts", "recent"], {
   },
 });
 queryClient.setQueryDefaults(["contacts", "payees"], {
+  initialData: undefined,
+  retry: false,
+  staleTime: Infinity,
+  gcTime: Infinity,
+  queryFn: () => {
+    throw new Error("don't refetch");
+  },
+});
+queryClient.setQueryDefaults(["contacts", "people"], {
   initialData: undefined,
   retry: false,
   staleTime: Infinity,

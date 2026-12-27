@@ -13,11 +13,13 @@ import { useReadContract } from "wagmi";
 import chain, { alchemyChains, auditorAbi, auditorAddress, firewallAbi } from "@exactly/common/generated/chain";
 import { withdrawLimit } from "@exactly/lib";
 
+import AdvancedSheet from "./AdvancedSheet";
 import NetworkSheet from "./NetworkSheet";
 import { BriefcaseBusiness } from "../../generated/icons/BriefcaseBusiness";
 import { ChartNoAxesCombined } from "../../generated/icons/ChartNoAxesCombined";
 import { Clock } from "../../generated/icons/Clock";
 import { Ellipsis } from "../../generated/icons/Ellipsis";
+import { SlidersHorizontal } from "../../generated/icons/SlidersHorizontal";
 import { TrendingUp } from "../../generated/icons/TrendingUp";
 import cn from "../../utils/cn";
 import { isUnsupported, revalidateUnsupported } from "../../utils/deployedOptions";
@@ -38,6 +40,7 @@ import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
 import Chip from "../shared/Chip";
 import Header from "../shared/Header";
+import IconButton from "../shared/IconButton";
 import NetworkFilter, { NetworkFilterSheet } from "../shared/NetworkFilter";
 import SafeView from "../shared/SafeView";
 import SearchInput from "../shared/SearchInput";
@@ -62,6 +65,7 @@ export default function AssetSelection() {
     router.setParams({ filter: value === undefined ? undefined : String(value) });
   }
   const [networks, setNetworks] = useState(false);
+  const [options, setOptions] = useState(false);
   const [unsupported, setUnsupported] = useState<null | { asset: PortfolioAsset; chainName: string }>(null);
   const [reason, setReason] = useState<"network" | "token">("network");
   const [blocked, setBlocked] = useState<null | { compatible: boolean; id: number; name: string }>(null);
@@ -294,7 +298,7 @@ export default function AssetSelection() {
       .map(({ token }) => token);
   }, [advanced, allowlists, chains, compatible, tokens, targets, filter, owned, search]);
 
-  if (typeof receiver !== "string" || !receiver) return <Redirect href="/send-funds/receiver" />;
+  if (typeof receiver !== "string" || !receiver) return <Redirect href="/send-funds" />;
 
   return (
     <SafeView className="size-full pb-0" keyboard>
@@ -306,10 +310,19 @@ export default function AssetSelection() {
             if (router.canGoBack()) router.back();
             else
               router.replace({
-                pathname: "/send-funds/receiver",
+                pathname: "/send-funds",
                 params: typeof receiver === "string" ? { receiver, network } : {},
               });
           }}
+          trailing={
+            <IconButton
+              icon={SlidersHorizontal}
+              aria-label={t("Advanced mode")}
+              onPress={() => {
+                setOptions(true);
+              }}
+            />
+          }
         />
         <View className="flex-row items-center gap-2">
           <SearchInput
@@ -622,6 +635,16 @@ export default function AssetSelection() {
           </View>
         </ScrollView>
       </View>
+      <AdvancedSheet
+        advanced={!!advanced}
+        open={options}
+        onChange={(enabled) => {
+          queryClient.setQueryData(["settings", "advanced-mode"], enabled);
+        }}
+        onClose={() => {
+          setOptions(false);
+        }}
+      />
       <NetworkFilterSheet
         chains={chips}
         value={typeof filter === "number" ? filter : undefined}

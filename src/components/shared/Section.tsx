@@ -7,16 +7,18 @@ import TextButton from "./TextButton";
 export default function Section({
   action,
   children,
+  className,
   onPress,
   title,
 }: {
   action?: string;
   children: React.ReactNode;
+  className?: string;
   onPress?: () => void;
   title: string;
 }) {
   return (
-    <View>
+    <View className={className}>
       <View className="min-h-11 flex-row items-center justify-between gap-4 px-5">
         <Text headline emphasized role="heading">
           {title}

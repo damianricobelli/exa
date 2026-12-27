@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
@@ -6,19 +6,21 @@ import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 
-import { TextField } from "./recipientForm";
 import Retry from "./Retry";
 import { holderQuery, isDestination, offrampCurrency, type Payee } from "../../utils/offramp";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { APIError } from "../../utils/server";
 import useAccount from "../../utils/useAccount";
+import useContacts, { payeeId } from "../../utils/useContacts";
 import useDraft from "../../utils/useDraft";
+import useSettled from "../../utils/useSettled";
 import exa from "../../utils/wagmi/exa";
 import Avatar from "../shared/Avatar";
 import Header from "../shared/Header";
 import Row from "../shared/Row";
 import SafeView from "../shared/SafeView";
+import SearchInput from "../shared/SearchInput";
 import Section from "../shared/Section";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
@@ -26,7 +28,8 @@ import Text from "../shared/Text";
 export default function Destination() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { currency: currencyParameter, destination: destinationParameter } = useLocalSearchParams();
+  const { contact, currency: currencyParameter, destination: destinationParameter } = useLocalSearchParams();
+  const { link } = useContacts();
   const currency = offrampCurrency(currencyParameter);
   const { address } = useAccount({ config: exa });
   const copy = {
@@ -54,13 +57,7 @@ export default function Destination() {
     () => restored ?? (typeof destinationParameter === "string" ? destinationParameter : ""),
   );
   const destination = value.trim();
-  const [settled, setSettled] = useState(destination);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSettled(destination);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [destination]);
+  const settled = useSettled(destination);
   const valid = isDestination(destination, currency);
   const {
     data: holder,
@@ -100,13 +97,14 @@ export default function Destination() {
         title={t("Send", { context: "home" })}
         onBack={() => {
           if (router.canGoBack()) router.back();
-          else router.replace({ pathname: "/send-funds", params: { type: "fiat" } });
+          else router.replace({ pathname: "/send-funds", params: { type: "new" } });
         }}
       />
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 py-4">
         <View className="gap-2 px-5">
-          <TextField
-            autoCapitalize="none"
+          <SearchInput
+            icon={false}
+            aria-label={copy[currency].placeholder}
             placeholder={copy[currency].placeholder}
             value={value}
             onChangeText={setValue}
@@ -129,13 +127,22 @@ export default function Destination() {
           <PayeeRow
             payee={{ ...found, currency, destination }}
             onPress={() => {
+              if (typeof contact === "string") {
+                queryClient.setQueryData<Payee[]>(["contacts", "payees", address], (old = []) => [
+                  { ...found, currency, destination },
+                  ...old.filter((payee) => payee.currency !== currency || payee.destination !== destination),
+                ]);
+                link(contact, payeeId(currency, destination));
+                router.dismissTo({ pathname: "/send-funds/contact", params: { id: contact } });
+                return;
+              }
               choose(destination);
             }}
           />
         ) : (
           valid && !failure && <PendingRow />
         )}
-        {!found && !!known?.length && (
+        {!found && contact === undefined && !!known?.length && (
           <Section title={t("Recent")}>
             {known.map((payee) => (
               <PayeeRow

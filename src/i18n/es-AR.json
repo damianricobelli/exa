@@ -380,5 +380,20 @@
   "You receive USDC at a fixed rate and your assets stay as collateral. There's no credit check.": "Recibís USDC a tasa fija y tus activos quedan como garantía. No hay consulta de historial crediticio.",
   "To avoid it, pay installments or add assets on OP Mainnet.": "Para evitarlo, pagá cuotas o agregá activos en OP Mainnet.",
   "Pay in local currency": "Pagá en moneda local",
-  "If a terminal asks, choose the local currency. In dollars, the merchant's bank sets its own exchange rate and it can cost up to 18% more.": "Si una terminal pregunta, elegí la moneda local. En dólares, el banco del comercio fija su propio cambio y puede costar hasta 18% más."
+  "If a terminal asks, choose the local currency. In dollars, the merchant's bank sets its own exchange rate and it can cost up to 18% more.": "Si una terminal pregunta, elegí la moneda local. En dólares, el banco del comercio fija su propio cambio y puede costar hasta 18% más.",
+  "This address isn't valid. Check how it's written.": "Esta dirección no es válida. Revisá cómo está escrita.",
+  "This IBAN isn't valid. Check the numbers.": "El IBAN no es válido. Revisá los números.",
+  "Keep going until the IBAN is complete.": "Seguí con el IBAN completo.",
+  "We don't recognize this. Try an alias, CVU, IBAN, PIX or crypto address.": "No reconocemos este dato. Probá con un alias, CVU, IBAN, PIX o dirección cripto.",
+  "Sending to {{currency}} accounts isn't available for you yet.": "Todavía no podés enviar a cuentas en {{currency}}.",
+  "We couldn't find that account. Check how it's written.": "No encontramos esa cuenta. Revisá cómo está escrita.",
+  "Keep typing.": "Seguí escribiendo.",
+  "Choose the account": "Elegí la cuenta",
+  "To send crypto, paste the address in the search.": "Para enviar cripto, pegá la dirección en el buscador.",
+  "You don't have contacts yet": "Todavía no tenés contactos",
+  "Paste an alias, an account or an address to send.": "Pegá un alias, una cuenta o una dirección para enviar.",
+  "Use the name exactly as the bank has it. If it doesn't match, the bank can reject the transfer.": "Usá el nombre igual que en el banco. Si no coincide, puede rechazar la transferencia.",
+  "You already sent this amount today. Check that it isn't a duplicate.": "Ya le enviaste este monto hoy. Revisá que no esté repetido.",
+  "The bank didn't confirm the holder's name. Check the details before you send.": "El banco no confirmó el nombre del titular. Revisá los datos antes de enviar.",
+  "Review your transfer": "Revisá el envío"
 }

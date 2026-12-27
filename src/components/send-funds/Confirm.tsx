@@ -866,7 +866,7 @@ export default function Confirm() {
             date: Date.now(),
           },
           ...(old ?? []).filter((contact) => contact.address !== receiver),
-        ].slice(0, 3),
+        ].slice(0, 20),
     );
   }, [success, receiver, chainType, ens, address]);
 
@@ -1445,7 +1445,7 @@ export default function Confirm() {
                         break;
                       case "ens":
                         if (isResolveError) refetchResolved().catch(reportError);
-                        else router.dismissTo("/send-funds/receiver");
+                        else router.dismissTo("/send-funds");
                         break;
                       default:
                         (destinationFailure ? refetchTokens() : refetchRoute()).catch(reportError);

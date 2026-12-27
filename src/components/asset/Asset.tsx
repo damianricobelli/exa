@@ -240,7 +240,7 @@ export default function Asset() {
                       return;
                     }
                     router.push({
-                      pathname: "/send-funds/receiver",
+                      pathname: "/send-funds",
                       params: { asset: protocol?.market ?? address, fromChain: String(chainId) },
                     });
                   },

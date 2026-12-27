@@ -13,12 +13,14 @@ import { formatFiat, useOpenOfframp } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
 import queryClient, { type ActivityItem } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
-import useContacts from "../../utils/useContacts";
+import useContacts, { type Contact } from "../../utils/useContacts";
 import useRampProviders from "../../utils/useRampProviders";
 import useScrolled from "../../utils/useScrolled";
 import useTabPress from "../../utils/useTabPress";
 import TabBarContext from "../context/TabBarContext";
 import RampButton from "../ramp/RampButton";
+import ContactSheet from "../send-funds/ContactSheet";
+import NewAccountSheet from "../send-funds/NewAccountSheet";
 import Avatar from "../shared/Avatar";
 import CryptoRow from "../shared/CryptoRow";
 import LatestActivity from "../shared/LatestActivity";
@@ -37,7 +39,12 @@ export default function Transfer() {
   } = useTranslation();
   const router = useRouter();
   const unfinished = useOpenOfframp();
-  const contacts = useContacts();
+  const { contacts } = useContacts();
+  const [chosen, setChosen] = useState<Contact>();
+  const [sheet, setSheet] = useState<"account" | "new">();
+  function close() {
+    setSheet(undefined);
+  }
   const { providers } = useRampProviders("onramp");
   const [search, setSearch] = useState("");
   const { onScroll, scrolled } = useScrolled();
@@ -90,17 +97,25 @@ export default function Transfer() {
                 }}
               >
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-5">
-                  {contacts.slice(0, 12).map(({ currency, id, name, open }) => (
+                  {contacts.slice(0, 12).map((contact) => (
                     <Pressable
-                      key={id}
+                      key={contact.id}
                       role="button"
-                      aria-label={name}
+                      aria-label={contact.name}
                       className="-mx-1 w-20 items-center gap-2 rounded-2xl py-2 active:bg-surface"
-                      onPress={open}
+                      onPress={() => {
+                        if (contact.accounts.length > 1) {
+                          setChosen(contact);
+                          setSheet("account");
+                        } else contact.accounts[0]?.open();
+                      }}
+                      onLongPress={() => {
+                        router.push({ pathname: "/send-funds/contact", params: { id: contact.id } });
+                      }}
                     >
-                      <Avatar name={name} currency={currency} size={56} />
+                      <Avatar name={contact.name} currency={contact.accounts[0]?.currency} size={56} />
                       <Text caption numberOfLines={1} className="px-1">
-                        {name.split(" ")[0]}
+                        {contact.name.split(" ")[0]}
                       </Text>
                     </Pressable>
                   ))}
@@ -109,7 +124,7 @@ export default function Transfer() {
                     aria-label={t("New account")}
                     className="-mx-1 w-20 items-center gap-2 rounded-2xl py-2 active:bg-surface"
                     onPress={() => {
-                      router.push({ pathname: "/send-funds", params: { type: "new" } });
+                      setSheet("new");
                     }}
                   >
                     <View className="size-14 items-center justify-center rounded-full bg-surface">
@@ -171,6 +186,8 @@ export default function Transfer() {
           )}
         </View>
       </ScrollView>
+      <ContactSheet open={sheet === "account"} contact={chosen} onClose={close} />
+      <NewAccountSheet open={sheet === "new"} onClose={close} />
     </SafeView>
   );
 }

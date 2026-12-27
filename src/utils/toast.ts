@@ -1,6 +1,6 @@
 import type { ToastManager } from "heroui-native/toast";
 
-export type ToastOptions = { duration?: number };
+export type ToastOptions = { action?: { label: string; onPress: () => void }; duration?: number };
 
 const manager: { current?: ToastManager } = {};
 
@@ -12,8 +12,19 @@ export function register(next: ToastManager) {
 }
 
 function show(variant: "danger" | "success" | "warning") {
-  return (label: string, { duration = 3000 }: ToastOptions = {}) => {
-    manager.current?.show({ label, variant, duration });
+  return (label: string, { action, duration = 3000 }: ToastOptions = {}) => {
+    manager.current?.show({
+      label,
+      variant,
+      duration,
+      ...(action && {
+        actionLabel: action.label,
+        onActionPress: ({ hide }) => {
+          hide();
+          action.onPress();
+        },
+      }),
+    });
   };
 }
 

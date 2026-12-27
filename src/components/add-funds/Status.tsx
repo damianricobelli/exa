@@ -235,7 +235,7 @@ export default function Status() {
       if (offramp && typedProvider === "manteca") {
         router.replace({ pathname: "/send-funds/destination", params: { currency } });
       } else if (offramp) {
-        router.replace({ pathname: "/send-funds/recipients", params: { currency, provider: typedProvider } });
+        router.replace({ pathname: "/send-funds/new-recipient", params: { currency, provider: typedProvider } });
       } else if (isCrypto) {
         router.replace({
           pathname: "/add-funds/add-crypto",

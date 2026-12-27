@@ -15,16 +15,20 @@ import Image from "../shared/Image";
 import Row from "../shared/Row";
 
 export default function RampButton({
+  contact,
   currency,
   direction,
   network,
+  onNavigate,
   provider,
   status,
   verification,
 }: {
+  contact?: string;
   currency: string;
   direction: "offramp" | "onramp";
   network?: string;
+  onNavigate?: () => void;
   provider: "bridge" | "manteca";
   status: "ACTIVE" | "CONTACT_SUPPORT" | "NOT_AVAILABLE" | "NOT_STARTED" | "ONBOARDING";
   verification?: "needed" | "review";
@@ -38,11 +42,12 @@ export default function RampButton({
   if (status === "NOT_AVAILABLE") return null;
 
   function handlePress() {
+    onNavigate?.();
     if (business && status !== "ACTIVE") {
       router.push("/business");
       return;
     }
-    const params = { currency, provider, ...(network && { network }) };
+    const params = { currency, provider, ...(network && { network }), ...(contact && { contact }) };
     switch (status) {
       case "NOT_STARTED":
         router.push({ pathname: offramp ? "/send-funds/onboard" : "/add-funds/onboard", params });
@@ -64,7 +69,7 @@ export default function RampButton({
           pathname: offramp
             ? provider === "manteca"
               ? "/send-funds/destination"
-              : "/send-funds/recipients"
+              : "/send-funds/new-recipient"
             : isCrypto
               ? "/add-funds/add-crypto"
               : "/add-funds/ramp",
@@ -100,26 +105,27 @@ export default function RampButton({
   }
 
   const info = currency in currencies ? currencies[currency as keyof typeof currencies] : undefined;
-  const shortName = info ? t(info.shortName) : currency;
   const method = currency in bridgeMethods ? bridgeMethods[currency as keyof typeof bridgeMethods] : undefined;
   return (
     <Row
       leading={<CurrencyLogo currency={currency} />}
-      title={shortName}
+      title={info && offramp ? t(info.account) : info ? t(info.shortName) : currency}
       subtitle={
         verification === "needed"
           ? t("Verification needed")
           : verification === "review"
             ? t("Verification in review")
-            : provider === "bridge" && method
-              ? t(method)
-              : currency === "ARS"
-                ? t("Alias, CBU or CVU")
-                : currency === "BRL"
-                  ? t("Pix key")
-                  : currency === "COP"
-                    ? t("Bre-B key")
-                    : t("From Argentina")
+            : info && offramp
+              ? t(info.country)
+              : provider === "bridge" && method
+                ? t(method)
+                : currency === "ARS"
+                  ? t("Alias, CBU or CVU")
+                  : currency === "BRL"
+                    ? t("Pix key")
+                    : currency === "COP"
+                      ? t("Bre-B key")
+                      : t("From Argentina")
       }
       onPress={handlePress}
     />
