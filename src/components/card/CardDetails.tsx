@@ -86,7 +86,7 @@ function Field({ fill, label, value, width }: { fill?: boolean; label: string; v
         {label}
       </Text>
       {value ? (
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className="tabular-nums text-white">
+        <Text subHeadline numberOfLines={1} maxFontSizeMultiplier={1.1} className="tabular-nums text-white">
           {value}
         </Text>
       ) : (
