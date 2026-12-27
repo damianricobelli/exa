@@ -10,11 +10,10 @@ import { Info } from "../../generated/icons/Info";
 import { getTokenLogoURI } from "../../utils/assetLogos";
 import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
+import { valueOf, type PortfolioAsset } from "../../utils/usePortfolio";
 import AssetLogo from "../shared/AssetLogo";
 import Row from "../shared/Row";
 import Spinner from "../shared/Spinner";
-
-import type { PortfolioAsset } from "../../utils/usePortfolio";
 
 export default function AssetRow({
   asset,
@@ -36,7 +35,8 @@ export default function AssetRow({
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
-  const { chainId, decimals, symbol, usdValue } = asset;
+  const { chainId, decimals, symbol } = asset;
+  const usdValue = valueOf(asset);
   const external = asset.type === "external";
   const amount = Number(external ? (asset.amount ?? 0n) : asset.floatingDepositAssets) / 10 ** decimals;
   return (

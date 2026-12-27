@@ -33,7 +33,7 @@ import useDeployments from "../../utils/useDeployments";
 import useDeposits, { useNetworkMarkets } from "../../utils/useDeposits";
 import useInsets from "../../utils/useInsets";
 import useMarkets from "../../utils/useMarkets";
-import usePortfolio from "../../utils/usePortfolio";
+import usePortfolio, { valueOf } from "../../utils/usePortfolio";
 import useTradable from "../../utils/useTradable";
 import exaConfig from "../../utils/wagmi/exa";
 import EmptyState from "../shared/EmptyState";
@@ -239,7 +239,7 @@ export default function Portfolio() {
   const renderHolding = ({ address: token, asset, key, rate, status, stock }: (typeof holdings)[number]) => (
     <AssetRow
       key={key}
-      asset={{ ...asset, usdValue: valueOf(asset) }}
+      asset={asset}
       status={status}
       shares={
         stock
@@ -580,12 +580,6 @@ export default function Portfolio() {
       />
     </SafeView>
   );
-}
-
-function valueOf(asset: PortfolioAsset) {
-  return asset.type === "external"
-    ? asset.usdValue
-    : Number((asset.floatingDepositAssets * asset.usdPrice) / BigInt(10 ** asset.decimals)) / 1e18;
 }
 
 function symbolOf(market: string) {

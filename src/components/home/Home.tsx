@@ -100,7 +100,7 @@ export default function Home() {
   const { deployedChains, pendingChains, deployableChains } = useDeployments(account, remoteChains);
   const funded = allAssets.some(
     ({ type, chainId, usdValue }) =>
-      usdValue > 0 &&
+      (type === "protocol" || usdValue > 0) &&
       (type === "protocol" ||
         deployableChains.has(chainId) ||
         (!pendingChains.has(chainId) && !isUnsupported(chainId, deployedChains))),

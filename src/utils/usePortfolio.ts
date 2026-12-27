@@ -238,8 +238,14 @@ function compareAssets(sortBy: "usdcFirst" | "usdValue" | undefined) {
       if (a.symbol === "USDC" && b.symbol !== "USDC") return -1;
       if (b.symbol === "USDC" && a.symbol !== "USDC") return 1;
     }
-    return b.usdValue - a.usdValue;
+    return valueOf(b) - valueOf(a);
   };
+}
+
+export function valueOf(asset: PortfolioAsset) {
+  return asset.type === "external"
+    ? asset.usdValue
+    : Number((asset.floatingDepositAssets * asset.usdPrice) / BigInt(10 ** asset.decimals)) / 1e18;
 }
 
 function toExternalAsset(token: TokenAmount): ExternalAsset | undefined {
