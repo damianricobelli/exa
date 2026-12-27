@@ -71,8 +71,8 @@ export default function Term({
       )}
       onPress={press}
     >
-      <View className="flex-row items-center gap-1.5">
-        <Text subHeadline className="text-muted">
+      <View className="shrink flex-row items-center gap-1.5">
+        <Text subHeadline className="shrink text-muted">
           {label}
         </Text>
         {onInfo && (

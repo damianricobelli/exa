@@ -39,7 +39,7 @@ export function GroupRow({
 }: Omit<React.ComponentProps<typeof Row>, "className" | "leading">) {
   return (
     <Row
-      className="mx-0 active:bg-surface-secondary web:hover:bg-surface-secondary"
+      className={cn("mx-0", properties.onPress && "active:bg-surface-secondary web:hover:bg-surface-secondary")}
       leading={
         Icon && (
           <View className="size-7 items-center justify-center">

@@ -89,7 +89,7 @@ export default function Action({
         adjustsFontSizeToFit
         minimumFontScale={0.8}
         maxFontSizeMultiplier={1.3}
-        className="-mx-1.5 self-stretch text-center"
+        className="-mx-1.5 self-stretch text-center web:max-[350px]:text-[0.7rem]"
       >
         {label}
       </Text>
