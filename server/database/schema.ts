@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { zeroAddress } from "viem";
 
@@ -75,6 +76,26 @@ export const transactions = pgTable(
   ],
 );
 
+export const schedules = pgTable(
+  "schedules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    credentialId: text("credential_id")
+      .references(() => credentials.id, { onDelete: "cascade" })
+      .notNull(),
+    kind: text("kind", { enum: ["bank", "crypto"] }).notNull(),
+    amount: text("amount").notNull(),
+    currency: text("currency").notNull(),
+    recipient: text("recipient").notNull(),
+    params: jsonb("params").$type<Record<string, string>>().notNull(),
+    frequency: text("frequency", { enum: ["weekly", "monthly"] }),
+    startAt: timestamp("start_at", { withTimezone: true }).notNull(),
+    nextAt: timestamp("next_at", { withTimezone: true }).notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+  },
+  ({ credentialId }) => [index("schedules_credential_id_index").on(credentialId)],
+);
+
 export const sources = pgTable("sources", {
   id: text("id").primaryKey(),
   config: jsonb("config").notNull(),
@@ -82,6 +103,7 @@ export const sources = pgTable("sources", {
 
 export const credentialsRelations = relations(credentials, ({ many, one }) => ({
   cards: many(cards),
+  schedules: many(schedules),
   source: one(sources, { fields: [credentials.source], references: [sources.id] }),
   transactions: many(transactions),
 }));
@@ -94,6 +116,10 @@ export const cardsRelations = relations(cards, ({ many, one }) => ({
 export const transactionsRelations = relations(transactions, ({ one }) => ({
   card: one(cards, { fields: [transactions.cardId], references: [cards.id] }),
   credential: one(credentials, { fields: [transactions.credentialId], references: [credentials.id] }),
+}));
+
+export const schedulesRelations = relations(schedules, ({ one }) => ({
+  credential: one(credentials, { fields: [schedules.credentialId], references: [credentials.id] }),
 }));
 
 export const users = pgTable("users", {
