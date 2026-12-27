@@ -91,6 +91,12 @@ export default function useBusiness(poll = false) {
       );
     },
     locked,
+    failed: [profile, application, providers].some(({ isLoadingError }) => isLoadingError),
+    retry: async () => {
+      await Promise.all(
+        [profile, application, providers].filter(({ isError }) => isError).map(({ refetch }) => refetch()),
+      );
+    },
     current: (["action", "review", "failed", "unavailable", "pending"] as const)
       .flatMap((step) =>
         tasks

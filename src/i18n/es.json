@@ -1591,6 +1591,7 @@
   "The loan didn't go through": "No se acreditó el préstamo",
   "See what happened in your activity.": "Mira qué pasó en tu actividad.",
   "You can close the app. The loan keeps going.": "Puedes cerrar la app. El préstamo sigue.",
+  "Couldn't load your verification status.": "No pudimos cargar el estado de tu verificación.",
   "{{bank}}, ends in {{lastFour}}": "{{bank}}, termina en {{lastFour}}",
   "Digital wallet": "Billetera virtual",
   "They received": "Recibió"

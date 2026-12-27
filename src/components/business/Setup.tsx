@@ -28,6 +28,7 @@ import { startApplication, startRampOnboarding } from "../../utils/server";
 import { toast } from "../../utils/toast";
 import useBusiness, { kybLink } from "../../utils/useBusiness";
 import RampWebView from "../add-funds/RampWebView";
+import Retry from "../send-funds/Retry";
 import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
 import Row from "../shared/Row";
@@ -55,6 +56,8 @@ export default function Setup() {
     tosLink,
     kycLink,
     getKYCLink,
+    failed,
+    retry,
   } = useBusiness(true);
   const blocked = locked && profile !== undefined;
   const card = blocked ? "pending" : cardStep;
@@ -167,6 +170,16 @@ export default function Setup() {
             {t("A few more details about your business and you're ready to spend and transfer.")}
           </Text>
         </View>
+        {failed && (
+          <View className="px-5">
+            <Retry
+              message={t("Couldn't load your verification status.")}
+              onRetry={() => {
+                retry().catch(reportError);
+              }}
+            />
+          </View>
+        )}
         <View className="gap-3">
           {(card === undefined || card === "pending" || card === "action") && (
             <Task
