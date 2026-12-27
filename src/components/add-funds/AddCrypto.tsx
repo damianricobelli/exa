@@ -21,7 +21,6 @@ import Retry from "../send-funds/Retry";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
 import CopyRow from "../shared/CopyRow";
-import CurrencyLogo from "../shared/CurrencyLogo";
 import Header from "../shared/Header";
 import Image from "../shared/Image";
 import SafeView from "../shared/SafeView";
@@ -87,7 +86,7 @@ export default function AddCrypto() {
         <View className="px-5">
           <Term
             label={t("Asset")}
-            leading={<Logo symbol={asset} size={24} />}
+            leading={<AssetLogo symbol={asset} width={24} height={24} />}
             value={asset}
             onPress={() => {
               setSheet("asset");
@@ -170,7 +169,7 @@ export default function AddCrypto() {
         heightPercent={90}
         options={[...collateral, ...others].map((item) => ({
           detail: item.symbol,
-          icon: <Logo symbol={item.symbol} uri={item.logo} size={40} />,
+          icon: <AssetLogo symbol={item.symbol} uri={item.logo} width={40} height={40} />,
           label: item.symbol === "USDC" ? t("Dollars (USDC)") : item.name.charAt(0).toUpperCase() + item.name.slice(1),
           value: item.symbol,
         }))}
@@ -211,14 +210,6 @@ export default function AddCrypto() {
         onClose={close}
       />
     </SafeView>
-  );
-}
-
-function Logo({ size, symbol, uri }: { size: number; symbol: string; uri?: string }) {
-  return symbol === "USDC" ? (
-    <CurrencyLogo currency="USDC" size={size} />
-  ) : (
-    <AssetLogo symbol={symbol} uri={uri} width={size} height={size} />
   );
 }
 

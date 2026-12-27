@@ -37,7 +37,7 @@ export default function SelectSheet({
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   if (!open && query) setQuery("");
-  function renderOption({ detail, disabled, icon, label, value: option }: Option) {
+  function renderOption({ amount, detail, disabled, icon, label, value: option }: Option) {
     return (
       <Row
         key={option}
@@ -45,8 +45,10 @@ export default function SelectSheet({
         leading={icon}
         title={label}
         subtitle={detail}
+        value={amount}
+        sensitive
         aria-selected={option === value}
-        trailing={option === value ? <Check size={20} /> : null}
+        trailing={option === value && amount === undefined ? <Check size={20} /> : null}
         onPress={() => {
           onChange(option);
           onClose();
@@ -108,4 +110,11 @@ export default function SelectSheet({
   );
 }
 
-type Option = { detail?: string; disabled?: boolean; icon?: React.ReactNode; label: string; value: string };
+type Option = {
+  amount?: string;
+  detail?: string;
+  disabled?: boolean;
+  icon?: React.ReactNode;
+  label: string;
+  value: string;
+};

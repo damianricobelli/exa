@@ -1,7 +1,6 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { TextInput } from "react-native";
-import { Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { selectionAsync } from "expo-haptics";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
@@ -11,15 +10,15 @@ import { safeParse } from "valibot";
 import { formatUnits, zeroAddress } from "viem";
 
 import chain, { alchemyChains } from "@exactly/common/generated/chain";
+import shortenHex from "@exactly/common/shortenHex";
 import { Address } from "@exactly/common/validation";
 import { withdrawLimit } from "@exactly/lib";
 
 import PaySheet from "./PaySheet";
-import SwapSheet from "./SwapSheet";
-import { ArrowDownUp } from "../../generated/icons/ArrowDownUp";
+import Retry from "./Retry";
+import { ArrowUpDown } from "../../generated/icons/ArrowUpDown";
+import { ChevronDown } from "../../generated/icons/ChevronDown";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
-import { CircleX } from "../../generated/icons/CircleX";
-import { TriangleAlert } from "../../generated/icons/TriangleAlert";
 import cn from "../../utils/cn";
 import deployedOptions from "../../utils/deployedOptions";
 import floorCents from "../../utils/floorCents";
@@ -32,17 +31,22 @@ import {
   statsOptions,
 } from "../../utils/lifi";
 import networkOptions, { marketWETH } from "../../utils/networkOptions";
+import { fiatPrefix } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
+import plainAmount from "../../utils/plainAmount";
 import reportError from "../../utils/reportError";
-import usd, { dollar } from "../../utils/usd";
+import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
 import { useWithdrawableDeposits } from "../../utils/useDeposits";
 import useDraft from "../../utils/useDraft";
 import usePortfolio, { type PortfolioAsset } from "../../utils/usePortfolio";
-import AmountField from "../shared/AmountField";
+import { assetTitle } from "../home/AssetRow";
+import AmountDisplay from "../shared/AmountDisplay";
 import AssetLogo from "../shared/AssetLogo";
+import Footer from "../shared/Footer";
 import Header from "../shared/Header";
+import Keypad from "../shared/Keypad";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
@@ -67,19 +71,17 @@ export default function Amount() {
   const payParse = safeParse(Address, assetParameter);
   const payOverride = payParse.success ? payParse.output : undefined;
   const payChainParameter = typeof fromChain === "string" ? Number(fromChain) : chain.id;
-  const destinationChain = typeof toChain === "string" ? Number(toChain) : chain.id;
+  const requestedChain = toChain ?? network;
+  const destinationChain = typeof requestedChain === "string" ? Number(requestedChain) : chain.id;
 
-  const inputRef = useRef<null | React.ComponentRef<typeof TextInput>>(null);
   const restored = useDraft("send-funds/amount", (): Entry => entry);
   const [entry, setEntry] = useState(restored ?? empty);
-  const mode = display === "usd" ? "usd" : "token";
   const [payOpen, setPayOpen] = useState(false);
-  const [swapOpen, setSwapOpen] = useState(false);
   const [priceErrors] = useState<PriceErrors>(() => new WeakMap());
 
   const { address } = useAccount();
   const deposits = useWithdrawableDeposits();
-  const { allAssets } = usePortfolio({ deposits });
+  const { allAssets, isPending, isBalancesPending } = usePortfolio({ deposits });
   const { data: chains } = useQuery(lifiChainsOptions);
   const { data: reach } = useQuery(reachOptions);
   const allowlists = useAllowlists();
@@ -90,7 +92,6 @@ export default function Amount() {
     isError: isTokensError,
     refetch: refetchTokens,
   } = useQuery(lifiTokensOptions);
-  const { data: swapSheetHidden } = useQuery<boolean>({ queryKey: ["settings", "swap-sheet"] });
   const { data: advanced } = useQuery<boolean>({ queryKey: ["settings", "advanced-mode"] });
 
   const destinationToken = useMemo(
@@ -145,6 +146,12 @@ export default function Amount() {
           (item.type === "external" ? item.address : item.market) === picked.asset && item.chainId === picked.chain,
       );
     }
+    if (typeof toToken !== "string") {
+      const local = candidates
+        .filter((item) => item.chainId === destinationChain && item.usdValue > 0)
+        .sort((a, b) => b.usdValue - a.usdValue);
+      return local.find(({ symbol }) => symbol === "USDC") ?? local[0];
+    }
     if (!destinationToken) return;
     const held = candidates.filter((item) => item.usdValue > 0);
     return (
@@ -156,7 +163,7 @@ export default function Amount() {
       held.find((item) => item.symbol.replace(/^WETH$/, "ETH") === destinationToken.symbol.replace(/^WETH$/, "ETH")) ??
       held[0]
     );
-  }, [candidates, destinationChain, destinationToken, entry.pick, payOverride, payChainParameter]);
+  }, [candidates, destinationChain, destinationToken, entry.pick, payOverride, payChainParameter, toToken]);
 
   const payChain = pay?.chainId ?? chain.id;
   const { data: payMarkets } = useQuery({ ...networkOptions(address, payChain), select: ({ markets }) => markets });
@@ -224,6 +231,8 @@ export default function Amount() {
     !!payDelivered &&
     (destinationChain !== payChain || destination.address.toLowerCase() !== payDelivered.toLowerCase());
 
+  const dollars = destination?.symbol === "USDC";
+  const mode = display === "token" || dollars ? "token" : "usd";
   const max = entry.mode === "max";
   const destinationDecimals = destination?.decimals ?? 18;
   const destinationUnit = 10n ** BigInt(destinationDecimals);
@@ -238,21 +247,8 @@ export default function Amount() {
         : (usdAmount * destinationUnit + destination.price - 1n) / destination.price;
   const converted =
     mode === "usd"
-      ? formatAmount(usdAmount, 18, 2)
-      : formatAmount(destinationAmount, destinationDecimals, Math.min(8, destinationDecimals));
-  const maxUSD = routed ? payUSD : (available * (destination?.price ?? 0n)) / destinationUnit;
-  const maxText =
-    mode === "usd"
-      ? formatAmount(maxUSD, 18, 2)
-      : formatAmount(
-          routed
-            ? destination.price > 0n
-              ? (maxUSD * destinationUnit + destination.price - 1n) / destination.price
-              : 0n
-            : available,
-          destinationDecimals,
-          Math.min(8, destinationDecimals),
-        );
+      ? plainAmount(usdAmount, 18, 2)
+      : plainAmount(destinationAmount, destinationDecimals, dollars ? 2 : Math.min(8, destinationDecimals));
   const value = !max && (mode === entry.mode || entry.text === "") ? entry.text : converted;
   const fromAmount = max
     ? available
@@ -277,13 +273,19 @@ export default function Amount() {
   const failed = isTokensError || priceFailed;
   const waiting = (typeof toToken === "string" && isTokensPending) || expired.length > 0;
 
-  if (!payOverride && typeof toToken !== "string") return <Redirect href="/send-funds/asset" />;
+  if (typeof receiver !== "string" || !receiver) return <Redirect href="/send-funds" />;
+  if (!payOverride && typeof toToken !== "string" && !pay && !isPending && !isBalancesPending) {
+    return <Redirect href={{ pathname: "/send-funds/asset", params: { receiver, ens, chainType, network } }} />;
+  }
+
+  function changeAsset() {
+    router.push({ pathname: "/send-funds/asset", params: { receiver, ens, chainType, network } });
+  }
 
   const networkName =
     chains?.find((item) => item.id === destinationChain)?.name ??
     alchemyChains.get(destinationChain)?.name ??
     chain.name;
-  const color = exceeds ? "text-danger" : amount > 0n ? "text-foreground" : "text-subtle";
 
   const pick =
     entry.pick ??
@@ -292,12 +294,7 @@ export default function Amount() {
       : undefined);
 
   function change(text: string) {
-    if (text.replace(".", "").length > 30) return;
-    setEntry(
-      maxText !== "0" && text === maxText
-        ? { mode: "max", pick, text: "", typed: true }
-        : { mode, pick: text ? pick : undefined, text },
-    );
+    setEntry({ mode, pick: text ? pick : undefined, text });
   }
 
   function proceed() {
@@ -323,259 +320,178 @@ export default function Amount() {
     });
   }
 
+  const recipient = typeof ens === "string" && ens ? ens : shortenHex(receiver, 6, 4);
+  const lookingUp = priceFailed ? expired.some(({ isFetching }) => isFetching) : isTokensError && isTokensFetching;
   return (
-    <SafeView className="size-full" keyboard>
-      <View className="gap-5 size-full px-5 py-4">
-        <Header
-          className="-mt-2 px-0 py-0"
-          title={
-            destination
-              ? t("Send {{symbol}} on {{network}}", { symbol: destination.symbol, network: networkName })
-              : t("Send on {{network}}", { network: networkName })
-          }
-          onBack={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace({ pathname: "/send-funds/asset", params: { receiver, ens, chainType, network } });
-          }}
+    <SafeView className="size-full bg-background">
+      <Header
+        title={recipient}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace("/send-funds");
+        }}
+      />
+      <View className="flex-1 items-center justify-center gap-2 px-5">
+        <AmountDisplay
+          editable
+          prefix={mode === "usd" || dollars ? fiatPrefix("USD", language) : ""}
+          suffix={mode === "token" && !dollars ? ` ${destination?.symbol ?? ""}` : ""}
+          value={value}
+          className={exceeds ? "text-danger" : undefined}
         />
-        <ScrollView
-          className="flex-1"
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerClassName="grow"
-        >
-          <View className="flex-1 gap-8 items-center justify-center">
-            <AmountField
-              ref={inputRef}
-              aria-label={t("Amount")}
-              symbol={mode === "usd" ? "$" : destination?.symbol}
-              suffix={mode === "token"}
-              value={value}
-              decimals={mode === "usd" ? 2 : destinationDecimals}
-              selection={max && !entry.typed ? { start: 0, end: value.length } : undefined}
-              onChangeText={change}
-              className={color}
-            />
-            <Pressable
-              className="flex-row gap-2 items-center active:opacity-70"
-              hitSlop={12}
-              role="button"
-              aria-label={t("Switch amount currency")}
-              onPress={() => {
-                selectionAsync().catch(reportError);
-                router.setParams({ mode: mode === "token" ? "usd" : undefined });
-              }}
-            >
-              <ArrowDownUp size={20} className="text-link" />
-              <Text title3 className="text-subtle">
-                {mode === "usd"
-                  ? `${Number(formatUnits(destinationAmount, destinationDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${destination?.symbol ?? ""}`
-                  : usd(Number(formatUnits(floorCents(usdAmount), 18)), language)}
-              </Text>
-            </Pressable>
-          </View>
-          <View className="gap-2 mt-5">
-            {(!!advanced || !!pay) && (
-              <>
-                <Text emphasized subHeadline className="px-5">
-                  {t("Pay with")}
-                </Text>
-                <View className="flex-row items-center border border-border rounded-xl">
-                  <Pressable
-                    className={cn("flex-row flex-1 gap-2 px-5 py-4 items-center", advanced && "active:opacity-70")}
-                    role={advanced ? "button" : undefined}
-                    aria-label={advanced ? t("Select an asset") : undefined}
-                    onPress={
-                      advanced
-                        ? () => {
-                            setPayOpen(true);
-                          }
-                        : undefined
-                    }
-                  >
-                    {paySymbol ? (
-                      <>
-                        <AssetLogo
-                          uri={payLogoURI}
-                          symbol={paySymbol}
-                          width={32}
-                          height={32}
-                          chainId={payChain}
-                          network
-                        />
-                        <View className="gap-1 flex-1">
-                          <Text callout>{paySymbol}</Text>
-                          <Text footnote className="text-muted">
-                            {`${dollar(language)}${Number(formatUnits(floorCents(payUSD), 18)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} `}
-                            <Text footnote className="text-subtle">
-                              {`(${Number(formatUnits(available, payDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })})`}
-                            </Text>
-                          </Text>
-                        </View>
-                      </>
-                    ) : (
-                      <>
-                        <View className="w-8 h-8 rounded-full bg-surface-secondary" />
-                        <Text className="flex-1" callout>
-                          {t("Select an asset")}
-                        </Text>
-                      </>
-                    )}
-                  </Pressable>
-                  {!!pay && (
-                    <Pressable
-                      className={cn("self-stretch justify-center active:opacity-85", advanced ? "pr-1" : "pr-4")}
-                      role="button"
-                      accessible
-                      {...(Platform.OS === "web" && {
-                        onMouseDown: (event: { preventDefault: () => void }) => {
-                          event.preventDefault();
-                        },
-                      })}
-                      onPress={() => {
-                        selectionAsync().catch(reportError);
-                        setEntry({ mode: "max", pick, text: "" });
-                      }}
-                    >
-                      <View className={cn("py-1 px-2 rounded-sm", max ? "bg-accent" : "bg-accent-soft")}>
-                        <Text
-                          emphasized
-                          footnote
-                          className={max ? "text-accent-foreground" : "text-accent-soft-foreground"}
-                        >
-                          {t("MAX")}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  )}
-                  {advanced && (
-                    <Pressable
-                      aria-hidden
-                      className="self-stretch justify-center pr-4 active:opacity-70"
-                      onPress={() => {
-                        setPayOpen(true);
-                      }}
-                    >
-                      <ChevronRight size={20} className="text-link" />
-                    </Pressable>
-                  )}
-                </View>
-              </>
-            )}
-            {exceeds && (
-              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-3">
-                <CircleX size={16} className="text-danger" />
-                <Text caption2 className="text-danger flex-1">
-                  {t("Insufficient balance. Try a different amount.")}
-                </Text>
-              </View>
-            )}
-            {coarse && !exceeds && (
-              <View className="flex-row gap-4 items-center bg-warning-soft rounded-xl px-4 py-3">
-                <TriangleAlert size={16} className="text-warning" />
-                <Text caption2 className="text-warning flex-1">
-                  {t("{{symbol}} can’t represent this amount. ${{amount}} will be sent.", {
-                    symbol: destination?.symbol,
-                    amount: Number(formatUnits(sentUSD, 18)).toLocaleString(language, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    }),
-                  })}
-                </Text>
-              </View>
-            )}
-            {unpriced && (
-              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-3">
-                <CircleX size={16} className="text-danger" />
-                <Text caption2 className="text-danger flex-1">
-                  {t("Price unavailable for {{symbol}}. Choose another asset to send.", {
-                    symbol: destination.symbol,
-                  })}
-                </Text>
-              </View>
-            )}
-            {unpricedPay && (
-              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-3">
-                <CircleX size={16} className="text-danger" />
-                <Text caption2 className="text-danger flex-1">
-                  {t("Price unavailable for {{symbol}}. Choose another asset to pay with.", { symbol: paySymbol })}
-                </Text>
-              </View>
-            )}
-            {blocked && (
-              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-3">
-                <CircleX size={16} className="text-danger" />
-                <Text caption2 className="text-danger flex-1">
-                  {failed
-                    ? t("Couldn't load asset details. Please try again.")
-                    : t("This asset is no longer available on {{network}}. Choose another asset to send.", {
-                        network: networkName,
-                      })}
-                </Text>
-              </View>
-            )}
-          </View>
-        </ScrollView>
-        {blocked && (
-          <Button
-            loading={priceFailed ? expired.some(({ isFetching }) => isFetching) : isTokensError && isTokensFetching}
+        {dollars ? (
+          <Text footnote className="text-muted tabular-nums">
+            {`${Number(formatUnits(destinationAmount, destinationDecimals)).toLocaleString(language, { maximumFractionDigits: 6 })} ${destination.symbol}`}
+          </Text>
+        ) : (
+          <Pressable
+            className="flex-row items-center gap-1.5 active:opacity-70"
+            hitSlop={12}
+            role="button"
+            aria-label={t("Switch amount currency")}
             onPress={() => {
-              if (priceFailed) for (const { refetch } of expired) refetch().catch(reportError);
-              else if (isTokensError) refetchTokens().catch(reportError);
-              else router.dismissTo({ pathname: "/send-funds/asset", params: { receiver, ens, chainType, network } });
+              selectionAsync().catch(reportError);
+              router.setParams({ mode: mode === "token" ? undefined : "token" });
             }}
           >
-            <Button.Label>{failed ? t("Try again") : t("Change send asset")}</Button.Label>
-          </Button>
+            <Text footnote className="text-muted tabular-nums">
+              {mode === "usd"
+                ? `${Number(formatUnits(destinationAmount, destinationDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${destination?.symbol ?? ""}`
+                : usd(Number(formatUnits(floorCents(usdAmount), 18)), language)}
+            </Text>
+            <ArrowUpDown size={16} className="text-muted" />
+          </Pressable>
         )}
-        {!exceeds && !unpriced && !unpricedPay && !blocked && (
-          <Button
-            loading={waiting}
-            disabled={destinationAmount <= 0n || fromAmount <= 0n || !pay || !destination || waiting}
-            onPress={() => {
-              if (routed && !swapSheetHidden) {
-                setSwapOpen(true);
-                return;
+        <View className="min-h-11 justify-center">
+          {blocked ? (
+            <Retry
+              message={
+                failed
+                  ? t("Couldn't load asset details. Please try again.")
+                  : t("This asset is no longer available on {{network}}. Choose another asset to send.", {
+                      network: networkName,
+                    })
               }
-              proceed();
-            }}
-          >
-            <Button.Label>
-              {destinationAmount <= 0n ? t("Enter amount") : pay ? t("Review") : t("Select an asset")}
-            </Button.Label>
-          </Button>
-        )}
+              action={failed ? (lookingUp ? t("Loading") : t("Try again")) : t("Change asset")}
+              onRetry={() => {
+                if (priceFailed) for (const { refetch } of expired) refetch().catch(reportError);
+                else if (isTokensError) refetchTokens().catch(reportError);
+                else changeAsset();
+              }}
+            />
+          ) : exceeds || unpriced || unpricedPay || coarse ? (
+            <Text role="alert" footnote className={cn("text-center", coarse ? "text-warning" : "text-danger")}>
+              {exceeds
+                ? t("Insufficient balance. Try a different amount.")
+                : unpriced
+                  ? t("Price unavailable for {{symbol}}. Choose another asset to send.", { symbol: destination.symbol })
+                  : unpricedPay
+                    ? t("Price unavailable for {{symbol}}. Choose another asset to pay with.", { symbol: paySymbol })
+                    : t("{{symbol}} can’t represent this amount. ${{amount}} will be sent.", {
+                        symbol: destination?.symbol,
+                        amount: Number(formatUnits(sentUSD, 18)).toLocaleString(language, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        }),
+                      })}
+            </Text>
+          ) : (
+            destination && (
+              <Pressable
+                role="button"
+                aria-label={t("Change what they receive")}
+                className="min-h-11 flex-row items-center gap-1 active:opacity-70"
+                onPress={changeAsset}
+              >
+                <Text footnote className="text-muted">
+                  {t("They receive {{symbol}} on {{network}}", { symbol: destination.symbol, network: networkName })}
+                </Text>
+                <ChevronRight size={16} className="text-subtle" />
+              </Pressable>
+            )
+          )}
+        </View>
       </View>
+      <View className="flex-row gap-2 px-5 pb-2">
+        <Pressable
+          role="button"
+          aria-label={t("Pay with")}
+          className="min-h-15 flex-1 flex-row items-center gap-3 rounded-2xl bg-surface px-3.5 py-2 active:bg-surface-secondary"
+          onPress={() => {
+            setPayOpen(true);
+          }}
+        >
+          <AssetLogo
+            uri={payLogoURI}
+            symbol={paySymbol}
+            width={40}
+            height={40}
+            chainId={payChain}
+            network={payChain !== chain.id}
+          />
+          <View className="flex-1">
+            <Text subHeadline numberOfLines={1}>
+              {pay
+                ? paySymbol === "USDC" && payChain === chain.id
+                  ? t("Your balance")
+                  : assetTitle(pay, t("Dollars (USDC)"))
+                : t("Select an asset")}
+            </Text>
+            <Text footnote sensitive className="text-muted tabular-nums">
+              {pay ? usd(Number(formatUnits(floorCents(payUSD), 18)), language) : " "}
+            </Text>
+          </View>
+          <ChevronDown size={18} className="text-subtle" />
+        </Pressable>
+        <Button
+          variant="secondary"
+          disabled={available === 0n || !destination}
+          onPress={() => {
+            setEntry({ mode: "max", pick, text: "" });
+          }}
+        >
+          <Button.Label>{t("Use all")}</Button.Label>
+        </Button>
+      </View>
+      <Keypad
+        decimals={mode === "usd" || dollars ? 2 : Math.min(8, destinationDecimals)}
+        value={value === "0" ? "" : value}
+        onChange={change}
+      />
+      <Footer>
+        <Button
+          loading={waiting && !blocked && destinationAmount > 0n}
+          disabled={
+            destinationAmount <= 0n ||
+            fromAmount <= 0n ||
+            !pay ||
+            !destination ||
+            waiting ||
+            exceeds ||
+            unpriced ||
+            unpricedPay ||
+            blocked
+          }
+          onPress={proceed}
+        >
+          <Button.Label>{t("Review transfer")}</Button.Label>
+        </Button>
+      </Footer>
       <PaySheet
         open={payOpen}
         assets={candidates}
+        selected={pay}
         onClose={() => {
           setPayOpen(false);
         }}
-        onSelect={(selected, chainId) => {
+        onSelect={(asset, chainId) => {
           router.setParams({
-            asset: selected,
+            asset,
             fromChain: String(chainId),
             toChain: String(destinationChain),
             ...(destination && { toToken: destination.address }),
           });
         }}
-      />
-      <SwapSheet
-        open={swapOpen}
-        onClose={() => {
-          setSwapOpen(false);
-        }}
-        onContinue={() => {
-          setSwapOpen(false);
-          proceed();
-        }}
-        payChain={payChain}
-        paySymbol={paySymbol}
-        payUri={payLogoURI}
-        toChain={destinationChain}
-        toSymbol={destination?.symbol}
-        toUri={destination?.logoURI}
       />
     </SafeView>
   );
@@ -586,16 +502,9 @@ function deliveredToken(item: PortfolioAsset) {
   return item.market === marketWETH(item.chainId) ? zeroAddress : item.asset;
 }
 
-function formatAmount(value: bigint, decimals: number, digits: number) {
-  const [whole = "0", part = ""] = formatUnits(value, decimals).split(".");
-  let result = `${whole}.${part.slice(0, digits)}`;
-  while (result.includes(".") && (result.endsWith("0") || result.endsWith("."))) result = result.slice(0, -1);
-  return result;
-}
-
 const empty: Entry = { mode: "token", text: "" };
 
-type Entry = { mode: "max" | "token" | "usd"; pick?: { asset: string; chain: number }; text: string; typed?: boolean };
+type Entry = { mode: "max" | "token" | "usd"; pick?: { asset: string; chain: number }; text: string };
 
 type PriceErrors = WeakMap<WeakKey, [dataUpdatedAt: number, errorUpdateCount: number]>;
 

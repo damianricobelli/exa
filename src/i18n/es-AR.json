@@ -412,5 +412,8 @@
   "You can receive from your own account, a relative with your last name or a company. Money from other people is returned.": "Podés recibir de tu cuenta, de un familiar con tu apellido o de una empresa. Lo de otras personas se devuelve.",
   "You can receive from your own account or a company.": "Podés recibir de tu cuenta o de una empresa.",
   "The account provider asks for it to confirm it's you.": "El proveedor de la cuenta la pide para confirmar que sos vos.",
-  "It takes a moment. You can close this screen and we'll let you know.": "Tarda un momento. Podés cerrar esta pantalla y te avisamos."
+  "It takes a moment. You can close this screen and we'll let you know.": "Tarda un momento. Podés cerrar esta pantalla y te avisamos.",
+  "You have another operation in progress": "Tenés otra operación en curso",
+  "Check that the destination accepts {{symbol}} on {{network}}. A transfer to another network can't be recovered.": "Confirmá que el destino acepta {{symbol}} en {{network}}. Un envío a otra red no se puede recuperar.",
+  "If it's an exchange account, pick the network it shows. If it asks for a memo, you can't send to it from here.": "Si es una cuenta de un exchange, elegí la red que te indica. Si pide un memo, no se puede usar desde acá."
 }

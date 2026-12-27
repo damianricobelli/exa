@@ -1,20 +1,8 @@
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
-import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import {
-  cancelAnimation,
-  Easing,
-  FadeIn,
-  FadeOut,
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
+import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
-import { impactAsync, ImpactFeedbackStyle, notificationAsync, NotificationFeedbackType } from "expo-haptics";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
 import { ChainType } from "@lifi/sdk";
@@ -27,7 +15,6 @@ import {
   erc4626Abi,
   formatUnits,
   getAddress,
-  isAddress,
   isAddressEqual,
   maxUint256,
   parseAbi,
@@ -44,14 +31,10 @@ import shortenHex from "@exactly/common/shortenHex";
 import { Address } from "@exactly/common/validation";
 import { WAD, withdrawLimit } from "@exactly/lib";
 
-import { ArrowDown } from "../../generated/icons/ArrowDown";
-import { Check } from "../../generated/icons/Check";
-import { Info } from "../../generated/icons/Info";
-import { OctagonX } from "../../generated/icons/OctagonX";
-import { TriangleAlert } from "../../generated/icons/TriangleAlert";
-import { X } from "../../generated/icons/X";
+import Retry from "./Retry";
+import { CircleAlert } from "../../generated/icons/CircleAlert";
+import { Hourglass } from "../../generated/icons/Hourglass";
 import { estimateCalls } from "../../utils/accountClient";
-import cn from "../../utils/cn";
 import decodeProposal from "../../utils/decodeProposal";
 import ensOptions, { ensName } from "../../utils/ensOptions";
 import estimate from "../../utils/estimate";
@@ -64,13 +47,16 @@ import {
   lifiChainsOptions,
   lifiTokensOptions,
   quoteValidity,
+  reachOptions,
   routeCalls,
   statsOptions,
   statusOptions,
   trackable,
 } from "../../utils/lifi";
 import networkOptions, { marketWETH } from "../../utils/networkOptions";
+import { fiatPrefix } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
+import plainAmount from "../../utils/plainAmount";
 import { format } from "../../utils/precision";
 import queryClient, { migrateContacts } from "../../utils/queryClient";
 import reportError, { classifyError } from "../../utils/reportError";
@@ -86,21 +72,25 @@ import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import useEstimateContractGas from "../../utils/wagmi/useEstimateContractGas";
-import AnimatedView from "../shared/AnimatedView";
+import AmountDisplay from "../shared/AmountDisplay";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
+import Footer from "../shared/Footer";
 import Header from "../shared/Header";
-import IconButton from "../shared/IconButton";
-import ResultView from "../shared/ResultView";
+import InfoSheet from "../shared/InfoSheet";
+import PendingNotice from "../shared/PendingNotice";
+import Prompt from "../shared/Prompt";
 import SafeView from "../shared/SafeView";
-import Separator from "../shared/Separator";
+import SelectSheet from "../shared/SelectSheet";
 import Skeleton from "../shared/Skeleton";
-import ExaSpinner from "../shared/Spinner";
+import StatusView from "../shared/StatusView";
+import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
-import TextButton from "../shared/TextButton";
 import TransactionDetails from "../shared/TransactionDetails";
 import TransferSteps from "../shared/TransferSteps";
+import Warning from "../shared/Warning";
 
 import type { ExtendedTransactionInfo } from "@lifi/sdk";
 import type { Hex, Log } from "viem";
@@ -174,6 +164,7 @@ export default function Confirm() {
   const isNativeTransfer = !!external && externalAddress === zeroAddress;
 
   const { data: chains } = useQuery(lifiChainsOptions);
+  const { data: reach } = useQuery(reachOptions);
   const { data: tokens, isFetching: isTokensFetching, refetch: refetchTokens } = useQuery(lifiTokensOptions);
   const routed =
     destinationChain !== payChain ||
@@ -187,7 +178,6 @@ export default function Confirm() {
     enabled: !market && !!external,
   });
   const payPrice = market ? market.usdPrice : parseAmount(payStats?.priceUSD ?? external?.priceUSD, 18);
-  useQuery<boolean>({ queryKey: ["settings", "advanced-mode"] });
   const networkName =
     chains?.find((item) => item.id === destinationChain)?.name ??
     alchemyChains.get(destinationChain)?.name ??
@@ -258,11 +248,10 @@ export default function Confirm() {
   const fromAmount = whole ? balance - gasReserve : requestedFrom;
   const destinationAmount = routed ? requestedAmount : fromAmount;
 
+  const [sheet, setSheet] = useState<"address" | "cost" | "network">();
   const [confirmed, setConfirmed] = useState<Awaited<ReturnType<typeof getRouteFrom>>>();
   const [denied, setDenied] = useState<string[]>([]);
   const [enableSimulations, setEnableSimulations] = useState(true);
-  const [room, setRoom] = useState(0);
-  const [longest, setLongest] = useState(0);
 
   const {
     request: proposeSimulation,
@@ -691,11 +680,7 @@ export default function Confirm() {
   const receipt = sentReceipt ?? (restored?.data?.status === "success" ? restored.data.receipts?.[0] : undefined);
   const submittedAt = submission?.at ?? mutatedAt;
 
-  const web = Platform.OS === "web";
-  const hold = useSharedValue(0);
-
   function retry() {
-    hold.value = 0;
     if (submitted) {
       send(true);
       return;
@@ -706,8 +691,6 @@ export default function Confirm() {
     setEnableSimulations(true);
     reset();
   }
-
-  const fillStyle = useAnimatedStyle(/* istanbul ignore next */ () => ({ width: `${hold.value * 100}%` }));
 
   const sendReady = useMemo(() => {
     if (
@@ -845,7 +828,6 @@ export default function Confirm() {
     if (!executionHash) return;
     queryClient.invalidateQueries({ queryKey: payNetworkOptions.queryKey }).catch(reportError);
   }, [executionHash]); // eslint-disable-line @eslint-react/exhaustive-deps -- query key changes every render
-  const exit = market ? "/activity" : "/";
 
   useEffect(() => {
     if (!resumed || !success) return;
@@ -918,7 +900,6 @@ export default function Confirm() {
     : 0;
   const receivedAmount = receivedTokens.toLocaleString(language, { maximumFractionDigits: 8 });
   const receivedSymbol = received?.symbol ?? "";
-  const receivedSize = room && longest ? Math.min(30, Math.max(14, Math.floor((probe * room * 0.9) / longest))) : 30;
 
   const totalAmount = route ? BigInt(route.estimate.fromAmount) : fromAmount;
   const feePercent = useMemo(() => {
@@ -1019,23 +1000,6 @@ export default function Confirm() {
       )
     : undefined;
   const sendable = sendReady && !failure && !shortfall;
-  const sendableRef = useRef(sendable);
-  useEffect(() => {
-    sendableRef.current = sendable;
-    if (sendable || submitted || pending) return;
-    cancelAnimation(hold);
-    hold.value = 0;
-  }, [hold, pending, sendable, submitted]);
-
-  function held() {
-    if (!sendableRef.current) {
-      hold.value = 0;
-      return;
-    }
-    notificationAsync(NotificationFeedbackType.Success).catch(reportError);
-    send(false);
-  }
-
   const focused = useIsFocused();
   useCover(focused && (pending || success || sendError));
 
@@ -1060,628 +1024,496 @@ export default function Confirm() {
     );
   }
 
+  const short = shortenHex(receiver, 4, 4);
+  const recipient = ens || short;
+  const dollars = received?.symbol === "USDC";
+  const receivedText = received
+    ? dollars
+      ? usd(receivedUSD, language)
+      : `${receivedAmount} ${receivedSymbol}`
+    : undefined;
+  const paidText = `${Number(formatUnits(totalAmount, payDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${paySymbol ?? ""}`;
+  const paidUSD = Number(formatUnits((totalAmount * payPrice) / 10n ** BigInt(payDecimals), 18));
+  const cost =
+    networkFeeUSD === undefined || (routed && feePercent === undefined)
+      ? undefined
+      : networkFeeUSD + (paidUSD * (feePercent ?? 0)) / 100;
+  const networks =
+    typeof network === "string" || !receiverHex || !destination
+      ? []
+      : [...new Set([payChain, destinationChain, ...(reach?.[payChain] ?? [])])]
+          .flatMap((id) => {
+            const token = tokens?.find(
+              (item) => item.chainId === (id as typeof item.chainId) && item.symbol === destination.symbol,
+            );
+            const item = chains?.find((candidate) => candidate.id === id);
+            return token && item?.chainType === ChainType.EVM ? [{ id, name: item.name, token }] : [];
+          })
+          .sort((a, b) => Number(b.id === payChain) - Number(a.id === payChain) || a.name.localeCompare(b.name));
+  const closeSheet = () => {
+    setSheet(undefined);
+  };
+
+  function changeAsset() {
+    router.dismissTo({
+      pathname: "/send-funds/asset",
+      params: { receiver: receiverParameter, ens: ensParameter, chainType, network },
+    });
+  }
+
+  function changeAmount() {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    const [kind, units, places = String(destination?.decimals ?? 18)] =
+      typeof entry === "string" ? entry.split(":") : [];
+    if (kind === "max") queryClient.setQueryData(["draft", "send-funds/amount"], { mode: "max", text: "" });
+    else if ((kind === "usd" || kind === "token") && units && /^\d+$/.test(units) && /^\d+$/.test(places)) {
+      queryClient.setQueryData(["draft", "send-funds/amount"], {
+        mode: kind,
+        text: formatUnits(BigInt(units), kind === "usd" ? 18 : Number(places)),
+      });
+    }
+    router.replace({
+      pathname: "/send-funds/amount",
+      params: {
+        receiver: receiverParameter,
+        ens: ensParameter,
+        chainType,
+        network,
+        asset: assetParameter,
+        fromChain,
+        toChain,
+        toToken,
+        mode: display ?? kind,
+      },
+    });
+  }
+
+  function recover() {
+    switch (failure) {
+      case "asset":
+      case "route":
+        changeAsset();
+        break;
+      case "balance":
+        queryClient.invalidateQueries({ queryKey: ["lifi", "balances"] }).catch(reportError);
+        queryClient.invalidateQueries({ queryKey: payNetworkOptions.queryKey }).catch(reportError);
+        changeAsset();
+        break;
+      case "ens":
+        if (isResolveError) refetchResolved().catch(reportError);
+        else router.dismissTo("/send-funds");
+        break;
+      case "liquidity":
+        changeAmount();
+        break;
+      case "prepare":
+      case "queued":
+        if (market) {
+          ((routed ? bridgeProposeError : proposeError)
+            ? routed
+              ? refetchBridgePropose()
+              : refetchPropose()
+            : refetchTransferEstimate()
+          ).catch(reportError);
+        } else {
+          (wrapError
+            ? refetchWrap()
+            : routed
+              ? refetchTransferEstimate()
+              : isNativeTransfer
+                ? refetchTransferEstimate().then(({ error }) => error && refetchWrap())
+                : Promise.all([refetchErc20Transfer(), refetchTransferEstimate()])
+          ).catch(reportError);
+        }
+        break;
+      default:
+        (destinationFailure ? refetchTokens() : refetchRoute()).catch(reportError);
+    }
+  }
+
   if (!pending && !sendError && !success) {
-    return (
-      <SafeView className="size-full">
-        <View className="gap-5 size-full px-5 py-4">
-          <Header
-            className="-mt-2 px-0 py-0"
-            title={t("Send")}
-            onBack={() => {
-              if (router.canGoBack()) {
-                router.back();
-                return;
-              }
-              const [kind, units, places = String(destination?.decimals ?? 18)] =
-                typeof entry === "string" ? entry.split(":") : [];
-              if (kind === "max") queryClient.setQueryData(["draft", "send-funds/amount"], { mode: "max", text: "" });
-              else if ((kind === "usd" || kind === "token") && units && /^\d+$/.test(units) && /^\d+$/.test(places)) {
-                queryClient.setQueryData(["draft", "send-funds/amount"], {
-                  mode: kind,
-                  text: formatUnits(BigInt(units), kind === "usd" ? 18 : Number(places)),
-                });
-              }
-              router.replace({
-                pathname: "/send-funds/amount",
-                params: {
-                  receiver: receiverParameter,
-                  ens: ensParameter,
-                  chainType,
-                  network,
-                  asset: assetParameter,
-                  fromChain,
-                  toChain,
-                  toToken,
-                  ...((display === undefined ? kind === "usd" : display === "usd") && { mode: "usd" }),
-                },
-              });
-            }}
-          />
-          <View className="flex-1 relative gap-4">
-            <ScrollView
-              className="flex-1"
-              showsVerticalScrollIndicator={false}
-              onLayout={({ nativeEvent }) => {
-                setRoom(nativeEvent.layout.width);
-              }}
-              contentContainerClassName="grow justify-between gap-6"
-            >
-              <View className="gap-4 items-center pt-3">
-                <View className="gap-1 items-center w-full">
-                  {received ? (
-                    <>
-                      <View
-                        aria-hidden
-                        className="absolute opacity-0"
-                        onLayout={({ nativeEvent }) => {
-                          setLongest(nativeEvent.layout.width);
-                        }}
-                      >
-                        <Text style={{ fontSize: probe }} numberOfLines={1}>
-                          {receivedAmount}
-                        </Text>
-                        <Text style={{ fontSize: probe }} numberOfLines={1}>
-                          {receivedSymbol}
-                        </Text>
-                      </View>
-                      <AssetLogo uri={received.logoURI} symbol={received.symbol} width={40} height={40} />
-                      <Text
-                        className="w-full text-center"
-                        style={{ fontSize: receivedSize, lineHeight: Math.round(receivedSize * 1.3) }}
-                        numberOfLines={2}
-                      >
-                        {`${receivedAmount} ${receivedSymbol}`}
-                      </Text>
-                      <Text title3 className="text-muted">
-                        {usd(receivedUSD, language)}
-                      </Text>
-                    </>
-                  ) : (
-                    <Skeleton width={220} height={39} />
-                  )}
-                </View>
-                <ArrowDown size={24} className="text-link" />
-                <Recipient address={receiverHex ?? receiver} name={ens} />
-              </View>
-              <View className="gap-4">
-                {!shortfall && !highFee && !retrying && (
-                  <View className="flex-row gap-4 items-center bg-info-soft rounded-xl px-4 py-2">
-                    <Info size={16} className="text-info" />
-                    <Text caption2 className="text-info flex-1">
-                      {t("Make sure the recipient's address supports {{network}} network.", { network: networkName })}
-                    </Text>
-                  </View>
-                )}
-                <View className="gap-2 px-2">
-                  <Detail label={t("Network")}>
-                    <View className="flex-row gap-1 items-center shrink">
-                      <ChainLogo chainId={destinationChain} size={16} />
-                      <Text subHeadline className="shrink">
-                        {networkName}
-                      </Text>
-                    </View>
-                  </Detail>
-                  <Detail label={t("Fees")}>
-                    {ownerPays ? (
-                      <Text subHeadline>{t("Paid by your wallet")}</Text>
-                    ) : sponsored ? (
-                      <Text subHeadline className="text-success">
-                        {t("Free")}
-                      </Text>
-                    ) : networkFeeUSD === undefined ? (
-                      <Skeleton width={60} height={21} />
-                    ) : (
-                      <Text subHeadline>{usd(networkFeeUSD, language)}</Text>
-                    )}
-                  </Detail>
-                  {routed && (
-                    <>
-                      <Detail label={t("Swap fees")} hint={route && t("(via {{provider}})", { provider: route.tool })}>
-                        {feePercent === undefined ? (
-                          <Skeleton width={60} height={21} />
-                        ) : (
-                          <Text subHeadline className={highFee ? "text-warning" : "text-foreground"}>
-                            {`${feePercent.toLocaleString(language, { maximumFractionDigits: 2 })}%`}
-                          </Text>
-                        )}
-                      </Detail>
-                      <Detail label={t("Quote refreshes in")}>
-                        {quoteSeconds === undefined ? (
-                          <Skeleton width={60} height={21} />
-                        ) : (
-                          <Text subHeadline className={quoteExpired ? "text-danger" : "text-foreground"}>
-                            {`${Math.floor(quoteSeconds / 60)}:${String(quoteSeconds % 60).padStart(2, "0")}`}
-                          </Text>
-                        )}
-                      </Detail>
-                      <Detail label={t("Minimum received")}>
-                        {route?.estimate.toAmountMin && received ? (
-                          <Text subHeadline className="text-right">
-                            {`${Number(formatUnits(BigInt(route.estimate.toAmountMin), received.decimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${received.symbol}`}
-                          </Text>
-                        ) : (
-                          <Skeleton width={60} height={21} />
-                        )}
-                      </Detail>
-                    </>
-                  )}
-                  <Detail label={t("Estimated arrival")}>
-                    {arrivalEstimate === undefined ? (
-                      <Skeleton width={60} height={21} />
-                    ) : (
-                      <Text subHeadline className={arrivalEstimate.slow ? "text-warning" : "text-foreground"}>
-                        {t("~{{minutes}} min", { minutes: arrivalEstimate.minutes })}
-                      </Text>
-                    )}
-                  </Detail>
-                  {routed && (
-                    <>
-                      <Separator className="border-border my-1" />
-                      <Detail label={t("Total")}>
-                        {route ? (
-                          <View className="gap-1 items-end shrink">
-                            <View className="flex-row gap-2 items-center">
-                              <AssetLogo
-                                uri={external?.logoURI}
-                                symbol={paySymbol}
-                                width={24}
-                                height={24}
-                                chainId={payChain}
-                                network
-                              />
-                              <Text title2 className="shrink text-right">
-                                {`${Number(formatUnits(totalAmount, payDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${paySymbol}`}
-                              </Text>
-                            </View>
-                            <Text subHeadline className="text-muted">
-                              {usd(
-                                Number(
-                                  formatUnits(floorCents((totalAmount * payPrice) / 10n ** BigInt(payDecimals)), 18),
-                                ),
-                                language,
-                              )}
-                            </Text>
-                          </View>
-                        ) : (
-                          <Skeleton width={140} height={30} />
-                        )}
-                      </Detail>
-                    </>
-                  )}
-                </View>
-              </View>
-            </ScrollView>
-            {repeated && (
-              <View className="flex-row gap-4 items-center bg-warning-soft rounded-xl px-4 py-2">
-                <TriangleAlert size={16} className="text-warning" />
-                <Text caption2 className="text-warning flex-1">
-                  {t("You recently sent this amount to this address. Check your activity before sending it again.")}
-                </Text>
-              </View>
-            )}
-            {shortfall ? (
-              <View className="flex-row gap-4 items-center bg-danger-soft rounded-xl px-4 py-2">
-                <TriangleAlert size={16} className="text-danger" />
-                <Text caption2 className="text-danger flex-1">
-                  {shortfall}
-                </Text>
-                {reducible && !whole && (
-                  <Text
-                    caption2
-                    emphasized
-                    className="text-danger"
-                    role="button"
-                    onPress={() => {
-                      setFit(true);
-                    }}
-                  >
-                    {t("Use max")}
-                  </Text>
-                )}
-              </View>
-            ) : highFee && !transient ? (
-              <View className="flex-row gap-4 items-center bg-warning-soft rounded-xl px-4 py-2">
-                <TriangleAlert size={16} className="text-warning" />
-                <Text caption2 className="text-warning flex-1">
-                  {t("High swap fee of {{percent}}%. Proceed with caution.", {
-                    percent: feePercent.toLocaleString(language, { maximumFractionDigits: 2 }),
-                  })}
-                </Text>
-              </View>
-            ) : retrying ? (
-              <View className="flex-row gap-4 items-center bg-info-soft rounded-xl px-4 py-2">
-                <Info size={16} className="text-info" />
-                <Text caption2 className="text-info flex-1">
-                  {retrying}
-                </Text>
-              </View>
-            ) : null}
+    if (failure) {
+      const [title, description, action] = {
+        asset: [t("This asset can’t be sent"), t("Try sending a different asset"), t("Change asset")],
+        balance: [t("Insufficient balance"), t("Your balance is now lower than this amount"), t("Change asset")],
+        ens: [
+          t("We couldn’t confirm {{name}} on {{network}}", { name, network: networkName }),
+          isResolveError ? t("Try again in a moment") : t("Check the recipient and try again"),
+          isResolveError ? t("Try again") : t("Change recipient"),
+        ],
+        liquidity: [
+          t("Not enough liquidity for this amount currently"),
+          t("Try sending a smaller amount"),
+          t("Change amount"),
+        ],
+        prepare: [t("We couldn’t prepare this transfer"), t("Try again in a moment"), t("Try again")],
+        queued: [
+          t("You have another operation in progress"),
+          t("You can send this as soon as your previous operation finishes."),
+          t("Try again"),
+        ],
+        quote: [t("We can’t get a quote right now"), t("Try again in a moment"), t("Try again")],
+        route: [
+          t("No route available for this transfer."),
+          t("Try sending a different asset or network"),
+          t("Change asset"),
+        ],
+      }[failure];
+      return (
+        <SafeView className="size-full bg-background">
+          <Header title={t("Review your transfer")} onBack={changeAmount} />
+          <Prompt icon={failure === "queued" ? Hourglass : CircleAlert} title={title ?? ""} description={description}>
+            {failure === "queued" && <PendingNotice />}
             <Button
-              disabled={!sendable}
               loading={
-                isGateLoading ||
-                isResolving ||
-                (routed
-                  ? route
-                    ? !market && !transferEstimate && isTransferEstimating
-                    : isRouteFetching || (!destination && isTokensFetching)
-                  : market
-                    ? !proposeSimulation && !proposeError && isProposePending
-                    : isErc20TransferSimulating || isWrapFetching || isTransferEstimating)
+                failure === "ens"
+                  ? isResolveFetching
+                  : (failure === "prepare" || failure === "queued" || failure === "quote") &&
+                    (isRouteFetching ||
+                      isTokensFetching ||
+                      isErc20TransferSimulating ||
+                      isWrapFetching ||
+                      isTransferEstimating)
               }
-              className="overflow-hidden"
-              {...(web
-                ? {
-                    onPress: () => {
-                      send(false);
-                    },
-                  }
-                : {
-                    onPressIn: () => {
-                      impactAsync(ImpactFeedbackStyle.Light).catch(reportError);
-                      hold.value = withSequence(
-                        withTiming(1, { duration: 1500, easing: Easing.linear }),
-                        withTiming(
-                          1,
-                          { duration: 120 },
-                          /* istanbul ignore next */ (finished) => {
-                            if (finished) scheduleOnRN(held);
-                          },
-                        ),
-                      );
-                    },
-                    onPressOut: () => {
-                      if (hold.value < 1) hold.value = withTiming(0, { duration: 200 });
-                    },
-                  })}
+              onPress={recover}
             >
-              {!web && (
-                <AnimatedView
-                  style={[StyleSheet.absoluteFill, fillStyle]}
-                  className="bg-background opacity-20 rounded-tr-xl rounded-br-xl"
-                  pointerEvents="none"
-                />
-              )}
-              <Button.Label>
-                {web
-                  ? t("Send {{symbol}}", { symbol: destination?.symbol ?? "" })
-                  : t("Hold to send {{symbol}}", { symbol: destination?.symbol ?? "" })}
-              </Button.Label>
+              <Button.Label>{action}</Button.Label>
             </Button>
-            {failure && (
-              <AnimatedView
-                entering={FadeIn}
-                exiting={FadeOut}
-                key={failure}
-                className="absolute bg-background inset-0"
-              >
-                <View className="flex-1 gap-8 items-center p-10">
-                  <OctagonX size={48} className="text-danger" />
-                  <Text title className="text-center">
-                    {failure === "asset"
-                      ? t("This asset can’t be sent")
-                      : failure === "balance"
-                        ? t("Insufficient balance")
-                        : failure === "route"
-                          ? t("No route available for this transfer.")
-                          : failure === "liquidity"
-                            ? t("Not enough liquidity for this amount currently")
-                            : failure === "queued"
-                              ? t("You have a pending request")
-                              : failure === "prepare"
-                                ? t("We couldn’t prepare this transfer")
-                                : failure === "ens"
-                                  ? t("We couldn’t confirm {{name}} on {{network}}", { name, network: networkName })
-                                  : t("We can’t get a quote right now")}
-                  </Text>
-                  <Text body className="text-muted text-center">
-                    {failure === "asset"
-                      ? t("Try sending a different asset")
-                      : failure === "balance"
-                        ? t("Your balance is now lower than this amount")
-                        : failure === "route"
-                          ? t("Try sending a different asset or network")
-                          : failure === "liquidity"
-                            ? t("Try sending a smaller amount")
-                            : failure === "queued"
-                              ? t("Wait for it to be processed before sending again")
-                              : failure === "ens" && !isResolveError
-                                ? t("Check the recipient and try again")
-                                : t("Try again in a moment")}
-                  </Text>
-                </View>
-                <Button
-                  loading={
-                    failure === "ens"
-                      ? isResolveFetching
-                      : failure !== "asset" &&
-                        failure !== "balance" &&
-                        failure !== "route" &&
-                        failure !== "liquidity" &&
-                        (isRouteFetching ||
-                          isTokensFetching ||
-                          isErc20TransferSimulating ||
-                          isWrapFetching ||
-                          isTransferEstimating)
-                  }
-                  onPress={() => {
-                    switch (failure) {
-                      case "balance":
-                        queryClient.invalidateQueries({ queryKey: ["lifi", "balances"] }).catch(reportError);
-                        queryClient.invalidateQueries({ queryKey: payNetworkOptions.queryKey }).catch(reportError);
-                      // falls through
-                      case "asset":
-                      case "route":
-                        router.dismissTo({
-                          pathname: "/send-funds/asset",
-                          params: { receiver: receiverParameter, ens: ensParameter, chainType, network },
-                        });
-                        break;
-                      case "liquidity":
-                        router.dismissTo({
-                          pathname: "/send-funds/amount",
-                          params: { asset: assetParameter, fromChain, toChain, toToken },
-                        });
-                        break;
-                      case "prepare":
-                      case "queued":
-                        if (market) {
-                          ((routed ? bridgeProposeError : proposeError)
-                            ? routed
-                              ? refetchBridgePropose()
-                              : refetchPropose()
-                            : refetchTransferEstimate()
-                          ).catch(reportError);
-                        } else {
-                          (wrapError
-                            ? refetchWrap()
-                            : routed
-                              ? refetchTransferEstimate()
-                              : isNativeTransfer
-                                ? refetchTransferEstimate().then(({ error }) => error && refetchWrap())
-                                : Promise.all([refetchErc20Transfer(), refetchTransferEstimate()])
-                          ).catch(reportError);
-                        }
-                        break;
-                      case "ens":
-                        if (isResolveError) refetchResolved().catch(reportError);
-                        else router.dismissTo("/send-funds");
-                        break;
-                      default:
-                        (destinationFailure ? refetchTokens() : refetchRoute()).catch(reportError);
-                    }
-                  }}
-                >
-                  <Button.Label>
-                    {failure === "asset" || failure === "balance" || failure === "route"
-                      ? t("Change send asset")
-                      : failure === "liquidity"
-                        ? t("Change send amount")
-                        : failure === "ens" && !isResolveError
-                          ? t("Change recipient")
-                          : t("Try again")}
-                  </Button.Label>
-                </Button>
-              </AnimatedView>
+          </Prompt>
+        </SafeView>
+      );
+    }
+    return (
+      <SafeView className="size-full bg-background">
+        <Header title={t("Review your transfer")} onBack={changeAmount} />
+        <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-4">
+          <View className="items-center gap-2 pb-4">
+            <AssetLogo
+              uri={received?.logoURI}
+              symbol={destination?.symbol}
+              width={56}
+              height={56}
+              chainId={destinationChain}
+              network
+            />
+            <Text subHeadline className="pt-2 text-center">
+              {ens ? t("{{name}} receives", { name: ens }) : t("They receive")}
+            </Text>
+            {received ? (
+              <AmountDisplay
+                size={40}
+                prefix={dollars ? fiatPrefix("USD", language) : ""}
+                suffix={dollars ? "" : ` ${received.symbol}`}
+                value={dollars ? receivedUSD.toFixed(2) : plainAmount(received.amount, received.decimals, 8)}
+              />
+            ) : (
+              <Skeleton width={180} height={44} />
             )}
+            {!dollars && (
+              <Text footnote className="text-muted tabular-nums">
+                {received ? usd(receivedUSD, language) : " "}
+              </Text>
+            )}
+            <Pressable
+              role="button"
+              aria-label={`${t("Address")} ${receiver}`}
+              className="active:opacity-70"
+              hitSlop={12}
+              onPress={() => {
+                setSheet("address");
+              }}
+            >
+              <Text footnote className="text-muted">
+                {short}
+              </Text>
+            </Pressable>
           </View>
-        </View>
+          <View>
+            <Term label={t("You pay")} loading={!paySymbol || (routed && !route)} value={paidText} />
+            {routed && destination && (
+              <Term
+                label={t("Conversion included")}
+                value={
+                  paySymbol === destination.symbol
+                    ? t("{{symbol}} from {{network}}", {
+                        symbol: destination.symbol,
+                        network: payNetwork?.name ?? String(payChain),
+                      })
+                    : t("{{from}} to {{to}}", { from: paySymbol ?? "", to: destination.symbol })
+                }
+              />
+            )}
+            <Term
+              label={t("Cost")}
+              loading={!ownerPays && cost === undefined}
+              value={ownerPays ? t("Paid by your wallet") : cost ? usd(cost, language) : t("Free")}
+              onPress={
+                routed
+                  ? () => {
+                      setSheet("cost");
+                    }
+                  : undefined
+              }
+            />
+            <Term
+              label={t("Arrives")}
+              loading={!arrivalEstimate}
+              value={t("~{{minutes}} min", { minutes: arrivalEstimate?.minutes ?? 1 })}
+            />
+            <Term
+              label={t("Network")}
+              leading={<ChainLogo chainId={destinationChain} size={24} />}
+              value={networkName}
+              onPress={
+                networks.length > 1
+                  ? () => {
+                      setSheet("network");
+                    }
+                  : undefined
+              }
+            />
+          </View>
+          <Text footnote className="text-muted">
+            {t(
+              "Check that the destination accepts {{symbol}} on {{network}}. A transfer to another network can't be recovered.",
+              {
+                symbol: destination?.symbol ?? "",
+                network: networkName,
+              },
+            )}
+          </Text>
+          {repeated && (
+            <Warning>
+              {t("You recently sent this amount to this address. Check your activity before sending it again.")}
+            </Warning>
+          )}
+          {shortfall ? (
+            reducible && !whole ? (
+              <Retry
+                message={shortfall}
+                action={t("Use all")}
+                onRetry={() => {
+                  setFit(true);
+                }}
+              />
+            ) : (
+              <Warning danger>{shortfall}</Warning>
+            )
+          ) : highFee && !transient ? (
+            <Warning>
+              {t("High swap fee of {{percent}}%. Proceed with caution.", {
+                percent: feePercent.toLocaleString(language, { maximumFractionDigits: 2 }),
+              })}
+            </Warning>
+          ) : (
+            !!retrying && (
+              <Text footnote role="status" className="text-muted">
+                {retrying}
+              </Text>
+            )
+          )}
+        </ScrollView>
+        <Footer>
+          <Button
+            disabled={!sendable}
+            loading={
+              isGateLoading ||
+              isResolving ||
+              (routed
+                ? route
+                  ? !market && !transferEstimate && isTransferEstimating
+                  : isRouteFetching || (!destination && isTokensFetching)
+                : market
+                  ? !proposeSimulation && !proposeError && isProposePending
+                  : isErc20TransferSimulating || isWrapFetching || isTransferEstimating)
+            }
+            onPress={() => {
+              send(false);
+            }}
+          >
+            <Button.Label>{t("Send {{amount}}", { amount: receivedText ?? "" })}</Button.Label>
+          </Button>
+        </Footer>
+        <InfoSheet open={sheet === "address"} title={t("Address")} onClose={closeSheet}>
+          <Text className="font-mono">
+            {(receiverHex ? receiver.slice(2) : receiver)
+              .match(/.{1,4}/g)
+              ?.reduce((text, group) => `${text} ${group}`, receiverHex ? "0x" : "")}
+          </Text>
+          <Button
+            variant="secondary"
+            onPress={() => {
+              setStringAsync(receiver)
+                .then(() => {
+                  toast.success(t("Address copied!"), { duration: 1000 });
+                })
+                .catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Copy address")}</Button.Label>
+          </Button>
+        </InfoSheet>
+        <InfoSheet open={sheet === "cost"} title={t("Cost")} onClose={closeSheet}>
+          <View>
+            <Term
+              label={t("Network fee")}
+              loading={networkFeeUSD === undefined}
+              value={ownerPays ? t("Paid by your wallet") : networkFeeUSD ? usd(networkFeeUSD, language) : t("Free")}
+            />
+            <Term
+              label={t("Conversion")}
+              loading={feePercent === undefined}
+              value={`${(feePercent ?? 0).toLocaleString(language, { maximumFractionDigits: 2 })}%`}
+            />
+            <Term
+              label={t("Minimum received")}
+              loading={!route || !received}
+              value={
+                route && received
+                  ? `${Number(formatUnits(BigInt(route.estimate.toAmountMin), received.decimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${received.symbol}`
+                  : ""
+              }
+            />
+            <Term label={t("Provider")} loading={!route} value={route?.tool ?? ""} />
+          </View>
+          <Text footnote role="timer" className="text-muted tabular-nums">
+            {quoteSeconds === undefined ? " " : t("The quote refreshes in {{seconds}} s.", { seconds: quoteSeconds })}
+          </Text>
+        </InfoSheet>
+        <SelectSheet
+          open={sheet === "network"}
+          title={t("Destination network")}
+          placeholder={t("Search network")}
+          heightPercent={networks.length > 7 ? 90 : undefined}
+          note={t(
+            "If it's an exchange account, pick the network it shows. If it asks for a memo, you can't send to it from here.",
+          )}
+          options={networks.map(({ id, name: label }) => ({
+            detail: id === payChain && paySymbol === destination?.symbol ? t("No conversion") : undefined,
+            icon: <ChainLogo chainId={id} size={40} />,
+            label,
+            value: String(id),
+          }))}
+          value={String(destinationChain)}
+          onChange={(id) => {
+            const token = networks.find((item) => String(item.id) === id)?.token;
+            if (!token || !destination) return;
+            router.setParams({
+              toChain: id,
+              toToken: token.address,
+              fromAmount: String(fromAmount),
+              amount: String((destinationAmount * 10n ** BigInt(token.decimals)) / 10n ** BigInt(destination.decimals)),
+            });
+          }}
+          onClose={closeSheet}
+        />
       </SafeView>
     );
   }
 
+  const substatus = routeStatus?.substatus;
+  const unconfirmed = sendError && !failed;
+  const complete = success && !processing && !failed;
+  const late = processing && arrivalEstimate !== undefined && now - submittedAt > arrivalEstimate.minutes * 120_000;
+  const receives = t("{{name}} receives {{amount}}", { name: recipient, amount: receivedText ?? "" });
+  const leave = () => {
+    router.dismissTo("/(main)/(tabs)");
+  };
   return (
-    <ResultView>
-      <View className="flex-1">
-        <View className="gap-10 pb-16">
-          <IconButton
-            className="self-start"
-            icon={X}
-            aria-label={t("Close")}
-            onPress={() => {
-              router.dismissTo(exit);
-            }}
+    <StatusView
+      state={failed ? "failed" : complete ? "done" : "active"}
+      title={failed ? t("The transfer didn't go through") : complete ? t("Sent") : t("Sending")}
+      note={
+        substatus === "REFUNDED"
+          ? t("Funds refunded to your account")
+          : substatus === "REFUND_IN_PROGRESS"
+            ? t("Refunding your funds")
+            : failed
+              ? proposal || success
+                ? undefined
+                : t("Your money is still in your account.")
+              : substatus === "PARTIAL"
+                ? t("Delivered on {{network}} with different tokens", { network: networkName })
+                : receives
+      }
+      onClose={leave}
+      footer={
+        pending ? undefined : sendError ? (
+          <Button onPress={retry}>
+            <Button.Label>{submitted ? t("Check status") : t("Try again")}</Button.Label>
+          </Button>
+        ) : (
+          <Button variant="secondary" onPress={leave}>
+            <Button.Label>{t("Back to home")}</Button.Label>
+          </Button>
+        )
+      }
+    >
+      {pending ? (
+        <Steps
+          steps={[
+            { title: t("Confirm with your passkey"), state: submitted ? "done" : "active" },
+            {
+              title: t("Send the request"),
+              detail: submitted ? t("You can close this screen. The transfer continues.") : undefined,
+              state: submitted ? "active" : "todo",
+            },
+          ]}
+        />
+      ) : unconfirmed ? (
+        <Text footnote className="text-center text-muted">
+          {t("Couldn't confirm this transfer yet.")}
+        </Text>
+      ) : success && proposal ? (
+        <TransferSteps
+          hold={executionHash ? "done" : execution?.executed === false ? "failed" : "active"}
+          unlock={proposal.unlock}
+          delivery={{
+            title: routed ? t("Delivered on {{network}}", { network: networkName }) : t("Sent"),
+            detail: late ? t("It's taking longer than usual. You don't need to do anything.") : undefined,
+            state: executionHash ? (failed ? "failed" : processing ? "active" : "done") : "todo",
+          }}
+        />
+      ) : (
+        success &&
+        routed && (
+          <Steps
+            steps={[
+              { title: t("Confirmed"), state: "done" },
+              {
+                title: t("Delivered on {{network}}", { network: networkName }),
+                detail: late
+                  ? t("It's taking longer than usual. You don't need to do anything.")
+                  : processing && arrivalEstimate
+                    ? t("Estimated arrival ~{{minutes}} min", { minutes: arrivalEstimate.minutes })
+                    : undefined,
+                state: failed ? "failed" : processing ? "active" : "done",
+              },
+            ]}
           />
-          <View className="flex-row justify-center items-center">
-            <View
-              className={cn(
-                "items-center justify-center size-20 rounded-xl",
-                failed
-                  ? "bg-danger-soft"
-                  : success
-                    ? processing
-                      ? "bg-info-soft"
-                      : "bg-success-soft"
-                    : "bg-surface-secondary",
-              )}
-            >
-              {(pending || (sendError && !!submitted)) && <ExaSpinner size="lg" className="text-foreground" />}
-              {success && processing && <ExaSpinner size="lg" className="text-info" />}
-              {success && !processing && !failed && <Check size={48} className="text-success" strokeWidth={2} />}
-              {failed && <X size={48} className="text-danger" strokeWidth={2} />}
-            </View>
-          </View>
-          <View className="gap-5 justify-center items-center">
-            <Text className={cn("text-muted", sendError && !failed && "text-center")} body>
-              <Trans
-                i18nKey={
-                  pending
-                    ? "Sending to <em>{{recipient}}</em>"
-                    : failed
-                      ? "Failed to send to <em>{{recipient}}</em>"
-                      : sendError
-                        ? "Couldn't confirm send to <em>{{recipient}}</em>"
-                        : processing
-                          ? "Processing send to <em>{{recipient}}</em>"
-                          : "Sent to <em>{{recipient}}</em>"
-                }
-                values={{ recipient: ens || shortenHex(receiver, 5, 7) }}
-                components={{ em: <Text emphasized body /> }}
-              />
-            </Text>
-            <Text title>{usd(receivedUSD, language)}</Text>
-            <View className="flex-row gap-1 items-center">
-              <Text emphasized className="text-muted" subHeadline>
-                {receivedAmount}
-              </Text>
-              <Text emphasized className="text-muted" subHeadline>
-                &nbsp;{receivedSymbol}&nbsp;
-              </Text>
-              <AssetLogo height={16} uri={received?.logoURI} symbol={received?.symbol} width={16} />
-            </View>
-            {routed && success && (
-              <Text caption className="text-muted text-center">
-                {routeStatus?.substatus === "REFUNDED"
-                  ? t("Funds refunded to your account")
-                  : routeStatus?.substatus === "PARTIAL"
-                    ? t("Delivered on {{network}} with different tokens", { network: networkName })
-                    : routeStatus?.status === "DONE"
-                      ? t("Funds delivered on {{network}}", { network: networkName })
-                      : routeStatus?.status === "FAILED"
-                        ? t("Transfer failed on {{network}}", { network: networkName })
-                        : routeStatus?.substatus === "WAIT_DESTINATION_TRANSACTION"
-                          ? t("Waiting for {{network}}", { network: networkName })
-                          : routeStatus?.substatus === "REFUND_IN_PROGRESS"
-                            ? t("Refunding your funds")
-                            : t("Delivering on {{network}}", { network: networkName })}
-              </Text>
-            )}
-            {success && proposal && (
-              <View className="self-stretch">
-                <TransferSteps
-                  hold={executionHash ? "done" : execution?.executed === false ? "failed" : "active"}
-                  unlock={proposal.unlock}
-                  delivery={{
-                    title: routed ? t("Delivered on {{network}}", { network: networkName }) : t("Sent"),
-                    state: executionHash ? (failed ? "failed" : processing ? "active" : "done") : "todo",
-                  }}
-                />
-              </View>
-            )}
-            {routed && processing && arrivalEstimate !== undefined && (
-              <Text caption className="text-muted text-center">
-                {now - submittedAt > arrivalEstimate.minutes * 120_000
-                  ? t("Taking longer than expected. You can close this screen safely.")
-                  : t("Estimated arrival ~{{minutes}} min", { minutes: arrivalEstimate.minutes })}
-              </Text>
-            )}
-          </View>
-        </View>
-        {(success || sendError) && (
-          <TransactionDetails
-            hash={execution?.hash ?? hash}
-            chainId={payChain}
-            fee={
-              ownerSent
-                ? t("Paid by your wallet")
-                : sponsored
-                  ? undefined
-                  : networkFeeUSD === undefined || ownerPays
-                    ? "—"
-                    : usd(networkFeeUSD, language)
-            }
-          />
-        )}
-      </View>
-      {!pending && (
-        <View className="flex-2 justify-end gap-6">
-          {success && (
-            <View className="px-5 py-4 items-center">
-              <TextButton
-                footnote
-                hitSlop={20}
-                onPress={() => {
-                  router.dismissTo(exit);
-                }}
-              >
-                {processing && proposal ? t("View pending requests") : t("Close")}
-              </TextButton>
-            </View>
-          )}
-          {sendError && (
-            <View className="px-5 py-4 gap-4">
-              <Button onPress={retry}>
-                <Button.Label>{submitted ? t("Check status") : t("Try again")}</Button.Label>
-              </Button>
-              <TextButton
-                footnote
-                hitSlop={20}
-                onPress={() => {
-                  router.dismissTo(exit);
-                }}
-              >
-                {t("Close")}
-              </TextButton>
-            </View>
-          )}
-        </View>
+        )
       )}
-    </ResultView>
+      {(complete || (failed && !!hash)) && (
+        <TransactionDetails
+          hash={execution?.hash ?? hash}
+          chainId={payChain}
+          fee={
+            ownerSent
+              ? t("Paid by your wallet")
+              : sponsored
+                ? undefined
+                : networkFeeUSD === undefined || ownerPays
+                  ? "—"
+                  : usd(networkFeeUSD, language)
+          }
+        />
+      )}
+    </StatusView>
   );
 }
-
-function Recipient({ address, name }: { address: string; name?: string }) {
-  const { t } = useTranslation();
-  const evm = isAddress(address);
-  const groups = (evm ? address.slice(2) : address).match(/.{1,4}/g) ?? [];
-  return (
-    <View className="gap-1 items-center w-full">
-      {!!name && (
-        <Text title2 className="w-full text-center">
-          {name}
-        </Text>
-      )}
-      <Pressable
-        className="flex-row gap-1 active:opacity-70"
-        hitSlop={10}
-        role="button"
-        aria-label={`${t("Copy address")} ${address}`}
-        onPress={() => {
-          setStringAsync(address)
-            .then(() => {
-              toast.success(t("Address copied!"), { duration: 1000 });
-            })
-            .catch(reportError);
-        }}
-      >
-        {evm && (
-          <Text callout className="font-mono" maxFontSizeMultiplier={1}>
-            0x
-          </Text>
-        )}
-        <Text callout className="text-muted font-mono shrink text-center" maxFontSizeMultiplier={1}>
-          <Text callout className="font-mono">
-            {groups[0]}
-          </Text>
-          {evm
-            ? ` ${groups.slice(1, 5).join(" ")}\n${groups.slice(5, -1).join(" ")} `
-            : ` ${groups.slice(1, -1).join(" ")} `}
-          <Text callout className="font-mono">
-            {groups.at(-1)}
-          </Text>
-        </Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function Detail({ label, hint, children }: { children: React.ReactNode; hint?: string; label: string }) {
-  return (
-    <View className="flex-row gap-1 items-center flex-wrap">
-      <Text footnote className="text-muted shrink">
-        {label}
-      </Text>
-      {!!hint && (
-        <Text footnote className="text-subtle grow basis-0 min-w-10" numberOfLines={1}>
-          {hint}
-        </Text>
-      )}
-      <View className="flex-row shrink ml-auto">{children}</View>
-    </View>
-  );
-}
-
-const probe = 12;
 
 const wrapAbi = parseAbi(["event Deposit(address indexed dst, uint256 wad)"]);
 

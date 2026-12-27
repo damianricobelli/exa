@@ -1628,5 +1628,22 @@
   "It takes a moment. You can close this screen and we'll let you know.": "Tarda un momento. Puedes cerrar esta pantalla y te avisamos.",
   "We couldn't open the account": "No pudimos abrir la cuenta",
   "{{provider}} couldn't verify your details. Support can tell you what happened.": "{{provider}} no pudo verificar tus datos. Soporte puede contarte qué pasó.",
-  "See the bank's details": "Ver los datos del banco"
+  "See the bank's details": "Ver los datos del banco",
+  "Loading": "Cargando",
+  "Change asset": "Cambiar activo",
+  "Change what they receive": "Cambiar lo que recibe",
+  "They receive {{symbol}} on {{network}}": "Recibe {{symbol}} en {{network}}",
+  "You have another operation in progress": "Tienes otra operación en curso",
+  "They receive": "Recibe",
+  "Conversion included": "Conversión incluida",
+  "{{symbol}} from {{network}}": "{{symbol}} desde {{network}}",
+  "{{from}} to {{to}}": "{{from}} a {{to}}",
+  "Check that the destination accepts {{symbol}} on {{network}}. A transfer to another network can't be recovered.": "Confirma que el destino acepta {{symbol}} en {{network}}. Un envío a otra red no se puede recuperar.",
+  "Provider": "Proveedor",
+  "The quote refreshes in {{seconds}} s.": "La cotización se actualiza en {{seconds}} s.",
+  "Destination network": "Red de destino",
+  "If it's an exchange account, pick the network it shows. If it asks for a memo, you can't send to it from here.": "Si es una cuenta de un exchange, elige la red que te indica. Si pide un memo, no se puede usar desde aquí.",
+  "No conversion": "Sin conversión",
+  "The transfer didn't go through": "El envío no salió",
+  "What they'll receive": "Qué va a recibir"
 }

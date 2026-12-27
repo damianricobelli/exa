@@ -16,13 +16,16 @@ export default function useSendCrypto() {
     const locked = typeof network === "string" && scanned === receiver ? network : undefined;
     const params = { receiver, ens, chainType, network: locked };
     router.push(
-      preset.success && chainType === ChainType.EVM && (!locked || locked === fromChain)
+      chainType === ChainType.EVM
         ? {
             pathname: "/send-funds/amount",
             params: {
               ...params,
-              asset: preset.output,
-              ...(typeof fromChain === "string" && { fromChain, toChain: fromChain }),
+              ...(preset.success &&
+                (!locked || locked === fromChain) && {
+                  asset: preset.output,
+                  ...(typeof fromChain === "string" && { fromChain, toChain: fromChain }),
+                }),
             },
           }
         : { pathname: "/send-funds/asset", params },

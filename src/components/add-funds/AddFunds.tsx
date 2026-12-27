@@ -115,7 +115,7 @@ export default function AddFunds() {
       />
       <ScrollView
         className="flex-1"
-        contentContainerClassName="gap-7 pt-2"
+        contentContainerClassName="gap-8 pt-4"
         contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
       >
         {business && transfers !== "completed" ? (

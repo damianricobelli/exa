@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import chain from "@exactly/common/generated/chain";
 
 import ChainLogo from "./ChainLogo";
+import CurrencyLogo from "./CurrencyLogo";
 import Text from "./Text";
 import { getTokenLogoURI } from "../../utils/assetLogos";
 import { lifiTokensOptions } from "../../utils/lifi";
@@ -30,31 +31,34 @@ export default function AssetLogo({
   width: number;
 }) {
   const [failed, setFailed] = useState<string>();
-  const { data: tokens = [] } = useQuery({ ...lifiTokensOptions, enabled: !defaultUri });
+  const { data: tokens = [] } = useQuery({ ...lifiTokensOptions, enabled: !defaultUri && symbol !== "USDC" });
   const source = defaultUri ?? (symbol ? getTokenLogoURI(tokens, symbol, chainId) : undefined);
   const uri = source === failed ? undefined : source;
-  const logo = uri ? (
-    <View className="rounded-full overflow-hidden" style={{ width, height }}>
-      <Image
-        source={{ uri }}
-        recyclingKey={recycling ? uri : undefined}
-        cachePolicy="memory-disk"
-        contentFit="contain"
-        transition={Platform.OS === "web" ? 200 : undefined}
-        placeholderContentFit="cover"
-        style={{ width: "100%", height: "100%" }}
-        onError={() => {
-          setFailed(uri);
-        }}
-      />
-    </View>
-  ) : (
-    <View className="rounded-full bg-surface-secondary items-center justify-center" style={{ width, height }}>
-      <Text className="font-semibold text-muted" style={{ fontSize: width * 0.4 }}>
-        {symbol ? symbol.slice(0, 2).toUpperCase() : "—"}
-      </Text>
-    </View>
-  );
+  const logo =
+    symbol === "USDC" ? (
+      <CurrencyLogo currency="USDC" size={width} />
+    ) : uri ? (
+      <View className="rounded-full overflow-hidden" style={{ width, height }}>
+        <Image
+          source={{ uri }}
+          recyclingKey={recycling ? uri : undefined}
+          cachePolicy="memory-disk"
+          contentFit="contain"
+          transition={Platform.OS === "web" ? 200 : undefined}
+          placeholderContentFit="cover"
+          style={{ width: "100%", height: "100%" }}
+          onError={() => {
+            setFailed(uri);
+          }}
+        />
+      </View>
+    ) : (
+      <View className="rounded-full bg-surface-secondary items-center justify-center" style={{ width, height }}>
+        <Text className="font-semibold text-muted" style={{ fontSize: width * 0.4 }}>
+          {symbol ? symbol.slice(0, 2).toUpperCase() : "—"}
+        </Text>
+      </View>
+    );
   if (!network) return logo;
   return (
     <View style={{ width, height }}>

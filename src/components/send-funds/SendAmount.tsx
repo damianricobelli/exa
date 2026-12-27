@@ -67,6 +67,7 @@ export default function SendAmount() {
       />
       <View className="flex-1 items-center justify-center gap-2 px-5">
         <AmountDisplay
+          editable
           prefix={fiatPrefix(currency, language)}
           value={amount}
           className={insufficient || low ? "text-danger" : undefined}

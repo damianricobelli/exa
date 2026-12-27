@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -15,13 +15,11 @@ import { withdrawLimit } from "@exactly/lib";
 
 import AdvancedSheet from "./AdvancedSheet";
 import NetworkSheet from "./NetworkSheet";
-import { BriefcaseBusiness } from "../../generated/icons/BriefcaseBusiness";
+import Retry from "./Retry";
 import { ChartNoAxesCombined } from "../../generated/icons/ChartNoAxesCombined";
 import { Clock } from "../../generated/icons/Clock";
 import { Ellipsis } from "../../generated/icons/Ellipsis";
 import { SlidersHorizontal } from "../../generated/icons/SlidersHorizontal";
-import { TrendingUp } from "../../generated/icons/TrendingUp";
-import cn from "../../utils/cn";
 import { isUnsupported, revalidateUnsupported } from "../../utils/deployedOptions";
 import { isSendable, isStock, lifiChainsOptions, lifiTokensOptions, reachOptions } from "../../utils/lifi";
 import { marketWETH } from "../../utils/networkOptions";
@@ -42,10 +40,12 @@ import Chip from "../shared/Chip";
 import Header from "../shared/Header";
 import IconButton from "../shared/IconButton";
 import NetworkFilter, { NetworkFilterSheet } from "../shared/NetworkFilter";
+import Row from "../shared/Row";
+import RowSkeleton from "../shared/RowSkeleton";
 import SafeView from "../shared/SafeView";
 import SearchInput from "../shared/SearchInput";
+import Section from "../shared/Section";
 import SetupSheet from "../shared/SetupSheet";
-import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
 import UnsupportedSheet from "../shared/UnsupportedSheet";
 
@@ -301,34 +301,29 @@ export default function AssetSelection() {
   if (typeof receiver !== "string" || !receiver) return <Redirect href="/send-funds" />;
 
   return (
-    <SafeView className="size-full pb-0" keyboard>
-      <View className="gap-5 size-full px-5 py-4 pb-0">
-        <Header
-          className="-mt-2 px-0 py-0"
-          title={t("Select asset to send")}
-          onBack={() => {
-            if (router.canGoBack()) router.back();
-            else
-              router.replace({
-                pathname: "/send-funds",
-                params: typeof receiver === "string" ? { receiver, network } : {},
-              });
-          }}
-          trailing={
-            <IconButton
-              icon={SlidersHorizontal}
-              aria-label={t("Advanced mode")}
-              onPress={() => {
-                setOptions(true);
-              }}
-            />
-          }
-        />
-        <View className="flex-row items-center gap-2">
+    <SafeView className="size-full bg-background pb-0" keyboard>
+      <Header
+        title={t("What they'll receive")}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace({ pathname: "/send-funds", params: { receiver, network } });
+        }}
+        trailing={
+          <IconButton
+            icon={SlidersHorizontal}
+            aria-label={t("Advanced mode")}
+            onPress={() => {
+              setOptions(true);
+            }}
+          />
+        }
+      />
+      <View className="flex-1 gap-3 pt-1">
+        <View className="flex-row items-center gap-2 px-5">
           <SearchInput
             className="flex-1"
+            aria-label={t("Search assets")}
             placeholder={t("Search assets")}
-
             value={query}
             onChangeText={setQuery}
           />
@@ -352,7 +347,7 @@ export default function AssetSelection() {
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            <View className="flex-row gap-2 items-center">
+            <View className="flex-row gap-2 items-center px-5">
               {(advanced && locked === undefined
                 ? [...pills.slice(0, 2), "stocks" as const, ...pills.slice(2)]
                 : pills
@@ -421,32 +416,20 @@ export default function AssetSelection() {
           !checking &&
           !isTokensError &&
           !reachFailed && (
-            <View className="flex-row p-3 rounded-xl bg-surface-secondary">
-              <Text className="flex-1 text-muted" subHeadline>
-                {t("This QR code is for {{network}}. You have nothing to send there.", {
-                  network:
-                    chains?.find((item) => item.id === locked)?.name ?? alchemyChains.get(locked)?.name ?? network,
-                })}
-              </Text>
-            </View>
+            <Text footnote role="status" className="px-5 text-muted">
+              {t("This QR code is for {{network}}. You have nothing to send there.", {
+                network: chains?.find((item) => item.id === locked)?.name ?? alchemyChains.get(locked)?.name ?? network,
+              })}
+            </Text>
           )}
         {reachFailed && (
-          <View className="flex-row gap-2 items-center justify-between p-3 rounded-xl bg-surface-secondary">
-            <Text className="flex-1 text-muted" subHeadline>
-              {t("Couldn't load networks. Please try again.")}
-            </Text>
-            <Text
-              emphasized
-              subHeadline
-              role="button"
-              aria-label={t("Retry")}
-              className="text-link active:opacity-70"
-              onPress={() => {
+          <View className="px-5">
+            <Retry
+              message={t("Couldn't load networks. Please try again.")}
+              onRetry={() => {
                 refetchReach().catch(reportError);
               }}
-            >
-              {t("Retry")}
-            </Text>
+            />
           </View>
         )}
         <ScrollView
@@ -455,26 +438,20 @@ export default function AssetSelection() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
         >
-          <View className="flex-1 gap-8">
+          <View className="gap-8">
             {(owned.length > 0 || isPending || isBalancesPending || masked) && (
-              <View className="gap-6">
-                <View className="flex-row gap-2 items-center">
-                  <BriefcaseBusiness size={16} className="text-subtle" />
-                  <Text subHeadline className="text-subtle">
-                    {t("Your assets")}
-                  </Text>
-                </View>
+              <Section title={t("Your assets")}>
                 {owned.map((asset) => {
                   const { chainId } = asset;
                   const payMarkets = networkMarkets.get(chainId);
-                  const available =
+                  const amount =
                     asset.type === "external"
                       ? (asset.amount ?? 0n)
                       : payMarkets
                         ? withdrawLimit(payMarkets, asset.market)
                         : 0n;
                   const usdPrice = asset.type === "external" ? Number(asset.priceUSD) : Number(asset.usdPrice) / 1e18;
-                  const balance = (Number(available) / 10 ** asset.decimals).toLocaleString(language, {
+                  const balance = (Number(amount) / 10 ** asset.decimals).toLocaleString(language, {
                     maximumFractionDigits: Math.min(
                       8,
                       Math.max(0, asset.decimals - Math.ceil(Math.log10(Math.max(1, usdPrice)))),
@@ -488,10 +465,14 @@ export default function AssetSelection() {
                     chainId !== chain.id ||
                     isSendable(allowlists[chain.id], asset.address);
                   const deployable = deployableChains.has(chainId);
+                  const available = sendable && (deployable || !isUnsupported(chainId, deployedChains));
+                  const label = advanced
+                    ? t("{{symbol}} on {{network}}", { symbol: asset.symbol, network: chainName })
+                    : t("{{symbol}}, {{balance}} available", { symbol: asset.symbol, balance });
                   return (
                     <Row
                       key={`${asset.chainId}:${asset.type === "external" ? asset.address : asset.market}`}
-                      logo={
+                      leading={
                         <AssetLogo
                           uri={asset.type === "external" ? asset.logoURI : undefined}
                           symbol={asset.symbol}
@@ -511,14 +492,17 @@ export default function AssetSelection() {
                       }
                       value={advanced ? undefined : usd(asset.usdValue, language)}
                       detail={advanced ? undefined : balance}
-                      label={
-                        advanced
-                          ? t("{{symbol}} on {{network}}", { symbol: asset.symbol, network: chainName })
-                          : t("{{symbol}}, {{balance}} available", { symbol: asset.symbol, balance })
+                      aria-label={
+                        deployable
+                          ? t("{{label}}, account setup in progress", { label })
+                          : available
+                            ? label
+                            : t("{{label}}, not available", { label })
                       }
-                      disabled={!sendable || (!deployable && isUnsupported(chainId, deployedChains))}
-                      pending={pendingChains.has(chainId)}
-                      setup={deployable}
+                      className={available ? undefined : "opacity-50"}
+                      loading={pendingChains.has(chainId)}
+                      disabled={pendingChains.has(chainId)}
+                      trailing={deployable ? <Clock size={18} className="text-subtle" /> : null}
                       onPress={() => {
                         if (deployable) {
                           revalidateUnsupported().catch(reportError);
@@ -561,35 +545,20 @@ export default function AssetSelection() {
                     />
                   );
                 })}
-                {(isPending || isBalancesPending || masked) && <Skeleton width="100%" height={40} />}
-              </View>
+                {(isPending || isBalancesPending || masked) && <RowSkeleton />}
+              </Section>
             )}
             {advanced && (
-              <View className="gap-6">
-                <View className="flex-row gap-2 items-center">
-                  <TrendingUp size={16} className="text-subtle" />
-                  <Text subHeadline className="text-subtle">
-                    {t("Trending last 24h")}
-                  </Text>
-                </View>
-                {isTokensPending && <Skeleton width="100%" height={40} />}
+              <Section title={t("Trending last 24h")}>
+                {isTokensPending && <RowSkeleton />}
                 {isTokensError && !tokens && (
-                  <View className="flex-row gap-2 items-center justify-between p-3 rounded-xl bg-surface-secondary">
-                    <Text className="flex-1 text-muted" subHeadline>
-                      {t("Couldn't load trending assets. Please try again.")}
-                    </Text>
-                    <Text
-                      emphasized
-                      subHeadline
-                      role="button"
-                      aria-label={t("Retry")}
-                      className="text-link active:opacity-70"
-                      onPress={() => {
+                  <View className="px-5">
+                    <Retry
+                      message={t("Couldn't load trending assets. Please try again.")}
+                      onRetry={() => {
                         refetchTokens().catch(reportError);
                       }}
-                    >
-                      {t("Retry")}
-                    </Text>
+                    />
                   </View>
                 )}
                 {trending.map((token) => {
@@ -600,7 +569,7 @@ export default function AssetSelection() {
                   return (
                     <Row
                       key={`${token.chainId}:${token.address}`}
-                      logo={
+                      leading={
                         <AssetLogo
                           uri={token.logoURI}
                           symbol={token.symbol}
@@ -612,7 +581,7 @@ export default function AssetSelection() {
                       }
                       title={token.symbol}
                       subtitle={token.name}
-                      label={t("{{symbol}} on {{network}}", { symbol: token.symbol, network: chainName })}
+                      aria-label={t("{{symbol}} on {{network}}", { symbol: token.symbol, network: chainName })}
                       onPress={() => {
                         router.push({
                           pathname: "/send-funds/amount",
@@ -629,8 +598,8 @@ export default function AssetSelection() {
                     />
                   );
                 })}
-                {checking && !isTokensPending && !isTokensError && <Skeleton width="100%" height={40} />}
-              </View>
+                {checking && !isTokensPending && !isTokensError && <RowSkeleton />}
+              </Section>
             )}
           </View>
         </ScrollView>
@@ -679,70 +648,5 @@ export default function AssetSelection() {
         }}
       />
     </SafeView>
-  );
-}
-
-function Row({
-  logo,
-  title,
-  subtitle,
-  value,
-  detail,
-  disabled,
-  label,
-  pending,
-  setup,
-  onPress,
-}: {
-  detail?: string;
-  disabled?: boolean;
-  label: string;
-  logo: React.ReactNode;
-  onPress: () => void;
-  pending?: boolean;
-  setup?: boolean;
-  subtitle: string;
-  title: string;
-  value?: string;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Pressable
-      className={cn(
-        "flex-row gap-2 items-center",
-        pending ? "opacity-70" : disabled ? "opacity-50 active:opacity-70" : "active:opacity-70",
-      )}
-      role="button"
-      aria-label={
-        setup
-          ? t("{{label}}, account setup in progress", { label })
-          : disabled
-            ? t("{{label}}, not available", { label })
-            : label
-      }
-      aria-busy={pending}
-      onPress={pending ? undefined : onPress}
-    >
-      {logo}
-      <View className="gap-1 flex-1">
-        <Text emphasized callout numberOfLines={1}>
-          {title}
-        </Text>
-        <Text footnote className="text-muted" numberOfLines={1}>
-          {subtitle}
-        </Text>
-      </View>
-      {!!value && (
-        <View className="gap-1 items-end">
-          <Text emphasized callout>
-            {value}
-          </Text>
-          <Text caption className="text-muted">
-            {detail}
-          </Text>
-        </View>
-      )}
-      {setup && <Clock size={16} className="text-accent-soft-foreground" />}
-    </Pressable>
   );
 }
