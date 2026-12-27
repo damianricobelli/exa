@@ -142,7 +142,7 @@ export default function Scanner({
       )}
       {isError ? (
         <View className="absolute size-full justify-center items-center">
-          <View className="gap-4 p-4">
+          <View className="gap-4 px-5 py-4">
             <Text subHeadline className="text-white text-center">
               {t("An error occurred. Please try again later.")}
             </Text>
@@ -207,7 +207,7 @@ function Denied({ onClose, onSettings }: { onClose: () => void; onSettings: () =
   const { bottom } = useInsets();
   const { t } = useTranslation();
   return (
-    <View className="size-full bg-card px-4" style={{ paddingBottom: bottom + 40 }}>
+    <View className="size-full bg-card px-5" style={{ paddingBottom: bottom + 40 }}>
       <View className="flex-1 justify-center px-6">
         <Text title emphasized className="text-center text-white">
           {t("Turn on camera access in Settings to scan QR codes")}

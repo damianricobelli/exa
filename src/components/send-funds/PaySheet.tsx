@@ -7,8 +7,8 @@ import { useQuery } from "@tanstack/react-query";
 import chain, { alchemyChains } from "@exactly/common/generated/chain";
 import { withdrawLimit } from "@exactly/lib";
 
-import { Search } from "../../generated/icons/Search";
 import { lifiChainsOptions } from "../../utils/lifi";
+import usd from "../../utils/usd";
 import { useNetworkMarkets } from "../../utils/useDeposits";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
@@ -78,20 +78,16 @@ export default function PaySheet({
   }
   return (
     <ModalSheet open={open} onClose={close} scrollsUnderInset>
-      <View className="gap-5 bg-background pt-10 px-4">
+      <View className="gap-5 bg-background pt-10 px-5">
         <Text emphasized subHeadline className="text-center">
           {t("Pay with")}
         </Text>
-        <View className="flex-row items-center gap-1 pl-3 border border-border rounded-xl overflow-hidden">
-          <Search size={20} className="text-subtle" />
-          <SearchInput
-            className="flex-1 border-0"
-            placeholder={t("Search assets")}
+        <SearchInput
+          placeholder={t("Search assets")}
 
-            value={query}
-            onChangeText={setQuery}
-          />
-        </View>
+          value={query}
+          onChangeText={setQuery}
+        />
         {networks.length > 1 && (
           <ScrollView
             horizontal
@@ -180,7 +176,7 @@ export default function PaySheet({
                       </View>
                       <View className="gap-1 items-end">
                         <Text emphasized callout>
-                          {`$${asset.usdValue.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                          {usd(asset.usdValue, language)}
                         </Text>
                         <Text caption className="text-muted">
                           {balance}

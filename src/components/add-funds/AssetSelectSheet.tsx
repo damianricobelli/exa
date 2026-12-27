@@ -7,9 +7,9 @@ import { formatUnits } from "viem";
 import { Check } from "../../generated/icons/Check";
 import { ChevronDown } from "../../generated/icons/ChevronDown";
 import { Network } from "../../generated/icons/Network";
-import { Search } from "../../generated/icons/Search";
 import { X } from "../../generated/icons/X";
 import cn from "../../utils/cn";
+import usd from "../../utils/usd";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
 import IconButton from "../shared/IconButton";
@@ -80,23 +80,19 @@ export default function AssetSelectSheet({
   return (
     <ModalSheet open={open} onClose={handleClose} heightPercent={100} scrollsUnderInset>
       <SafeView className="pt-0 size-full">
-        <View className="p-4 pt-8 pb-0 flex-1 gap-5">
+        <View className="px-5 py-4 pt-8 pb-0 flex-1 gap-5">
           <View className="flex-row items-center justify-center">
             <Text className="text-[15px] font-semibold text-center px-8">{displayLabel}</Text>
             <IconButton className="absolute right-0" icon={X} aria-label={t("Close")} onPress={handleClose} />
           </View>
           <View className="relative z-10">
-            <View className="flex-row w-full rounded-xl bg-surface overflow-hidden items-center">
-              <View className="flex-row items-center gap-1 flex-1 px-2">
-                <Search size={18} className="text-muted" />
-                <SearchInput
-                  placeholder={t("Search tokens")}
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-
-                  className="flex-1 border-0 border-transparent focus:border-transparent focus-visible:border-transparent focus:bg-transparent p-0 min-h-11 text-foreground"
-                />
-              </View>
+            <View className="w-full flex-row items-center gap-2">
+              <SearchInput
+                className="flex-1"
+                placeholder={t("Search tokens")}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+              />
               {groups.length > 1 && (
                 <Pressable role="button" aria-label={t("Filter by network")} onPress={() => setFilterOpen(!filterOpen)}>
                   <View className="flex-row items-center gap-1 px-2">
@@ -187,9 +183,7 @@ export default function AssetSelectSheet({
                             </View>
                             {!hideBalances && (
                               <View className="items-end gap-0.5">
-                                <Text callout>
-                                  {`$${usdValue.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                                </Text>
+                                <Text callout>{usd(usdValue, language)}</Text>
                                 <Text footnote className="text-muted">
                                   {`${Number(formatUnits(balance, token.decimals)).toLocaleString(language, {
                                     minimumFractionDigits: 0,

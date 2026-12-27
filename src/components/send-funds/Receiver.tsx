@@ -122,7 +122,7 @@ export default function ReceiverSelection() {
 
   return (
     <SafeView className="size-full pb-0" keyboard>
-      <View className="gap-5 size-full p-4 pb-0">
+      <View className="gap-5 size-full px-5 py-4 pb-0">
         <Header
           className="-mt-2 px-0 py-0"
           title={t("Send to")}

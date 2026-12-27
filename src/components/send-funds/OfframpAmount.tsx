@@ -13,7 +13,7 @@ import { WAD } from "@exactly/lib";
 import Retry from "./Retry";
 import {
   fiatFor,
-  format,
+  fiatPrefix,
   formatFiat,
   isDestination,
   offrampCurrency,
@@ -21,16 +21,16 @@ import {
   useOfframpDestination,
   useOfframpHolder,
   useOfframpQuote,
-  useReach,
   useRetainedOrder,
   type OfframpAttempt,
 } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
+import usd from "../../utils/usd";
 import useAsset from "../../utils/useAsset";
 import useDraft from "../../utils/useDraft";
 import AmountDisplay from "../shared/AmountDisplay";
-import Chip from "../shared/Chip";
-import Countdown from "../shared/Countdown";
+import CurrencyLogo from "../shared/CurrencyLogo";
+import Footer from "../shared/Footer";
 import Header from "../shared/Header";
 import Keypad from "../shared/Keypad";
 import SafeView from "../shared/SafeView";
@@ -54,7 +54,7 @@ export default function OfframpAmount() {
   const destination = useOfframpDestination(restored?.destination);
   const { name, refused, failed: holderFailed, retry: retryHolder } = useOfframpHolder(destination, currency);
   const { available } = useAsset(marketUSDCAddress);
-  const { rate, minimum, error: quoteError, refreshAt, retry: retryQuote } = useOfframpQuote(currency);
+  const { rate, minimum, error: quoteError, retry: retryQuote } = useOfframpQuote(currency);
   const minimumFiat = fiatFor(minimum, rate);
 
   const same = restored?.destination === destination && restored.currency === currency;
@@ -67,7 +67,6 @@ export default function OfframpAmount() {
     initialData: () => (same && parseAmount(restored.amount) === fiat ? restored.attempt : undefined),
   });
   const order = useRetainedOrder(attempt?.order);
-  const reach = useReach();
   const shownRate = order ? parseAmount(order.price, 18) : rate;
   const usdc = order ? BigInt(order.amount) : usdcFor(fiat, rate);
   const insufficient = usdc > available;
@@ -78,75 +77,78 @@ export default function OfframpAmount() {
   }
 
   const entered = fiat > 0n;
-  const until = order ? order.expireAt - reach : quoteError ? undefined : refreshAt;
-
   const most = rate ? (available * rate) / WAD : 0n;
 
   return (
     <SafeView className="size-full bg-background">
       <Header
-        title={name ? t("{{currency}} to {{name}}", { currency, name }) : t("Send {{symbol}}", { symbol: currency })}
-        article="8950801"
+        title={name ?? t("Send", { context: "home" })}
         onBack={() => {
           if (router.canGoBack()) router.back();
           else router.replace({ pathname: "/send-funds/destination", params: { currency } });
         }}
       />
-      <View className="flex-1 gap-4 px-4 pb-4">
-        <View className="flex-1 items-center justify-center gap-2">
-          <AmountDisplay prefix={`${currency} `} value={amount} className={hasError ? "text-danger" : undefined} />
-          <Text subHeadline className="text-muted tabular-nums">
-            {shownRate ? `${format(usdc, language)} USDC` : " "}
-          </Text>
-          <View className="min-h-10 justify-center">
-            {holderFailed ? (
-              <Retry message={t("Couldn't load the account holder.")} onRetry={retryHolder} />
-            ) : quoteError && !order ? (
-              <Retry message={t("Couldn't load the exchange rate.")} onRetry={retryQuote} />
-            ) : hasError ? (
-              <Text role="alert" footnote className="text-center text-danger">
-                {insufficient
-                  ? t("You don't have enough USDC for this amount.")
-                  : t("Minimum amount is {{minimum}}.", {
-                      minimum: `${currency} ${minimumFiat === undefined ? "—" : formatFiat(minimumFiat, language)}`,
-                    })}
-              </Text>
-            ) : null}
-          </View>
+      <View className="flex-1 items-center justify-center gap-2 px-5">
+        <AmountDisplay
+          editable={!order}
+          prefix={fiatPrefix(currency, language)}
+          value={amount}
+          className={hasError ? "text-danger" : undefined}
+        />
+        <Text footnote className="text-muted tabular-nums">
+          {shownRate ? usd(Number(formatUnits(usdc, 6)), language) : " "}
+        </Text>
+        <View className="min-h-11 justify-center">
+          {holderFailed ? (
+            <Retry message={t("Couldn't load the account holder.")} onRetry={retryHolder} />
+          ) : quoteError && !order ? (
+            <Retry message={t("Couldn't load the exchange rate.")} onRetry={retryQuote} />
+          ) : hasError ? (
+            <Text role="alert" footnote className="text-center text-danger">
+              {insufficient
+                ? t("You don't have enough USDC for this amount.")
+                : t("Minimum amount is {{minimum}}.", {
+                    minimum: minimumFiat === undefined ? "—" : formatFiat(minimumFiat, language, currency),
+                  })}
+            </Text>
+          ) : (
+            <Text footnote className="text-center text-muted">
+              {t("Arrives in about 1 minute")}
+            </Text>
+          )}
         </View>
-        <View className="flex-row items-center justify-between gap-3">
+      </View>
+      <View className="flex-row gap-2 px-5 pb-2">
+        <View className="min-h-15 flex-1 flex-row items-center gap-3 rounded-2xl bg-surface px-3.5 py-2">
+          <CurrencyLogo currency="USDC" />
           <View className="flex-1">
-            <Text footnote className="text-muted">
-              {t("Available")}
-            </Text>
-            <Text subHeadline sensitive className="tabular-nums">
-              {`${format(available, language)} USDC`}
+            <Text subHeadline>{t("Your balance")}</Text>
+            <Text footnote sensitive className="text-muted tabular-nums">
+              {usd(Number(formatUnits(available, 6)), language)}
             </Text>
           </View>
-          <Chip
-            label={t("Max")}
-            disabled={!most || !!order}
-            onPress={() => {
-              setAmount(formatUnits(most / 10_000n, 2));
-            }}
-          />
         </View>
-        <Keypad decimals={2} value={amount} onChange={setAmount} />
+        <Button
+          variant="secondary"
+          disabled={!most || !!order}
+          onPress={() => {
+            setAmount(formatUnits(most / 10_000n, 2));
+          }}
+        >
+          <Button.Label>{t("Use all")}</Button.Label>
+        </Button>
+      </View>
+      <Keypad decimals={2} value={amount} onChange={setAmount} />
+      <Footer>
         <Button
           disabled={!name || !shownRate || !entered || hasError || (!order && !!quoteError)}
           onPress={() => {
             router.push({ pathname: "/send-funds/offramp-review", params: { currency, amount } });
           }}
         >
-          <Button.Label>{entered ? t("Review transfer") : t("Enter amount")}</Button.Label>
+          <Button.Label>{t("Review transfer")}</Button.Label>
         </Button>
-        <View className="flex-row items-center justify-center gap-2">
-          <Text caption className="text-muted tabular-nums">
-            {shownRate ? `1 USDC = ${currency} ${formatFiat(shownRate, language, 18)}` : t("Exchange rate unavailable")}
-          </Text>
-          {until !== undefined && <Countdown until={until} />}
-        </View>
-      </View>
+      </Footer>
     </SafeView>
   );
 }

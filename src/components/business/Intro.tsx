@@ -25,12 +25,12 @@ export default function Intro({
   const { t } = useTranslation();
   return (
     <SafeView className="size-full bg-background">
-      <View className="size-full p-4 gap-10">
+      <View className="size-full px-5 py-4 gap-10">
         <View className="flex-1 justify-center gap-8">
           <View className="w-full aspect-square justify-center items-center">
             <Image source={documents} contentFit="contain" className="size-full" />
           </View>
-          <View className="gap-4 px-4">
+          <View className="gap-4 px-5">
             <Text title emphasized className="text-center text-link">
               {t("Add your business details")}
             </Text>

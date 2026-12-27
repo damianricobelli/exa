@@ -24,7 +24,7 @@ export default function AddFundsOption({
 }) {
   return (
     <Row
-      className="-mx-4"
+      className="-mx-5"
       leading={<View className="size-10 items-center justify-center rounded-full bg-surface">{icon}</View>}
       title={title}
       subtitle={subtitle}

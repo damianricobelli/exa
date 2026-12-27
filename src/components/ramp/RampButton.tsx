@@ -9,10 +9,10 @@ import chain from "@exactly/common/generated/chain";
 import { bridgeMethods, currencies } from "../../utils/currencies";
 import networkLogos from "../../utils/networkLogos";
 import useIsBusiness from "../../utils/useIsBusiness";
-import AddFundsOption from "../add-funds/AddFundsOption";
 import AssetLogo from "../shared/AssetLogo";
+import CurrencyLogo from "../shared/CurrencyLogo";
 import Image from "../shared/Image";
-import Text from "../shared/Text";
+import Row from "../shared/Row";
 
 export default function RampButton({
   currency,
@@ -76,11 +76,11 @@ export default function RampButton({
 
   if (isCrypto) {
     return (
-      <AddFundsOption
+      <Row
         disabled={offramp}
-        icon={
-          <View className="relative w-6 h-6">
-            <AssetLogo symbol={currency} width={24} height={24} />
+        leading={
+          <View className="size-10">
+            <AssetLogo symbol={currency} width={40} height={40} />
             {network && network in networkLogos && (
               <View className="absolute -bottom-1 -right-1 rounded-full border border-white overflow-hidden">
                 <Image source={{ uri: networkLogos[network] }} className="w-3.5 h-3.5 rounded-full" />
@@ -100,28 +100,26 @@ export default function RampButton({
   }
 
   const info = currency in currencies ? currencies[currency as keyof typeof currencies] : undefined;
-  const emoji = info?.emoji ?? "💰";
   const shortName = info ? t(info.shortName) : currency;
   const method = currency in bridgeMethods ? bridgeMethods[currency as keyof typeof bridgeMethods] : undefined;
-  const title =
-    provider === "bridge" && method
-      ? t("{{currency}} via {{method}}", { currency: shortName, method: t(method) })
-      : !offramp && provider === "manteca" && currency === "USD"
-        ? t("{{currency}} from Argentina", { currency: shortName })
-        : shortName;
-
   return (
-    <AddFundsOption
-      icon={<Text>{emoji}</Text>}
-      title={title}
+    <Row
+      leading={<CurrencyLogo currency={currency} />}
+      title={shortName}
       subtitle={
         verification === "needed"
           ? t("Verification needed")
           : verification === "review"
             ? t("Verification in review")
-            : offramp
-              ? t("Send USDC")
-              : t("Receive USDC")
+            : provider === "bridge" && method
+              ? t(method)
+              : currency === "ARS"
+                ? t("Alias, CBU or CVU")
+                : currency === "BRL"
+                  ? t("Pix key")
+                  : currency === "COP"
+                    ? t("Bre-B key")
+                    : t("From Argentina")
       }
       onPress={handlePress}
     />

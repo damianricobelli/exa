@@ -34,11 +34,11 @@ import {
 import networkOptions, { marketWETH } from "../../utils/networkOptions";
 import parseAmount from "../../utils/parseAmount";
 import reportError from "../../utils/reportError";
+import usd, { dollar } from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
 import { useWithdrawableDeposits } from "../../utils/useDeposits";
 import useDraft from "../../utils/useDraft";
-import useIsBusiness from "../../utils/useIsBusiness";
 import usePortfolio, { type PortfolioAsset } from "../../utils/usePortfolio";
 import AmountField from "../shared/AmountField";
 import AssetLogo from "../shared/AssetLogo";
@@ -48,7 +48,6 @@ import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 
 export default function Amount() {
-  const business = useIsBusiness();
   const router = useRouter();
   const {
     t,
@@ -326,7 +325,7 @@ export default function Amount() {
 
   return (
     <SafeView className="size-full" keyboard>
-      <View className="gap-5 size-full p-4">
+      <View className="gap-5 size-full px-5 py-4">
         <Header
           className="-mt-2 px-0 py-0"
           title={
@@ -334,7 +333,6 @@ export default function Amount() {
               ? t("Send {{symbol}} on {{network}}", { symbol: destination.symbol, network: networkName })
               : t("Send on {{network}}", { network: networkName })
           }
-          article={business ? "18925786" : advanced ? "17069822" : "9056481"}
           onBack={() => {
             if (router.canGoBack()) router.back();
             else router.replace({ pathname: "/send-funds/asset", params: { receiver, ens, chainType, network } });
@@ -372,19 +370,19 @@ export default function Amount() {
               <Text title3 className="text-subtle">
                 {mode === "usd"
                   ? `${Number(formatUnits(destinationAmount, destinationDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${destination?.symbol ?? ""}`
-                  : `$${Number(formatUnits(floorCents(usdAmount), 18)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                  : usd(Number(formatUnits(floorCents(usdAmount), 18)), language)}
               </Text>
             </Pressable>
           </View>
           <View className="gap-2 mt-5">
             {(!!advanced || !!pay) && (
               <>
-                <Text emphasized subHeadline className="px-4">
+                <Text emphasized subHeadline className="px-5">
                   {t("Pay with")}
                 </Text>
                 <View className="flex-row items-center border border-border rounded-xl">
                   <Pressable
-                    className={cn("flex-row flex-1 gap-2 p-4 items-center", advanced && "active:opacity-70")}
+                    className={cn("flex-row flex-1 gap-2 px-5 py-4 items-center", advanced && "active:opacity-70")}
                     role={advanced ? "button" : undefined}
                     aria-label={advanced ? t("Select an asset") : undefined}
                     onPress={
@@ -408,7 +406,7 @@ export default function Amount() {
                         <View className="gap-1 flex-1">
                           <Text callout>{paySymbol}</Text>
                           <Text footnote className="text-muted">
-                            {`$${Number(formatUnits(floorCents(payUSD), 18)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} `}
+                            {`${dollar(language)}${Number(formatUnits(floorCents(payUSD), 18)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} `}
                             <Text footnote className="text-subtle">
                               {`(${Number(formatUnits(available, payDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })})`}
                             </Text>

@@ -24,7 +24,6 @@ import reportError from "../../utils/reportError";
 import { APIError, updateExternalAccount, type ErrorCode } from "../../utils/server";
 import { toast } from "../../utils/toast";
 import useDraft from "../../utils/useDraft";
-import useIsBusiness from "../../utils/useIsBusiness";
 import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
 import SelectSheet from "../shared/SelectSheet";
@@ -34,7 +33,6 @@ import Text from "../shared/Text";
 import type { ParseKeys } from "i18next";
 
 export default function EditRecipient() {
-  const business = useIsBusiness();
   const { t } = useTranslation();
   const router = useRouter();
   const { id, currency, provider } = useLocalSearchParams();
@@ -141,11 +139,10 @@ export default function EditRecipient() {
 
   return (
     <SafeView className="size-full bg-background" keyboard>
-      <View className="gap-6 size-full p-4">
+      <View className="gap-6 size-full px-5 py-4">
         <Header
           className="-mt-2 px-0 py-0"
           title={t("Edit beneficiary")}
-          article={business ? "18925774" : "8950801"}
           onBack={() => {
             if (router.canGoBack()) router.back();
             else router.replace("/send-funds");

@@ -17,7 +17,6 @@ import queryClient from "../../utils/queryClient";
 import useAllowlists from "../../utils/useAllowlists";
 import { useNetworkMarkets } from "../../utils/useDeposits";
 import useInsets from "../../utils/useInsets";
-import useIsBusiness from "../../utils/useIsBusiness";
 import useMarkets from "../../utils/useMarkets";
 import useReceiveNetworks, { cardNetworks as cards } from "../../utils/useReceiveNetworks";
 import ChainLogo from "../shared/ChainLogo";
@@ -29,7 +28,6 @@ import Text from "../shared/Text";
 import type { CardDetails } from "../../utils/server";
 
 export default function Network() {
-  const business = useIsBusiness();
   const router = useRouter();
   const insets = useInsets();
   const { t } = useTranslation();
@@ -125,11 +123,10 @@ export default function Network() {
   }
   return (
     <SafeView className="size-full bg-background pb-0">
-      <View className="gap-8 size-full p-4 pb-0">
+      <View className="gap-8 size-full px-5 py-4 pb-0">
         <Header
           className="-mt-2 px-0 py-0"
           title={t("Select network")}
-          article={business ? "18925786" : "8950801"}
           onBack={() => {
             if (router.canGoBack()) {
               router.back();

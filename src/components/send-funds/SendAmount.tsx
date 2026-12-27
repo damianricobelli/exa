@@ -26,7 +26,6 @@ import reportError from "../../utils/reportError";
 import { APIError, getRampQuote } from "../../utils/server";
 import useAsset from "../../utils/useAsset";
 import useDraft from "../../utils/useDraft";
-import useIsBusiness from "../../utils/useIsBusiness";
 import AmountInput from "../shared/AmountInput";
 import AssetLogo from "../shared/AssetLogo";
 import Header from "../shared/Header";
@@ -45,7 +44,6 @@ function isFiatCurrency(value: string): value is (typeof bridgeFiatCurrencies)[n
 }
 
 export default function SendAmount() {
-  const business = useIsBusiness();
   const {
     t,
     i18n: { language },
@@ -105,11 +103,10 @@ export default function SendAmount() {
 
   return (
     <SafeView className="size-full bg-background" keyboard>
-      <View className="gap-6 size-full p-4">
+      <View className="gap-6 size-full px-5 py-4">
         <Header
           className="-mt-2 px-0 py-0"
           title={t("Amount")}
-          article={business ? "18925774" : "8950801"}
           onBack={() => {
             if (router.canGoBack()) router.back();
             else router.replace("/send-funds");

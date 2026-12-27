@@ -330,7 +330,7 @@ export default function Status() {
   if (verificationURI) {
     return (
       <SafeView className="size-full">
-        <View className="p-4 self-start">
+        <View className="px-5 py-4 self-start">
           <IconButton icon={ArrowLeft} aria-label={t("Back")} onClose={() => setVerificationURI(undefined)} />
         </View>
         <RampWebView
@@ -355,7 +355,7 @@ export default function Status() {
 
   return (
     <SafeView className="size-full">
-      <View className="gap-5 size-full p-4">
+      <View className="gap-5 size-full px-5 py-4">
         {needsMoreInfo || needsLiveness ? (
           <View className="items-start">
             <IconButton
@@ -371,7 +371,7 @@ export default function Status() {
         ) : null}
         <ScrollView className="flex-1">
           <View className="flex-1 gap-5">
-            <View className="flex-1 p-4 gap-8">
+            <View className="flex-1 px-5 py-4 gap-8">
               <View className="flex-1 justify-center">
                 <View className="w-full aspect-square justify-center items-center">
                   {needsMoreInfo ? (

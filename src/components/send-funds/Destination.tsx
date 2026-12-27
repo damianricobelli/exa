@@ -8,14 +8,14 @@ import { useQuery } from "@tanstack/react-query";
 
 import { TextField } from "./recipientForm";
 import Retry from "./Retry";
-import { Landmark } from "../../generated/icons/Landmark";
-import { destinationLabel, holderQuery, isDestination, offrampCurrency, type Payee } from "../../utils/offramp";
+import { holderQuery, isDestination, offrampCurrency, type Payee } from "../../utils/offramp";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { APIError } from "../../utils/server";
 import useAccount from "../../utils/useAccount";
 import useDraft from "../../utils/useDraft";
 import exa from "../../utils/wagmi/exa";
+import Avatar from "../shared/Avatar";
 import Header from "../shared/Header";
 import Row from "../shared/Row";
 import SafeView from "../shared/SafeView";
@@ -97,15 +97,14 @@ export default function Destination() {
   return (
     <SafeView className="size-full bg-background">
       <Header
-        title={t("Send {{symbol}}", { symbol: currency })}
-        article="8950801"
+        title={t("Send", { context: "home" })}
         onBack={() => {
           if (router.canGoBack()) router.back();
           else router.replace({ pathname: "/send-funds", params: { type: "fiat" } });
         }}
       />
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 py-4">
-        <View className="gap-2 px-4">
+        <View className="gap-2 px-5">
           <TextField
             autoCapitalize="none"
             placeholder={copy[currency].placeholder}
@@ -157,10 +156,10 @@ export default function Destination() {
 function PayeeRow({ onPress, payee: { currency, destination, legalId, name } }: { onPress: () => void; payee: Payee }) {
   return (
     <Row
-      icon={Landmark}
+      leading={<Avatar name={name} currency={currency} />}
       aria-label={name}
       title={name}
-      subtitle={[`${destinationLabel(destination, currency)} ${destination}`, legalId].filter(Boolean).join("\n")}
+      subtitle={[destination, legalId].filter(Boolean).join("\n")}
       onPress={onPress}
     />
   );
@@ -168,7 +167,7 @@ function PayeeRow({ onPress, payee: { currency, destination, legalId, name } }: 
 
 function PendingRow() {
   return (
-    <View className="min-h-15 flex-row items-center gap-3 px-4 py-2" aria-busy>
+    <View className="min-h-15 flex-row items-center gap-3 px-5 py-2" aria-busy>
       <Skeleton height={40} width={40} radius={20} />
       <View className="gap-2">
         <Skeleton height={16} width={180} />

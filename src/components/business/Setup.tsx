@@ -124,7 +124,7 @@ export default function Setup() {
   if (terms) {
     return (
       <SafeView className="size-full bg-background">
-        <View className="flex-row p-4">
+        <View className="flex-row px-5 py-4">
           <IconButton icon={X} aria-label={t("Close")} onPress={close} />
         </View>
         <RampWebView
@@ -149,7 +149,7 @@ export default function Setup() {
   return (
     <SafeView className="size-full bg-background pb-0">
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerClassName="grow">
-        <View className="grow p-4 pb-8 gap-8">
+        <View className="grow px-5 py-4 pb-8 gap-8">
           <View>
             <IconButton
               icon={ArrowLeft}

@@ -28,7 +28,7 @@ export default function RampWelcome({ direction }: { direction: "offramp" | "onr
   const beginKYC = useBeginKYC();
   return (
     <SafeView className="size-full">
-      <View className="gap-5 size-full p-4">
+      <View className="gap-5 size-full px-5 py-4">
         <Header
           className="-mt-2 px-0 py-0"
           title=""
@@ -38,7 +38,7 @@ export default function RampWelcome({ direction }: { direction: "offramp" | "onr
           }}
         />
         <ScrollView className="flex-1">
-          <View className="flex-1 p-4 gap-8 justify-center">
+          <View className="flex-1 px-5 py-4 gap-8 justify-center">
             <View className="w-full aspect-square">
               <View className="size-full absolute">
                 <ThemedSvg xml={background} width="100%" height="100%" />

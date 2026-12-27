@@ -19,7 +19,6 @@ import sameName from "../../utils/sameName";
 import { APIError, deleteExternalAccount, listExternalAccounts } from "../../utils/server";
 import { toast } from "../../utils/toast";
 import useInsets from "../../utils/useInsets";
-import useIsBusiness from "../../utils/useIsBusiness";
 import AddFundsOption from "../add-funds/AddFundsOption";
 import Blocky from "../shared/Blocky";
 import Header from "../shared/Header";
@@ -32,7 +31,6 @@ import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
 
 export default function Recipients() {
-  const business = useIsBusiness();
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useInsets();
@@ -76,11 +74,10 @@ export default function Recipients() {
 
   return (
     <SafeView className="size-full bg-background pb-0">
-      <View className="gap-6 size-full p-4 pb-0">
+      <View className="gap-6 size-full px-5 py-4 pb-0">
         <Header
           className="-mt-2 px-0 py-0"
           title={t("Send / {{currency}}", { currency })}
-          article={business ? "18925774" : "8950801"}
           onBack={() => {
             if (router.canGoBack()) router.back();
             else router.replace("/send-funds");

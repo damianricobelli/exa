@@ -12,23 +12,24 @@ import { useEnsName } from "wagmi";
 import chain from "@exactly/common/generated/chain";
 import shortenHex from "@exactly/common/shortenHex";
 
-import AddFundsOption from "./AddFundsOption";
-import { Banknote } from "../../generated/icons/Banknote";
-import { Blocks } from "../../generated/icons/Blocks";
-import { Info } from "../../generated/icons/Info";
+import { Landmark } from "../../generated/icons/Landmark";
 import { Wallet } from "../../generated/icons/Wallet";
 import fundingExit from "../../utils/fundingExit";
 import { newMessage, presentArticle } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
 import useBusiness from "../../utils/useBusiness";
+import useInsets from "../../utils/useInsets";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useRampProviders from "../../utils/useRampProviders";
 import ownerConfig from "../../utils/wagmi/owner";
 import Transfers from "../business/Transfers";
 import RampButton from "../ramp/RampButton";
+import CryptoRow from "../shared/CryptoRow";
 import Header from "../shared/Header";
 import InfoAlert from "../shared/InfoAlert";
+import Row from "../shared/Row";
 import SafeView from "../shared/SafeView";
+import Section from "../shared/Section";
 import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
 
@@ -39,6 +40,7 @@ export default function AddFunds() {
   const business = useIsBusiness();
   const { type } = useLocalSearchParams();
   const router = useRouter();
+  const insets = useInsets();
   const { t } = useTranslation();
   const { data: credential } = useQuery<Credential>({ queryKey: ["credential"] });
   const ownerAccount = credential && isAddress(credential.credentialId) ? credential.credentialId : undefined;
@@ -74,182 +76,138 @@ export default function AddFunds() {
   const { transfers: step, locked, profile } = useBusiness();
   const transfers = locked ? profile : step;
   if (type === "crypto") return <Redirect href="/add-funds/assets" />;
+  const banks = (["manteca", "bridge"] as const).flatMap((key) => {
+    const provider = providers?.[key];
+    if (!provider || provider.status === "NOT_AVAILABLE" || provider.status === "CONTACT_SUPPORT") return [];
+    return [
+      ...provider.on.currencies
+        .filter((currency) => typeof currency === "string")
+        .map((currency) => ({ currency, key, status: provider.status, verification: undefined })),
+      ...("kycCurrencies" in provider ? (provider.kycCurrencies?.on ?? []) : []).map((currency) => ({
+        currency,
+        key,
+        status: "ONBOARDING" as const,
+        verification: "needed" as const,
+      })),
+      ...("reviewCurrencies" in provider ? (provider.reviewCurrencies?.on ?? []) : []).map((currency) => ({
+        currency,
+        key,
+        status: "ONBOARDING" as const,
+        verification: "review" as const,
+      })),
+    ];
+  });
+
   return (
-    <SafeView className="size-full bg-background">
-      <View className="gap-8 size-full p-4">
-        <View className="gap-5">
-          <Header
-            className="-mt-2 px-0 py-0"
-            title={t(type === "fiat" ? "Bank transfers" : "Deposit")}
-            article={business ? (type === "fiat" ? "18925772" : "18925906") : "8950801"}
-            onBack={() => {
-              if (type === "fiat") {
-                if (router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.replace("/add-funds");
-                }
-              } else {
-                router.dismissTo(fundingExit("/(main)/(home)"));
-              }
-            }}
-          />
-        </View>
-        <ScrollView className="flex-1">
-          <View className="flex-1">
-            {type !== "crypto" && type !== "fiat" && (
-              <>
-                {method === "siwe" && (
-                  <AddFundsOption
-                    icon={<Wallet size={20} />}
-                    title={t("With connected wallet")}
-                    subtitle={
-                      ownerAccount &&
-                      (ensName ? `${ensName} | ${shortenHex(ownerAccount, 4, 6)}` : shortenHex(ownerAccount, 4, 6))
-                    }
-                    onPress={() => {
-                      router.push("/add-funds/bridge");
-                    }}
-                  />
-                )}
-                <AddFundsOption
-                  icon={<Blocks size={20} />}
-                  title={t("Digital assets")}
-                  subtitle={t("USDC, ETH, stocks, and more")}
+    <SafeView className="size-full bg-background pb-0">
+      <Header
+        title={t("Deposit")}
+        topic="deposits"
+        onBack={() => {
+          if (type === "fiat" && router.canGoBack()) router.back();
+          else router.dismissTo(fundingExit("/(main)/(home)"));
+        }}
+      />
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-7 pt-2"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
+      >
+        {business && transfers !== "completed" ? (
+          <View className="px-5">
+            <Transfers
+              step={transfers}
+              onPress={() => {
+                router.push("/business");
+              }}
+            />
+          </View>
+        ) : (
+          hasFiat !== false &&
+          (business || chain.id !== base.id) && (
+            <Section title={t("From a bank")}>
+              {!business && !isKYCApproved ? (
+                <Row
+                  icon={Landmark}
+                  title={t("Verify your identity to deposit from a bank")}
                   onPress={() => {
-                    router.push("/add-funds/assets");
+                    router.push("/add-funds/welcome");
                   }}
                 />
-                {business && transfers !== "completed" && (
-                  <Transfers
-                    step={transfers}
-                    onPress={() => {
-                      router.push("/business");
-                    }}
-                  />
-                )}
-                {(!business || transfers === "completed") &&
-                  (business ? hasFiat : hasFiat !== false && chain.id !== base.id) && (
-                    <AddFundsOption
-                      icon={<Banknote size={20} />}
-                      title={t("Bank transfers")}
-                      subtitle={t("Pesos, dollars, or euros")}
-                      disabled={isKYCApproved && !hasFiat}
-                      onPress={() => {
-                        router.push(
-                          isKYCApproved ? { pathname: "/add-funds", params: { type: "fiat" } } : "/add-funds/welcome",
-                        );
-                      }}
+              ) : isPending ? (
+                <View className="gap-3 px-5 py-2">
+                  <Skeleton width="100%" height={44} radius={16} />
+                  <Skeleton width="100%" height={44} radius={16} />
+                </View>
+              ) : (
+                <>
+                  {banks.map(({ currency, key, status, verification }) => (
+                    <RampButton
+                      key={`${key}-${currency}`}
+                      currency={currency}
+                      direction="onramp"
+                      provider={key}
+                      status={status}
+                      verification={verification}
                     />
+                  ))}
+                  {banks.some(({ key }) => key === "manteca") && (
+                    <Text footnote className="px-5 pt-2 text-muted">
+                      {countryCode === "AR"
+                        ? t("Pesos have to come from an Argentine account in your name.")
+                        : t("The money has to come from an account in your name.")}
+                    </Text>
                   )}
-              </>
-            )}
-            {type === "fiat" && (business || countryCode) && isPending && (
-              <View className="justify-center items-center">
-                <Skeleton width="100%" height={82} />
-              </View>
-            )}
-            {type === "fiat" && providers && (
-              <View className="gap-6">
-                {(["manteca", "bridge"] as const).map((key) => {
-                  const provider = providers[key];
-                  if (provider.status === "NOT_AVAILABLE") return null;
-                  if (key === "bridge" && provider.status === "CONTACT_SUPPORT") {
-                    return (
-                      <View key={key} className="gap-3">
-                        <Text footnote className="text-muted">
-                          {t("From any account")}
-                        </Text>
-                        <InfoAlert
-                          title={t("Bank deposits aren’t available for your account.")}
-                          actionText={t("Contact support")}
-                          onPress={() => {
-                            newMessage(t("Bank deposits aren’t available for my account.")).catch(reportError);
-                          }}
-                        />
-                      </View>
-                    );
-                  }
-                  const fiatCurrencies = provider.on.currencies.filter((item) => typeof item === "string");
-                  const kycCurrencies = "kycCurrencies" in provider ? (provider.kycCurrencies?.on ?? []) : [];
-                  const reviewCurrencies = "reviewCurrencies" in provider ? (provider.reviewCurrencies?.on ?? []) : [];
-                  if (fiatCurrencies.length === 0 && kycCurrencies.length === 0 && reviewCurrencies.length === 0) {
-                    return null;
-                  }
-                  return (
-                    <View key={key} className="gap-3">
-                      <Text footnote className="text-muted">
-                        {key === "manteca"
-                          ? countryCode === "AR"
-                            ? t("From any Argentine bank account in your name")
-                            : t("From any account in your name")
-                          : t("From any account")}
-                      </Text>
-                      <View>
-                        {fiatCurrencies.map((item) => {
-                          if (typeof item !== "string") return null;
-                          return (
-                            <RampButton
-                              key={item}
-                              currency={item}
-                              direction="onramp"
-                              provider={key}
-                              status={provider.status}
-                            />
-                          );
-                        })}
-                        {kycCurrencies.map((item) => (
-                          <RampButton
-                            key={item}
-                            currency={item}
-                            direction="onramp"
-                            provider={key}
-                            status="ONBOARDING"
-                            verification="needed"
-                          />
-                        ))}
-                        {reviewCurrencies.map((item) => (
-                          <RampButton
-                            key={item}
-                            currency={item}
-                            direction="onramp"
-                            provider={key}
-                            status="ONBOARDING"
-                            verification="review"
-                          />
-                        ))}
-                      </View>
+                  {providers?.bridge.status === "CONTACT_SUPPORT" && (
+                    <View className="px-5 pt-3">
+                      <InfoAlert
+                        title={t("Bank deposits aren’t available for your account.")}
+                        actionText={t("Contact support")}
+                        onPress={() => {
+                          newMessage(t("Bank deposits aren’t available for my account.")).catch(reportError);
+                        }}
+                      />
                     </View>
-                  );
-                })}
-              </View>
-            )}
-          </View>
-        </ScrollView>
-        <View className="flex-row gap-4 items-start border-t border-t-border pt-2">
-          <View>
-            <Info size={16} className="text-info" />
-          </View>
-          <View className="flex-row flex-1">
-            <Text emphasized caption2 className="text-subtle">
-              {t("Only collateral assets on {{chain}} earn yield and increase your credit limit.", {
-                chain: chain.name,
-              })}
-              <Text
-                role="link"
-                className="text-link"
-                emphasized
-                caption2
-                onPress={() => {
-                  presentArticle(business ? "18925786" : "8950805").catch(reportError);
-                }}
-              >
-                &nbsp;{t("Learn more about collateral.")}
-              </Text>
+                  )}
+                </>
+              )}
+            </Section>
+          )
+        )}
+        <Section title={t("From a wallet or exchange")}>
+          {method === "siwe" && (
+            <Row
+              icon={Wallet}
+              title={t("With connected wallet")}
+              subtitle={ownerAccount && (ensName ?? shortenHex(ownerAccount, 4, 6))}
+              onPress={() => {
+                router.push("/add-funds/bridge");
+              }}
+            />
+          )}
+          <CryptoRow
+            onPress={() => {
+              router.push("/add-funds/assets");
+            }}
+          />
+          <Text footnote className="px-5 pt-2 text-muted">
+            {t("Only collateral assets on {{chain}} earn yield and increase your credit limit.", {
+              chain: chain.name,
+            })}
+            <Text
+              role="link"
+              className="text-link"
+              emphasized
+              footnote
+              onPress={() => {
+                presentArticle(business ? "18925786" : "8950805").catch(reportError);
+              }}
+            >
+              &nbsp;{t("Learn more about collateral.")}
             </Text>
-          </View>
-        </View>
-      </View>
+          </Text>
+        </Section>
+      </ScrollView>
     </SafeView>
   );
 }

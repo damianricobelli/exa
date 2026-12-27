@@ -195,7 +195,7 @@ export default function Ramp() {
   if (requirementURI) {
     return (
       <SafeView className="size-full">
-        <View className="p-4 self-start">
+        <View className="px-5 py-4 self-start">
           <IconButton icon={ArrowLeft} aria-label={t("Back")} onClose={() => setRequirementURI(undefined)} />
         </View>
         <RampWebView
@@ -252,7 +252,7 @@ export default function Ramp() {
 
   return (
     <SafeView className="size-full pb-0">
-      <View className="p-4 flex-row gap-3 justify-between items-center">
+      <View className="px-5 py-4 flex-row gap-3 justify-between items-center">
         <IconButton
           icon={ArrowLeft}
           aria-label={t("Back")}
@@ -276,7 +276,7 @@ export default function Ramp() {
         contentContainerClassName="grow"
         contentContainerStyle={{ paddingBottom: insets.bottom }}
       >
-        <View className="flex-1 px-4 py-6 gap-6">
+        <View className="flex-1 px-5 py-6 gap-6">
           {typedProvider === "bridge" && requirement && (
             <InfoAlert
               title={t("We need more information to keep your account active after {{date}}.", { date })}
@@ -422,7 +422,7 @@ export default function Ramp() {
             )}
           </AnimatedView>
         </View>
-        <View className="gap-5 px-4 pb-4">
+        <View className="gap-5 px-5 pb-4">
           <Separator className="h-px border-border" />
           <View className="gap-3">
             {typedProvider === "manteca" && deposit && (

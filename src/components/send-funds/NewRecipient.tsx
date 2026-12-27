@@ -225,7 +225,7 @@ export default function NewRecipient() {
 
   return (
     <SafeView className="size-full bg-background" keyboard>
-      <View className="gap-6 size-full p-4">
+      <View className="gap-6 size-full px-5 py-4">
         <View className="flex-row gap-3 justify-between items-center">
           <IconButton
             icon={ArrowLeft}

@@ -75,11 +75,11 @@ import { format } from "../../utils/precision";
 import queryClient, { migrateContacts } from "../../utils/queryClient";
 import reportError, { classifyError } from "../../utils/reportError";
 import { toast } from "../../utils/toast";
+import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import { bundleId, fail, track } from "../../utils/useBridges";
 import useCover from "../../utils/useCover";
 import useDestinations from "../../utils/useDestinations";
-import useIsBusiness from "../../utils/useIsBusiness";
 import useNow from "../../utils/useNow";
 import useSend from "../../utils/useSend";
 import useSimulateProposal from "../../utils/useSimulateProposal";
@@ -106,7 +106,6 @@ import type { ExtendedTransactionInfo } from "@lifi/sdk";
 import type { Hex, Log } from "viem";
 
 export default function Confirm() {
-  const business = useIsBusiness();
   const router = useRouter();
   const { address } = useAccount();
   const {
@@ -188,7 +187,7 @@ export default function Confirm() {
     enabled: !market && !!external,
   });
   const payPrice = market ? market.usdPrice : parseAmount(payStats?.priceUSD ?? external?.priceUSD, 18);
-  const { data: advanced } = useQuery<boolean>({ queryKey: ["settings", "advanced-mode"] });
+  useQuery<boolean>({ queryKey: ["settings", "advanced-mode"] });
   const networkName =
     chains?.find((item) => item.id === destinationChain)?.name ??
     alchemyChains.get(destinationChain)?.name ??
@@ -1044,7 +1043,7 @@ export default function Confirm() {
   if (invalidReceiver || !pay) {
     return (
       <SafeView className="size-full">
-        <View className="gap-6 size-full p-4 justify-center items-center">
+        <View className="gap-6 size-full px-5 py-4 justify-center items-center">
           <Text body>{invalidReceiver ? t("Invalid receiver address") : t("Invalid asset address")}</Text>
           <Button
             variant="danger-soft"
@@ -1064,11 +1063,10 @@ export default function Confirm() {
   if (!pending && !sendError && !success) {
     return (
       <SafeView className="size-full">
-        <View className="gap-5 size-full p-4">
+        <View className="gap-5 size-full px-5 py-4">
           <Header
             className="-mt-2 px-0 py-0"
             title={t("Send")}
-            article={business ? "18925786" : advanced ? "17069822" : "9056481"}
             onBack={() => {
               if (router.canGoBack()) {
                 router.back();
@@ -1135,7 +1133,7 @@ export default function Confirm() {
                         {`${receivedAmount} ${receivedSymbol}`}
                       </Text>
                       <Text title3 className="text-muted">
-                        {`$${receivedUSD.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                        {usd(receivedUSD, language)}
                       </Text>
                     </>
                   ) : (
@@ -1173,9 +1171,7 @@ export default function Confirm() {
                     ) : networkFeeUSD === undefined ? (
                       <Skeleton width={60} height={21} />
                     ) : (
-                      <Text subHeadline>
-                        {`$${networkFeeUSD.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                      </Text>
+                      <Text subHeadline>{usd(networkFeeUSD, language)}</Text>
                     )}
                   </Detail>
                   {routed && (
@@ -1238,7 +1234,12 @@ export default function Confirm() {
                               </Text>
                             </View>
                             <Text subHeadline className="text-muted">
-                              {`$${Number(formatUnits(floorCents((totalAmount * payPrice) / 10n ** BigInt(payDecimals)), 18)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                              {usd(
+                                Number(
+                                  formatUnits(floorCents((totalAmount * payPrice) / 10n ** BigInt(payDecimals)), 18),
+                                ),
+                                language,
+                              )}
                             </Text>
                           </View>
                         ) : (
@@ -1518,9 +1519,7 @@ export default function Confirm() {
                 components={{ em: <Text emphasized body /> }}
               />
             </Text>
-            <Text title>
-              {`$${receivedUSD.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-            </Text>
+            <Text title>{usd(receivedUSD, language)}</Text>
             <View className="flex-row gap-1 items-center">
               <Text emphasized className="text-muted" subHeadline>
                 {receivedAmount}
@@ -1579,7 +1578,7 @@ export default function Confirm() {
                   ? undefined
                   : networkFeeUSD === undefined || ownerPays
                     ? "—"
-                    : `$${networkFeeUSD.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                    : usd(networkFeeUSD, language)
             }
           />
         )}
@@ -1587,7 +1586,7 @@ export default function Confirm() {
       {!pending && (
         <View className="flex-2 justify-end gap-6">
           {success && (
-            <View className="p-4 items-center">
+            <View className="px-5 py-4 items-center">
               <TextButton
                 footnote
                 hitSlop={20}
@@ -1600,7 +1599,7 @@ export default function Confirm() {
             </View>
           )}
           {sendError && (
-            <View className="p-4 gap-4">
+            <View className="px-5 py-4 gap-4">
               <Button onPress={retry}>
                 <Button.Label>{submitted ? t("Check status") : t("Try again")}</Button.Label>
               </Button>

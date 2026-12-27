@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import type { TextInput } from "react-native";
-import { InputAccessoryView, Keyboard, Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 
 import { notificationAsync, NotificationFeedbackType } from "expo-haptics";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -64,7 +64,6 @@ import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import TextButton from "../shared/TextButton";
 
 import type { EventData } from "@exactly/server/api"; // eslint-disable-line @nx/enforce-module-boundaries
 
@@ -74,7 +73,6 @@ export default function Pay() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
-  const accessoryId = useId();
   const { qr } = useLocalSearchParams();
   const code = typeof qr === "string" ? qr : "";
   const scanned = useMemo(() => parsePay(code), [code]);
@@ -919,7 +917,7 @@ export default function Pay() {
 
   return (
     <SafeView className="size-full bg-background">
-      <View className="gap-6 size-full p-4">
+      <View className="gap-6 size-full px-5 py-4">
         <View className="flex-row justify-between items-center">
           <IconButton
             icon={ArrowLeft}
@@ -942,30 +940,19 @@ export default function Pay() {
           )}
           <View className="gap-6 items-center self-stretch">
             {open ? (
-              <>
-                <AmountField
-                  ref={inputRef}
-                  aria-label={t("Amount")}
-                  symbol={symbol}
-                  value={amount}
-                  decimals={2}
-                  onChangeText={setAmount}
-                  readOnly={sending}
-                  enterKeyHint="done"
-                  inputAccessoryViewID={accessoryId}
-                  className={cn(color, Platform.OS === "android" && !!amount && "px-2")}
-                  style={Platform.OS === "android" && !!amount && { width: "auto" }}
-                />
-                {Platform.OS === "ios" && !sending && (
-                  <InputAccessoryView nativeID={accessoryId}>
-                    <View className="flex-row justify-end px-4 py-2 bg-background border-t border-border">
-                      <TextButton callout hitSlop={8} onPress={() => Keyboard.dismiss()}>
-                        {t("Done")}
-                      </TextButton>
-                    </View>
-                  </InputAccessoryView>
-                )}
-              </>
+              <AmountField
+                ref={inputRef}
+                aria-label={t("Amount")}
+                symbol={symbol}
+                value={amount}
+                decimals={2}
+                onChangeText={setAmount}
+                readOnly={sending}
+                enterKeyHint="done"
+                inputAccessoryViewButtonLabel={t("Done")}
+                className={cn(color, Platform.OS === "android" && !!amount && "px-2")}
+                style={Platform.OS === "android" && !!amount && { width: "auto" }}
+              />
             ) : display.amount ? (
               <Text largeTitle>{display.amount}</Text>
             ) : (

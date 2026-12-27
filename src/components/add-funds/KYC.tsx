@@ -161,7 +161,7 @@ export default function KYC() {
 
   return (
     <SafeView className="size-full">
-      <View className="gap-5 size-full p-4">
+      <View className="gap-5 size-full px-5 py-4">
         <View className="gap-5">
           <Header
             className="-mt-2 px-0 py-0"
@@ -179,7 +179,7 @@ export default function KYC() {
         </View>
         <ScrollView className="flex-1">
           <View className="flex-1 gap-5">
-            <View className="flex-1 p-4 gap-8">
+            <View className="flex-1 px-5 py-4 gap-8">
               <View className="flex-1 justify-center">
                 <View className="w-full aspect-square justify-center items-center">
                   <ThemedSvg xml={faceId} width="100%" height="100%" />

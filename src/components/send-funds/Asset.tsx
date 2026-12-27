@@ -18,7 +18,6 @@ import { BriefcaseBusiness } from "../../generated/icons/BriefcaseBusiness";
 import { ChartNoAxesCombined } from "../../generated/icons/ChartNoAxesCombined";
 import { Clock } from "../../generated/icons/Clock";
 import { Ellipsis } from "../../generated/icons/Ellipsis";
-import { Search } from "../../generated/icons/Search";
 import { TrendingUp } from "../../generated/icons/TrendingUp";
 import cn from "../../utils/cn";
 import { isUnsupported, revalidateUnsupported } from "../../utils/deployedOptions";
@@ -26,6 +25,7 @@ import { isSendable, isStock, lifiChainsOptions, lifiTokensOptions, reachOptions
 import { marketWETH } from "../../utils/networkOptions";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
 import useDeployments from "../../utils/useDeployments";
@@ -33,7 +33,6 @@ import { useNetworkMarkets, useWithdrawableDeposits } from "../../utils/useDepos
 import useDestinations from "../../utils/useDestinations";
 import useDraft from "../../utils/useDraft";
 import useInsets from "../../utils/useInsets";
-import useIsBusiness from "../../utils/useIsBusiness";
 import usePortfolio, { type PortfolioAsset } from "../../utils/usePortfolio";
 import AssetLogo from "../shared/AssetLogo";
 import ChainLogo from "../shared/ChainLogo";
@@ -48,7 +47,6 @@ import Text from "../shared/Text";
 import UnsupportedSheet from "../shared/UnsupportedSheet";
 
 export default function AssetSelection() {
-  const business = useIsBusiness();
   const router = useRouter();
   const insets = useInsets();
   const {
@@ -300,11 +298,10 @@ export default function AssetSelection() {
 
   return (
     <SafeView className="size-full pb-0" keyboard>
-      <View className="gap-5 size-full p-4 pb-0">
+      <View className="gap-5 size-full px-5 py-4 pb-0">
         <Header
           className="-mt-2 px-0 py-0"
           title={t("Select asset to send")}
-          article={business ? "18925786" : advanced ? "17069822" : "9056481"}
           onBack={() => {
             if (router.canGoBack()) router.back();
             else
@@ -314,10 +311,9 @@ export default function AssetSelection() {
               });
           }}
         />
-        <View className="flex-row items-center gap-1 pl-3 border border-border rounded-xl overflow-hidden">
-          <Search size={20} className="text-subtle" />
+        <View className="flex-row items-center gap-2">
           <SearchInput
-            className="flex-1 border-0"
+            className="flex-1"
             placeholder={t("Search assets")}
 
             value={query}
@@ -500,11 +496,7 @@ export default function AssetSelection() {
                             ? "Ether"
                             : asset.assetName
                       }
-                      value={
-                        advanced
-                          ? undefined
-                          : `$${asset.usdValue.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                      }
+                      value={advanced ? undefined : usd(asset.usdValue, language)}
                       detail={advanced ? undefined : balance}
                       label={
                         advanced

@@ -14,11 +14,10 @@ import { Address } from "@exactly/common/validation";
 
 import Retry from "./Retry";
 import { TriangleAlert } from "../../generated/icons/TriangleAlert";
-import { X } from "../../generated/icons/X";
 import decodeProposal from "../../utils/decodeProposal";
 import {
-  destinationLabel,
   fiatFor,
+  fiatPrefix,
   format,
   formatFiat,
   hasWithdraw,
@@ -55,11 +54,14 @@ import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
 import MantecaDisclaimer from "../add-funds/MantecaDisclaimer";
 import AmountDisplay from "../shared/AmountDisplay";
+import Avatar from "../shared/Avatar";
+import Footer from "../shared/Footer";
 import Header from "../shared/Header";
-import IconButton from "../shared/IconButton";
 import SafeView from "../shared/SafeView";
+import StatusView from "../shared/StatusView";
 import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
 import TransferSteps from "../shared/TransferSteps";
 
@@ -375,99 +377,80 @@ export default function OfframpReview() {
             ? t("The quote changed. Review the amount and confirm again.")
             : undefined;
 
-  const summary = (
-    <>
-      <View className="items-center gap-1 py-8">
-        <AmountDisplay prefix={`${paid ? "" : "≈ "}${currency} `} value={amountString} />
-        <Text subHeadline className="text-center text-muted">
-          {t("to {{name}}", { name: nameString })}
-        </Text>
-      </View>
-      <View className="rounded-3xl bg-surface px-5 py-2">
-        <Detail label={destinationLabel(destinationString, currency)} value={destinationString} />
-        {!!legalIdString && <Detail label={t("Tax ID")} value={legalIdString} />}
-        <Detail label={t("You pay")} value={shownRate ? `${format(kept?.amount ?? usdc, language)} USDC` : "—"} />
-        <Detail
-          label={t("Exchange rate")}
-          value={shownRate ? `1 USDC = ${currency} ${formatFiat(shownRate, language, 18)}` : "—"}
-        />
-      </View>
-    </>
+  const sum = formatFiat(fiat, language, currency);
+  const terms = (
+    <View>
+      <Term label={t("You pay")} value={shownRate ? `${format(kept?.amount ?? usdc, language)} USDC` : "—"} />
+      <Term
+        label={t("Exchange rate")}
+        value={shownRate ? `1 USDC = ${formatFiat(shownRate, language, currency, 18)}` : "—"}
+      />
+      {!!legalIdString && <Term label={t("Tax ID")} value={legalIdString} />}
+    </View>
   );
 
   if (start.isPending || (order && !failed) || submitted || accepted) {
     return (
-      <SafeView className="size-full bg-background">
-        <View className="flex-row items-center justify-between gap-3 px-4 py-2">
-          <IconButton
-            icon={X}
-            aria-label={t("Close")}
-            onClose={() => {
-              router.dismissTo("/(main)/(home)");
-            }}
-          />
-          <Text emphasized subHeadline role="heading" aria-live="polite">
-            {paid
-              ? t("Sent")
-              : returned
-                ? t("Returned")
-                : accepted
-                  ? t("On its way")
-                  : sending
-                    ? t("Sending")
-                    : t("Send")}
-          </Text>
-          <View className="size-11" />
-        </View>
-        <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4 pb-4">
-          {summary}
-          {accepted ? (
-            <TransferSteps
-              hold={payout ? "done" : "active"}
-              unlock={requested?.unlock}
-              delivery={{
-                title: t("Paid in {{currency}} to the bank", { currency }),
-                detail: returned ? t("It couldn't be paid. Your money is being returned to your account.") : undefined,
-                state: paid ? "done" : returned ? "failed" : payout ? "active" : "todo",
-              }}
-            />
-          ) : sending ? (
-            <Steps
-              steps={[
-                { title: t("Get your quote"), state: order || submitted ? "done" : "active" },
-                {
-                  title: t("Confirm with your passkey"),
-                  state: submitted ? "done" : order ? "active" : "todo",
-                },
-                {
-                  title: t("Send the request"),
-                  detail: submitted ? t("You can close this screen. The transfer continues.") : undefined,
-                  state: submitted ? "active" : "todo",
-                },
-              ]}
-            />
-          ) : (
-            <Retry
-              message={t("Couldn't confirm this transfer yet.")}
-              action={t("Check status")}
-              onRetry={() => {
-                transfer.mutate();
-              }}
-            />
-          )}
-        </ScrollView>
-        {accepted && (
-          <View className="p-4">
+      <StatusView
+        state={paid ? "done" : returned ? "failed" : "active"}
+        title={paid ? t("Sent") : returned ? t("Returned") : t("Sending")}
+        note={
+          paid
+            ? t("{{name}} received {{amount}}", { name: nameString, amount: sum })
+            : returned
+              ? t("The bank couldn't be paid. Your money is coming back to your account.")
+              : t("{{name}} receives {{amount}}", { name: nameString, amount: sum })
+        }
+        onClose={() => {
+          router.dismissTo("/(main)/(home)");
+        }}
+        footer={
+          accepted && (
             <Button
               onPress={() => {
-                router.dismissTo("/activity");
+                router.dismissTo("/(main)/(home)");
               }}
             >
-              <Button.Label>{t("View activity")}</Button.Label>
+              <Button.Label>{t("Back to home")}</Button.Label>
             </Button>
-          </View>
+          )
+        }
+      >
+        {accepted ? (
+          <TransferSteps
+            hold={payout ? "done" : "active"}
+            unlock={requested?.unlock}
+            delivery={{
+              title: t("Paid in {{currency}} to the bank", { currency }),
+              state: paid ? "done" : returned ? "failed" : payout ? "active" : "todo",
+            }}
+          />
+        ) : sending ? (
+          <Steps
+            steps={[
+              { title: t("Get your quote"), state: order || submitted ? "done" : "active" },
+              {
+                title: t("Confirm with your passkey"),
+                state: submitted ? "done" : order ? "active" : "todo",
+              },
+              {
+                title: t("Send the request"),
+                detail: submitted ? t("You can close this screen. The transfer continues.") : undefined,
+                state: submitted ? "active" : "todo",
+              },
+            ]}
+          />
+        ) : (
+          <Retry
+            message={t("Couldn't confirm this transfer yet.")}
+            action={t("Check status")}
+            onRetry={() => {
+              transfer.mutate();
+            }}
+          />
         )}
-      </SafeView>
+        {accepted && terms}
+      </StatusView>
     );
   }
 
@@ -475,30 +458,41 @@ export default function OfframpReview() {
     <SafeView className="size-full bg-background">
       <Header
         title={t("Review transfer")}
-        article="8950801"
         onBack={() => {
           if (router.canGoBack()) router.back();
           else router.replace({ pathname: "/send-funds/destination", params: { currency } });
         }}
       />
-      <View className="flex-1 gap-4 px-4 pb-4">
-        <ScrollView className="flex-1" contentContainerClassName="gap-4">
-          {summary}
-          <Text footnote className="text-muted">
-            {t(
-              "Exa holds it for about 1 minute, then the bank is paid. The final amount in {{currency}} depends on the market price at that moment.",
-              { currency },
-            )}
+      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-4">
+        <View className="items-center gap-1 pb-4">
+          <Avatar name={nameString} currency={currency} size={56} />
+          <Text subHeadline className="pt-2 text-center">
+            {t("{{name}} receives", { name: nameString })}
           </Text>
-          <MantecaDisclaimer brief />
-        </ScrollView>
+          <AmountDisplay size={40} prefix={`≈ ${fiatPrefix(currency, language)}`} value={amountString} />
+          <Text footnote className="text-center text-muted">
+            {destinationString}
+          </Text>
+        </View>
+        <View>
+          {terms}
+          <Term label={t("Cost")} value={t("Included in the rate")} />
+          <Term label={t("Arrives")} value={t("In about 1 minute")} />
+        </View>
+        <Text footnote className="text-muted">
+          {t(
+            "Exa holds it for about 1 minute, then the bank is paid. The final amount in {{currency}} depends on the market price at that moment.",
+            { currency },
+          )}
+        </Text>
+        <MantecaDisclaimer brief />
 
         {holderFailed && <Retry message={t("Couldn't load the account holder.")} onRetry={retryHolder} />}
         {!kept && !!quoteError && <Retry message={t("Couldn't load the exchange rate.")} onRetry={retryQuote} />}
         {!!shownRate && !meetsMinimum && (
           <Retry
             message={t("Minimum amount is {{minimum}}.", {
-              minimum: `${currency} ${formatFiat(fiatFor(minimum, rate) ?? 0n, language)}`,
+              minimum: formatFiat(fiatFor(minimum, rate) ?? 0n, language, currency),
             })}
             action={t("Change amount")}
             onRetry={changeAmount}
@@ -529,7 +523,8 @@ export default function OfframpReview() {
             </Text>
           </View>
         )}
-
+      </ScrollView>
+      <Footer>
         {alreadySent ? (
           <Button
             onPress={() => {
@@ -544,7 +539,7 @@ export default function OfframpReview() {
               {t(
                 "Your transfer of {{amount}} to {{name}} is waiting for your passkey. Finish it now, or start another one at {{time}}.",
                 {
-                  amount: `${waiting.currency} ${formatFiat(parseAmount(waiting.amount), language)}`,
+                  amount: formatFiat(parseAmount(waiting.amount), language, waiting.currency),
                   name: waiting.name,
                   time: timeOf(waiting.order.expireAt - reach, language),
                 },
@@ -582,24 +577,11 @@ export default function OfframpReview() {
               );
             }}
           >
-            <Button.Label>{t("Send {{symbol}}", { symbol: currency })}</Button.Label>
+            <Button.Label>{t("Send {{amount}}", { amount: sum })}</Button.Label>
           </Button>
         )}
-      </View>
+      </Footer>
     </SafeView>
-  );
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="min-h-12 flex-row items-center justify-between gap-4">
-      <Text footnote className="text-muted">
-        {label}
-      </Text>
-      <Text subHeadline className="shrink text-right tabular-nums">
-        {value}
-      </Text>
-    </View>
   );
 }
 

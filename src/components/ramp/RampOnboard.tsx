@@ -39,7 +39,7 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
 
   return (
     <SafeView className="size-full">
-      <View className="gap-5 size-full p-4">
+      <View className="gap-5 size-full px-5 py-4">
         <View className="gap-5">
           <Header
             className="-mt-2 px-0 py-0"
@@ -51,7 +51,7 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
           />
         </View>
         <View className="flex-1 gap-5">
-          <View className="flex-1 p-4 gap-8">
+          <View className="flex-1 px-5 py-4 gap-8">
             <View className="flex-1 justify-center">
               <AssetHero direction={direction} currency={currency || undefined} network={network || undefined} />
               <ScrollView className="grow-0 shrink-0 max-h-full">

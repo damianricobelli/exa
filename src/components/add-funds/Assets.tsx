@@ -13,7 +13,6 @@ import { Search } from "../../generated/icons/Search";
 import { lifiTokensOptions, tokenCorrelation } from "../../utils/lifi";
 import useAllowlists from "../../utils/useAllowlists";
 import useInsets from "../../utils/useInsets";
-import useIsBusiness from "../../utils/useIsBusiness";
 import useMarkets from "../../utils/useMarkets";
 import AssetLogo from "../shared/AssetLogo";
 import Header from "../shared/Header";
@@ -23,7 +22,6 @@ import Text from "../shared/Text";
 import TokenSelectModal from "../swaps/SelectorModal";
 
 export default function Assets() {
-  const business = useIsBusiness();
   const router = useRouter();
   const insets = useInsets();
   const { t } = useTranslation();
@@ -69,11 +67,10 @@ export default function Assets() {
   const visibleOthers = others.slice(0, 4);
   return (
     <SafeView className="size-full bg-background pb-0">
-      <View className="gap-8 size-full p-4 pb-0">
+      <View className="gap-8 size-full px-5 py-4 pb-0">
         <Header
           className="-mt-2 px-0 py-0"
           title={t("Digital assets")}
-          article={business ? "18925786" : "8950801"}
           onBack={() => {
             if (router.canGoBack()) {
               router.back();

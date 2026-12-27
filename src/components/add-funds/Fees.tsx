@@ -61,7 +61,7 @@ export default function Fees({ direction }: { direction: "offramp" | "onramp" })
   if (tosLink) {
     return (
       <SafeView className="size-full">
-        <View className="p-4 self-start">
+        <View className="px-5 py-4 self-start">
           <IconButton icon={ArrowLeft} aria-label={t("Back")} onClose={() => closeTOS()} />
         </View>
         <RampWebView
@@ -79,7 +79,7 @@ export default function Fees({ direction }: { direction: "offramp" | "onramp" })
 
   return (
     <SafeView className="size-full">
-      <View className="gap-5 size-full p-4">
+      <View className="gap-5 size-full px-5 py-4">
         <View className="gap-5">
           <Header
             className="-mt-2 px-0 py-0"
@@ -94,7 +94,7 @@ export default function Fees({ direction }: { direction: "offramp" | "onramp" })
           />
         </View>
         <ScrollView className="flex-1">
-          <View className="flex-1 gap-6 p-4">
+          <View className="flex-1 gap-6 px-5 py-4">
             <View className="gap-6">
               <Text title3 emphasized>
                 {t("Open your {{provider}} virtual account", { provider: isBridge ? "Bridge" : "Manteca" })}

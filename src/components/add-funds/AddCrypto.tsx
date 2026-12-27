@@ -146,7 +146,7 @@ export default function AddCrypto() {
 
   return (
     <SafeView className="size-full">
-      <View className="gap-3 size-full p-4">
+      <View className="gap-3 size-full px-5 py-4">
         <View className="gap-6 pb-2">
           <View className="flex-row gap-2 justify-around items-center">
             <View className="absolute left-0">

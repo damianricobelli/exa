@@ -27,7 +27,6 @@ import { APIError, getRampQuote, listExternalAccounts } from "../../utils/server
 import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useCover from "../../utils/useCover";
-import useIsBusiness from "../../utils/useIsBusiness";
 import useSend from "../../utils/useSend";
 import useSimulateProposal from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
@@ -47,7 +46,6 @@ function isFiatCurrency(value: string): value is (typeof bridgeFiatCurrencies)[n
 const MINIMUM_USDC = 10;
 
 export default function Review() {
-  const business = useIsBusiness();
   const { t } = useTranslation();
   const router = useRouter();
   const { currency, provider, contactId, amount: amountParameter } = useLocalSearchParams();
@@ -140,7 +138,7 @@ export default function Review() {
     return (
       <View className="size-full bg-background">
         <SafeView className="size-full">
-          <View className="gap-6 size-full p-4 justify-between">
+          <View className="gap-6 size-full px-5 py-4 justify-between">
             <View className="flex-1 justify-center items-center gap-6">
               <View
                 className={cn(
@@ -237,11 +235,10 @@ export default function Review() {
 
   return (
     <SafeView className="size-full bg-background">
-      <View className="gap-6 size-full p-4">
+      <View className="gap-6 size-full px-5 py-4">
         <Header
           className="-mt-2 px-0 py-0"
           title={t("Review and confirm")}
-          article={business ? "18925774" : "8950801"}
           onBack={() => {
             if (router.canGoBack()) router.back();
             else {

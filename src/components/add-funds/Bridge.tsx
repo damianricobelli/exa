@@ -69,6 +69,7 @@ import { display, format } from "../../utils/precision";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
+import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
 import { fail, track } from "../../utils/useBridges";
@@ -1098,7 +1099,7 @@ export default function Bridge() {
         amount={`${amount.toLocaleString(language, {
           maximumFractionDigits: Math.min(6, bridgePreview.sourceToken.decimals),
         })} ${bridgePreview.sourceToken.symbol}`}
-        usdValue={`$${usdValue.toLocaleString(language, { style: "decimal", minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+        usdValue={usd(usdValue, language)}
         onClose={() => {
           if (status !== "pending") {
             setRequested({ amount: 0n, whole: false });
@@ -1143,7 +1144,7 @@ export default function Bridge() {
           className="flex-1"
           refreshControl={<RefreshControl onRefresh={refresh} />}
         >
-          <View className="p-4">
+          <View className="px-5 py-4">
             <View className="gap-6">
               {isLoadingAssets && (
                 <View className="bg-surface rounded-xl p-4 gap-2">
@@ -1264,16 +1265,15 @@ export default function Bridge() {
                               )}
                               <Text footnote className="text-muted text-right">
                                 {t("Balance: {{value}}", {
-                                  value: `$${Number(
-                                    formatUnits(
-                                      (destinationBalance * parseAmount(receiveToken.priceUSD, 18)) / WAD,
-                                      receiveToken.decimals,
+                                  value: usd(
+                                    Number(
+                                      formatUnits(
+                                        (destinationBalance * parseAmount(receiveToken.priceUSD, 18)) / WAD,
+                                        receiveToken.decimals,
+                                      ),
                                     ),
-                                  ).toLocaleString(language, {
-                                    style: "decimal",
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })}`,
+                                    language,
+                                  ),
                                 })}
                               </Text>
                             </View>
@@ -1355,7 +1355,7 @@ export default function Bridge() {
             </View>
           </View>
         </ScrollView>
-        <View className="p-4">
+        <View className="px-5 py-4">
           <View className={cn("gap-4 border-border pt-2", quote?.estimate.approvalAddress ? "border-t" : "border-t-0")}>
             {quote?.estimate.approvalAddress && (
               <View>

@@ -140,10 +140,10 @@ export default function Setup() {
   const tax = pay.step === "cuit";
   return (
     <SafeView className="size-full" keyboard>
-      <View className="gap-5 size-full p-4">
+      <View className="gap-5 size-full px-5 py-4">
         <IconButton className="self-start" icon={ArrowLeft} aria-label={t("Back")} onPress={close} />
         <ScrollView className="flex-1">
-          <View className="flex-1 p-4 gap-8 justify-center">
+          <View className="flex-1 px-5 py-4 gap-8 justify-center">
             <View className="w-full aspect-square justify-center items-center">
               <ThemedSvg xml={faceId} width="100%" height="100%" />
             </View>
