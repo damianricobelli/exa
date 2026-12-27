@@ -94,7 +94,7 @@ export default function ModalSheet({
             aria-label={t("Details")}
             className={cn(
               "sheet-scope rounded-[36px] p-0 shadow-none",
-              heightPercent ? "h-[calc(100dvh-64px)]" : "max-h-full",
+              heightPercent ? "h-[calc(100dvh-64px)]!" : "max-h-full",
               surface === "black" ? "bg-black" : "bg-background",
             )}
           >

@@ -1,4 +1,4 @@
-import React, { startTransition, useOptimistic, type ComponentProps } from "react";
+import React, { startTransition, use, useOptimistic, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
@@ -6,6 +6,8 @@ import Input from "./Input";
 import { Search } from "../../generated/icons/Search";
 import { X } from "../../generated/icons/X";
 import cn from "../../utils/cn";
+import useDesktop from "../../utils/useDesktop";
+import SheetContext from "../context/SheetContext";
 
 export default function SearchInput({
   className,
@@ -21,6 +23,8 @@ export default function SearchInput({
   value: string;
 }) {
   const { t } = useTranslation();
+  const sheet = use(SheetContext);
+  const desktop = useDesktop();
   const [text, setText] = useOptimistic(value);
   function search(next: string) {
     startTransition(() => {
@@ -31,6 +35,7 @@ export default function SearchInput({
   return (
     <View className={className}>
       <Input
+        ref={sheet && desktop ? focus : undefined}
         role="searchbox"
         enterKeyHint="search"
         autoComplete="off"
@@ -62,4 +67,8 @@ export default function SearchInput({
       )}
     </View>
   );
+}
+
+function focus(input: null | { focus: () => void }) {
+  input?.focus();
 }
