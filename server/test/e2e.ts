@@ -1428,7 +1428,7 @@ vi.mock("../utils/ramps/manteca", async (importOriginal: () => Promise<typeof ma
       }),
       getSettlement: vi
         .fn()
-        .mockImplementation((_: string, entity?: string) =>
+        .mockImplementation((_: string, __?: number, entity?: string) =>
           Promise.resolve(entity === "CRYPTO_ARG" ? offramps.settlement : settlement),
         ),
       getSettlements: vi.fn().mockResolvedValue({ WALLET_ARG: [settlement], CRYPTO_ARG: [offramps.settlement] }),
