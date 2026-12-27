@@ -9,7 +9,7 @@ export default function Loading({ dateHeight }: { dateHeight: number }) {
     <View className="flex-1">
       {groups.map((rows) => (
         <View key={rows}>
-          <View className="px-5 justify-center bg-background" style={{ height: dateHeight }}>
+          <View className="justify-end bg-background px-5 pb-0.5" style={{ height: dateHeight }}>
             <Skeleton width={84} height={14} />
           </View>
           {Array.from({ length: rows }, (_, index) => (

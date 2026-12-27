@@ -306,7 +306,7 @@ export default function Ramp() {
             )}
             {qrCode && (
               <View className="items-center py-2.5">
-                <QR data={qrCode} size={250} />
+                <QR data={qrCode} size={228} />
               </View>
             )}
             {(rows?.slice(0, detailed ? undefined : main) ?? placeholders[typedCurrency] ?? []).map(

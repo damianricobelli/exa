@@ -9,6 +9,7 @@ import { base } from "viem/chains";
 import chain from "@exactly/common/generated/chain";
 
 import { Landmark } from "../../generated/icons/Landmark";
+import { byCurrency } from "../../utils/currencies";
 import useBusiness from "../../utils/useBusiness";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useRampProviders from "../../utils/useRampProviders";
@@ -56,7 +57,7 @@ export default function NewAccountSheet({
         })),
       ];
     })
-    .sort((a, b) => order.indexOf(a.currency) - order.indexOf(b.currency));
+    .sort((a, b) => byCurrency(a.currency, b.currency));
   return (
     <InfoSheet open={open} title={t("New account")} onClose={onClose}>
       <View className="-mx-5">
@@ -101,5 +102,3 @@ export default function NewAccountSheet({
     </InfoSheet>
   );
 }
-
-const order = ["ARS", "USD", "EUR", "BRL", "GBP", "MXN", "COP"];

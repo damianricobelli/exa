@@ -1478,5 +1478,6 @@
   "Late fee, {{count}} days_one": "Multa, {{count}} dia",
   "Late fee, {{count}} days_many": "Multa, {{count}} dias",
   "Late fee, {{count}} days_other": "Multa, {{count}} dias",
-  "{{rate}} is added for each day late, on the total.": "Soma-se {{rate}} por dia de atraso, sobre o total."
+  "{{rate}} is added for each day late, on the total.": "Soma-se {{rate}} por dia de atraso, sobre o total.",
+  "The balance available for the card wasn't enough.": "O saldo disponível para o cartão não era suficiente."
 }

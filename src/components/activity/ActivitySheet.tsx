@@ -16,6 +16,7 @@ import shortenHex from "@exactly/common/shortenHex";
 
 import Note from "./Note";
 import payState from "./payState";
+import { CircleAlert } from "../../generated/icons/CircleAlert";
 import runtimeKey from "../../i18n/runtimeKey";
 import cn from "../../utils/cn";
 import formatMoment from "../../utils/formatMoment";
@@ -151,9 +152,16 @@ function Purchase({ item }: { item: Extract<ActivityItem, { type: "card" | "pand
         note={declined ? t("Declined") : refund ? t("Refund") : processing ? t("Processing...") : undefined}
       />
       {declined && (
-        <Text footnote className="text-danger">
-          {`${t(runtimeKey(item.reason ?? "transaction declined"))} ${t("Nothing was charged.")}`}
-        </Text>
+        <View className="flex-row gap-2">
+          <CircleAlert size={16} className="mt-0.5 text-danger" />
+          <Text footnote className="flex-1 text-danger">
+            {`${
+              item.reason === "insufficient funds"
+                ? t("The balance available for the card wasn't enough.")
+                : sentence(t(runtimeKey(item.reason ?? "transaction declined")))
+            } ${t("Nothing was charged.")}`}
+          </Text>
+        </View>
       )}
       {extra && (
         <View className="gap-3 rounded-2xl bg-surface p-4">
@@ -190,9 +198,9 @@ function Purchase({ item }: { item: Extract<ActivityItem, { type: "card" | "pand
         <Moment timestamp={item.timestamp} />
         {!!place && <Term label={t("Place")} value={place} />}
         {!declined && !refund && <PaidWith operation={operation} />}
-        <Term label={t("Card")} value={t("Ends in {{lastFour}}", { lastFour: item.lastFour })} />
+        {!declined && <Term label={t("Card")} value={t("Ends in {{lastFour}}", { lastFour: item.lastFour })} />}
         <Term label={t("Operation number")} copy={item.id} value={shortenHex(item.id)} />
-        <Receipt chainId={chain.id} hash={operation.transactionHash} />
+        {!declined && <Receipt chainId={chain.id} hash={operation.transactionHash} />}
       </View>
       <LocalCurrencySheet
         open={learn}
@@ -202,6 +210,10 @@ function Purchase({ item }: { item: Extract<ActivityItem, { type: "card" | "pand
       />
     </>
   );
+}
+
+function sentence(text: string) {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1).replace(/\.$/, "")}.`;
 }
 
 function PaidWith({ operation }: { operation: CreditActivity | DebitActivity | InstallmentsActivity }) {

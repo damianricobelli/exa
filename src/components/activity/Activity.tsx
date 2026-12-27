@@ -171,8 +171,8 @@ ListHeader.displayName = "ListHeader";
 
 const HeaderRow = memo(function HeaderRow({ date, height }: { date: string; height: number }) {
   return (
-    <View className="px-5 py-2 bg-background" style={{ height }}>
-      <Text subHeadline className="text-muted">
+    <View className="justify-end bg-background px-5" style={{ height }}>
+      <Text footnote className="text-muted">
         {date}
       </Text>
     </View>

@@ -12,6 +12,7 @@ import { Axe } from "../../generated/icons/Axe";
 import { Baby } from "../../generated/icons/Baby";
 import { Banknote } from "../../generated/icons/Banknote";
 import { Bath } from "../../generated/icons/Bath";
+import { BedDouble } from "../../generated/icons/BedDouble";
 import { Beef } from "../../generated/icons/Beef";
 import { Bike } from "../../generated/icons/Bike";
 import { Bitcoin } from "../../generated/icons/Bitcoin";
@@ -84,7 +85,6 @@ import { Handbag } from "../../generated/icons/Handbag";
 import { HandHeart } from "../../generated/icons/HandHeart";
 import { HeartHandshake } from "../../generated/icons/HeartHandshake";
 import { Hospital } from "../../generated/icons/Hospital";
-import { Hotel } from "../../generated/icons/Hotel";
 import { House } from "../../generated/icons/House";
 import { Image } from "../../generated/icons/Image";
 import { Joystick } from "../../generated/icons/Joystick";
@@ -189,7 +189,7 @@ const icons: [typeof ShoppingCart, ...([number, number] | number)[]][] = [
   [Plane, [3000, 3350], 4511],
   [PlaneTakeoff, 4582],
   [Car, [3351, 3500], 7512, 8675],
-  [Hotel, [3501, 3999], 7011, 7012],
+  [BedDouble, [3501, 3999], 7011, 7012],
   [Tent, 7032, 7033, 5998],
   [TrainFront, 4011, 4112],
   [Bus, 4111, 4131],
@@ -210,7 +210,7 @@ const icons: [typeof ShoppingCart, ...([number, number] | number)[]][] = [
   [Globe, 4816],
   [RadioTower, 4821],
   [Send, 4829, [6534, 6538]],
-  [Tv, 4899, 5732],
+  [Tv, 4899, 5732, 5815],
   [FileChartColumn, 4900],
   [Armchair, 5021],
   [BrickWall, 5039],
@@ -267,7 +267,7 @@ const icons: [typeof ShoppingCart, ...([number, number] | number)[]][] = [
   [Utensils, 5812],
   [Martini, 5813],
   [Hamburger, 5814],
-  [Film, 5815, 7841],
+  [Film, 7841],
   [Gamepad2, 5816, 7993],
   [CloudDownload, 5818],
   [Wine, 5921],

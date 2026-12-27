@@ -64,6 +64,12 @@ export const bridgeMethods: Partial<Record<Currency, ParseKeys>> = {
   BRL: "PIX",
 };
 
+const order = ["ARS", "USD", "EUR", "BRL", "GBP", "MXN", "COP"];
+
+export function byCurrency(a: string, b: string) {
+  return order.indexOf(a) - order.indexOf(b);
+}
+
 export type Currency = keyof typeof currencies;
 
 export const CurrencySchema = picklist(Object.keys(currencies) as [Currency, ...Currency[]]);

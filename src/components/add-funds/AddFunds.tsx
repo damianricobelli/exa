@@ -14,7 +14,7 @@ import shortenHex from "@exactly/common/shortenHex";
 
 import { ShieldCheck } from "../../generated/icons/ShieldCheck";
 import { Wallet } from "../../generated/icons/Wallet";
-import { currencies } from "../../utils/currencies";
+import { byCurrency, currencies } from "../../utils/currencies";
 import fundingExit from "../../utils/fundingExit";
 import { newMessage } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
@@ -102,7 +102,8 @@ export default function AddFunds() {
     .filter(
       ({ currency, key }, _, all) =>
         key === "bridge" || !all.some((other) => other.key === "bridge" && other.currency === currency),
-    );
+    )
+    .sort((a, b) => byCurrency(a.currency, b.currency));
 
   return (
     <SafeView className="size-full bg-background pb-0">

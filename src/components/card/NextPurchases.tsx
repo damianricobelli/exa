@@ -221,7 +221,7 @@ function Option({
         {selected && <View className="size-2 rounded-full bg-accent-foreground" />}
       </View>
       <View className="flex-1 gap-0.5">
-        <Text subHeadline numberOfLines={1}>
+        <Text subHeadline numberOfLines={2}>
           {title}
         </Text>
         <Text footnote className="text-muted" numberOfLines={1}>

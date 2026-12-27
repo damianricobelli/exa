@@ -28,7 +28,7 @@ export default function Segments<T extends string>({
             role="tab"
             aria-selected={selected}
             className={cn(
-              "h-11 flex-1 items-center justify-center rounded-xl border",
+              "h-11 flex-1 web:min-w-max items-center justify-center rounded-xl border",
               selected ? "border-border bg-segment" : "border-transparent",
             )}
             onPress={() => {
@@ -37,7 +37,13 @@ export default function Segments<T extends string>({
               onChange(key);
             }}
           >
-            <Text subHeadline numberOfLines={1} className={selected ? undefined : "text-muted"}>
+            <Text
+              subHeadline
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              className={selected ? undefined : "text-muted"}
+            >
               {label}
             </Text>
           </Pressable>

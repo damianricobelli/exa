@@ -115,7 +115,7 @@ export default function AddCrypto() {
           <>
             {!memoRequired && (
               <View className="items-center py-2.5">
-                {address ? <QR data={address} size={250} /> : <Skeleton width={250} height={250} radius={16} />}
+                {address ? <QR data={address} size={228} /> : <Skeleton width={228} height={228} radius={16} />}
               </View>
             )}
             <CopyRow label={t("Address")} value={address} />

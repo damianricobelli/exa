@@ -43,7 +43,14 @@ export default function Action({
       >
         {busy ? <Spinner size="sm" className={color} /> : <Icon size={24} className={color} />}
       </View>
-      <Text caption numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text
+        caption
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        maxFontSizeMultiplier={1.3}
+        className="-mx-1.5 self-stretch text-center"
+      >
         {label}
       </Text>
     </Pressable>
