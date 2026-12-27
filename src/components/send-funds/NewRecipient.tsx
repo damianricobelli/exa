@@ -30,7 +30,7 @@ import {
   wireReference,
   type FieldConfig,
 } from "./recipientForm";
-import Scanner, { ScanError } from "./Scanner";
+import Scanner from "./Scanner";
 import { Eye } from "../../generated/icons/Eye";
 import { EyeOff } from "../../generated/icons/EyeOff";
 import { QrCode } from "../../generated/icons/QrCode";
@@ -73,7 +73,7 @@ export default function NewRecipient() {
 
   useEffect(() => {
     if (!invalid) return;
-    const timer = setTimeout(() => setInvalid(false), 2000);
+    const timer = setTimeout(() => setInvalid(false), 4000);
     return () => clearTimeout(timer);
   }, [invalid]);
 
@@ -192,36 +192,40 @@ export default function NewRecipient() {
     return true;
   }
 
+  function read(data: string) {
+    const code = parseBRCode(data);
+    if (!code) {
+      setInvalid(true);
+      return false;
+    }
+    if (!(code.type === "static" && fill("account_pixKey", code.key))) fill("account_pixKey", code.brCode);
+    for (const [path, value] of Object.entries({
+      accountOwnerName: code.ownerName,
+      address_city: code.city,
+      address_country: code.country,
+      address_postalCode: code.postalCode,
+      ...(code.type === "static" && { account_documentNumber: code.key, reference: code.txId }),
+    })) {
+      fill(path, value);
+    }
+    setAmount(code.type === "static" && code.value ? code.value.toFixed(2) : undefined);
+    router.setParams({ scan: undefined });
+    return true;
+  }
+
   if (scanning) {
     return (
       <Scanner
+        title={t("Scan QR code")}
+        hint={t("Point at a PIX QR code.")}
+        error={invalid ? t("This QR code isn't a PIX code. Try another one.") : undefined}
         onClose={() => {
           if (router.canGoBack()) router.back();
           else router.setParams({ scan: undefined });
         }}
-        onScan={(data) => {
-          const code = parseBRCode(data);
-          if (!code) {
-            setInvalid(true);
-            return false;
-          }
-          if (!(code.type === "static" && fill("account_pixKey", code.key))) fill("account_pixKey", code.brCode);
-          for (const [path, value] of Object.entries({
-            accountOwnerName: code.ownerName,
-            address_city: code.city,
-            address_country: code.country,
-            address_postalCode: code.postalCode,
-            ...(code.type === "static" && { account_documentNumber: code.key, reference: code.txId }),
-          })) {
-            fill(path, value);
-          }
-          setAmount(code.type === "static" && code.value ? code.value.toFixed(2) : undefined);
-          router.setParams({ scan: undefined });
-          return true;
-        }}
-      >
-        {invalid && <ScanError>{t("This QR code isn't a PIX code. Try another one.")}</ScanError>}
-      </Scanner>
+        onPaste={read}
+        onScan={read}
+      />
     );
   }
 

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
-import type { TextInput } from "react-native";
-import { Platform, Pressable, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Platform, ScrollView, View } from "react-native";
 
 import { notificationAsync, NotificationFeedbackType } from "expo-haptics";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -31,19 +30,16 @@ import chain, { chains, marketAbi, marketUSDCAddress } from "@exactly/common/gen
 import parsePay from "@exactly/common/pay";
 import { maxV, WAD, withdrawLimit } from "@exactly/lib";
 
-import RateSheet, { availabilityOptions, flag, format, quotesOptions } from "./RateSheet";
-import Status from "./Status";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
-import { CircleHelp } from "../../generated/icons/CircleHelp";
-import { Clock } from "../../generated/icons/Clock";
-import { TriangleAlert } from "../../generated/icons/TriangleAlert";
+import RateSheet, { availabilityOptions, format, quotesOptions } from "./RateSheet";
+import { CircleAlert } from "../../generated/icons/CircleAlert";
+import { Store } from "../../generated/icons/Store";
 import { baseFeeOptions, isSponsored, isUsable } from "../../utils/accountClient";
-import cn from "../../utils/cn";
 import { getSymbol } from "../../utils/currencies";
 import errorToast from "../../utils/errorToast";
 import { returnAfterFunding } from "../../utils/fundingExit";
 import { present } from "../../utils/intercom";
 import networkOptions, { network, refreshNetworks } from "../../utils/networkOptions";
+import { fiatPrefix } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
 import publicClient from "../../utils/publicClient";
 import queryClient from "../../utils/queryClient";
@@ -57,13 +53,21 @@ import useSingleMutation from "../../utils/useSingleMutation";
 import useTimeZone from "../../utils/useTimeZone";
 import exa from "../../utils/wagmi/exa";
 import waitForCalls from "../../utils/waitForCalls";
-import AmountField from "../shared/AmountField";
-import AssetLogo from "../shared/AssetLogo";
-import IconButton from "../shared/IconButton";
+import AmountDisplay from "../shared/AmountDisplay";
+import CurrencyLogo from "../shared/CurrencyLogo";
+import Footer from "../shared/Footer";
+import Header from "../shared/Header";
+import Keypad from "../shared/Keypad";
+import Prompt from "../shared/Prompt";
 import SafeView from "../shared/SafeView";
 import Skeleton from "../shared/Skeleton";
+import StatusActions from "../shared/StatusActions";
+import StatusView from "../shared/StatusView";
+import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
+import Warning from "../shared/Warning";
 
 import type { EventData } from "@exactly/server/api"; // eslint-disable-line @nx/enforce-module-boundaries
 
@@ -88,7 +92,7 @@ export default function Pay() {
     landed?: boolean;
     validUntil?: number;
   }>();
-  const [sending, setSending] = useState(false);
+  const [reviewed, setReviewed] = useState<bigint>();
 
   const { address: account } = useAccount({ config: exa });
   const timeZone = useTimeZone();
@@ -96,7 +100,6 @@ export default function Pay() {
   const { data: quotes } = useQuery(quotesOptions(pay?.currencies));
   const beginKYC = useBeginKYC();
   const [focused, setFocused] = useState(false);
-  const inputRef = useRef<null | React.ComponentRef<typeof TextInput>>(null);
   const focusedRef = useRef(false);
   const depositingRef = useRef(false);
   const settingUpRef = useRef(false);
@@ -312,7 +315,7 @@ export default function Pay() {
   const known = lock ?? destination;
 
   const locked = lock?.code && !locking ? lock : undefined;
-  const open = submitted !== undefined || (!!lock && !lock.code);
+  const open = submitted !== undefined || (!!known && !known.code);
   const valid = !!locked && (submitted === undefined || submitted === amount);
   const recipient = (/\p{L}/u.test(known?.recipient ?? "") ? known?.recipient : scanned?.merchant)?.trim() ?? "";
   const currency =
@@ -333,6 +336,7 @@ export default function Pay() {
       : undefined) ??
     (currency && currency !== "USD" ? getName(currency.slice(0, 2), language.split("-")[0] ?? "en") : undefined);
   const symbol = currency ? getSymbol(currency) : "$";
+  const prefix = currency ? fiatPrefix(currency, language) : `${symbol}\u00A0`;
   const rate = valid
     ? parseAmount(locked.amount, 8) > 0n
       ? formatUnits((parseAmount(locked.assetAmount, 18) * 10n ** 8n) / parseAmount(locked.amount, 8), 18)
@@ -368,20 +372,32 @@ export default function Pay() {
       : limits.every((limit) => limit !== undefined)
         ? maxV(limits)
         : undefined;
+  const spent = usdc === undefined ? undefined : `${dollars(usdc)} USDC`;
+  const over = open && !valid && spendable !== undefined && estimate !== undefined && estimate > spendable;
+  if (assets !== undefined && reviewed === undefined) setReviewed(assets);
   const display = {
     amount: money(open ? amount : lock?.code ? lock.assetAmount : scanned?.amount),
-    usdc:
-      usdc === undefined
-        ? undefined
-        : `${Number(formatUnits(usdc, 6)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`,
+    usdc: spent,
     rate: price,
     currency,
   };
 
+  function dollars(value: bigint) {
+    return Number(formatUnits(value, 6)).toLocaleString(language, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  }
+
   function money(value: number | string | undefined) {
     if (value === undefined || value === "") return;
     try {
-      return Number(value).toLocaleString(language, { style: "currency", currency, currencyDisplay: "narrowSymbol" });
+      return Number(value).toLocaleString(language, {
+        style: "currency",
+        currency,
+        currencyDisplay: "narrowSymbol",
+        trailingZeroDisplay: "stripIfInteger",
+      });
     } catch {
       return `${symbol}${Number(value).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
@@ -552,7 +568,6 @@ export default function Pay() {
     payment.data === "unconfirmed" ||
     (missing && (onchain.data === true || onchain.isError)) ||
     (!!tracked && !completed && !refunding && !refunded && now - tracked.submittedAt > CONFIRM_TIMEOUT);
-  const shown = { ...display, recipient };
   const rejection = submitted !== undefined && lockError instanceof APIError ? lockError.text : undefined;
   const invalid =
     rejection === "invalid amount" || rejection === "invalid order size" || rejection === "amount too high";
@@ -578,7 +593,7 @@ export default function Pay() {
               : "loading";
   const blocked =
     stage === "amount entered"
-      ? sending || locking
+      ? locking
         ? "locking"
         : small
           ? "minimum"
@@ -600,27 +615,23 @@ export default function Pay() {
     router.dismissTo("/qr");
   }
 
-  function showRates() {
-    setRates(true);
-  }
-
   const minimum =
     (small || (lockError instanceof APIError && lockError.text === "invalid order size")) && quotes?.min && price
       ? money(Math.ceil(Number(quotes.min) * Number(price) * 100) / 100)
       : undefined;
   if (waiting) {
     return (
-      <Status
-        variant="pending"
-        title={t("Waiting for the amount")}
-        amount={recipient}
-        description={t("Ask the cashier to enter the amount. This screen updates once they do.")}
-        onClose={close}
-      >
-        <Button variant="secondary" onPress={scanAgain}>
-          <Button.Label>{t("Scan again")}</Button.Label>
-        </Button>
-      </Status>
+      <SafeView className="size-full bg-background">
+        <Header title={t("Pay with QR")} onBack={close} />
+        <Prompt
+          title={t("Waiting for the amount")}
+          description={t("Ask the cashier to enter the amount. This screen updates once they do.")}
+        >
+          <Button variant="secondary" onPress={scanAgain}>
+            <Button.Label>{t("Scan again")}</Button.Label>
+          </Button>
+        </Prompt>
+      </SafeView>
     );
   }
   if (lockError && !invalid && !pending && payment.isIdle) {
@@ -632,107 +643,118 @@ export default function Pay() {
       "asset" in lockError;
     const nowhere = lockError instanceof APIError && lockError.text === "not available" && !("asset" in lockError);
     return (
-      <Status
-        variant="error"
-        title={t("We couldn't process this QR code")}
-        description={
-          lockError instanceof APIError && (lockError.text === "no persona account" || lockError.text === "no document")
-            ? lockError.text === "no document" && pay?.step === "cuit" && currency === "ARS" && device === "AR"
-              ? t("Add your CUIT or CUIL to pay with QR")
-              : currency === "BRL" && device === "BR"
-                ? t("Verify a national ID or passport not issued in Brazil to pay QR codes in Brazil.")
-                : currency === "ARS" && device === "AR"
-                  ? t(
-                      "Verify a national ID from any country, or a passport not issued in Argentina, to pay QR codes in Argentina.",
-                    )
-                  : t("Verify your identity to pay this QR code.")
-            : brazilian
-              ? t("Paying PIX QR codes with Brazilian documents isn’t available yet.")
-              : lockError instanceof APIError && lockError.text === "payer rejected"
-                ? t("The ID on your account can't pay this QR code.")
-                : lockError instanceof APIError && lockError.text === "merchant blocked"
-                  ? t("This merchant can't receive payments. Pay another way.")
-                  : lockError instanceof APIError && lockError.text === "amount too high"
-                    ? t("This QR code is for more than the maximum payment.")
-                    : lockError instanceof APIError && lockError.text === "pay unavailable"
-                      ? t("Payments are paused for a moment. Try again in a few minutes.")
-                      : nowhere
-                        ? t("Paying QR codes isn't available where you are yet.")
-                        : lockError instanceof APIError &&
-                            (lockError.text === "unsupported currency" || lockError.text === "not available")
-                          ? origin
-                            ? t("Paying QR codes from {{country}} isn't available yet.", { country: origin })
-                            : t("Paying QR codes from this country isn't available yet.")
-                          : lockError instanceof APIError && lockError.text === "invalid order size"
-                            ? minimum
-                              ? t("The minimum payment is {{amount}}, and this QR code is for less.", {
-                                  amount: minimum,
-                                })
-                              : t("This QR code is for less than the minimum payment.")
-                            : lockError instanceof APIError && lockError.text === "missing amount"
-                              ? t("The cashier hasn't entered the amount yet.")
-                              : lockError instanceof APIError && lockError.text === "expired pay"
-                                ? t("This QR code expired. Ask the merchant for a new one.")
-                                : lockError instanceof APIError && lockError.text === "invalid pay"
-                                  ? t(
-                                      "If the merchant is still entering the amount, wait a few seconds and scan again.",
-                                    )
-                                  : lockError instanceof APIError && lockError.text === "bad pay"
-                                    ? t("This QR code isn't supported yet. Try another one.")
-                                    : transient
-                                      ? t("Try again in a moment")
-                                      : t("Try scanning it again. If the problem persists, contact support.")
-        }
-        onClose={close}
-      >
-        {transient ? (
-          <Button
-            disabled={locking}
-            loading={locking}
-            onPress={() => {
-              refresh().catch(reportError);
-            }}
-          >
-            <Button.Label>{t("Try again")}</Button.Label>
-          </Button>
-        ) : lockError instanceof APIError && lockError.text === "no persona account" ? (
-          <Button
-            disabled={beginKYC.isPending || locking}
-            loading={beginKYC.isPending || locking}
-            onPress={() => {
-              beginKYC.mutate(undefined, {
-                onSuccess(result) {
-                  if (result.status === "cancel") return;
-                  if (result.status === "blocked") {
-                    router.push("/identity");
-                    return;
-                  }
-                  refresh().catch(reportError);
-                },
-                onError(error) {
-                  reportError(error);
-                },
-              });
-            }}
-          >
-            <Button.Label>{t("Verify your identity")}</Button.Label>
-          </Button>
-        ) : lockError instanceof APIError && lockError.text === "no document" ? (
-          checkingAvailability && !pay?.step ? (
-            <Button disabled loading>
-              <Button.Label>{t("Please wait...")}</Button.Label>
-            </Button>
-          ) : pay?.step ? (
+      <SafeView className="size-full bg-background">
+        <Header title={t("Pay with QR")} onBack={close} />
+        <Prompt
+          icon={CircleAlert}
+          title={t("We couldn't process this QR code")}
+          description={
+            lockError instanceof APIError &&
+            (lockError.text === "no persona account" || lockError.text === "no document")
+              ? lockError.text === "no document" && pay?.step === "cuit" && currency === "ARS" && device === "AR"
+                ? t("Add your CUIT or CUIL to pay with QR")
+                : currency === "BRL" && device === "BR"
+                  ? t("Verify a national ID or passport not issued in Brazil to pay QR codes in Brazil.")
+                  : currency === "ARS" && device === "AR"
+                    ? t(
+                        "Verify a national ID from any country, or a passport not issued in Argentina, to pay QR codes in Argentina.",
+                      )
+                    : t("Verify your identity to pay this QR code.")
+              : brazilian
+                ? t("Paying PIX QR codes with Brazilian documents isn’t available yet.")
+                : lockError instanceof APIError && lockError.text === "payer rejected"
+                  ? t("The ID on your account can't pay this QR code.")
+                  : lockError instanceof APIError && lockError.text === "merchant blocked"
+                    ? t("This merchant can't receive payments. Pay another way.")
+                    : lockError instanceof APIError && lockError.text === "amount too high"
+                      ? t("This QR code is for more than the maximum payment.")
+                      : lockError instanceof APIError && lockError.text === "pay unavailable"
+                        ? t("Payments are paused for a moment. Try again in a few minutes.")
+                        : nowhere
+                          ? t("Paying QR codes isn't available where you are yet.")
+                          : lockError instanceof APIError &&
+                              (lockError.text === "unsupported currency" || lockError.text === "not available")
+                            ? origin
+                              ? t("Paying QR codes from {{country}} isn't available yet.", { country: origin })
+                              : t("Paying QR codes from this country isn't available yet.")
+                            : lockError instanceof APIError && lockError.text === "invalid order size"
+                              ? minimum
+                                ? t("The minimum payment is {{amount}}, and this QR code is for less.", {
+                                    amount: minimum,
+                                  })
+                                : t("This QR code is for less than the minimum payment.")
+                              : lockError instanceof APIError && lockError.text === "missing amount"
+                                ? t("The cashier hasn't entered the amount yet.")
+                                : lockError instanceof APIError && lockError.text === "expired pay"
+                                  ? t("This QR code expired. Ask the merchant for a new one.")
+                                  : lockError instanceof APIError && lockError.text === "invalid pay"
+                                    ? t(
+                                        "If the merchant is still entering the amount, wait a few seconds and scan again.",
+                                      )
+                                    : lockError instanceof APIError && lockError.text === "bad pay"
+                                      ? t("This QR code isn't supported yet. Try another one.")
+                                      : transient
+                                        ? t("Try again in a moment")
+                                        : t("Try scanning it again. If the problem persists, contact support.")
+          }
+        >
+          {transient ? (
             <Button
+              disabled={locking}
+              loading={locking}
               onPress={() => {
-                queryClient.invalidateQueries({ queryKey: ["ramp", "pay", "available"] }).catch(reportError);
-                settingUpRef.current = true;
-                router.push({ pathname: "/qr/setup", params: { resume: "1" } });
+                refresh().catch(reportError);
               }}
             >
-              <Button.Label>{pay.step === "cuit" ? t("Add CUIT or CUIL") : t("Add document")}</Button.Label>
+              <Button.Label>{t("Try again")}</Button.Label>
             </Button>
-          ) : (
+          ) : lockError instanceof APIError && lockError.text === "no persona account" ? (
+            <Button
+              disabled={beginKYC.isPending || locking}
+              loading={beginKYC.isPending || locking}
+              onPress={() => {
+                beginKYC.mutate(undefined, {
+                  onSuccess(result) {
+                    if (result.status === "cancel") return;
+                    if (result.status === "blocked") {
+                      router.push("/identity");
+                      return;
+                    }
+                    refresh().catch(reportError);
+                  },
+                  onError(error) {
+                    reportError(error);
+                  },
+                });
+              }}
+            >
+              <Button.Label>{t("Verify your identity")}</Button.Label>
+            </Button>
+          ) : lockError instanceof APIError && lockError.text === "no document" ? (
+            checkingAvailability && !pay?.step ? (
+              <Button disabled loading>
+                <Button.Label>{t("Please wait...")}</Button.Label>
+              </Button>
+            ) : pay?.step ? (
+              <Button
+                onPress={() => {
+                  queryClient.invalidateQueries({ queryKey: ["ramp", "pay", "available"] }).catch(reportError);
+                  settingUpRef.current = true;
+                  router.push({ pathname: "/qr/setup", params: { resume: "1" } });
+                }}
+              >
+                <Button.Label>{pay.step === "cuit" ? t("Add CUIT or CUIL") : t("Add document")}</Button.Label>
+              </Button>
+            ) : (
+              <Button
+                onPress={() => {
+                  present().catch(reportError);
+                }}
+              >
+                <Button.Label>{t("Contact support")}</Button.Label>
+              </Button>
+            )
+          ) : brazilian ? (
             <Button
               onPress={() => {
                 present().catch(reportError);
@@ -740,320 +762,290 @@ export default function Pay() {
             >
               <Button.Label>{t("Contact support")}</Button.Label>
             </Button>
-          )
-        ) : brazilian ? (
-          <Button
-            onPress={() => {
-              present().catch(reportError);
-            }}
-          >
-            <Button.Label>{t("Contact support")}</Button.Label>
-          </Button>
-        ) : nowhere || (lockError instanceof APIError && lockError.text === "invalid order size") ? null : (
-          <Button onPress={scanAgain}>
-            <Button.Label>{t("Scan again")}</Button.Label>
-          </Button>
-        )}
-        <Text emphasized footnote className="text-link" onPress={close}>
-          {t("Close")}
-        </Text>
-      </Status>
+          ) : nowhere || (lockError instanceof APIError && lockError.text === "invalid order size") ? null : (
+            <Button onPress={scanAgain}>
+              <Button.Label>{t("Scan again")}</Button.Label>
+            </Button>
+          )}
+        </Prompt>
+      </SafeView>
     );
   }
 
+  const recipientName = recipient || t("The merchant");
+  const home = <StatusActions onClose={close} />;
+  const paySteps = (state: "active" | "done" | "failed"): React.ComponentProps<typeof Steps>["steps"] => [
+    { title: t("Confirmed"), state: "done" },
+    { title: t("{{name}} receives {{amount}}", { name: recipientName, amount: display.amount ?? "" }), state },
+  ];
+
   if (refunding || refunded) {
     return (
-      <Status
-        variant={refunded ? "success" : "pending"}
-        title={
-          shown.recipient ? (
-            <Trans
-              i18nKey={
-                refunded
-                  ? "Payment to <em>{{recipient}}</em> refunded"
-                  : "Refunding the payment to <em>{{recipient}}</em>"
-              }
-              values={{ recipient: shown.recipient }}
-              components={{ em: <Text headline emphasized /> }}
-            />
-          ) : refunded ? (
-            t("Payment refunded")
+      <StatusView
+        state={refunded ? "done" : "active"}
+        title={refunded ? t("Refunded to you") : t("Refunding the payment")}
+        note={[
+          why ?? t("The merchant didn't receive the payment."),
+          refunded
+            ? t("We returned your USDC to your account.")
+            : t("We're returning your USDC to your account. You can close this screen."),
+        ].join(" ")}
+        onClose={close}
+        footer={
+          refunded ? (
+            <>
+              <Button onPress={scanAgain}>
+                <Button.Label>{t("Scan again")}</Button.Label>
+              </Button>
+              {home}
+            </>
           ) : (
-            t("Refunding the payment")
+            home
           )
         }
-        amount={shown.amount}
-        description={
-          why
-            ? `${why} ${refunded ? t("We returned your USDC to your account.") : t("We're returning your USDC to your account. You can close this screen.")}`
-            : refunded
-              ? t("The merchant didn't receive the payment. We returned your USDC to your account.")
-              : t(
-                  "The merchant didn't receive the payment. We're returning your USDC to your account. You can close this screen.",
-                )
-        }
-        onClose={close}
       >
-        {refunded && (
-          <Button onPress={scanAgain}>
-            <Button.Label>{t("Scan again")}</Button.Label>
-          </Button>
-        )}
-        <Text emphasized footnote className="text-link" onPress={close}>
-          {t("Close")}
-        </Text>
-      </Status>
+        <Steps
+          steps={[
+            ...paySteps("failed"),
+            { title: t("Your money comes back to your account"), state: refunded ? "done" : "active" },
+          ]}
+        />
+      </StatusView>
     );
   }
 
   if (failed || stuck || unconfirmed) {
     return (
-      <Status
-        variant="error"
-        title={
-          shown.recipient ? (
-            <Trans
-              i18nKey={
-                failed || stuck
-                  ? "Payment to <em>{{recipient}}</em> failed"
-                  : "We couldn't confirm the payment to <em>{{recipient}}</em>"
-              }
-              values={{ recipient: shown.recipient }}
-              components={{ em: <Text headline emphasized /> }}
-            />
-          ) : failed || stuck ? (
-            t("The payment failed")
-          ) : (
-            t("We couldn't confirm the payment")
-          )
-        }
-        amount={shown.amount}
-        usdc={shown.usdc}
-        description={
+      <StatusView
+        state="failed"
+        title={failed || stuck ? t("The payment failed") : t("We couldn't confirm the payment")}
+        note={
           failed
             ? t("No funds were moved. Try scanning the QR code again.")
             : stuck
-              ? why
-                ? `${why} ${t("Contact support to get your USDC back.")}`
-                : t("The merchant didn't receive the payment. Contact support to get your USDC back.")
+              ? `${why ?? t("The merchant didn't receive the payment.")} ${t("Contact support to get your USDC back.")}`
               : t("Contact support so we can check what happened.")
         }
         onClose={close}
+        footer={
+          <>
+            {failed ? (
+              <Button onPress={scanAgain}>
+                <Button.Label>{t("Scan again")}</Button.Label>
+              </Button>
+            ) : (
+              <Button
+                onPress={() => {
+                  present().catch(reportError);
+                }}
+              >
+                <Button.Label>{t("Contact support")}</Button.Label>
+              </Button>
+            )}
+            {home}
+          </>
+        }
       >
-        {failed ? (
-          <Button onPress={scanAgain}>
-            <Button.Label>{t("Scan again")}</Button.Label>
-          </Button>
-        ) : (
-          <Button
-            onPress={() => {
-              present().catch(reportError);
-            }}
-          >
-            <Button.Label>{t("Contact support")}</Button.Label>
-          </Button>
-        )}
-        <Text emphasized footnote className="text-link" onPress={close}>
-          {t("Close")}
-        </Text>
-      </Status>
+        {stuck && <Steps steps={paySteps("failed")} />}
+      </StatusView>
     );
   }
 
   if (payment.isPending || payment.isSuccess || pending) {
-    const paid = completed;
+    const closable =
+      completed ||
+      (!!synthetic && synthetic.status !== "NOT_FOUND") ||
+      (tracked !== undefined && now - tracked.at >= 5000);
     return (
-      <Status
-        variant={paid ? "success" : "pending"}
-        title={
-          shown.recipient ? (
-            <Trans
-              i18nKey={paid ? "Paid to <em>{{recipient}}</em>" : "Paying <em>{{recipient}}</em>"}
-              values={{ recipient: shown.recipient }}
-              components={{ em: <Text headline emphasized /> }}
+      <StatusView
+        state={completed ? "done" : "active"}
+        title={completed ? t("Paid") : t("Paying")}
+        note={
+          completed
+            ? t("{{name}} received {{amount}}", { name: recipientName, amount: display.amount ?? "" })
+            : closable
+              ? t("You can close this screen. The payment continues.")
+              : t("This can take a few seconds.")
+        }
+        onClose={closable ? close : undefined}
+        footer={
+          closable && (
+            <StatusActions
+              onClose={close}
+              receipt={
+                completed
+                  ? t("{{name}} received {{amount}}", { name: recipientName, amount: display.amount ?? "" })
+                  : undefined
+              }
             />
-          ) : paid ? (
-            t("Payment completed")
-          ) : (
-            t("Paying...")
           )
         }
-        amount={shown.amount}
-        usdc={shown.usdc}
-        description={paid ? undefined : t("This can take a few seconds.")}
-        onClose={
-          !paid &&
-          ((!!synthetic && synthetic.status !== "NOT_FOUND") || (tracked !== undefined && now - tracked.at >= 5000))
-            ? close
-            : undefined
-        }
       >
-        {paid && (
-          <>
-            {shown.rate && shown.currency && (
-              <View className="flex-row self-stretch justify-between items-center gap-2">
-                <View className="flex-row gap-1 items-center">
-                  <Text caption>{flag(shown.currency)}</Text>
-                  <Text caption className="text-muted">
-                    {t("Exchange rate")}
-                  </Text>
-                </View>
-                <Text caption className="text-muted">
-                  {format(shown.rate, shown.currency, language)}
-                </Text>
-              </View>
-            )}
-            <Button onPress={close}>
-              <Button.Label>{t("Close")}</Button.Label>
-            </Button>
-          </>
+        {completed ? (
+          <View>
+            <Term label={t("You paid")} value={spent ?? "—"} />
+            {price && currency && <Term label={t("Exchange rate")} value={format(price, currency, language)} />}
+          </View>
+        ) : (
+          <Steps
+            steps={
+              tracked
+                ? paySteps("active")
+                : [
+                    { title: t("Confirm with your passkey"), state: "active" },
+                    {
+                      title: t("{{name}} receives {{amount}}", {
+                        name: recipientName,
+                        amount: display.amount ?? "",
+                      }),
+                      state: "todo",
+                    },
+                  ]
+            }
+          />
         )}
-      </Status>
+      </StatusView>
     );
   }
 
-  const entered = parseAmount(amount) > 0n;
-  const color = insufficient ? "text-danger" : entered ? "text-foreground" : "text-subtle";
+  function leave() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/qr");
+  }
 
+  if (open && !valid) {
+    const problem = over
+      ? t("You don't have enough USDC for this payment.")
+      : small || (submitted === amount && !locking && (invalid || (!!lock && !lock.code)))
+        ? minimum
+          ? t("Minimum amount is {{minimum}}.", { minimum })
+          : rejection === "invalid order size"
+            ? t("This amount is below the minimum. Try a higher amount.")
+            : rejection === "amount too high"
+              ? t("This amount is above the maximum. Try a lower amount.")
+              : t("This amount can't be paid. Try a different one.")
+        : undefined;
+    return (
+      <SafeView className="size-full bg-background">
+        <Header title={recipient || t("Pay with QR")} onBack={leave} />
+        <View className="flex-1 items-center justify-center gap-2 px-5">
+          <AmountDisplay editable prefix={prefix} value={amount} className={problem ? "text-danger" : undefined} />
+          <Text footnote className="text-muted tabular-nums">
+            {spent ? `≈ ${spent}` : " "}
+          </Text>
+          <View className="min-h-11 justify-center">
+            {problem ? (
+              <Text role="alert" footnote className="text-center text-danger">
+                {problem}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+        <View className="flex-row gap-2 px-5 pb-2">
+          <View className="min-h-15 flex-1 flex-row items-center gap-3 rounded-2xl bg-surface px-3.5 py-2">
+            <CurrencyLogo currency="USDC" />
+            <View className="flex-1">
+              <Text subHeadline>{t("Your balance")}</Text>
+              {spendable === undefined ? (
+                <Skeleton width={80} height={16} />
+              ) : (
+                <Text footnote sensitive className="text-muted tabular-nums">
+                  {`${dollars(spendable)} USDC`}
+                </Text>
+              )}
+            </View>
+          </View>
+        </View>
+        <Keypad
+          decimals={2}
+          value={amount}
+          onChange={(value) => {
+            if (locking && submitted !== undefined) return;
+            setReviewed(undefined);
+            setAmount(value);
+          }}
+        />
+        <Footer>
+          <Button
+            loading={locking && submitted !== undefined}
+            disabled={parseAmount(amount) === 0n || small || over || !account}
+            onPress={() => {
+              if (submitted === amount) refresh().catch(reportError);
+              else setSubmitted(amount);
+            }}
+          >
+            <Button.Label>{t("Review payment")}</Button.Label>
+          </Button>
+        </Footer>
+      </SafeView>
+    );
+  }
+
+  const total = lock?.code ? lock.assetAmount : scanned?.amount;
+  const moved = assets !== undefined && reviewed !== undefined && dollars(assets) !== dollars(reviewed);
   return (
     <SafeView className="size-full bg-background">
-      <View className="gap-6 size-full px-5 py-4">
-        <View className="flex-row justify-between items-center">
-          <IconButton
-            icon={ArrowLeft}
-            aria-label={t("Back")}
+      <Header
+        title={t("Review the payment")}
+        onBack={() => {
+          if (submitted === undefined) {
+            leave();
+            return;
+          }
+          setReviewed(undefined);
+          setSubmitted(undefined);
+        }}
+      />
+      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-4">
+        <View className="items-center gap-2 pb-4">
+          <View className="size-14 items-center justify-center rounded-full bg-surface">
+            <Store size={26} />
+          </View>
+          {(known ?? scanned?.merchant) ? (
+            <Text subHeadline className="pt-2 text-center">
+              {t("{{name}} receives", { name: recipientName })}
+            </Text>
+          ) : (
+            <Skeleton width={160} height={20} />
+          )}
+          {total ? (
+            <AmountDisplay size={40} prefix={prefix} value={total.replace(/\.0+$/, "")} />
+          ) : (
+            <Skeleton width={180} height={44} />
+          )}
+        </View>
+        <View>
+          <Term label={t("You pay")} loading={!valid} value={spent ?? ""} />
+          <Term
+            label={t("Exchange rate")}
+            loading={!valid}
+            value={price && currency ? format(price, currency, language) : "—"}
             onPress={() => {
-              if (router.canGoBack()) router.back();
-              else router.replace("/qr");
+              setRates(true);
             }}
           />
-          <IconButton icon={CircleHelp} aria-label={t("QR payments exchange rate")} onPress={showRates} />
+          <Term label={t("Cost")} loading={!valid} value={t("Included in the rate")} />
         </View>
-
-        <View className="flex-1 gap-10 pt-10 items-center">
-          {recipient ? (
-            <Text emphasized subHeadline className="text-center">
-              {t("Pay {{recipient}}", { recipient })}
-            </Text>
-          ) : lock || lockError ? null : (
-            <Skeleton width={120} height={16} />
-          )}
-          <View className="gap-6 items-center self-stretch">
-            {open ? (
-              <AmountField
-                ref={inputRef}
-                aria-label={t("Amount")}
-                symbol={symbol}
-                value={amount}
-                decimals={2}
-                onChangeText={setAmount}
-                readOnly={sending}
-                enterKeyHint="done"
-                inputAccessoryViewButtonLabel={t("Done")}
-                className={cn(color, Platform.OS === "android" && !!amount && "px-2")}
-                style={Platform.OS === "android" && !!amount && { width: "auto" }}
-              />
-            ) : display.amount ? (
-              <Text largeTitle>{display.amount}</Text>
-            ) : (
-              <Skeleton width={208} height={48} />
-            )}
-            <View className="flex-row gap-1 items-center">
-              <AssetLogo symbol="USDC" width={24} height={24} />
-              {open || valid || lockError ? (
-                <Text subHeadline className={insufficient ? "text-danger" : "text-muted"}>
-                  {`${valid ? "" : "≈ "}${display.usdc ?? `${(0).toFixed(2)} USDC`}`}
-                </Text>
-              ) : (
-                <Skeleton width={80} height={16} />
-              )}
-            </View>
-          </View>
-          <View className="self-stretch gap-3 p-4 rounded-xl bg-surface-secondary">
-            <View className="flex-row gap-1 items-center">
-              <Text emphasized subHeadline className="flex-1">
-                {t("Paying with")}
-              </Text>
-              <AssetLogo symbol="USDC" width={16} height={16} />
-              <Text emphasized subHeadline>
-                USDC
-              </Text>
-            </View>
-            <View className="flex-row gap-3 items-center">
-              <Text caption className="flex-1">
-                {t("Available")}
-              </Text>
-              {spendable === undefined ? (
-                <Skeleton width={80} height={8} />
-              ) : (
-                <Text caption>
-                  {`${Number(formatUnits(spendable, 6)).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`}
-                </Text>
-              )}
-            </View>
-          </View>
-        </View>
-
-        <View className="gap-2">
-          {insufficient && (
-            <View className="flex-row gap-1 items-center">
-              <TriangleAlert size={16} className="text-danger" />
-              <Text caption className="text-muted flex-1">
-                {t("You don't have enough USDC for this payment.")}
-              </Text>
-            </View>
-          )}
-          {unread.length > 0 && (
-            <View className="flex-row gap-1 items-center">
-              <TriangleAlert size={16} className="text-danger" />
-              <Text caption className="text-muted flex-1">
-                {t("Couldn't load your deposits on {{networks}}. Your balance may be incomplete.", {
-                  networks: unread.map((id) => network(id).name).join(", "),
-                })}
-              </Text>
-            </View>
-          )}
-          {(small ||
-            (submitted !== undefined && submitted === amount && !locking && (invalid || (!!lock && !lock.code)))) &&
-            !insufficient && (
-              <View className="flex-row gap-1 items-center">
-                <TriangleAlert size={16} className="text-danger" />
-                <Text caption className="text-muted flex-1">
-                  {minimum
-                    ? t("The minimum payment is {{amount}}. Try a higher amount.", { amount: minimum })
-                    : rejection === "invalid order size"
-                      ? t("This amount is below the minimum. Try a higher amount.")
-                      : rejection === "amount too high"
-                        ? t("This amount is above the maximum. Try a lower amount.")
-                        : t("This amount can't be paid. Try a different one.")}
-                </Text>
-              </View>
-            )}
-          {remaining !== undefined && !insufficient && (
-            <View className="flex-row gap-1 items-center">
-              <Clock size={16} className={expired ? "text-danger" : "text-muted"} />
-              <Text caption className="text-muted flex-1">
-                {expired
-                  ? t("The price expired. Update it to continue.")
-                  : t("Price valid for {{time}}", {
-                      time: `${Math.floor(remaining / 60_000)}:${String(Math.floor(remaining / 1000) % 60).padStart(2, "0")}`,
-                    })}
-              </Text>
-            </View>
-          )}
-          <Pressable className="flex-row justify-between items-center gap-2" onPress={showRates}>
-            <View className="flex-row gap-1 items-center">
-              {currency && <Text caption>{flag(currency)}</Text>}
-              <Text caption className="text-muted">
-                {t("Exchange rate")}
-              </Text>
-            </View>
-            <Text caption className="text-muted">
-              {price && currency ? format(price, currency, language) : "—"}
-            </Text>
-          </Pressable>
-        </View>
-
+        {insufficient ? (
+          <Warning danger>{t("You don't have enough USDC for this payment.")}</Warning>
+        ) : expired ? (
+          <Warning danger>{t("The quote expired. Nothing was paid.")}</Warning>
+        ) : (
+          moved && (
+            <Warning>
+              {t("The quote changed while you were reviewing. Now you pay {{amount}}.", { amount: spent })}
+            </Warning>
+          )
+        )}
+        {unread.length > 0 && (
+          <Warning>
+            {t("Couldn't load your deposits on {{networks}}. Your balance may be incomplete.", {
+              networks: unread.map((id) => network(id).name).join(", "),
+            })}
+          </Warning>
+        )}
+      </ScrollView>
+      <Footer>
         {valid && (insufficient || (unread.length > 0 && relocked.has(code))) ? (
           <Button
             onPress={() => {
@@ -1067,18 +1059,18 @@ export default function Pay() {
         ) : valid && expired ? (
           <Button
             loading={locking}
-            disabled={locking}
             onPress={() => {
               refresh().catch(reportError);
             }}
           >
-            <Button.Label>{t("Update price")}</Button.Label>
+            <Button.Label>{t("Get a new quote")}</Button.Label>
           </Button>
-        ) : valid ? (
+        ) : (
           <Button
-            loading={searching}
-            disabled={expired || insufficient || searching || !account}
+            loading={valid && searching}
+            disabled={!valid || !account}
             onPress={() => {
+              if (!valid) return;
               if (expireAt !== undefined && expireAt - 30_000 <= Date.now()) {
                 setNow(Date.now());
                 return;
@@ -1086,41 +1078,12 @@ export default function Pay() {
               payment.mutate(locked);
             }}
           >
-            <Button.Label>{t("Pay")}</Button.Label>
-          </Button>
-        ) : (
-          <Button
-            loading={sending || (locking && (!open || submitted !== undefined))}
-            disabled={sending || locking || !open || !entered || small || !account}
-            onPress={() => {
-              const value = amount;
-              const quoted = estimate;
-              setSending(true);
-              queryClient
-                .query({
-                  queryKey: ["ramp", "pay", "lock", code, value],
-                  queryFn: () => lockFor(code, value),
-                  retry: false,
-                  meta: { warnError: rejected },
-                })
-                .then(
-                  (target) => {
-                    setSending(false);
-                    if (!focusedRef.current || !target.code || !covers(target)) return;
-                    if (quoted === undefined || owed(target) * 100n > quoted * 101n) return;
-                    payment.mutate(target);
-                  },
-                  () => {
-                    setSending(false);
-                  },
-                );
-              setSubmitted(value);
-            }}
-          >
-            <Button.Label>{open && !entered ? t("Enter amount") : t("Pay")}</Button.Label>
+            <Button.Label>
+              {valid ? t("Pay {{amount}}", { amount: display.amount ?? "" }) : t("Getting your quote")}
+            </Button.Label>
           </Button>
         )}
-      </View>
+      </Footer>
       <RateSheet
         open={rates}
         onClose={() => {

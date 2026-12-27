@@ -30,5 +30,7 @@
   "{{count}} accounts_one": "{{count}} account",
   "{{count}} accounts_other": "{{count}} accounts",
   "See {{count}} more_one": "See {{count}} more",
-  "See {{count}} more_other": "See {{count}} more"
+  "See {{count}} more_other": "See {{count}} more",
+  "Arrives in about {{count}} minutes_one": "Arrives in about {{count}} minute",
+  "Arrives in about {{count}} minutes_other": "Arrives in about {{count}} minutes"
 }

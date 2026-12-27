@@ -62,6 +62,7 @@
   --color-bar: var(--bar);
   --color-accent-hover: var(--accent-hover);
   --color-track: var(--track);
+  --color-scanner: #0b0d0c;
   --color-accent-soft: var(--accent-soft);
   --color-accent-soft-hover: var(--accent-soft-hover);
   --color-accent-soft-foreground: var(--accent-soft-foreground);

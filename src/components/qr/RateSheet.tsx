@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { getName, registerLocale } from "i18n-iso-countries/index";
@@ -8,12 +8,14 @@ import en from "i18n-iso-countries/langs/en.json";
 import es from "i18n-iso-countries/langs/es.json";
 import pt from "i18n-iso-countries/langs/pt.json";
 
+import { formatFiat } from "../../utils/offramp";
+import parseAmount from "../../utils/parseAmount";
 import reportError from "../../utils/reportError";
 import { getPayAvailability, getPayQuotes } from "../../utils/server";
 import useTimeZone from "../../utils/useTimeZone";
-import ModalSheet from "../shared/ModalSheet";
-import Separator from "../shared/Separator";
-import Skeleton from "../shared/Skeleton";
+import InfoSheet from "../shared/InfoSheet";
+import Button from "../shared/StyledButton";
+import Term from "../shared/Term";
 import Text from "../shared/Text";
 
 registerLocale(en);
@@ -33,7 +35,6 @@ export default function RateSheet({ onClose, open }: { onClose: () => void; open
     isPending,
     isError,
     isFetching,
-    isStale,
     refetch,
   } = useQuery({
     ...quotesOptions(currencies),
@@ -42,92 +43,42 @@ export default function RateSheet({ onClose, open }: { onClose: () => void; open
     refetchInterval: 30_000,
   });
   return (
-    <ModalSheet open={open} onClose={onClose}>
-      <View className="gap-10 bg-background">
-        <View className="gap-4 pt-6 px-6">
-          <Text emphasized headline>
-            {t("QR payments exchange rate")}
-          </Text>
-          <Text subHeadline className="text-muted">
-            {t("Rates are an estimate. You'll see the current rate before you confirm the payment.")}
-          </Text>
-        </View>
-        <View className="px-6">
-          {loading && <RateRow currency="" name="" loading separated={false} />}
-          {currencies.map((currency, index) => (
-            <RateRow
+    <InfoSheet open={open} title={t("Exchange rate")} onClose={onClose}>
+      <View>
+        {loading && <Term label=" " loading value="" />}
+        {currencies.map((currency) => {
+          const rate = quotes?.rates[currency];
+          return (
+            <Term
               key={currency}
-              currency={currency}
-              name={getName(currency.slice(0, 2), language.split("-")[0] ?? "en") ?? currency}
-              rate={quotes?.rates[currency]}
+              label={getName(currency.slice(0, 2), language.split("-")[0] ?? "en") ?? currency}
               loading={isPending}
-              separated={index > 0}
+              value={rate && Number(rate) > 0 ? format(rate, currency, language) : "—"}
             />
-          ))}
-          {quotes && !isStale && currencies.some((currency) => Number(quotes.rates[currency]) > 0) && (
-            <Text caption className="text-muted pt-4">
-              {t("Rates were updated in the last minute.")}
-            </Text>
-          )}
-          {(isError || (!isPending && currencies.some((currency) => !(Number(quotes.rates[currency]) > 0)))) && (
-            <View className="flex-row justify-between items-center gap-2 pt-4">
-              <Text caption className="text-muted flex-1">
-                {t("We can’t get a quote right now. Try again in a moment.")}
-              </Text>
-              <Pressable
-                disabled={isFetching}
-                onPress={() => {
-                  refetch().catch(reportError);
-                }}
-              >
-                <Text emphasized footnote className="text-link">
-                  {t("Try again")}
-                </Text>
-              </Pressable>
-            </View>
-          )}
-        </View>
-        <Pressable onPress={onClose}>
-          <Text emphasized footnote className="text-link self-center">
-            {t("Close")}
+          );
+        })}
+      </View>
+      {isError || (!isPending && currencies.some((currency) => !(Number(quotes.rates[currency]) > 0))) ? (
+        <View className="gap-4">
+          <Text footnote className="text-muted">
+            {t("We can’t get a quote right now. Try again in a moment.")}
           </Text>
-        </Pressable>
-      </View>
-    </ModalSheet>
-  );
-}
-
-function RateRow({
-  currency,
-  loading,
-  name,
-  rate,
-  separated,
-}: {
-  currency: string;
-  loading: boolean;
-  name: string;
-  rate?: string;
-  separated: boolean;
-}) {
-  const {
-    i18n: { language },
-  } = useTranslation();
-  return (
-    <View>
-      {separated && <Separator className="border-border my-5" />}
-      <View className="flex-row justify-between items-center gap-2">
-        <View className="flex-row items-center gap-2">
-          <Text title2>{flag(currency)}</Text>
-          <Text subHeadline>{name}</Text>
+          <Button
+            variant="secondary"
+            loading={isFetching}
+            onPress={() => {
+              refetch().catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Try again")}</Button.Label>
+          </Button>
         </View>
-        {loading ? (
-          <Skeleton width={120} height={16} />
-        ) : (
-          <Text callout>{rate && Number(rate) > 0 ? format(rate, currency, language) : "—"}</Text>
-        )}
-      </View>
-    </View>
+      ) : (
+        <Text footnote className="text-muted">
+          {t("Rates are an estimate. You'll see the current rate before you confirm the payment.")}
+        </Text>
+      )}
+    </InfoSheet>
   );
 }
 
@@ -154,5 +105,5 @@ export function quotesOptions(currencies: Awaited<ReturnType<typeof getPayAvaila
 }
 
 export function format(rate: string, currency: string, language: string) {
-  return `1 USDC = ${Number(rate).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+  return `1 USDC = ${formatFiat(parseAmount(rate, 18), language, currency, 18)}`;
 }

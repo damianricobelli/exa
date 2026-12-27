@@ -58,6 +58,7 @@ import Footer from "../shared/Footer";
 import Header from "../shared/Header";
 import PendingNotice from "../shared/PendingNotice";
 import SafeView from "../shared/SafeView";
+import StatusActions from "../shared/StatusActions";
 import StatusView from "../shared/StatusView";
 import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
@@ -415,13 +416,12 @@ export default function OfframpReview() {
         }}
         footer={
           accepted && (
-            <Button
-              onPress={() => {
+            <StatusActions
+              onClose={() => {
                 router.dismissTo("/(main)/(tabs)");
               }}
-            >
-              <Button.Label>{t("Back to home")}</Button.Label>
-            </Button>
+              receipt={paid ? t("{{name}} received {{amount}}", { name: nameString, amount: sum }) : undefined}
+            />
           )
         }
       >

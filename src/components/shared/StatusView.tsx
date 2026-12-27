@@ -22,7 +22,7 @@ export default function StatusView({
   children?: React.ReactNode;
   footer?: React.ReactNode;
   note?: string;
-  onClose: () => void;
+  onClose?: () => void;
   state: "active" | "done" | "failed";
   title: string;
 }) {
@@ -30,7 +30,7 @@ export default function StatusView({
   return (
     <SafeView className="size-full bg-background">
       <View className="h-15 flex-row items-center justify-end px-4">
-        <IconButton icon={X} aria-label={t("Close")} onClose={onClose} />
+        {onClose && <IconButton icon={X} aria-label={t("Close")} onClose={onClose} />}
       </View>
       <ScrollView className="flex-1" contentContainerClassName="gap-8 px-5 pt-16 pb-4">
         <View className="items-center gap-2.5">
@@ -45,7 +45,7 @@ export default function StatusView({
             ) : state === "failed" ? (
               <X size={32} className="text-danger" />
             ) : (
-              <Spinner size="lg" className="text-foreground" />
+              <Spinner size="lg" className="text-accent" />
             )}
           </View>
           <Text title emphasized role="heading" aria-live="polite" className="text-center">

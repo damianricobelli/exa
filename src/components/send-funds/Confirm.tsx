@@ -83,6 +83,7 @@ import Prompt from "../shared/Prompt";
 import SafeView from "../shared/SafeView";
 import SelectSheet from "../shared/SelectSheet";
 import Skeleton from "../shared/Skeleton";
+import StatusActions from "../shared/StatusActions";
 import StatusView from "../shared/StatusView";
 import Steps from "../shared/Steps";
 import Button from "../shared/StyledButton";
@@ -1032,7 +1033,7 @@ export default function Confirm() {
       ? usd(receivedUSD, language)
       : `${receivedAmount} ${receivedSymbol}`
     : undefined;
-  const paidText = `${Number(formatUnits(totalAmount, payDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${paySymbol ?? ""}`;
+  const paidText = `${Number(formatUnits(totalAmount, payDecimals)).toLocaleString(language, { minimumFractionDigits: paySymbol === "USDC" ? 2 : 0, maximumFractionDigits: 8 })} ${paySymbol ?? ""}`;
   const paidUSD = Number(formatUnits((totalAmount * payPrice) / 10n ** BigInt(payDecimals), 18));
   const cost =
     networkFeeUSD === undefined || (routed && feePercent === undefined)
@@ -1261,7 +1262,7 @@ export default function Confirm() {
             <Term
               label={t("Arrives")}
               loading={!arrivalEstimate}
-              value={t("~{{minutes}} min", { minutes: arrivalEstimate?.minutes ?? 1 })}
+              value={t("In about {{count}} minutes", { count: arrivalEstimate?.minutes ?? 1 })}
             />
             <Term
               label={t("Network")}
@@ -1446,9 +1447,12 @@ export default function Confirm() {
             <Button.Label>{submitted ? t("Check status") : t("Try again")}</Button.Label>
           </Button>
         ) : (
-          <Button variant="secondary" onPress={leave}>
-            <Button.Label>{t("Back to home")}</Button.Label>
-          </Button>
+          <StatusActions
+            onClose={leave}
+            receipt={
+              complete ? t("{{name}} received {{amount}}", { name: recipient, amount: receivedText ?? "" }) : undefined
+            }
+          />
         )
       }
     >
@@ -1488,7 +1492,7 @@ export default function Confirm() {
                 detail: late
                   ? t("It's taking longer than usual. You don't need to do anything.")
                   : processing && arrivalEstimate
-                    ? t("Estimated arrival ~{{minutes}} min", { minutes: arrivalEstimate.minutes })
+                    ? t("Arrives in about {{count}} minutes", { count: arrivalEstimate.minutes })
                     : undefined,
                 state: failed ? "failed" : processing ? "active" : "done",
               },

@@ -7,9 +7,7 @@ import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { availabilityOptions } from "./RateSheet";
-import Status from "./Status";
-import faceId from "../../assets/images/face-id.svg";
-import { ArrowLeft } from "../../generated/icons/ArrowLeft";
+import { CircleAlert } from "../../generated/icons/CircleAlert";
 import errorToast from "../../utils/errorToast";
 import { present } from "../../utils/intercom";
 import { startMantecaKYC } from "../../utils/persona";
@@ -18,12 +16,13 @@ import reportError from "../../utils/reportError";
 import { addPayTaxId, startPayDocument } from "../../utils/server";
 import useDraft from "../../utils/useDraft";
 import useTimeZone from "../../utils/useTimeZone";
-import IconButton from "../shared/IconButton";
+import Footer from "../shared/Footer";
+import Header from "../shared/Header";
 import NumberInput from "../shared/NumberInput";
+import Prompt from "../shared/Prompt";
 import SafeView from "../shared/SafeView";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
-import ThemedSvg from "../shared/ThemedSvg";
 
 export default function Setup() {
   const router = useRouter();
@@ -97,18 +96,26 @@ export default function Setup() {
 
   if (pay?.available) return resuming ? null : <Redirect href="/qr" />;
   if (pay && !pay.step) return <Redirect href="/(main)/(tabs)" />;
-  if (!pay) {
+  if (!pay || verifying) {
     return (
-      <SafeView className="size-full">
-        {isError ? (
-          <Status
-            variant="error"
+      <SafeView className="size-full bg-background">
+        <Header title={t("Pay with QR")} onBack={close} />
+        {verifying ? (
+          <Prompt
+            title={t("We’re verifying your document")}
+            description={t("You’ll be able to pay with QR once it’s verified.")}
+          >
+            <Button variant="secondary" onPress={close}>
+              <Button.Label>{t("Back to home")}</Button.Label>
+            </Button>
+          </Prompt>
+        ) : isError ? (
+          <Prompt
+            icon={CircleAlert}
             title={t("Something’s not working as expected")}
             description={t("Try again in a moment")}
-            onClose={close}
           >
             <Button
-              disabled={isFetching}
               loading={isFetching}
               onPress={() => {
                 refetch().catch(reportError);
@@ -116,86 +123,62 @@ export default function Setup() {
             >
               <Button.Label>{t("Try again")}</Button.Label>
             </Button>
-          </Status>
+          </Prompt>
         ) : (
-          <Status variant="pending" title={t("Please wait...")} onClose={close} />
+          <Prompt title={t("Checking your documents")} />
         )}
-      </SafeView>
-    );
-  }
-
-  if (verifying) {
-    return (
-      <SafeView className="size-full">
-        <Status
-          variant="pending"
-          title={t("We’re verifying your document")}
-          description={t("You’ll be able to pay with QR once it’s verified.")}
-          onClose={close}
-        />
       </SafeView>
     );
   }
 
   const tax = pay.step === "cuit";
+  const problem = invalid
+    ? t("This CUIT or CUIL isn’t valid. Check the number and try again.")
+    : support
+      ? tax
+        ? t("We couldn’t add this CUIT or CUIL. Contact support so we can check what happened.")
+        : t("We couldn’t verify your document. Contact support so we can check what happened.")
+      : undefined;
   return (
-    <SafeView className="size-full" keyboard>
-      <View className="gap-5 size-full px-5 py-4">
-        <IconButton className="self-start" icon={ArrowLeft} aria-label={t("Back")} onPress={close} />
-        <ScrollView className="flex-1">
-          <View className="flex-1 px-5 py-4 gap-8 justify-center">
-            <View className="w-full aspect-square justify-center items-center">
-              <ThemedSvg xml={faceId} width="100%" height="100%" />
-            </View>
-            <View className="gap-4">
-              <Text title emphasized className="text-center text-link">
-                {tax ? t("Add your CUIT or CUIL to pay with QR") : t("Add your ID or passport to pay with QR")}
-              </Text>
-              <Text className="text-subtle text-center" footnote>
-                {tax
-                  ? t("Merchants need your tax ID to accept the payment.")
-                  : t("Merchants need a national ID or passport to accept the payment.")}
-              </Text>
-            </View>
-            {tax && (
-              <View className="gap-1">
-                <NumberInput
-                  aria-label={t("CUIT or CUIL")}
-                  placeholder="00-00000000-0"
-                  value={tin}
-                  onChangeText={(value) => {
-                    setTin(value);
-                    setInvalid(false);
-                  }}
-                />
-                {invalid && (
-                  <Text caption className="text-danger">
-                    {t("This CUIT or CUIL isn’t valid. Check the number and try again.")}
-                  </Text>
-                )}
-              </View>
-            )}
-          </View>
-        </ScrollView>
-        {support && (
-          <View className="gap-2">
-            <Text caption className="text-danger text-center">
-              {tax
-                ? t("We couldn’t add this CUIT or CUIL. Contact support so we can check what happened.")
-                : t("We couldn’t verify your document. Contact support so we can check what happened.")}
-            </Text>
-            <Button
-              variant="ghost"
-              onPress={() => {
-                present().catch(reportError);
-              }}
-            >
-              <Button.Label>{t("Contact support")}</Button.Label>
-            </Button>
-          </View>
+    <SafeView className="size-full bg-background" keyboard>
+      <Header title={t("Pay with QR")} onBack={close} />
+      <ScrollView
+        className="flex-1"
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName="gap-3 px-5 pt-4 pb-4"
+      >
+        <Text title emphasized role="heading">
+          {tax ? t("Add your CUIT or CUIL to pay with QR") : t("Add your ID or passport to pay with QR")}
+        </Text>
+        <Text subHeadline className="text-muted">
+          {tax
+            ? t("Merchants need your tax ID to accept the payment.")
+            : t("Merchants need a national ID or passport to accept the payment.")}
+        </Text>
+        {tax && (
+          <NumberInput
+            className="mt-4"
+            aria-label={t("CUIT or CUIL")}
+            aria-invalid={invalid}
+            placeholder="00-00000000-0"
+            value={tin}
+            onChangeText={(value) => {
+              setTin(value);
+              setInvalid(false);
+            }}
+          />
         )}
+        <View className="min-h-11">
+          {problem && (
+            <Text role="alert" footnote className="text-danger">
+              {problem}
+            </Text>
+          )}
+        </View>
+      </ScrollView>
+      <Footer>
         <Button
-          disabled={tax ? tin.replaceAll(/\D/g, "").length !== 11 || adding : starting}
+          disabled={tax && tin.replaceAll(/\D/g, "").length !== 11}
           loading={adding || starting}
           onPress={() => {
             if (tax) addTaxId();
@@ -204,7 +187,17 @@ export default function Setup() {
         >
           <Button.Label>{tax ? t("Continue") : t("Add document")}</Button.Label>
         </Button>
-      </View>
+        {support && (
+          <Button
+            variant="secondary"
+            onPress={() => {
+              present().catch(reportError);
+            }}
+          >
+            <Button.Label>{t("Contact support")}</Button.Label>
+          </Button>
+        )}
+      </Footer>
     </SafeView>
   );
 }
