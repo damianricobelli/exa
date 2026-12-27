@@ -13,7 +13,6 @@ import ProposalType, { decodeWithdraw } from "@exactly/common/ProposalType";
 import { Address } from "@exactly/common/validation";
 
 import Retry from "./Retry";
-import { TriangleAlert } from "../../generated/icons/TriangleAlert";
 import decodeProposal from "../../utils/decodeProposal";
 import {
   fiatFor,
@@ -57,6 +56,7 @@ import AmountDisplay from "../shared/AmountDisplay";
 import Avatar from "../shared/Avatar";
 import Footer from "../shared/Footer";
 import Header from "../shared/Header";
+import PendingNotice from "../shared/PendingNotice";
 import SafeView from "../shared/SafeView";
 import StatusView from "../shared/StatusView";
 import Steps from "../shared/Steps";
@@ -64,6 +64,7 @@ import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
 import Text from "../shared/Text";
 import TransferSteps from "../shared/TransferSteps";
+import Warning from "../shared/Warning";
 
 export default function OfframpReview() {
   const {
@@ -210,7 +211,7 @@ export default function OfframpReview() {
           [
             { currency, destination: destinationString, legalId: legalIdString ?? "", name: holderName },
             ...(payees ?? []).filter((payee) => payee.destination !== destinationString || payee.currency !== currency),
-          ].slice(0, 10),
+          ].slice(0, 50),
         );
       }
       queryClient.setQueryData<OfframpAttempt>(attemptKey, { id: crypto.randomUUID() });
@@ -244,6 +245,7 @@ export default function OfframpReview() {
   const {
     request: dryRun,
     error: dryRunError,
+    queued,
     refetch: refetchDryRun,
   } = useSimulateProposal({
     account: userAddress,
@@ -296,7 +298,14 @@ export default function OfframpReview() {
   const accepted = transfer.isSuccess || status.data?.status === "success";
   const requested = transfer.data;
   const target = requested && decodeWithdraw(requested.data);
-  const { data: activity } = useQuery<ActivityItem[]>({ queryKey: ["activity"], enabled: accepted });
+  const { data: activity } = useQuery<ActivityItem[]>({ queryKey: ["activity"] });
+  const repeated = activity?.some(
+    (item) =>
+      item.type === "sent" &&
+      item.offramp?.destination === destinationString &&
+      parseAmount(String(item.offramp.amount)) === fiat &&
+      new Date(item.timestamp).toDateString() === new Date().toDateString(),
+  );
   const payout =
     requested && target
       ? activity?.find(
@@ -371,7 +380,7 @@ export default function OfframpReview() {
             : isStuck(transfer.error)
               ? t("Your passkey didn't respond. Try again, and if it happens again, restart your iPhone.")
               : t("Transfer failed")
-        : dryRunError
+        : dryRunError && !queued
           ? t("Couldn't start the transfer. Please try again.")
           : changed
             ? t("The quote changed. Review the amount and confirm again.")
@@ -457,14 +466,14 @@ export default function OfframpReview() {
   return (
     <SafeView className="size-full bg-background">
       <Header
-        title={t("Review transfer")}
+        title={t("Review your transfer")}
         onBack={() => {
           if (router.canGoBack()) router.back();
           else router.replace({ pathname: "/send-funds/destination", params: { currency } });
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-4">
-        <View className="items-center gap-1 pb-4">
+        <View className="items-center gap-2 pb-4">
           <Avatar name={nameString} currency={currency} size={56} />
           <Text subHeadline className="pt-2 text-center">
             {t("{{name}} receives", { name: nameString })}
@@ -499,14 +508,11 @@ export default function OfframpReview() {
           />
         )}
         {!!shownRate && meetsMinimum && insufficient && held && (
-          <View className="flex-row gap-2 items-start">
-            <TriangleAlert size={16} className="text-danger" />
-            <Text className="text-muted flex-1" caption>
-              {t("You don't have enough USDC for this quote. You can change the amount after {{time}}.", {
-                time: timeOf(held.expireAt - reach, language),
-              })}
-            </Text>
-          </View>
+          <Warning danger>
+            {t("You don't have enough USDC for this quote. You can change the amount after {{time}}.", {
+              time: timeOf(held.expireAt - reach, language),
+            })}
+          </Warning>
         )}
         {!!shownRate && meetsMinimum && insufficient && !held && (
           <Retry
@@ -515,14 +521,18 @@ export default function OfframpReview() {
             onRetry={changeAmount}
           />
         )}
-        {startError && (
-          <View className="flex-row gap-2 items-start">
-            <TriangleAlert size={16} className="text-danger" />
-            <Text className="text-muted flex-1" caption>
-              {startError}
+        {!!dryRunError && queued && !startError && (
+          <View className="gap-2">
+            <Text footnote role="status" className="text-muted">
+              {t("You can send this as soon as your previous operation finishes.")}
             </Text>
+            <PendingNotice />
           </View>
         )}
+        {repeated && !startError && (
+          <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>
+        )}
+        {startError && <Warning danger>{startError}</Warning>}
       </ScrollView>
       <Footer>
         {alreadySent ? (
@@ -559,7 +569,7 @@ export default function OfframpReview() {
           </>
         ) : (
           <Button
-            disabled={blocked || locked || (!dryRun && !dryRunError)}
+            disabled={blocked || locked || (!dryRun && (!dryRunError || queued))}
             onPress={() => {
               if (dryRun) {
                 confirm();
