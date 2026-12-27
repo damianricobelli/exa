@@ -14,7 +14,10 @@ export default function useLocalCurrency() {
   const { data: rate } = useQuery({
     ...localRatesOptions,
     enabled: !!currency,
-    select: (rates) => Number(currency && rates[currency]),
+    select: (rates) => {
+      const value = Number(currency && rates[currency]);
+      return value > 0 ? value : undefined;
+    },
   });
   return { currency, rate };
 }
