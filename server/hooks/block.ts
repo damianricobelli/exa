@@ -989,17 +989,15 @@ export default function hook({
                   if (synthetic === "unavailable") return synthetic;
                   const sold = synthetic && offrampAmount(synthetic);
                   const expiry = synthetic && offrampExpiry(synthetic);
-                  if (
-                    !(
-                      synthetic?.userExternalId?.toLowerCase() === account.slice(2).toLowerCase() &&
-                      synthetic.externalId === deposit.synthetic &&
-                      synthetic.status === "ACTIVE" &&
-                      !!sold &&
-                      parseUnits(sold, 6) === amount &&
-                      !!expiry &&
-                      Date.now() + 30_000 < new Date(expiry).getTime()
-                    )
-                  )
+                  if (!(
+                    synthetic?.userExternalId?.toLowerCase() === account.slice(2).toLowerCase() &&
+                    synthetic.externalId === deposit.synthetic &&
+                    synthetic.status === "ACTIVE" &&
+                    !!sold &&
+                    parseUnits(sold, 6) === amount &&
+                    !!expiry &&
+                    Date.now() + 30_000 < new Date(expiry).getTime()
+                  ))
                     return "expired";
                   const claimed = await database
                     .update(transactions)
@@ -1212,11 +1210,8 @@ export default function hook({
                   args: [account],
                 });
                 const pending = pendingProposals.find((queued) => queued.nonce === nonce);
-                let nextUnlock = pending?.unlock;
-                if (!nextUnlock) {
-                  const latest = await client.getBlock();
-                  nextUnlock = latest.timestamp + 1n;
-                }
+                const { timestamp: latest } = await client.getBlock();
+                const nextUnlock = pending && pending.unlock > latest ? pending.unlock : latest + 1n;
                 await scheduleProposal({ ...proposal, retryCount: retryCount + 1, unlock: nextUnlock });
                 parent.setStatus({ code: SPAN_STATUS_OK, message: "retrying" });
                 return redis.zrem("proposals", message);
@@ -1257,7 +1252,7 @@ export default function hook({
         );
       });
 
-    setTimeout(Math.max(0, (Number(unlock) + 10) * 1000 - Date.now()))
+    setTimeout(Math.max(0, (Number(unlock) + 2) * 1000 - Date.now()))
       .then(() => {
         const key = `${chainId}:${account}`;
         const mutex = mutexes.get(key) ?? createMutex(key);
