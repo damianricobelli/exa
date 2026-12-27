@@ -45,6 +45,7 @@ import useDraft from "../../utils/useDraft";
 import useNetwork from "../../utils/useNetwork";
 import usePortfolio from "../../utils/usePortfolio";
 import useProposalManager from "../../utils/useProposalManager";
+import { REPAY_SLIPPAGE } from "../../utils/useProposalOperation";
 import useSimulateProposal, { useProposalPreview } from "../../utils/useSimulateProposal";
 import useSingleMutation from "../../utils/useSingleMutation";
 import exa from "../../utils/wagmi/exa";
@@ -302,7 +303,7 @@ export default function Repay() {
   const discountOrPenalty = repayAssets && positionAssets ? divWad(repayAssets, positionAssets) : 0n;
   const discountOrPenaltyPercentage = Number(((WAD - discountOrPenalty) * 10n ** 8n) / WAD) / Number(10n ** 8n);
 
-  const maxRepay = borrow ? (repayAssets ? pad(repayAssets, SLIPPAGE_DIVISOR) : undefined) : 0n;
+  const maxRepay = borrow ? (repayAssets ? pad(repayAssets, REPAY_SLIPPAGE) : undefined) : 0n;
   const {
     data: route,
     dataUpdatedAt: routeUpdatedAt,
@@ -361,7 +362,7 @@ export default function Repay() {
   }, [routeUpdatedAt]);
   const quoteExpired = !!route && now >= routeUpdatedAt + quoteValidity;
 
-  const maxAmountIn = route?.fromAmount ? pad(route.fromAmount, SLIPPAGE_DIVISOR) + 69n : undefined; // HACK try to avoid ZERO_SHARES on dust deposit
+  const maxAmountIn = route?.fromAmount ? pad(route.fromAmount, REPAY_SLIPPAGE) + 69n : undefined; // HACK try to avoid ZERO_SHARES on dust deposit
 
   const externalCalls =
     mode === "external" && account && maturity && selectedAsset.address && usdc && route?.fromAmount && maxRepay
@@ -804,11 +805,7 @@ export default function Repay() {
                   editable={partial}
                   prefix={dollar(language)}
                   className={exceeds ? "text-danger" : undefined}
-                  value={
-                    partial && selectedRepayAssets !== undefined
-                      ? input
-                      : formatUnits(repayAssets, 6).replace(/(\.\d{2})\d+$/, "$1")
-                  }
+                  value={partial && selectedRepayAssets !== undefined ? input : (Number(repayAssets) / 1e6).toFixed(2)}
                 />
               )}
               <Text
@@ -982,5 +979,4 @@ export default function Repay() {
   );
 }
 
-const SLIPPAGE_DIVISOR = 1000n; // 10 bps
 const pad = (value: bigint, divisor = 1_000_000n) => value + (value / divisor || 1n);

@@ -44,7 +44,9 @@ export default function useProposalOperation({
   const assets =
     type === ProposalType.Redeem && market && market.totalFloatingDepositShares > 0n
       ? (proposal.amount * market.totalFloatingDepositAssets) / market.totalFloatingDepositShares
-      : proposal.amount;
+      : type === ProposalType.RepayAtMaturity || type === ProposalType.CrossRepayAtMaturity
+        ? (proposal.amount * REPAY_SLIPPAGE) / (REPAY_SLIPPAGE + 1n)
+        : proposal.amount;
   const token = market?.symbol.slice(3).replace("WETH", "ETH");
   const units = market ? Number(formatUnits(assets, market.decimals)) : 0;
   const worth = market ? Number(formatUnits((assets * market.usdPrice) / 10n ** BigInt(market.decimals), 18)) : 0;
@@ -131,6 +133,8 @@ export default function useProposalOperation({
     value: hidden || token === "USDC" || !market ? undefined : usd(worth, language),
   };
 }
+
+export const REPAY_SLIPPAGE = 1000n;
 
 export type Operation = {
   action: string;
