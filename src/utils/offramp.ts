@@ -61,6 +61,7 @@ export function useOfframpHolder(destination: string, currency: OfframpCurrency 
   return {
     name: holder?.name,
     legalId: holder?.legalId,
+    account: holder?.account,
     refused,
     failed: !data && !!error && !refused,
     retry: () => {
@@ -106,7 +107,13 @@ export function useRetainedOrder<T extends { expireAt: number }>(order: T | unde
   return order && order.expireAt - reach > now ? order : undefined;
 }
 
-export type Payee = { currency: OfframpCurrency; destination: string; legalId: string; name: string };
+export type Payee = {
+  account?: string;
+  currency: OfframpCurrency;
+  destination: string;
+  legalId: string;
+  name: string;
+};
 
 export type OfframpAttempt = {
   id: string;

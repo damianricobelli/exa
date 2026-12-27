@@ -12,6 +12,7 @@ import { WAD } from "@exactly/lib";
 import OfframpReview from "./OfframpReview";
 import PayWith from "./PayWith";
 import Retry from "./Retry";
+import { payeeSummary } from "../../utils/bankDetails";
 import {
   fiatFor,
   fiatPrefix,
@@ -62,7 +63,7 @@ export default function OfframpAmount() {
     attempt,
   }));
   const destination = useOfframpDestination(restored?.destination);
-  const { name, refused, failed: holderFailed, retry: retryHolder } = useOfframpHolder(destination, currency);
+  const { account, name, refused, failed: holderFailed, retry: retryHolder } = useOfframpHolder(destination, currency);
   const { available } = useAsset(marketUSDCAddress);
   const { rate, minimum, error: quoteError, retry: retryQuote } = useOfframpQuote(currency);
   const minimumFiat = fiatFor(minimum, rate);
@@ -109,7 +110,7 @@ export default function OfframpAmount() {
             <Recipient
               leading={<Avatar name={name ?? destination} currency={currency} size={48} />}
               name={name ?? destination}
-              detail={name ? destination : undefined}
+              detail={name ? payeeSummary({ account, destination }, t) : undefined}
               onChange={() => {
                 router.dismissTo("/send-funds");
               }}

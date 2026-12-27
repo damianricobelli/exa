@@ -12,8 +12,10 @@ import chain, { marketUSDCAddress, proposalManagerAddress } from "@exactly/commo
 import ProposalType, { decodeWithdraw } from "@exactly/common/ProposalType";
 import { Address } from "@exactly/common/validation";
 
+import BankDetails from "./BankDetails";
 import Retry from "./Retry";
 import WhenTerm from "./WhenTerm";
+import { payeeDetails } from "../../utils/bankDetails";
 import decodeProposal from "../../utils/decodeProposal";
 import {
   attemptKey,
@@ -103,6 +105,7 @@ export default function OfframpReview({
   const {
     name: holderName,
     legalId: legalIdString,
+    account: holderAccount,
     refused,
     failed: holderFailed,
     retry: retryHolder,
@@ -230,7 +233,13 @@ export default function OfframpReview({
       if (currency && holderName) {
         queryClient.setQueryData<Payee[] | undefined>(["contacts", "payees", userAddress], (payees) =>
           [
-            { currency, destination: destinationString, legalId: legalIdString ?? "", name: holderName },
+            {
+              ...(holderAccount && { account: holderAccount }),
+              currency,
+              destination: destinationString,
+              legalId: legalIdString ?? "",
+              name: holderName,
+            },
             ...(payees ?? []).filter((payee) => payee.destination !== destinationString || payee.currency !== currency),
           ].slice(0, 50),
         );
@@ -416,6 +425,8 @@ export default function OfframpReview({
             : undefined;
 
   const sum = formatFiat(fiat, language, currency);
+  const payee = { account: holderAccount, currency, destination: destinationString, legalId: legalIdString ?? "" };
+  const details = payeeDetails(payee, t);
   const terms = (
     <View>
       <Term label={t("You pay")} value={shownRate ? `${format(kept?.amount ?? usdc, language)} USDC` : "—"} />
@@ -423,7 +434,6 @@ export default function OfframpReview({
         label={t("Exchange rate")}
         value={shownRate ? `1 USDC = ${formatFiat(shownRate, language, currency, 18)}` : "—"}
       />
-      {!!legalIdString && <Term label={t("Tax ID")} value={legalIdString} />}
     </View>
   );
 
@@ -448,7 +458,14 @@ export default function OfframpReview({
               onClose={() => {
                 router.dismissTo("/(main)/(tabs)");
               }}
-              receipt={paid ? t("{{name}} received {{amount}}", { name: nameString, amount: sum }) : undefined}
+              receipt={
+                paid
+                  ? [
+                      t("{{name}} received {{amount}}", { name: nameString, amount: sum }),
+                      ...details.map(({ label, value }) => `${label}: ${value}`),
+                    ].join("\n")
+                  : undefined
+              }
             />
           )
         }
@@ -486,7 +503,12 @@ export default function OfframpReview({
             }}
           />
         )}
-        {accepted && terms}
+        {accepted && (
+          <View>
+            <BankDetails details={details} />
+            {terms}
+          </View>
+        )}
       </StatusView>
     );
   }
@@ -584,7 +606,12 @@ export default function OfframpReview({
     return (
       <SendPage
         form={form}
-        options={<WhenTerm when={when} onChange={setWhen} />}
+        options={
+          <>
+            <WhenTerm when={when} onChange={setWhen} />
+            <BankDetails details={details} />
+          </>
+        }
         footer={
           empty || settling ? (
             <Button disabled>
@@ -621,7 +648,7 @@ export default function OfframpReview({
         {!kept && !!quoteError && <Warning danger>{t("We can't get a quote right now. Nothing was sent.")}</Warning>}
         {startError && !when ? (
           <Warning danger>{startError}</Warning>
-        ) : repeated && !when && !settling ? (
+        ) : repeated && !empty && !when && !settling ? (
           <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>
         ) : (
           <Text footnote className="text-muted">
@@ -652,10 +679,8 @@ export default function OfframpReview({
             {t("{{name}} receives", { name: nameString })}
           </Text>
           <AmountDisplay size={40} prefix={`≈ ${fiatPrefix(currency, language)}`} value={amountString} />
-          <Text footnote className="text-center text-muted">
-            {destinationString}
-          </Text>
         </View>
+        <BankDetails details={details} />
         <View>
           {terms}
           <Term label={t("Cost")} value={t("Included in the rate")} />

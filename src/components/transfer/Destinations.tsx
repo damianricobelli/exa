@@ -14,6 +14,7 @@ import shortenHex from "@exactly/common/shortenHex";
 import ContactRow from "./ContactRow";
 import { CircleAlert } from "../../generated/icons/CircleAlert";
 import { Landmark } from "../../generated/icons/Landmark";
+import { payeeSummary } from "../../utils/bankDetails";
 import { currencies } from "../../utils/currencies";
 import ensOptions, { ensName } from "../../utils/ensOptions";
 import { lifiChainsOptions } from "../../utils/lifi";
@@ -165,12 +166,12 @@ export default function Destinations({ search }: { search: string }) {
               }}
             />
           )}
-          {found.map(({ currency, name: holder }) => (
+          {found.map(({ account: number, currency, legalId, name: holder }) => (
             <Row
               key={currency}
               leading={<Avatar name={holder} currency={currency} />}
               title={holder}
-              subtitle={t(currencies[currency].name)}
+              subtitle={`${payeeSummary({ account: number, destination: search }, t)}\n${legalId}`}
               onPress={() => {
                 choose(currency);
               }}

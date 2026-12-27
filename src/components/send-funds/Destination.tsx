@@ -7,6 +7,7 @@ import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import Retry from "./Retry";
+import { payeeSummary } from "../../utils/bankDetails";
 import { holderQuery, isDestination, offrampCurrency, type Payee } from "../../utils/offramp";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
@@ -160,13 +161,20 @@ export default function Destination() {
   );
 }
 
-function PayeeRow({ onPress, payee: { currency, destination, legalId, name } }: { onPress: () => void; payee: Payee }) {
+function PayeeRow({
+  onPress,
+  payee: { account, currency, destination, legalId, name },
+}: {
+  onPress: () => void;
+  payee: Payee;
+}) {
+  const { t } = useTranslation();
   return (
     <Row
       leading={<Avatar name={name} currency={currency} />}
       aria-label={name}
       title={name}
-      subtitle={[destination, legalId].filter(Boolean).join("\n")}
+      subtitle={[payeeSummary({ account, destination }, t), legalId].filter(Boolean).join("\n")}
       onPress={onPress}
     />
   );

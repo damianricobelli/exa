@@ -1590,5 +1590,8 @@
   "{{amount}} in the account you chose": "{{amount}} en la cuenta que elegiste",
   "The loan didn't go through": "No se acreditó el préstamo",
   "See what happened in your activity.": "Mira qué pasó en tu actividad.",
-  "You can close the app. The loan keeps going.": "Puedes cerrar la app. El préstamo sigue."
+  "You can close the app. The loan keeps going.": "Puedes cerrar la app. El préstamo sigue.",
+  "{{bank}}, ends in {{lastFour}}": "{{bank}}, termina en {{lastFour}}",
+  "Digital wallet": "Billetera virtual",
+  "They received": "Recibió"
 }

@@ -9,6 +9,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import chain from "@exactly/common/generated/chain";
 import shortenHex from "@exactly/common/shortenHex";
 
+import { externalDetails, externalSummary, payeeDetails, payeeSummary, type BankDetail } from "./bankDetails";
 import { bridgeMethods, isValidCurrency } from "./currencies";
 import ensOptions from "./ensOptions";
 import queryClient, { migrateContacts } from "./queryClient";
@@ -58,10 +59,11 @@ export default function useContacts(search = "") {
     },
   });
   const accounts: Account[] = [
-    ...(payees ?? []).map(({ currency, destination, name }) => ({
+    ...(payees ?? []).map(({ account, currency, destination, legalId, name }) => ({
       id: payeeId(currency, destination),
       currency,
-      detail: destination,
+      detail: payeeSummary({ account, destination }, t),
+      details: payeeDetails({ account, currency, destination, legalId }, t),
       name,
       value: destination,
       open: () => {
@@ -74,7 +76,8 @@ export default function useContacts(search = "") {
         );
       },
     })),
-    ...(external ?? []).map(({ addressValid, bankName, currency, id, ownerName, verifiedBank, verifiedName }) => {
+    ...(external ?? []).map((account) => {
+      const { addressValid, currency, id, ownerName, verifiedName } = account;
       const method = isValidCurrency(currency) ? bridgeMethods[currency] : undefined;
       const edit = () => {
         router.push({ pathname: "/send-funds/edit-recipient", params: { id, currency, provider: "bridge" } });
@@ -85,7 +88,9 @@ export default function useContacts(search = "") {
         detail:
           addressValid === false
             ? t("Needs review")
-            : (verifiedBank ?? bankName ?? (method ? t("Via {{method}}", { method: t(method) }) : t("Bank account"))),
+            : (externalSummary(account, t) ??
+              (method ? t("Via {{method}}", { method: t(method) }) : t("Bank account"))),
+        details: externalDetails(account, t),
         name: verifiedName ?? ownerName,
         edit,
         open: () => {
@@ -209,6 +214,7 @@ type Account = {
   chainType?: ChainType;
   currency: string;
   detail: string;
+  details?: BankDetail[];
   edit?: () => void;
   id: string;
   name: string;

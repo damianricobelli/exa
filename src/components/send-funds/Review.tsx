@@ -13,8 +13,10 @@ import ProposalType, { decodeWithdraw } from "@exactly/common/ProposalType";
 import { Address } from "@exactly/common/validation";
 import { WAD } from "@exactly/lib";
 
+import BankDetails from "./BankDetails";
 import Retry from "./Retry";
 import WhenTerm from "./WhenTerm";
+import { externalDetails } from "../../utils/bankDetails";
 import { bridgeRails, bridgeTime } from "../../utils/currencies";
 import decodeProposal from "../../utils/decodeProposal";
 import { fiatPrefix, format, formatFiat } from "../../utils/offramp";
@@ -169,6 +171,7 @@ export default function Review({
         parseAmount(String(item.amount)) === usdc &&
         new Date(item.timestamp).toDateString() === new Date().toDateString(),
     );
+  const details = <BankDetails details={recipient ? externalDetails(recipient, t) : []} />;
   const options = (
     <>
       {!!reference && (
@@ -181,6 +184,7 @@ export default function Review({
         />
       )}
       <WhenTerm when={when} onChange={setWhen} />
+      {!!form && details}
     </>
   );
   const empty = fiat <= 0n || blocked;
@@ -279,6 +283,7 @@ export default function Review({
             }}
           />
         )}
+        {accepted && details}
       </StatusView>
     );
   }
@@ -430,10 +435,8 @@ export default function Review({
             {t("{{name}} receives", { name })}
           </Text>
           <AmountDisplay size={40} prefix={fiatPrefix(currency, language)} value={amount} />
-          <Text footnote className="text-center text-muted">
-            {recipient?.verifiedBank ?? recipient?.bankName ?? t("Bank account")}
-          </Text>
         </View>
+        {details}
         {terms}
         {((insufficient && !when) || low) && (
           <Retry

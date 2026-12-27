@@ -8,6 +8,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import AccountRow from "./AccountRow";
+import BankDetails from "./BankDetails";
 import ContactSheet from "./ContactSheet";
 import DeleteContactSheet from "./DeleteContactSheet";
 import NewAccountSheet from "./NewAccountSheet";
@@ -90,24 +91,28 @@ export default function Contact() {
       <ContactSheet open={sheet === "choose"} contact={contact} onClose={close} />
       <NewAccountSheet open={sheet === "new"} contact={contact.id} onClose={close} />
       <InfoSheet open={sheet === "account"} title={selected?.name ?? ""} onClose={close}>
-        {!!selected?.value && (
-          <Pressable
-            role="button"
-            aria-label={t("Copy {{value}}", { value: selected.value })}
-            className="min-h-14 flex-row items-center gap-3 rounded-2xl bg-surface px-4 py-3 active:opacity-70"
-            onPress={() => {
-              setStringAsync(selected.value ?? "")
-                .then(() => {
-                  toast.success(t("Copied"));
-                })
-                .catch(reportError);
-            }}
-          >
-            <Text subHeadline className="flex-1 wrap-anywhere">
-              {selected.value}
-            </Text>
-            <Copy size={20} />
-          </Pressable>
+        {selected?.details ? (
+          <BankDetails details={selected.details} />
+        ) : (
+          selected?.value && (
+            <Pressable
+              role="button"
+              aria-label={t("Copy {{value}}", { value: selected.value })}
+              className="min-h-14 flex-row items-center gap-3 rounded-2xl bg-surface px-4 py-3 active:opacity-70"
+              onPress={() => {
+                setStringAsync(selected.value ?? "")
+                  .then(() => {
+                    toast.success(t("Copied"));
+                  })
+                  .catch(reportError);
+              }}
+            >
+              <Text subHeadline className="flex-1 wrap-anywhere">
+                {selected.value}
+              </Text>
+              <Copy size={20} />
+            </Pressable>
+          )
         )}
         <View className="gap-2">
           <Button

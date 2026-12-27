@@ -18,6 +18,7 @@ import Note from "./Note";
 import payState from "./payState";
 import { CircleAlert } from "../../generated/icons/CircleAlert";
 import runtimeKey from "../../i18n/runtimeKey";
+import { payeeDetails } from "../../utils/bankDetails";
 import cn from "../../utils/cn";
 import formatMoment from "../../utils/formatMoment";
 import { present } from "../../utils/intercom";
@@ -27,14 +28,18 @@ import overcharge from "../../utils/overcharge";
 import queryClient, { type ActivityItem } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
+import useAccount from "../../utils/useAccount";
 import useSender from "../../utils/useSender";
+import exa from "../../utils/wagmi/exa";
 import LocalCurrencySheet from "../home/LocalCurrencySheet";
+import BankDetails from "../send-funds/BankDetails";
 import InfoSheet from "../shared/InfoSheet";
 import Spinner from "../shared/Spinner";
 import Button from "../shared/StyledButton";
 import Term from "../shared/Term";
 import Text from "../shared/Text";
 
+import type { Payee } from "../../utils/offramp";
 import type { Activity } from "../../utils/server";
 import type { CreditActivity, DebitActivity, InstallmentsActivity } from "@exactly/server/api/activity";
 
@@ -322,6 +327,13 @@ function Transfer({ item }: { item: Extract<ActivityItem, { type: "repay" | "sen
     t,
     i18n: { language },
   } = useTranslation();
+  const { address } = useAccount({ config: exa });
+  const payout = item.type === "sent" ? item.offramp : undefined;
+  const { data: payee } = useQuery<Payee[] | undefined, Error, Payee | undefined>({
+    queryKey: ["contacts", "payees", address],
+    select: (payees) =>
+      payees?.find(({ currency, destination }) => currency === payout?.currency && destination === payout.destination),
+  });
   return (
     <>
       <Hero amount={usd(item.usdAmount, language)} />
@@ -331,7 +343,23 @@ function Transfer({ item }: { item: Extract<ActivityItem, { type: "repay" | "sen
           currency={item.currency}
           label={item.type === "repay" ? t("You paid") : t("You sent")}
         />
-        {item.type === "sent" && <Term label={t("To")} copy={item.receiver} value={shortenHex(item.receiver)} />}
+        {payout?.amount !== undefined && payout.currency && (
+          <Term label={t("They received")} value={money(payout.amount, payout.currency, language)} />
+        )}
+        {payee ? (
+          <>
+            <Term label={t("To")} value={payee.name} />
+            <BankDetails details={payeeDetails(payee, t)} />
+          </>
+        ) : (
+          item.type === "sent" && (
+            <Term
+              label={t("To")}
+              copy={payout?.destination ?? item.receiver}
+              value={payout?.destination ?? shortenHex(item.receiver)}
+            />
+          )
+        )}
         <Moment timestamp={item.timestamp} />
         <Term label={t("Network")} value={chain.name} />
         <Receipt chainId={chain.id} hash={item.transactionHash} />

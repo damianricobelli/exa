@@ -14,6 +14,7 @@ import MissingTransferSheet from "./MissingTransferSheet";
 import PayWith from "./PayWith";
 import Retry from "./Retry";
 import Review from "./Review";
+import { externalSummary } from "../../utils/bankDetails";
 import { bridgeTime } from "../../utils/currencies";
 import { fiatPrefix } from "../../utils/offramp";
 import parseAmount from "../../utils/parseAmount";
@@ -88,7 +89,7 @@ export default function SendAmount() {
             <Recipient
               leading={<Avatar name={name ?? ""} currency={currency} size={48} />}
               name={name ?? ""}
-              detail={recipient?.verifiedBank ?? recipient?.bankName ?? t("Bank account")}
+              detail={(recipient && externalSummary(recipient, t)) ?? t("Bank account")}
               onChange={() => {
                 router.dismissTo("/send-funds");
               }}
