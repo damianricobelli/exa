@@ -5,6 +5,7 @@ import { useWindowDimensions, View } from "react-native";
 import Caret from "./Caret";
 import Text from "./Text";
 import cn from "../../utils/cn";
+import groupDigits from "../../utils/groupDigits";
 import separatorOf from "../../utils/separatorOf";
 
 export default function AmountDisplay({
@@ -28,7 +29,7 @@ export default function AmountDisplay({
   } = useTranslation();
   const { width } = useWindowDimensions();
   const [integer, fraction] = value.split(".");
-  const text = `${prefix}${BigInt(integer ?? 0).toLocaleString(language, { useGrouping: "always" } as object)}${fraction === undefined ? "" : `${separatorOf(language)}${fraction}`}${suffix}`;
+  const text = `${prefix}${groupDigits(integer ?? "", language)}${fraction === undefined ? "" : `${separatorOf(language)}${fraction}`}${suffix}`;
   const size = Math.min(largest, Math.floor((Math.min(width, 480) - 48) / (text.length * 0.58)));
   return (
     <View className="flex-row items-center justify-center">

@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import cn from "../../utils/cn";
+import groupDigits from "../../utils/groupDigits";
 import separatorOf from "../../utils/separatorOf";
 import Skeleton from "../shared/Skeleton";
 
@@ -126,7 +127,7 @@ function count(text: string, decimal: string) {
 function group(value: string, language: string, decimal: string) {
   if (!value) return "";
   const [integer = "", fraction] = value.split(".");
-  return `${BigInt(integer || 0).toLocaleString(language, { useGrouping: "always" } as object)}${fraction === undefined ? "" : `${decimal}${fraction}`}`;
+  return `${groupDigits(integer, language)}${fraction === undefined ? "" : `${decimal}${fraction}`}`;
 }
 
 function read(typed: string, previous: string, caret: number, decimal: string) {

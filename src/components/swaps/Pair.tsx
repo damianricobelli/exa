@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { ArrowUpDown } from "../../generated/icons/ArrowUpDown";
 import { ChevronDown } from "../../generated/icons/ChevronDown";
 import cn from "../../utils/cn";
+import groupDigits from "../../utils/groupDigits";
 import { display } from "../../utils/precision";
 import separatorOf from "../../utils/separatorOf";
 import AssetLogo from "../shared/AssetLogo";
@@ -40,7 +41,7 @@ export default function Pair({
         danger={invalid}
         editable
         empty={!pay.input}
-        value={`${BigInt(integer ?? 0).toLocaleString(language)}${fraction === undefined ? "" : `${separatorOf(language)}${fraction}`}`}
+        value={`${groupDigits(integer ?? "", language)}${fraction === undefined ? "" : `${separatorOf(language)}${fraction}`}`}
         onSelect={() => {
           onSelect("from");
         }}
