@@ -58,7 +58,7 @@ export default function AssetLogo({
         className="rounded-full bg-surface-secondary items-center justify-center"
         style={{ width, height }}
       >
-        <Text className="font-semibold text-muted" style={{ fontSize: width * 0.4 }}>
+        <Text className="font-semibold text-muted" maxFontSizeMultiplier={1} style={{ fontSize: width * 0.4 }}>
           {symbol ? symbol.slice(0, 2).toUpperCase() : "—"}
         </Text>
       </View>

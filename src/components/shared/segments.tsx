@@ -37,6 +37,7 @@ export default function Segments<T extends string>({
             <Text
               subHeadline
               numberOfLines={1}
+              maxFontSizeMultiplier={1.5}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
               className={key === value ? undefined : "text-muted"}

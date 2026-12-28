@@ -72,13 +72,25 @@ export default function Row({
         )}
       </View>
       {value !== undefined && (
-        <View className="max-w-[50%] items-end">
-          <Text subHeadline sensitive={sensitive} numberOfLines={1} className="tabular-nums">
+        <View className="max-w-[60%] items-end">
+          <Text
+            subHeadline
+            sensitive={sensitive}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.5}
+            className="tabular-nums"
+          >
             {value}
           </Text>
           {typeof detail === "string"
             ? !!detail && (
-                <Text footnote sensitive={sensitive} className="text-muted tabular-nums" numberOfLines={1}>
+                <Text
+                  footnote
+                  sensitive={sensitive}
+                  className="text-muted tabular-nums"
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.5}
+                >
                   {detail}
                 </Text>
               )
