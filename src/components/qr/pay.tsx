@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, View } from "react-native";
 
 import { notificationAsync, NotificationFeedbackType } from "expo-haptics";
-import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
 import { getEntryPoint } from "@aa-sdk/core";
 import { continueTrace, getTraceData } from "@sentry/browser";
@@ -105,14 +105,13 @@ export default function Pay() {
   const { data: pay, isFetching: checkingAvailability } = useQuery(availabilityOptions(timeZone));
   const { data: quotes } = useQuery(quotesOptions(pay?.currencies));
   const beginKYC = useBeginKYC();
-  const [focused, setFocused] = useState(false);
+  const focused = useIsFocused();
   const focusedRef = useRef(false);
   const depositingRef = useRef(false);
   const settingUpRef = useRef(false);
   const payingRef = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      setFocused(true);
       focusedRef.current = true;
       returnAfterFunding();
       if (settingUpRef.current) {
@@ -125,7 +124,6 @@ export default function Pay() {
         queryClient.invalidateQueries({ queryKey: ["ramp", "pay", "lock"] }).catch(reportError);
       }
       return () => {
-        setFocused(false);
         focusedRef.current = false;
       };
     }, []),

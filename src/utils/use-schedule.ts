@@ -22,7 +22,7 @@ export default function useSchedule() {
     enabled: !!id,
     select: (schedules) => schedules.find((item) => item.id === id),
   });
-  const [chosen, setWhen] = useState<null | When>();
+  const [chosen, setChosen] = useState<null | When>();
   const when = chosen === undefined ? (current && !current.dueAt ? current : undefined) : (chosen ?? undefined);
   const { mutate: save, isPending: saving } = useMutation({
     mutationFn: (send: Pick<Schedule, "amount" | "currency" | "kind" | "recipient"> & { params: object }) => {
@@ -71,7 +71,7 @@ export default function useSchedule() {
     editing: !!id,
     save,
     saving,
-    setWhen,
+    setWhen: setChosen,
     when,
   };
 }

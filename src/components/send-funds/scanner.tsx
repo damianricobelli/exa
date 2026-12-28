@@ -89,6 +89,7 @@ export default function Scanner({
   }, [getPermission]);
 
   useFocusEffect(
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- scans again when the screen returns
     useCallback(() => {
       lastRef.current = undefined;
       handledRef.current = false;

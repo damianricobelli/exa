@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useIsFocused, useRouter } from "expo-router";
 
 import { TimeToFullDisplay } from "@sentry/react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -329,15 +329,7 @@ function Announcements({
   onPromoPress: () => void;
   promoted: boolean;
 }) {
-  const [focused, setFocused] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true);
-      return () => {
-        setFocused(false);
-      };
-    }, []),
-  );
+  const focused = useIsFocused();
   const { data: promoSeen } = useQuery<boolean>({ queryKey: ["settings", "promo-seen", PROMO.id] });
   const promoSheetOpen = isPromoActive() && !promoSeen && promoted && focused;
   const { data: localCurrencySeen } = useQuery<boolean>({
