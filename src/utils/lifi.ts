@@ -195,6 +195,7 @@ export const restrictedCountries = new Set(["AU", "CA", "GB", "SG", "US"]);
 
 export function isRestricted(
   country: string | undefined,
+export const lastScans = new Map<Address, { networks: ReadonlySet<number>; unread: ReadonlySet<string> }>();
   allowlists: Allowlists,
   token: { address: string; chainId: number },
 ) {
@@ -806,6 +807,9 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
   let scanned = 0;
   const pending = new Set(
     chains.map(async ({ chainType, diamondAddress, id, mainnet, multicallAddress }) => {
+  const networks = new Set<number>();
+  const unread = new Set<string>();
+  lastScans.delete(account);
       if (!mainnet || chainType !== ChainType.EVM || !diamondAddress || !multicallAddress) return;
       if (id !== chain.id) scanned++;
       const at = Date.now();
@@ -823,6 +827,7 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
               const balance = BigInt(native);
               if (balance > 0n) held.push({ address: zeroAddress, amount: balance });
               const listed = (tokensByChain[id] ?? []).filter(({ address }) => address !== zeroAddress);
+              const skipped: string[] = [];
               for (const page of typeof first !== "string" && first.pageKey
                 ? await Promise.all(
                     Array.from({ length: Math.ceil(listed.length / 100) }, (_, chunk) =>
@@ -838,7 +843,10 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
                 if (!page || page === unsupportedMethod) throw new Error("missing token balances");
                 if (typeof page === "string") continue;
                 for (const { contractAddress, tokenBalance } of page.tokenBalances) {
-                  if (!tokenBalance) continue;
+                  if (!tokenBalance) {
+                    skipped.push(`${id}:${contractAddress.toLowerCase()}`);
+                    continue;
+                  }
                   const amount = BigInt(tokenBalance);
                   if (amount > 0n) held.push({ address: contractAddress, amount });
                 }
@@ -846,6 +854,7 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
               return [id, held, at] as const;
             }
           } catch (error) {
+              for (const key of skipped) unread.add(key);
             if (id !== chain.id) throw error;
           }
         }
@@ -860,6 +869,7 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
         return await Promise.all(
           Array.from({ length: Math.ceil(listed.length / 200) }, (_, chunk) =>
             listed.slice(chunk * 200, chunk * 200 + 200),
+        const missing: string[] = [];
           ).map(async (calls) => {
             const results = await client.readContract({
               address: multicallAddress as Address,
@@ -875,11 +885,18 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
             });
             return calls.flatMap(({ address }, index) => {
               const result = results[index];
-              const amount = result?.success && result.returnData.length === 66 ? BigInt(result.returnData) : 0n;
+              if (!result?.success || result.returnData.length !== 66) {
+                missing.push(`${id}:${address.toLowerCase()}`);
+                return [];
+              }
+              const amount = BigInt(result.returnData);
               return amount > 0n ? [{ address, amount }] : [];
             });
           }),
-        ).then((results) => [id, results.flat(), at] as const);
+        ).then((results) => {
+          for (const key of missing) unread.add(key);
+          return [id, results.flat(), at] as const;
+        });
       } catch (error) {
         if (id === chain.id) throw error;
         failures.push({ active: AppState.currentState === "active", error, id });
@@ -894,12 +911,15 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
       ),
     );
     pending.delete(settled);
-    if (result) yield result;
+    if (!result) continue;
+    networks.add(result[0]);
+    yield result;
   }
   if (signal.aborted) return;
   const groups = new Map<
     string,
     { active: boolean; error: unknown; failed: typeof failures; fingerprint: string[]; network: boolean }
+  lastScans.set(account, { networks, unread });
   >();
   for (const failure of failures) {
     const { fingerprint = ["{{ default }}"], network } = classifyError(failure.error);

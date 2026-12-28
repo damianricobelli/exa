@@ -436,12 +436,7 @@ queryClient.setQueryDefaults<Record<string, string>>(["settings", "notes"], {
   gcTime: Infinity,
   queryFn: ({ queryKey }) => queryClient.getQueryData(queryKey) ?? {},
 });
-queryClient.setQueryDefaults<string[]>(["settings", "arrivals"], {
-  retry: false,
-  staleTime: Infinity,
-  gcTime: Infinity,
-  queryFn: ({ queryKey }) => queryClient.getQueryData<string[]>(queryKey) ?? [],
-});
+queryClient.setQueryDefaults(["settings", "arrived"], { gcTime: Infinity });
 queryClient.setQueryDefaults(["ramp", "quote"], {
   retry: (count, error) =>
     !(error instanceof APIError && error.code === 400) &&
