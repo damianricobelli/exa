@@ -124,7 +124,7 @@ export default function SendFunds() {
               </View>
             )}
             {contacts.length > 0 ? (
-              <Section title={t("Contacts")} className="-mt-2">
+              <Section title={t("Contacts")} className={failed ? "mt-4" : "-mt-2"}>
                 {contacts.slice(0, limit).map((contact) => (
                   <ContactRow
                     key={contact.id}
