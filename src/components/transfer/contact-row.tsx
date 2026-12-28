@@ -77,24 +77,18 @@ export default function ContactRow({ contact, onChoose }: { contact: Contact; on
     );
   }
   return (
-    <Row
-      leading={leading}
-      title={name}
-      subtitle={detail}
-      trailing={
-        <Pressable
-          role="button"
-          aria-label={t("See {{name}}", { name })}
-          className="-mr-2 size-11 items-center justify-center rounded-full active:bg-surface-secondary"
-          onPress={(event) => {
-            event.stopPropagation();
-            router.navigate({ pathname: "/send-funds/contact", params: { id } });
-          }}
-        >
-          <Ellipsis size={20} className="text-muted" />
-        </Pressable>
-      }
-      onPress={open}
-    />
+    <View>
+      <Row leading={leading} title={name} subtitle={detail} trailing={<View className="w-9" />} onPress={open} />
+      <Pressable
+        role="button"
+        aria-label={t("See {{name}}", { name })}
+        className="absolute right-3 top-1/2 size-11 -translate-y-1/2 items-center justify-center rounded-full active:bg-surface-secondary"
+        onPress={() => {
+          router.navigate({ pathname: "/send-funds/contact", params: { id } });
+        }}
+      >
+        <Ellipsis size={20} className="text-muted" />
+      </Pressable>
+    </View>
   );
 }

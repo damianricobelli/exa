@@ -11,6 +11,7 @@ export default function Toaster() {
   useEffect(
     () =>
       register((label, { action, failed, icon: Icon = failed ? CircleAlert : Check }) => {
+        toast.hide("all");
         toast.show({
           duration: action ? 5000 : failed ? 4000 : 2600,
           component: (properties) => (
