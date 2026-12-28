@@ -22,9 +22,7 @@ export default defineConfig([
   importPlugin.typescript,
   unicorn.configs.recommended,
   nx.configs["flat/base"],
-  // @ts-expect-error bad config types
   nx.configs["flat/javascript"],
-  // @ts-expect-error bad config types
   nx.configs["flat/typescript"],
   regexp["flat/recommended"],
   comments.recommended,
@@ -145,6 +143,5 @@ export default defineConfig([
       "jsdoc/require-returns": "off",
     },
   },
-  // @ts-expect-error bad config types
   { files: ["**/*.ts", "**/*.cts", "**/*.mts", "**/*.tsx"], plugins: { tsdoc }, rules: { "tsdoc/syntax": "error" } },
 ]);

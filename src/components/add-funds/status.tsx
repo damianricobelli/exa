@@ -168,7 +168,6 @@ export default function Status() {
     dataUpdatedAt: linkUpdatedAt,
     isFetching: fetchingLink,
     isStale: staleLink,
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- router is stable
   } = useQuery({
     queryKey: ["ramp", "liveness", "manteca"],
     queryFn: async ({ signal }) => {

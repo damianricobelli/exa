@@ -767,7 +767,6 @@ export default function Swaps() {
     data: proposalEstimate,
     error: proposalEstimateError,
     isLoading: isEstimatingProposal,
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- the trace only observes the query
   } = useQuery({
     queryKey: ["estimateCalls", fromChain, proposalCalls, proposalSpend],
     queryFn: async ({ queryKey }) => {

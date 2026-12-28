@@ -71,7 +71,6 @@ export default function ArrivalSheet({ focused }: { focused: boolean }) {
   ]);
   const [arrival, setArrival] = useState<ExternalAsset>();
   const held = [...externalAssets, ...crossChainAssets];
-  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- runs each time balances settle
   const { data: seen, dataUpdatedAt: seenAt } = useQuery({
     queryKey: ["settings", "arrived", address],
     queryFn: ({ queryKey }) => {
