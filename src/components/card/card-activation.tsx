@@ -91,7 +91,7 @@ export default function CardActivation({
         <ScrollView className="flex-1" contentContainerClassName="px-5 pt-4 pb-6" showsVerticalScrollIndicator={false}>
           {content}
         </ScrollView>
-        <Footer>{accept}</Footer>
+        <Footer fade>{accept}</Footer>
       </SafeView>
     </Modal>
   );
