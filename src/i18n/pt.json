@@ -7,6 +7,7 @@
   "Couldn't load the account holder.": "Não foi possível carregar o titular da conta.",
   "Couldn't load the exchange rate.": "Não foi possível carregar a taxa de câmbio.",
   "Couldn't load your bank contacts.": "Não foi possível carregar seus contatos bancários.",
+  "Banks don't process transfers on weekends or holidays.": "Os bancos não processam transferências nos fins de semana nem nos feriados.",
   "Change amount": "Alterar valor",
   "Couldn't start the transfer. Please try again.": "Não foi possível iniciar a transferência. Tente novamente.",
   "Enter a 22-digit CBU/CVU or an alias of 6 to 20 characters.": "Digite um CBU/CVU de 22 dígitos ou um alias de 6 a 20 caracteres.",

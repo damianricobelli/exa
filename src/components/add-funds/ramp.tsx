@@ -370,6 +370,11 @@ export default function Ramp() {
                           )
                         : t("You can receive from your own account or a company.")}
               </Text>
+              {deposits.some(({ estimatedProcessingTime }) => !Number.isFinite(Number(estimatedProcessingTime))) && (
+                <Text footnote className="pt-3 text-muted">
+                  {t("Banks don't process transfers on weekends or holidays.")}
+                </Text>
+              )}
               <View className="pt-5">
                 <ShareButton
                   disabled={!rows}
