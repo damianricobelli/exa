@@ -335,10 +335,7 @@ export default function OfframpReview({
         : undefined;
 
   const settled = payout?.type === "sent" && payout.offramp?.amount !== undefined ? payout.offramp.amount : undefined;
-  const locked =
-    agreed && (changed || !!order || !!transfer.data)
-      ? (agreed.amount * parseAmount(agreed.price, 18)) / WAD
-      : undefined;
+  const locked = agreed && (agreed.amount * parseAmount(agreed.price, 18)) / WAD;
   const receives =
     settled === undefined
       ? locked === undefined || (locked < fiat && fiat - locked < 10_000n)
@@ -557,7 +554,7 @@ export default function OfframpReview({
           <AmountDisplay
             size={40}
             prefix={`≈ ${fiatPrefix(currency, language)}`}
-            value={changed ? Number(formatUnits(receives, 6)).toFixed(2) : amountString}
+            value={receives === fiat ? amountString : Number(formatUnits(receives, 6)).toFixed(2)}
           />
         </View>
         <BankDetails details={details} />
@@ -571,7 +568,8 @@ export default function OfframpReview({
           {t("The rate is locked when you confirm. If the bank can't be paid, the money goes back to your account.")}
         </Text>
         <MantecaDisclaimer brief />
-
+      </ScrollView>
+      <Footer>
         {holderFailed && <Retry message={t("Couldn't load the account holder.")} onRetry={retryHolder} />}
         {!kept && !!quoteError && <Warning danger>{t("We can't get a quote right now. Nothing was sent.")}</Warning>}
         {!!shownRate && !meetsMinimum && (
@@ -594,8 +592,8 @@ export default function OfframpReview({
           <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>
         )}
         {startError && !when && <Warning danger>{startError}</Warning>}
-      </ScrollView>
-      <Footer>{footer}</Footer>
+        {footer}
+      </Footer>
     </SafeView>
   );
 }
