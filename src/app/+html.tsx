@@ -76,11 +76,11 @@ export default function HTML({ children }: { children: ReactNode }) {
               display: flex;
               justify-content: center;
               align-items: center;
-              background: black !important;
+              background: var(--background, var(--loader-background)) !important;
             }
 
             #root {
-              background: black !important;
+              background: var(--background, var(--loader-background)) !important;
               visibility: hidden;
             }
             /* #endregion */
@@ -92,6 +92,11 @@ export default function HTML({ children }: { children: ReactNode }) {
             }
 
             @media (min-width: 500px) and (max-width: 759.98px) {
+              html,
+              body {
+                background: black !important;
+              }
+
               #root {
                 width: min(100vw, max(calc(100dvh * 9 / 16), 390px));
               }
