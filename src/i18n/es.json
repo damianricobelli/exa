@@ -1686,5 +1686,6 @@
   "{{count}} purchases_one": "{{count}} compra",
   "{{count}} purchases_many": "{{count}} compras",
   "{{count}} purchases_other": "{{count}} compras",
-  "Verification didn't open. Check your connection and try again.": "La verificación no se abrió. Revisa tu conexión y vuelve a intentar."
+  "Verification didn't open. Check your connection and try again.": "La verificación no se abrió. Revisa tu conexión y vuelve a intentar.",
+  "{{name}} now has a different address. Enter the name again to send to the new one.": "{{name}} ahora tiene otra dirección. Escribe el nombre otra vez para enviar a la nueva."
 }

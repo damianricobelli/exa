@@ -400,5 +400,6 @@
   "You see the total before you confirm, and it doesn't change if you pay on time.": "Ves el total antes de confirmar, y no cambia si pagás a tiempo.",
   "You choose how many and when the first one is due.": "Elegís cuántas y cuándo vence la primera.",
   "The rate, the fee and what you receive, before you confirm.": "La cotización, la comisión y lo que recibís, antes de confirmar.",
-  "Verification didn't open. Check your connection and try again.": "La verificación no se abrió. Revisá tu conexión y volvé a intentar."
+  "Verification didn't open. Check your connection and try again.": "La verificación no se abrió. Revisá tu conexión y volvé a intentar.",
+  "{{name}} now has a different address. Enter the name again to send to the new one.": "{{name}} ahora tiene otra dirección. Escribí el nombre otra vez para enviar a la nueva."
 }

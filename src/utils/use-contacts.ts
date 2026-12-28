@@ -133,7 +133,15 @@ export default function useContacts(search = "") {
             .query(ensOptions(ens, chain.id))
             .catch(() => undefined)
             .then((resolved) => {
-              sendCrypto(resolved ?? receiver, chainType ?? ChainType.EVM, ens);
+              if (resolved && resolved.toLowerCase() !== receiver.toLowerCase()) {
+                toast.warning(
+                  t("{{name}} now has a different address. Enter the name again to send to the new one.", {
+                    name: ens,
+                  }),
+                );
+                return;
+              }
+              sendCrypto(receiver, chainType ?? ChainType.EVM, ens);
             })
             .catch(reportError);
         },

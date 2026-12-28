@@ -5,7 +5,7 @@ import { toCoinType } from "viem/ens";
 import chain from "@exactly/common/generated/chain";
 import { marketAbi } from "@exactly/common/generated/hooks";
 
-import { client, ensName } from "./ens-options";
+import { client, ensName, isPortable } from "./ens-options";
 import publicClient from "./public-client";
 import useAccount from "./use-account";
 import useMarkets from "./use-markets";
@@ -110,7 +110,7 @@ export default function useSender(
       ? async () => {
           const primary =
             (await client.getEnsName({ address: sender, coinType: toCoinType(chain.id) })) ??
-            (await client.getEnsName({ address: sender }));
+            ((await isPortable(sender)) ? await client.getEnsName({ address: sender }) : null);
           return primary && ensName(primary) === primary ? primary : null;
         }
       : skipToken,
