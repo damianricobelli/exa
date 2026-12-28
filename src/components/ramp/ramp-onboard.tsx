@@ -91,7 +91,7 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
           <Term label={t("Per month")} value={t("Free")} />
           <Term
             label={offramp ? t("For each transfer") : t("For each deposit")}
-            value={offramp && !bridge ? t("Included in the rate") : t("Free")}
+            value={bridge ? t("Free") : t("Included in the rate")}
           />
         </View>
         <Text footnote className="text-muted">

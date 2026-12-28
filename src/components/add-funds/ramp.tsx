@@ -330,11 +330,17 @@ export default function Ramp() {
               </TextButton>
             )}
             <View className="px-5 pt-3">
-              {typedCurrency !== "USD" && (
+              {(typedCurrency !== "USD" || (Number.isFinite(rate) && rate !== 1)) && (
                 <Term
                   label={t("Exchange rate")}
                   loading={isPending}
-                  value={Number.isFinite(rate) && rate > 0 ? `${usd(1, language, 0)} = ${fiat(rate)}` : "—"}
+                  value={
+                    Number.isFinite(rate) && rate > 0
+                      ? typedCurrency === "USD"
+                        ? `${usd(1, language, 0)} = ${(1 / rate).toLocaleString(language, { maximumFractionDigits: 4 })} USDC`
+                        : `${usd(1, language, 0)} = ${fiat(rate)}`
+                      : "—"
+                  }
                 />
               )}
               {!!minimum && <Term label={t("Minimum")} value={fiat(Number(minimum), 0)} />}
@@ -346,7 +352,11 @@ export default function Ramp() {
                     value={fiat(Number(limits.monthly.available), 0)}
                   />
                 )}
-              <Term label={t("Cost")} loading={isPending} value={t("Free")} />
+              <Term
+                label={t("Cost")}
+                loading={isPending}
+                value={typedProvider === "manteca" ? t("Included in the rate") : t("Free")}
+              />
               <Term label={t("Arrives")} loading={isPending} value={times} />
               <Text footnote className="pt-3 text-muted">
                 {typedProvider === "manteca"
