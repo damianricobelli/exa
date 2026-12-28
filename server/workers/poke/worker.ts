@@ -269,7 +269,8 @@ export default function worker({
 
   function recheck(data: Job, assets = data.poked) {
     const chain = activityChains.get(data.chainId);
-    if (!assets || !chain?.smartAccount) return;
+    const rechecked = (data.rechecked ?? 0) + 1;
+    if (!assets || !chain?.smartAccount || rechecked > MAX_RECHECKS) return;
     continueTrace({ sentryTrace: data.sentryTrace, baggage: data.sentryBaggage }, () => {
       const pending: Promise<unknown> = startSpan(
         { name: "poke recheck", op: "exa.recheck", attributes: { account: data.account }, forceTransaction: true },
@@ -290,6 +291,7 @@ export default function worker({
             factory: data.factory,
             origin: "activity",
             publicKey: data.publicKey,
+            rechecked,
             salt: data.salt,
             source: data.source,
           });
@@ -315,6 +317,7 @@ function balanceOf(client: ReturnType<typeof createWallet> | typeof publicClient
     : client.readContract({ address: asset, functionName: "balanceOf", args: [account], abi: erc20Abi });
 }
 
+const MAX_RECHECKS = 5;
 const GAS_DELAY = 10 * 60_000;
 const STUCK_DELAY = 12 * 60 * 60_000;
 const WAD = 10n ** 18n;

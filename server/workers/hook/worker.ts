@@ -52,6 +52,7 @@ export default function worker({
   return createWorker<Job>({
     attempts,
     bullmq,
+    concurrency: 10,
     failed(job, error) {
       withScope((scope) => {
         if (job) scope.setUser({ id: job.data.account });

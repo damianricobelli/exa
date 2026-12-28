@@ -25,6 +25,7 @@ export default function worker<
   attempts,
   bullmq,
   completed,
+  concurrency = 1,
   failed,
   name,
   process,
@@ -33,6 +34,7 @@ export default function worker<
   attempts: number;
   bullmq: Redis;
   completed?: (job: BullMQ.Job<Job>, result: Result) => void;
+  concurrency?: number;
   failed: (job: BullMQ.Job<Job> | undefined, error: Error) => void;
   name: string;
   process: (job: BullMQ.Job<Job>, span: Span, token?: string) => Promise<Result>;
@@ -91,7 +93,7 @@ export default function worker<
           : callback(),
       );
     },
-    { connection: bullmq, limiter: { max: 10, duration: 1000 }, autorun: !check },
+    { concurrency, connection: bullmq, limiter: { max: 10, duration: 1000 }, autorun: !check },
   )
     .on("completed", (job, result) => completed?.(job, result))
     .on("failed", (job, error) => {

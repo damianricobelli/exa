@@ -13,6 +13,7 @@ export type Job = {
   origin: "activity" | "allow";
   poked?: Address[];
   publicKey: Hex;
+  rechecked?: number;
   salt: Address;
   sentryBaggage?: string;
   sentryTrace?: string;

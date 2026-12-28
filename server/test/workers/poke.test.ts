@@ -1146,6 +1146,15 @@ describe("poke worker", () => {
     expect(captures()).toStrictEqual([]);
   });
 
+  it("stops checking an account after too many rounds", async () => {
+    const rechecks = await spyRechecks();
+    await mint(token, account, parseEther("2"));
+
+    await jobFinished({ ...request, assets: [token], origin: "activity", rechecked: 5 });
+
+    expect(rechecks).toStrictEqual([]);
+  });
+
   it("pokes funds that land while a poke completes", async () => {
     const deposit = parseEther("2");
     const usdcDeposit = 2_000_000n;
