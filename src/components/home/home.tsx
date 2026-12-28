@@ -26,6 +26,7 @@ import VisaSignatureBanner from "./visa-signature-banner";
 import VisaSignatureModal from "./visa-signature-sheet";
 import { ClockArrowUp } from "../../generated/icons/clock-arrow-up";
 import { CreditCard } from "../../generated/icons/credit-card";
+import { RefreshCw } from "../../generated/icons/refresh-cw";
 import { WifiOff } from "../../generated/icons/wifi-off";
 import { isUnsupported, revalidateUnsupported } from "../../utils/deployed-options";
 import { balancesOptions } from "../../utils/lifi";
@@ -121,7 +122,14 @@ export default function Home() {
   } = usePendingOperations();
   const { markets } = useMarkets();
   const online = useOnline();
-  const { approved: isKYCApproved, status: kycStatus, isFetched: isKYCFetched } = useKYC();
+  const {
+    approved: isKYCApproved,
+    status: kycStatus,
+    unknown: isKYCUnknown,
+    isFetched: isKYCFetched,
+    isFetching: isKYCFetching,
+    refetch: refetchKYC,
+  } = useKYC();
   const { data: card } = useQuery<CardDetails>({
     queryKey: ["card", "details"],
     enabled: !!account && !!bytecode,
@@ -192,6 +200,16 @@ export default function Home() {
           <LiquidationAlert />
         ) : deposits.failed.length > 0 ? (
           <DepositsAlert failed={deposits.failed} />
+        ) : business && isKYCUnknown ? (
+          <InfoAlert
+            icon={RefreshCw}
+            title={t("Couldn't load your verification status.")}
+            actionText={t("Try again")}
+            loading={isKYCFetching}
+            onPress={() => {
+              refetchKYC().catch(reportError);
+            }}
+          />
         ) : usage >= 0.9 && !cardLimitPending && !cardLimitProcessing ? (
           <InfoAlert
             icon={CreditCard}

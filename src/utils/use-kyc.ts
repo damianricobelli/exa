@@ -19,6 +19,7 @@ export default function useKYC(enabled = true) {
     review: code === "processing",
     failed: code === "bad kyc",
     unverified: code === "not started" || code === "no kyc",
+    unknown: isFetched && !data,
     error,
     isFetched,
     isFetching,

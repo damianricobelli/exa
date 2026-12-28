@@ -29,8 +29,8 @@ export default function AppLayout() {
     enablePrompt();
     preloadRoutes();
   }, []);
-  const { data, isPending } = useQuery<KYCStatus>({ queryKey: ["kyc", "status"], enabled: business });
-  const loading = business && isPending;
+  const { data, isFetched } = useQuery<KYCStatus>({ queryKey: ["kyc", "status"], enabled: business });
+  const loading = business && !isFetched;
   const introducing = business && !!data && "code" in data && data.code === "not started";
   useEffect(() => {
     if (!loading) boot({ account: introducing ? undefined : business ? "business" : "personal" });
