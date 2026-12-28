@@ -469,6 +469,7 @@ export default function hook({
                 pending
                   ? onesignal.sendPushNotification({
                       userId: account,
+                      kind: "deposits",
                       headings: t("Funds received"),
                       contents: t("We received your {{amount}} {{asset}} transfer.", {
                         amount: f(event.amount),
@@ -503,6 +504,7 @@ export default function hook({
             onesignal
               .sendPushNotification({
                 userId: account,
+                kind: "deposits",
                 headings: t("Deposited funds"),
                 contents: t("{{amount}} {{asset}} deposited", {
                   amount: f(payload.event_object.receipt.initial_amount),
@@ -563,6 +565,7 @@ export default function hook({
           onesignal
             .sendPushNotification({
               userId: account,
+              kind: "deposits",
               headings: t("Deposited funds"),
               contents: t("{{amount}} {{asset}} deposited", {
                 amount: f(payload.event_object.receipt.initial_amount),
@@ -655,6 +658,7 @@ export default function hook({
               onesignal
                 .sendPushNotification({
                   userId: account,
+                  kind: "transfers",
                   headings: t("Withdrawal in progress"),
                   contents: t("Your funds are on the way to your bank"),
                   idempotencyKey: v5(
@@ -683,6 +687,7 @@ export default function hook({
               onesignal
                 .sendPushNotification({
                   userId: account,
+                  kind: "transfers",
                   headings: t("Withdraw completed"),
                   contents: paid.success
                     ? t("{{amount}} {{asset}} withdrawn", {

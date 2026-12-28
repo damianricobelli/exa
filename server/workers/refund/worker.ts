@@ -352,6 +352,7 @@ export default function worker({
         onesignal
           .sendPushNotification({
             userId: account,
+            kind: "deposits",
             headings: t("Refund processed"),
             contents: t("{{refundAmount}} USDC from {{merchantName}} have been refunded to your account", {
               refundAmount: f(refundAmountUsd),

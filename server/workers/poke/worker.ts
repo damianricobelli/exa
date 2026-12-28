@@ -249,6 +249,7 @@ export default function worker({
           await onesignal
             .sendPushNotification({
               userId: job.data.account,
+              kind: "deposits",
               headings: t("Account assets updated"),
               contents: t("Your funds are ready to use"),
               idempotencyKey: v5(`https://exact.ly/poke/${job.id}/${job.timestamp}`, v5.URL),

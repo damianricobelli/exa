@@ -294,6 +294,7 @@ function createNotificationWorker() {
                   batch.map((userId) =>
                     sendPushNotification({
                       userId,
+                      kind: "maturities",
                       headings: t("Payment due soon"),
                       contents: t(
                         reminder.window === "24h"

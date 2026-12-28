@@ -903,6 +903,7 @@ export default function hook({
           onesignal
             .sendPushNotification({
               userId: account.output,
+              kind: "deposits",
               headings: t("Deposited funds"),
               contents: t("{{amount}} {{asset}} deposited", { amount: f(fiat), asset: currency }),
               idempotencyKey: v5(`https://exact.ly/manteca-synthetic/${synthetic.id}/deposited`, v5.URL),
@@ -981,13 +982,19 @@ export default function hook({
           let outcome: {
             contents: ReturnType<typeof t>;
             headings: ReturnType<typeof t>;
+            kind?: "transfers";
             refunded: (rest: ReturnType<typeof f>) => ReturnType<typeof t>;
           };
-          const notify = (headings: ReturnType<typeof t>, contents: ReturnType<typeof t>, step?: string) => {
+          const notify = (
+            headings: ReturnType<typeof t>,
+            contents: ReturnType<typeof t>,
+            { kind, step }: { kind?: "transfers"; step?: string } = {},
+          ) => {
             if (!account.success) return;
             onesignal
               .sendPushNotification({
                 userId: account.output,
+                ...(kind && { kind }),
                 headings,
                 contents,
                 idempotencyKey: v5(
@@ -1040,11 +1047,11 @@ export default function hook({
               : false);
           const unconfirmed = () =>
             paid.success
-              ? notify(t("Withdraw completed"), t("Your funds are on the way to your bank"))
+              ? notify(t("Withdraw completed"), t("Your funds are on the way to your bank"), { kind: "transfers" })
               : notify(
                   t("Withdrawal in progress"),
                   t("We're checking your withdrawal. Contact support if it doesn't arrive."),
-                  "review",
+                  { step: "review" },
                 );
           const funding = stages.find(({ stageType }) => stageType === "DEPOSIT");
           const quoted = await database.query.transactions.findFirst({
@@ -1060,6 +1067,7 @@ export default function hook({
                 notify(
                   t("Withdraw completed"),
                   t("{{amount}} {{asset}} withdrawn", { amount: f(paid.output), asset: payout.asset }),
+                  { kind: "transfers" },
                 );
               } else unconfirmed();
               return c.json({ code: "ok" }, 200);
@@ -1097,7 +1105,7 @@ export default function hook({
                   }),
                 },
               });
-              notify(t("Withdraw canceled"), t("Contact support to recover your funds."), "support");
+              notify(t("Withdraw canceled"), t("Contact support to recover your funds."), { step: "support" });
               if (reason === "no funds" && account.success && assets.success) {
                 await topUpOfframp(manteca, externalId, account.output, BigInt(assets.output.assets), currency);
               }
@@ -1195,7 +1203,7 @@ export default function hook({
               rest: f(formatUnits(leftover, 18)),
             };
             if (leftover === 0n) {
-              notify(t("Withdraw completed"), t("{{amount}} {{asset}} withdrawn", withdrawn));
+              notify(t("Withdraw completed"), t("{{amount}} {{asset}} withdrawn", withdrawn), { kind: "transfers" });
               return c.json({ code: "ok" }, 200);
             }
             outcome =
@@ -1206,6 +1214,7 @@ export default function hook({
                     refunded: (rest) => t("{{amount}} USDC is on its way back to your account.", { amount: rest }),
                   }
                 : {
+                    kind: "transfers",
                     headings: t("Withdraw completed"),
                     contents: t("{{amount}} {{asset}} withdrawn", withdrawn),
                     refunded: (rest) =>
@@ -1239,7 +1248,7 @@ export default function hook({
               if (detected.length > 0) {
                 captureEvent({ message: "MantecaOfframpWithoutRefund", level: "warning", contexts: { details } });
                 if (detected.some(({ detectedAmount }) => safeParse(Amount, detectedAmount).success)) {
-                  notify(t("Withdraw canceled"), t("Contact support to recover your funds."), "held");
+                  notify(t("Withdraw canceled"), t("Contact support to recover your funds."), { step: "held" });
                 }
               }
               return c.json({ code: "ok" }, 200);
@@ -1255,7 +1264,7 @@ export default function hook({
             if (amount <= 0n) {
               const support = () => {
                 refunded("error");
-                notify(t("Withdraw canceled"), t("Contact support to recover your funds."), "support");
+                notify(t("Withdraw canceled"), t("Contact support to recover your funds."), { step: "support" });
               };
               if (reclaimable && (await buyBack(settled, owed)) !== false && !lost) refunded("info");
               else support();
@@ -1294,7 +1303,7 @@ export default function hook({
               level: "error",
               contexts: { details: { account: synthetic.userExternalId, synthetic: synthetic.id } },
             });
-            notify(outcome.headings, outcome.contents);
+            notify(outcome.headings, outcome.contents, outcome);
             return c.json({ code: "credential not found" }, 200);
           }
           const depositId = funding?.depositIds?.[0];
@@ -1305,7 +1314,7 @@ export default function hook({
               level: "error",
               contexts: { details: { account: account.output, id: synthetic.id, network: deposit?.network } },
             });
-            notify(outcome.headings, outcome.contents);
+            notify(outcome.headings, outcome.contents, outcome);
             return c.json({ code: "ok" }, 200);
           }
           const returns = [...amounts].filter(([, subtotal]) => subtotal > 0n);
@@ -1324,7 +1333,11 @@ export default function hook({
             (total, [, subtotal], index) => (started[index] ? total + subtotal : total),
             0n,
           );
-          notify(outcome.headings, returning > 0n ? outcome.refunded(f(formatUnits(returning, 18))) : outcome.contents);
+          notify(
+            outcome.headings,
+            returning > 0n ? outcome.refunded(f(formatUnits(returning, 18))) : outcome.contents,
+            outcome,
+          );
           return c.json({ code: "ok" }, 200);
         } finally {
           if (recovery) {
@@ -1612,6 +1625,7 @@ export default function hook({
                         }),
                       }
                     : {
+                        kind: "deposits",
                         headings: t("Deposited funds"),
                         contents: t("{{amount}} {{asset}} deposited", {
                           amount: f(
@@ -1848,6 +1862,7 @@ async function handleDepositDetected(
           onesignal
             .sendPushNotification({
               userId: account,
+              kind: "deposits",
               headings: t("Deposited funds"),
               contents: t("{{amount}} {{asset}} deposited", { amount: f(data.amount), asset: data.asset }),
               idempotencyKey: v5(`https://exact.ly/manteca-deposit/${data.id}`, v5.URL),

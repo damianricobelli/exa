@@ -1,7 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import "../mocks/sentry";
+
+import { captureException } from "@sentry/node";
+import { padHex } from "viem";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import appId from "@exactly/common/onesignal-app-id.web";
 
+import database, { credentials } from "../../database";
 import appOrigin from "../../utils/app-origin";
 import notificationId from "../../utils/notification-id";
 import createOnesignal from "../../utils/onesignal";
@@ -163,5 +168,57 @@ describe("onesignal", () => {
     expect(second?.collapse_id).toBe(first?.collapse_id);
     expect(other?.web_push_topic).not.toBe(first?.web_push_topic);
     expect(other?.collapse_id).toBe(other?.web_push_topic);
+  });
+
+  describe("with preferences", { concurrent: false }, () => {
+    const account = padHex("0x0e516a1", { size: 20 });
+    const notification = {
+      userId: account,
+      headings: { en: "heading" },
+      contents: { en: "content" },
+      idempotencyKey: "idempotency",
+    };
+    const onesignal = createOnesignal("secret", database);
+
+    beforeAll(async () => {
+      await database.insert(credentials).values({
+        id: "onesignal-test",
+        publicKey: new Uint8Array(),
+        account,
+        factory: padHex("0xfac", { size: 20 }),
+        mutedNotifications: ["deposits"],
+      });
+    });
+
+    beforeEach(() => {
+      mocks.createNotification.mockClear();
+    });
+
+    it("skips a muted kind", async () => {
+      await onesignal.sendPushNotification({ ...notification, kind: "deposits" });
+
+      expect(mocks.createNotification).not.toHaveBeenCalled();
+    });
+
+    it.each([undefined, "maturities", "transfers"] as const)("sends %s when only deposits are muted", async (kind) => {
+      await onesignal.sendPushNotification({ ...notification, kind });
+
+      expect(mocks.createNotification).toHaveBeenCalledOnce();
+    });
+
+    it("sends when the account is unknown", async () => {
+      await onesignal.sendPushNotification({ ...notification, userId: "unknown", kind: "deposits" });
+
+      expect(mocks.createNotification).toHaveBeenCalledOnce();
+    });
+
+    it("sends when preferences can't be read", async () => {
+      vi.spyOn(database.query.credentials, "findFirst").mockRejectedValueOnce(new Error("database down"));
+
+      await onesignal.sendPushNotification({ ...notification, kind: "deposits" });
+
+      expect(mocks.createNotification).toHaveBeenCalledOnce();
+      expect(captureException).toHaveBeenCalledExactlyOnceWith(new Error("database down"), { level: "error" });
+    });
   });
 });

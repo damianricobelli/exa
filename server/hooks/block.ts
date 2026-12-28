@@ -1440,6 +1440,7 @@ export default function hook({
                     ]).then(([decimals, symbol, ensName]) =>
                       onesignal.sendPushNotification({
                         userId: account,
+                        kind: "transfers",
                         headings: t("Withdraw completed"),
                         contents:
                           assets === undefined
@@ -1644,6 +1645,7 @@ export default function hook({
                   ]).then(([decimals, symbol, ensName]) =>
                     onesignal.sendPushNotification({
                       userId: account,
+                      kind: "transfers",
                       headings: t("Withdraw completed"),
                       contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
                         amount: f(formatUnits(amount, decimals)),

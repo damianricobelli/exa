@@ -695,6 +695,7 @@ describe("every network", () => {
     await vi.waitUntil(() => sendPushNotificationMock.mock.calls.length > 0, 26_666);
     expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
       userId: account,
+      kind: "transfers",
       headings: t("Withdraw completed"),
       contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
         amount: f("0.001"),
@@ -850,6 +851,7 @@ describe("proposal", () => {
 
       expect(sendPushNotification).toHaveBeenCalledWith({
         userId: bobAccount,
+        kind: "transfers",
         headings: t("Withdraw completed"),
         contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
           amount: f("3"),
@@ -863,6 +865,7 @@ describe("proposal", () => {
       });
       expect(sendPushNotification).toHaveBeenCalledWith({
         userId: bobAccount,
+        kind: "transfers",
         headings: t("Withdraw completed"),
         contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
           amount: f("4"),
@@ -921,6 +924,7 @@ describe("proposal", () => {
       for (const [index, amount] of ["3", "4"].entries()) {
         expect(sendPushNotification).toHaveBeenCalledWith({
           userId: bobAccount,
+          kind: "transfers",
           headings: t("Withdraw completed"),
           contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
             amount: f(amount),
@@ -1131,6 +1135,7 @@ describe("proposal", () => {
         () =>
           expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
             userId: bobAccount,
+            kind: "transfers",
             headings: t("Withdraw completed"),
             contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
               amount: f("3"),
@@ -1228,6 +1233,7 @@ describe("proposal", () => {
         () =>
           expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
             userId: bobAccount,
+            kind: "transfers",
             headings: t("Withdraw completed"),
             contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
               amount: f(formatUnits(withdraw.args.amount, 18)),
@@ -1268,6 +1274,7 @@ describe("proposal", () => {
       expect(withdraw?.args.shares).toBe(redeem.args.amount);
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: bobAccount,
+        kind: "transfers",
         headings: t("Withdraw completed"),
         contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
           amount: f(formatUnits(withdraw?.args.assets ?? 0n, 18)),
@@ -1322,6 +1329,7 @@ describe("proposal", () => {
       expect(withdraw?.args.assets).toBeGreaterThan(redeem.args.amount);
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: bobAccount,
+        kind: "transfers",
         headings: t("Withdraw completed"),
         contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
           amount: f(formatUnits(withdraw?.args.assets ?? 0n, 6)),
@@ -1379,6 +1387,7 @@ describe("proposal", () => {
 
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: bobAccount,
+        kind: "transfers",
         headings: t("Withdraw completed"),
         contents: t("{{symbol}} sent to {{recipient}}", {
           symbol: "USDC",
@@ -4161,6 +4170,7 @@ describe("legacy withdraw", () => {
     expect(await removals).toStrictEqual([1]);
     expect(sendPushNotification).toHaveBeenCalledWith({
       userId: withdrawAccount,
+      kind: "transfers",
       headings: t("Withdraw completed"),
       contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
         amount: f("1.375"),
@@ -4200,6 +4210,7 @@ describe("legacy withdraw", () => {
     expect(await removals).toStrictEqual([1]);
     expect(sendPushNotification).toHaveBeenCalledWith({
       userId: withdrawAccount,
+      kind: "transfers",
       headings: t("Withdraw completed"),
       contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
         amount: f("1.375"),
@@ -4238,6 +4249,7 @@ describe("legacy withdraw", () => {
     expect(await removals).toStrictEqual([1]);
     expect(sendPushNotification).toHaveBeenCalledWith({
       userId: withdrawAccount,
+      kind: "transfers",
       headings: t("Withdraw completed"),
       contents: t("{{amount}} {{symbol}} sent to {{recipient}}", {
         amount: f("1.375"),

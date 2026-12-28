@@ -373,6 +373,7 @@ describe("refund worker", () => {
     await vi.waitFor(() => expect(published).toHaveBeenCalledExactlyOnceWith("card", block));
     expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
       userId: account,
+      kind: "deposits",
       headings: t("Refund processed"),
       contents: t("{{refundAmount}} USDC from {{merchantName}} have been refunded to your account", {
         refundAmount: f(10),
@@ -452,6 +453,7 @@ describe("refund worker", () => {
     for (const call of [1, 2]) {
       expect(sendPushNotification).toHaveBeenNthCalledWith(call, {
         userId: account,
+        kind: "deposits",
         headings: t("Refund processed"),
         contents: t("{{refundAmount}} USDC from {{merchantName}} have been refunded to your account", {
           refundAmount: f(10),

@@ -1,5 +1,6 @@
 import "../mocks/sentry";
 
+import { eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
 import { serializeSigned } from "hono/utils/cookie";
 import { decodeProtectedHeader, jwtVerify } from "jose";
@@ -81,16 +82,71 @@ describe("notification identity", () => {
   });
 });
 
+describe("notification preferences", { concurrent: false }, () => {
+  const id = "notification-preferences";
+  const app = testClient(createNotifications({ auth: createAuth(authSecret), database, identity: createIdentity() }));
+  const on = { deposits: true, maturities: true, transfers: true };
+
+  beforeAll(async () => {
+    await database
+      .insert(credentials)
+      .values([{ id, publicKey: new Uint8Array(), account: padHex("0x907e", { size: 20 }), factory }]);
+  });
+
+  it("starts with everything on", async () => {
+    const response = await app.preferences.$get({}, await session(id));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toStrictEqual(on);
+  });
+
+  it("changes only what is sent", async () => {
+    await app.preferences.$patch({ json: { deposits: false } }, await session(id));
+    await app.preferences.$patch({ json: { deposits: false, transfers: false } }, await session(id));
+    const response = await app.preferences.$patch({ json: { transfers: true } }, await session(id));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toStrictEqual({ ...on, deposits: false });
+    await expect(
+      database.query.credentials.findFirst({
+        columns: { mutedNotifications: true },
+        where: eq(credentials.id, id),
+      }),
+    ).resolves.toStrictEqual({ mutedNotifications: ["deposits"] });
+    const saved = await app.preferences.$get({}, await session(id));
+    await expect(saved.json()).resolves.toStrictEqual({ ...on, deposits: false });
+  });
+
+  it("rejects a value that isn't a boolean", async () => {
+    const response = await app.preferences.$patch({ json: { deposits: "no" as never } }, await session(id));
+
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects requests without a session", async () => {
+    const responses = await Promise.all([app.preferences.$get({}), app.preferences.$patch({ json: {} })]);
+
+    expect(responses.map(({ status }) => status)).toStrictEqual([401, 401]);
+  });
+
+  it("rejects a session without an account", async () => {
+    const missing = await session("missing");
+    const responses = await Promise.all([
+      app.preferences.$get({}, missing),
+      app.preferences.$patch({ json: { deposits: false } }, missing),
+    ]);
+
+    expect(responses.map(({ status }) => status)).toStrictEqual([500, 500]);
+  });
+});
+
+async function session(credentialId: string) {
+  return {
+    headers: { cookie: await serializeSigned("credential_id", `${credentialId}.${Date.now() + 60_000}`, authSecret) },
+  };
+}
+
 async function request(key?: string, credentialId?: string) {
   const app = createNotifications({ auth: createAuth(authSecret), database, identity: createIdentity(key) });
-  return testClient(app).identity.$get(
-    {},
-    credentialId
-      ? {
-          headers: {
-            cookie: await serializeSigned("credential_id", `${credentialId}.${Date.now() + 60_000}`, authSecret),
-          },
-        }
-      : undefined,
-  );
+  return testClient(app).identity.$get({}, credentialId ? await session(credentialId) : undefined);
 }

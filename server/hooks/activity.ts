@@ -223,6 +223,7 @@ export default function hook({
           : assetSymbol;
         const notification = {
           userId: account,
+          kind: "deposits" as const,
           headings: t("Funds received"),
           contents: t(
             chain.id === exaChain.id && marketsByAsset.has(underlying)
@@ -342,6 +343,7 @@ export default function hook({
                 .findLast(Boolean);
               return onesignal.sendPushNotification({
                 ...notification,
+                kind: "deposits" as const,
                 headings: t("Refund received"),
                 contents: merchant
                   ? t("{{amount}} refunded from your payment to {{merchant}}", { amount: formatted, merchant })

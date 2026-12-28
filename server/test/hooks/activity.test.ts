@@ -217,6 +217,7 @@ describe("address activity", () => {
     await vi.waitUntil(() => sendPushNotification.mock.calls.length > 0, 5000);
     expect(sendPushNotification).toHaveBeenCalledWith({
       userId: account,
+      kind: "deposits",
       headings: t("Funds received"),
       contents: t("{{amount}} received", { amount: "WETH" }),
       idempotencyKey: v5(
@@ -368,6 +369,7 @@ describe("address activity", () => {
     });
     expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
       userId: account,
+      kind: "deposits",
       headings: t("Funds received"),
       contents: t("{{amount}} received", { amount: { en: "2 BNB", es: "2 BNB", pt: "2 BNB" } }),
       idempotencyKey: v5(
@@ -805,6 +807,7 @@ describe("address activity", () => {
       await vi.waitFor(() => expect(sendPushNotificationMock).toHaveBeenCalledOnce());
       expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Funds received"),
         contents: t("{{amount}} received", { amount: { en: "5 USDT", es: "5 USDT", pt: "5 USDT" } }),
         idempotencyKey: key(account),
@@ -1121,6 +1124,7 @@ describe("address activity", () => {
 
     expect(sendPushNotification).toHaveBeenCalledWith({
       userId: account,
+      kind: "deposits",
       headings: t("Funds received"),
       contents: t("{{amount}} received and instantly started earning yield", { amount: f("99.973") }),
       idempotencyKey: v5(
@@ -1197,6 +1201,7 @@ describe("address activity", () => {
     ) {
       return {
         userId: account,
+        kind: "deposits",
         headings: t("Refund received"),
         contents,
         idempotencyKey: v5(`https://exact.ly/activity/31337/${hash}/0x3/${account}`, v5.URL),
@@ -1307,6 +1312,7 @@ describe("address activity", () => {
       await vi.waitUntil(() => sendPushNotificationMock.mock.calls.length > 0);
       expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Funds received"),
         contents: t("{{amount}} received", { amount }),
         idempotencyKey: v5(`https://exact.ly/activity/${network.id}/${hash}/0x3/${account}`, v5.URL),
@@ -1371,6 +1377,7 @@ describe("address activity", () => {
       );
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Funds received"),
         contents: t("{{amount}} received", { amount: { en: "5 USDT", es: "5 USDT", pt: "5 USDT" } }),
         idempotencyKey: key(account),
@@ -1412,6 +1419,7 @@ describe("address activity", () => {
       );
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Funds received"),
         contents: t("{{amount}} received", { amount: { en: "5 USDT", es: "5 USDT", pt: "5 USDT" } }),
         idempotencyKey: key(account),
@@ -1490,6 +1498,7 @@ describe("address activity", () => {
       expect(fetchSpy).not.toHaveBeenCalledWith(expect.stringContaining(`${lifiURL}/tokens`), expect.anything());
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Funds received"),
         contents: t("{{amount}} received", { amount: { en: "5 USDT", es: "5 USDT", pt: "5 USDT" } }),
         idempotencyKey: key(account),
@@ -1537,6 +1546,7 @@ describe("address activity", () => {
       expect(captureException).toHaveBeenCalledWith(fetchError, { level: "error" });
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Funds received"),
         contents: t("{{amount}} received", { amount: { en: "5 USDT", es: "5 USDT", pt: "5 USDT" } }),
         idempotencyKey: key(account),
@@ -1557,6 +1567,7 @@ describe("address activity", () => {
       });
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Funds received"),
         contents: t("{{amount}} received", { amount: { en: "5 USDT", es: "5 USDT", pt: "5 USDT" } }),
         idempotencyKey: key(account),
@@ -1578,6 +1589,7 @@ describe("address activity", () => {
       expect(captureException).toHaveBeenCalledWith(redisError, { level: "error" });
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Funds received"),
         contents: t("{{amount}} received", { amount: { en: "5 USDT", es: "5 USDT", pt: "5 USDT" } }),
         idempotencyKey: key(account),
@@ -1595,6 +1607,7 @@ describe("address activity", () => {
 
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Funds received"),
         contents: t("{{amount}} received", { amount: { en: "5 USDT", es: "5 USDT", pt: "5 USDT" } }),
         idempotencyKey: key(account),
@@ -1626,6 +1639,7 @@ describe("address activity", () => {
       expect(sardineCustomer.mock.calls[0]?.[0].transaction).toMatchObject({ amount: 6000, currencyCode: "USD" });
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Funds received"),
         contents: t("{{amount}} received", { amount: { en: "2 ETH", es: "2 ETH", pt: "2 ETH" } }),
         idempotencyKey: v5(
@@ -1666,6 +1680,7 @@ describe("address activity", () => {
       );
       expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Funds received"),
         contents: t("{{amount}} received", { amount: { en: "5 USDT", es: "5 USDT", pt: "5 USDT" } }),
         idempotencyKey: key(account),
@@ -1900,6 +1915,7 @@ function notification(receipt: TransactionReceipt, account: Address) {
   if (!payout) throw new Error("missing payout");
   return {
     userId: account,
+    kind: "deposits",
     headings: t("Funds received"),
     contents: t("{{amount}} received and instantly started earning yield", {
       amount: Object.fromEntries(Object.entries(f(1)).map(([language, amount]) => [language, `${amount} USDC`])),
@@ -1939,6 +1955,7 @@ function refund(account: Address, hash: Hash, indexes: Hex[] = ["0x3"]) {
 function received(account: Address, hash: Hash, amount: Record<string, string> | string) {
   return {
     userId: account,
+    kind: "deposits",
     headings: t("Funds received"),
     contents: t("{{amount}} received and instantly started earning yield", { amount }),
     idempotencyKey: v5(`https://exact.ly/activity/31337/${hash}/0x3/${account}`, v5.URL),

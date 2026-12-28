@@ -3933,6 +3933,7 @@ describe("manteca hook", () => {
           "0.5",
           "1.5",
           {
+            kind: "transfers",
             headings: t("Withdraw completed"),
             contents: t("{{amount}} {{asset}} withdrawn. {{rest}} USDC is on its way back to your account.", {
               amount: f("1.5"),
@@ -3957,6 +3958,7 @@ describe("manteca hook", () => {
           "1.5",
           "0.5",
           {
+            kind: "transfers",
             headings: t("Withdraw completed"),
             contents: t("{{amount}} {{asset}} withdrawn. {{rest}} USDC is on its way back to your account.", {
               amount: f("0.5"),
@@ -4064,6 +4066,7 @@ describe("manteca hook", () => {
         });
         expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
           userId: account,
+          kind: "transfers",
           headings: t("Withdraw completed"),
           contents: t("{{amount}} {{asset}} withdrawn", { amount, asset }),
           idempotencyKey: v5("https://exact.ly/offramp/synthetic123/COMPLETED", v5.URL),
@@ -4152,6 +4155,7 @@ describe("manteca hook", () => {
         await vi.waitFor(() => expect(events).toHaveBeenCalledExactlyOnceWith("activity"));
         expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
           userId: account,
+          kind: "transfers",
           headings: t("Withdraw completed"),
           contents: t("{{amount}} {{asset}} withdrawn", { amount: f("1394.48"), asset: "ARS" }),
           idempotencyKey: v5("https://exact.ly/offramp/synthetic123/COMPLETED", v5.URL),
@@ -4254,6 +4258,7 @@ describe("manteca hook", () => {
           userId: account,
           ...(payout
             ? {
+                kind: "transfers",
                 headings: t("Withdraw completed"),
                 contents: t("Your funds are on the way to your bank"),
                 idempotencyKey: v5("https://exact.ly/offramp/synthetic123/COMPLETED", v5.URL),
@@ -4341,6 +4346,7 @@ describe("manteca hook", () => {
         });
         expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
           userId: account,
+          ...(!step && { kind: "transfers" }),
           headings,
           contents,
           idempotencyKey: v5(`https://exact.ly/offramp/synthetic123/COMPLETED${step}`, v5.URL),
@@ -6075,6 +6081,7 @@ describe("manteca hook", () => {
         });
         expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
           userId: account,
+          kind: "deposits",
           headings: t("Deposited funds"),
           contents: t("{{amount}} {{asset}} deposited", { amount: f("150.00"), asset: "BRL" }),
           idempotencyKey: v5(`https://exact.ly/manteca-synthetic/${details.id}/deposited`, v5.URL),
@@ -6250,6 +6257,7 @@ describe("manteca hook", () => {
       expect(convertBalanceToUsdc).toHaveBeenCalledExactlyOnceWith("456", "BRL", { skipEmpty: true });
       expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
         userId: account,
+        kind: "deposits",
         headings: t("Deposited funds"),
         contents: t("{{amount}} {{asset}} deposited", { amount: f("150.00"), asset: "BRL" }),
         idempotencyKey: v5("https://exact.ly/manteca-deposit/deposit456", v5.URL),
@@ -6284,6 +6292,7 @@ describe("manteca hook", () => {
       expect(manteca.convertBalanceToUsdc).toHaveBeenCalledWith("456", "ARS", { skipEmpty: true });
       expect(sendPushNotification).toHaveBeenCalledWith({
         userId: account,
+        kind: "deposits",
         headings: t("Deposited funds"),
         contents: t("{{amount}} {{asset}} deposited", { amount: f("1000"), asset: "ARS" }),
         idempotencyKey: v5("https://exact.ly/manteca-deposit/deposit123", v5.URL),
@@ -6321,6 +6330,7 @@ describe("manteca hook", () => {
       await vi.waitFor(() =>
         expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
           userId: account,
+          kind: "deposits",
           headings: t("Deposited funds"),
           contents: t("{{amount}} {{asset}} deposited", { amount: f("1000"), asset: "ARS" }),
           idempotencyKey: v5("https://exact.ly/manteca-deposit/deposit123", v5.URL),
@@ -7060,6 +7070,7 @@ describe("manteca hook", () => {
               [
                 {
                   userId: account,
+                  kind: "deposits",
                   headings: t("Deposited funds"),
                   contents: t("{{amount}} {{asset}} deposited", { amount: f("1234567.89"), asset: "ARS" }),
                   idempotencyKey: v5("https://exact.ly/manteca-order/order123/recovered", v5.URL),

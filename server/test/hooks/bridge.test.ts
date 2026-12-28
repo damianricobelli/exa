@@ -62,6 +62,7 @@ describe("bridge hook", () => {
   const businessAccount = deriveAddress(factory, { x: padHex(businessOwner), y: zeroHash, salt: business });
   const fundsReceivedPush = {
     userId: account,
+    kind: "deposits",
     headings: t("Funds received"),
     contents: t("We received your {{amount}} {{asset}} transfer.", {
       amount: f("1000"),
@@ -390,6 +391,7 @@ describe("bridge hook", () => {
     await expect(response.json()).resolves.toStrictEqual({ code: "ok" });
     expect(sendPushNotification).toHaveBeenCalledWith({
       userId: account,
+      kind: "deposits",
       headings: t("Deposited funds"),
       contents: t("{{amount}} {{asset}} deposited", { amount: f("1000"), asset: "USD" }),
       idempotencyKey: v5("https://exact.ly/bridge-virtual-account/evt_123", v5.URL),
@@ -410,6 +412,7 @@ describe("bridge hook", () => {
     await expect(response.json()).resolves.toStrictEqual({ code: "ok" });
     expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
       userId: account,
+      kind: "deposits",
       headings: t("Deposited funds"),
       contents: t("{{amount}} {{asset}} deposited", { amount: f("1000"), asset: "USD" }),
       idempotencyKey: v5("https://exact.ly/bridge-virtual-account/evt_123", v5.URL),
@@ -1260,6 +1263,7 @@ describe("bridge hook", () => {
     await expect(response.json()).resolves.toStrictEqual({ code: "ok" });
     expect(sendPushNotification).toHaveBeenCalledWith({
       userId: account,
+      kind: "deposits",
       headings: t("Deposited funds"),
       contents: t("{{amount}} {{asset}} deposited", { amount: f("500"), asset: "USDC" }),
       idempotencyKey: v5("https://exact.ly/bridge-drain/drain_123/payment_submitted", v5.URL),
@@ -1496,6 +1500,7 @@ describe("bridge hook", () => {
     });
     expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
       userId: account,
+      kind: "transfers",
       headings: t("Withdraw completed"),
       contents: t("{{amount}} {{asset}} withdrawn", { amount: f("2.97"), asset: "USD" }),
       idempotencyKey: v5("https://exact.ly/bridge-transfer/tr_123/payment_processed", v5.URL),
@@ -1516,6 +1521,7 @@ describe("bridge hook", () => {
     await expect(response.json()).resolves.toStrictEqual({ code: "ok" });
     expect(sendPushNotification).toHaveBeenCalledExactlyOnceWith({
       userId: account,
+      kind: "transfers",
       headings: t("Withdrawal in progress"),
       contents: t("Your funds are on the way to your bank"),
       idempotencyKey: v5("https://exact.ly/bridge-transfer/tr_123/funds_received", v5.URL),
@@ -2245,6 +2251,7 @@ describe("bridge hook", () => {
     await expect(response.json()).resolves.toStrictEqual({ code: "ok" });
     expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
       userId: account,
+      kind: "deposits",
       headings: t("Deposited funds"),
       contents: t("{{amount}} {{asset}} deposited", { amount: f("500"), asset: "USDC" }),
       idempotencyKey: v5("https://exact.ly/bridge-drain/drain_123/payment_submitted", v5.URL),
@@ -2261,6 +2268,7 @@ describe("bridge hook", () => {
   function funded(id: string) {
     return {
       userId: account,
+      kind: "transfers",
       headings: t("Withdrawal in progress"),
       contents: t("Your funds are on the way to your bank"),
       idempotencyKey: v5(`https://exact.ly/bridge-transfer/${id}/funds_received`, v5.URL),
@@ -2279,6 +2287,7 @@ describe("bridge hook", () => {
   function withdrawn(id: string, amount = "2.97") {
     return {
       userId: account,
+      kind: "transfers",
       headings: t("Withdraw completed"),
       contents: t("{{amount}} {{asset}} withdrawn", { amount: f(amount), asset: "USD" }),
       idempotencyKey: v5(`https://exact.ly/bridge-transfer/${id}/payment_processed`, v5.URL),
