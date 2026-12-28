@@ -545,6 +545,7 @@ export default function Swaps() {
     errorUpdateCount: routeErrors,
     isFetching: isRouteFetching,
     isLoading: isRouteLoading,
+    refetch: refetchRoute,
     // eslint-disable-next-line @tanstack/query/exhaustive-deps -- the trace only observes the query
   } = useQuery({
     queryKey: ["lifi", "route", account, fromChain, fromToken, toChain, toToken, crossChain, fromAmount, denied],
@@ -871,6 +872,8 @@ export default function Swaps() {
                   : "route"
           : undefined;
 
+  const retriable = failure === "quote" && !isInsufficientBalance;
+
   const nativeToken = lifiChains?.find((item) => item.id === fromChain)?.nativeToken;
   const fromNetworkName = lifiChains?.find((item) => item.id === fromChain)?.name;
   const networkName = lifiChains?.find((item) => item.id === toChain)?.name;
@@ -1128,11 +1131,13 @@ export default function Swaps() {
   const buttonLabel =
     failure === "account"
       ? t("Setting up your account")
-      : fromToken && fromAmount > 0n && !isInsufficientBalance
-        ? t("Swap {{amount}}", {
-            amount: `${display(fromAmount, fromToken.token.decimals, language)} ${fromToken.token.symbol}`,
-          })
-        : t("Swap");
+      : retriable
+        ? t("Retry")
+        : fromToken && fromAmount > 0n && !isInsufficientBalance
+          ? t("Swap {{amount}}", {
+              amount: `${display(fromAmount, fromToken.token.decimals, language)} ${fromToken.token.symbol}`,
+            })
+          : t("Swap");
   const cost =
     (quotedUSD(route?.estimate, "from") ?? 0) *
       (route?.estimate.feeCosts?.reduce((sum, { percentage }) => sum + Number(percentage), 0) ?? 0) +
@@ -1438,17 +1443,20 @@ export default function Swaps() {
     const actions = (
       <>
         <Button
-          variant={caution && acknowledged ? "danger-soft" : "primary"}
-          disabled={settling || disabled || (caution && !acknowledged)}
+          variant={caution && acknowledged && !retriable ? "danger-soft" : "primary"}
+          disabled={!retriable && (settling || disabled || (caution && !acknowledged))}
           loading={
-            !failure &&
-            !isInsufficientBalance &&
-            !insufficientGas &&
-            fromAmount > 0n &&
-            (settling || quoteExpired || (route ? isSimulating : isRouteFetching || transient))
+            retriable
+              ? isRouteFetching
+              : !failure &&
+                !isInsufficientBalance &&
+                !insufficientGas &&
+                fromAmount > 0n &&
+                (settling || quoteExpired || (route ? isSimulating : isRouteFetching || transient))
           }
           onPress={() => {
-            swap();
+            if (retriable) refetchRoute().catch(reportError);
+            else swap();
           }}
         >
           <Button.Label>{buttonLabel}</Button.Label>

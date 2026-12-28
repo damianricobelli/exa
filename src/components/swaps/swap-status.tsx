@@ -10,7 +10,6 @@ import reportError from "../../utils/report-error";
 import StatusView from "../shared/status-view";
 import Steps from "../shared/steps";
 import Button from "../shared/styled-button";
-import Term from "../shared/term";
 import TransactionDetails from "../shared/transaction-details";
 import TransferSteps from "../shared/transfer-steps";
 
@@ -67,7 +66,9 @@ export default function SwapStatus({
       note={
         state === "failed"
           ? t("Your money is still in your account.")
-          : t("You receive about {{amount}}", { amount: to })
+          : state === "done"
+            ? t("You received about {{amount}}", { amount: to })
+            : t("You receive about {{amount}}", { amount: to })
       }
       onClose={leave}
       footer={
@@ -115,11 +116,7 @@ export default function SwapStatus({
           delivery={{ state: "todo", title: t("{{amount}} in your account", { amount: to }) }}
         />
       )}
-      {state === "done" && (
-        <TransactionDetails chainId={chainId} fee={fee} hash={hash}>
-          <Term label={t("You receive")} value={to} />
-        </TransactionDetails>
-      )}
+      {state === "done" && <TransactionDetails chainId={chainId} fee={fee} hash={hash} />}
     </StatusView>
   );
 }

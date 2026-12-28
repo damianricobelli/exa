@@ -966,6 +966,7 @@
   "It was charged in dollars and you paid about {{extra}} extra.": "Se cobró en dólares y pagaste cerca de {{extra}} de más.",
   "It was charged in dollars and you paid {{low}} to {{high}} extra.": "Se cobró en dólares y pagaste entre {{low}} y {{high}} de más.",
   "How to avoid it": "Cómo evitarlo",
+  "You received about {{amount}}": "Recibiste cerca de {{amount}}",
   "You received": "Recibiste",
   "You paid": "Pagaste",
   "Place": "Lugar",
