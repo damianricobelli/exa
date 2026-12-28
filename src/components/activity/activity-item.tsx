@@ -101,7 +101,7 @@ export default function ActivityItem({
       <View className="min-w-0 flex-1 flex-row items-center gap-3">
         <ActivityIcon item={item} pay={pay} processing={processing} refund={refund} variant="row" />
         <View className="min-w-0 flex-1">
-          <Text subHeadline numberOfLines={1}>
+          <Text subHeadline numberOfLines={columns && !note ? 2 : 1}>
             {item.type === "sent" ? <Recipient item={item} /> : activityTitle(item, t)}
           </Text>
           {note && (

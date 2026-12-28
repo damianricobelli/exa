@@ -97,7 +97,7 @@ export function AssetTableRow({
           <Text subHeadline numberOfLines={1}>
             {title}
           </Text>
-          <Text caption sensitive={value !== undefined} numberOfLines={1} className="text-muted tabular-nums">
+          <Text caption sensitive={value !== undefined} numberOfLines={2} className="text-muted tabular-nums">
             {subtitle}
           </Text>
         </View>

@@ -446,7 +446,7 @@ function Item({ subtitle, title, value }: { subtitle?: string; title: string; va
   return (
     <View className="min-h-10.5 flex-row items-center justify-between gap-4 py-1.5">
       <View className="min-w-0 shrink">
-        <Text subHeadline numberOfLines={1}>
+        <Text subHeadline numberOfLines={2}>
           {title}
         </Text>
         {!!subtitle && (

@@ -37,7 +37,7 @@ export default function CopyRow({ label, value }: { label: string; value?: strin
           {label}
         </Text>
         {value ? (
-          <Text subHeadline className="wrap-anywhere">
+          <Text subHeadline className="wrap-anywhere web:desktop:max-wide:text-footnote">
             {value}
           </Text>
         ) : (
