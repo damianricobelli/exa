@@ -58,20 +58,14 @@ export default function Term({
             .catch(reportError);
         }
       : undefined);
-  return (
-    <Pressable
-      role={press ? "button" : undefined}
-      aria-label={press ? `${label}, ${value}` : undefined}
-      accessible={onInfo && !press ? false : undefined}
-      disabled={!press}
-      className={cn(
-        "-mx-3 min-h-12 flex-row items-center justify-between gap-4 rounded-2xl px-3 active:bg-surface web:desktop:my-px",
-        press && "web:hover:bg-surface",
-        inner && "min-h-10.5",
-        form && "min-h-13.5 rounded-control",
-      )}
-      onPress={press}
-    >
+  const className = cn(
+    "-mx-3 min-h-12 flex-row items-center justify-between gap-4 rounded-2xl px-3 web:desktop:my-px",
+    press && "active:bg-surface web:hover:bg-surface",
+    inner && "min-h-10.5",
+    form && "min-h-13.5 rounded-control",
+  );
+  const content = (
+    <>
       <View className="shrink flex-row items-center gap-1.5">
         <Text subHeadline className="shrink text-muted">
           {label}
@@ -82,7 +76,7 @@ export default function Term({
           </Pressable>
         )}
       </View>
-      <View className={cn("flex-row items-center gap-2", copy ? "shrink-0" : "shrink")}>
+      <View className={cn("flex-row items-center gap-2", copy || value.length <= 20 ? "shrink-0" : "shrink")}>
         {loading ? (
           <Skeleton width={96} height={18} />
         ) : (
@@ -101,6 +95,18 @@ export default function Term({
         )}
         {press && !loading && <Icon size={18} className={form ? "text-subtle" : undefined} />}
       </View>
+    </>
+  );
+  if (!press) {
+    return (
+      <View accessible={!onInfo} className={className}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable role="button" aria-label={`${label}, ${value}`} className={className} onPress={press}>
+      {content}
     </Pressable>
   );
 }
