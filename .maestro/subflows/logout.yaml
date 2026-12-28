@@ -4,5 +4,5 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow: { file: scroll-to.yaml, env: { element: Log out, center: true } }
 - tapOn: Log out
 - assertVisible: Log out\?
-- tapOn: { text: Log out, below: You'll need your passkey to come back\. }
+- tapOn: { text: Log out, below: You'll need your passkey to come back\..* }
 - assertVisible: Create account

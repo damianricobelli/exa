@@ -1,0 +1,20 @@
+appId: ${APP_ID ?? "app.exactly"}
+---
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Send } }
+- assertVisible: USER TEST
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Settings } }
+- runFlow: { file: scroll-to.yaml, env: { element: Log out, center: true } }
+- tapOn: Log out
+- assertVisible: .*The bank accounts you saved on this device will be deleted\.
+- tapOn: Stay in Exa
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: logout.yaml
+- tapOn: Sign in with passkey
+- assertVisible: "Your money"
+- runFlow: { file: tap-aria.yaml, env: { aria: Send } }
+- assertVisible: New account
+- assertVisible: Ann
+- assertNotVisible: USER TEST
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }

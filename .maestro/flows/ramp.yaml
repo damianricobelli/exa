@@ -12,6 +12,7 @@ env:
 - runFlow: ../subflows/accounts.yaml
 - runFlow: ../subflows/ach.yaml
 - runFlow: ../subflows/offramp.yaml
+- runFlow: ../subflows/forget-banks.yaml
 - runFlow: ../subflows/assert-benefits.yaml
 - runFlow: ../subflows/offboard.yaml
 - runFlow: ../subflows/store-coverage.yaml
