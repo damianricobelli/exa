@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, type ReactNode } from "react";
 import { Platform } from "react-native";
 
+import { NavigationBar } from "expo-navigation-bar";
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationTheme } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
@@ -35,6 +36,7 @@ export default function ThemeProvider({ children }: { children: ReactNode }) {
     <DesignProvider>
       <NavigationTheme value={{ ...navigation, colors: { ...colors, background } }}>{children}</NavigationTheme>
       <StatusBar style={theme === "dark" ? "light" : "dark"} />
+      <NavigationBar style={theme === "dark" ? "light" : "dark"} />
     </DesignProvider>
   );
 }
