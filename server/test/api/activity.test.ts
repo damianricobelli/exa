@@ -2996,6 +2996,30 @@ describe.concurrent("authenticated", () => {
       expect(captureException).not.toHaveBeenCalled();
     });
 
+    it("returns why the bank could not be paid", async () => {
+      await Promise.all([
+        record(0, "offramp-rejected", { status: "CANCELLED", rejected: "over remittance limit" }),
+        record(1, "offramp-support", { status: "CANCELLED", rejected: "blocked uif", support: "no funds" }),
+      ]);
+
+      await expect(list()).resolves.toStrictEqual([
+        plain(2),
+        {
+          ...plain(1),
+          offramp: {
+            provider: "manteca",
+            status: "CANCELLED",
+            currency: "ARS",
+            support: true,
+          },
+        },
+        {
+          ...plain(0),
+          offramp: { provider: "manteca", status: "CANCELLED", currency: "ARS", rejected: "over remittance limit" },
+        },
+      ]);
+    });
+
     it("returns the account and holder a cash-out is paying", async () => {
       await record(0, "offramp-active", { status: "ACTIVE", to: "ana.exa", holder: { name: "Ana Pérez" } });
 

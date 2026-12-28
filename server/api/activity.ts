@@ -14,6 +14,7 @@ import {
   decimal,
   digits,
   fallback,
+  fallback,
   finite,
   flatten,
   gtValue,
@@ -102,7 +103,7 @@ Get the card purchases, deposits, repays, withdraws and pays of the authenticate
 
 \`include\` limits the activity to the given types. With \`maturity\`, card purchases, pays and repays are limited to that maturity, so only pays borrowed with an installment in it are left, and the response is a pdf statement when the request accepts \`application/pdf\`, with the card purchases and the pays borrowed in installments. When the request accepts \`text/csv\`, the response is the card purchases as csv, without declined ones. Send the IANA time zone of the device in the \`time-zone\` header to date statements and csv rows in it: statement purchases, payments and the period by day, the statement due date with its time and zone, and csv rows by second. Without it, or with a time zone the server doesn't know, they are in UTC.
 
-A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when the withdraw ran and updated by the provider's outcome, with the account it pays as \`destination\` and the holder of that account as \`name\` when they are known.
+A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when the withdraw ran and updated by the provider's outcome, with the account it pays as \`destination\` and the holder of that account as \`name\` when they are known. When the bank could not be paid, \`rejected\` has the reason when the user can act on it, and \`support\` says the refund needs a person.
       `,
       tags: ["Activity"],
       security: [{ credentialAuth: [] }],
@@ -499,6 +500,8 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
                           quote: offramp.quote,
                           destination: offramp.destination ?? offramp.to,
                           name: offramp.holder?.name,
+                          rejected: offramp.rejected,
+                          ...(offramp.support !== undefined && { support: true }),
                         },
                       }),
                     };
@@ -990,6 +993,13 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
 
 const OfframpRecord = object({ type: literal("offramp") });
 
+const Rejection = picklist([
+  "invalid destination",
+  "invalid order size",
+  "over remittance limit",
+  "third party refused",
+]);
+
 const OfframpActivity = object({
   type: literal("offramp"),
   provider: picklist(["bridge", "manteca"]),
@@ -1000,6 +1010,8 @@ const OfframpActivity = object({
   destination: optional(string()),
   to: optional(string()),
   holder: optional(object({ name: optional(string()) })),
+  rejected: optional(fallback(optional(Rejection))),
+  support: optional(string()),
 });
 
 const Borrow = object({ maturity: bigint(), assets: bigint(), fee: bigint() });
@@ -1099,6 +1111,8 @@ const Activity = array(
           quote: optional(number()),
           destination: optional(string()),
           name: optional(string()),
+          rejected: optional(Rejection),
+          support: optional(boolean()),
         }),
       ),
     }),
