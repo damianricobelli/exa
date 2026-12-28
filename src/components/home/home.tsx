@@ -228,6 +228,15 @@ export default function Home() {
       />
     </>
   );
+  const upgrade = card?.productId === PLATINUM_PRODUCT_ID && (
+    <View className="px-5">
+      <VisaSignatureBanner
+        onPress={() => {
+          setVisaSignatureModalOpen(true);
+        }}
+      />
+    </View>
+  );
   if (desktop) {
     return (
       <Page ref={scrollRef} footer={<HomeDisclaimer desktop />}>
@@ -253,6 +262,7 @@ export default function Home() {
                 {card && <NextPurchasesRow />}
                 {due && <InstallmentRow named debt={due} onPress={openDebt} />}
               </View>
+              {upgrade && <View className="mt-6">{upgrade}</View>}
               <View className="mt-9">
                 <Money assets={allAssets} pending={isPending && !fresh} />
               </View>
@@ -296,15 +306,7 @@ export default function Home() {
                 {due && <InstallmentRow named debt={due} onPress={openDebt} />}
               </View>
             )}
-            {card?.productId === PLATINUM_PRODUCT_ID && (
-              <View className="px-5">
-                <VisaSignatureBanner
-                  onPress={() => {
-                    setVisaSignatureModalOpen(true);
-                  }}
-                />
-              </View>
-            )}
+            {upgrade}
             <Money assets={allAssets} pending={isPending && !fresh} />
             {((!onboarding && !setup) || !!activity?.length) && (
               <LatestActivity activity={activity} loading={activityPending} />
