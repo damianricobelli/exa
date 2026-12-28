@@ -1,6 +1,6 @@
 // cspell:ignoreRegExp /[\u0590-\u06FF\u1000-\u109F\uAC00-\uD7AF]+/g
 // cspell:ignoreRegExp /"[A-Z][a-z]+(-[A-Z][a-z]+)?"/g
-// cspell:ignore aāeēiīoōuū aāeēiīoōuūṅñṇnm aāeiīoōuūṛ aāeiīoōuūṛṁṃḥ bcdgjkpt brahmic gjḍdb kcṭtp nukta sinhala ṅñṇnm gurmukhi iast αβγδεζηιλμνορυω яюєїё яюєїёеі aeiou aing aung chih dfghj eung mnpt npstwz oeng romaji shih
+// cspell:ignore aāeēiīoōuū aāeēiīoōuūṅñṇnmṃ ṅñṇnmṃ aāeēiīoōuūṅñṇnm aāeiīoōuūṛ aāeiīoōuūṛṁṃḥ bcdgjkpt brahmic gjḍdb kcṭtp nukta sinhala ṅñṇnm gurmukhi iast αβγδεζηιλμνορυω яюєїё яюєїёеі aeiou aing aung chih dfghj eung mnpt npstwz oeng romaji shih
 import Sanscript from "@indic-transliteration/sanscript";
 import anyAscii from "any-ascii";
 import cyrillicToTranslit from "cyrillic-to-translit-js";
