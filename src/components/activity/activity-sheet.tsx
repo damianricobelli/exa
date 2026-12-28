@@ -187,7 +187,7 @@ function Purchase({ item }: { item: Extract<ActivityItem, { type: "card" | "pand
         </View>
       )}
       <View>
-        {local && (
+        {local && !declined && (
           <Term
             label={refund ? t("You received") : t("You paid")}
             sensitive
@@ -460,8 +460,11 @@ function Transfer({
           currency={item.currency}
           label={item.type === "repay" ? t("You paid") : t("You sent")}
         />
-        {payout?.amount !== undefined && payout.currency && (
-          <Term label={t("They received")} value={money(payout.amount, payout.currency, language)} />
+        {payout?.amount !== undefined && payout.currency && !returned && (
+          <Term
+            label={payout.status === "COMPLETED" ? t("They received") : t("They receive")}
+            value={money(payout.amount, payout.currency, language)}
+          />
         )}
         {recipient?.payee || account ? (
           <>
