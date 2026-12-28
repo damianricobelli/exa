@@ -260,7 +260,10 @@ queryClient.setQueryDefaults(["draft"], { gcTime: isServer ? Infinity : 30 * 60_
 queryClient.setQueryDefaults(["offramp"], { gcTime: isServer ? Infinity : 30 * 60_000, queryFn: skipToken });
 queryClient.setQueryDefaults(["offramp", "open"], { gcTime: Infinity });
 queryClient.setQueryDefaults(["offramp", "sent"], { gcTime: Infinity });
-queryClient.setQueryDefaults(["getBytecode"], { staleTime: (query) => (query.state.data ? Infinity : 0) });
+queryClient.setQueryDefaults(["getBytecode"], {
+  meta: { events: ["activity"] },
+  staleTime: (query) => (query.state.data ? Infinity : 0),
+});
 queryClient.setQueryDefaults(["funding"], { staleTime: Infinity, gcTime: Infinity, queryFn: skipToken });
 queryClient.setQueryDefaults(["intercom"], { gcTime: Infinity, queryFn: skipToken });
 queryClient.setQueryDefaults(["sheets"], { gcTime: Infinity, queryFn: skipToken });
