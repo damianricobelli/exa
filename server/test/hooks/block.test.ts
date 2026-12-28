@@ -8069,6 +8069,10 @@ describe("pay", () => {
       async () => {
         const traceId = recorded.replaceAll("-", "");
         const { account, receipt, operation, withdraw: log } = await payOnchain("block-pay-trace-flow", recorded);
+        await database
+          .update(credentials)
+          .set({ pandaId: "block-pay-trace-flow" })
+          .where(eq(credentials.id, "block-pay-trace-flow"));
         opHash = operation.args.userOpHash;
         vi.spyOn(manteca, "lockPayment").mockResolvedValueOnce({ ...lock, code: recorded });
         vi.spyOn(manteca, "getSettlement").mockResolvedValueOnce(settlement);
