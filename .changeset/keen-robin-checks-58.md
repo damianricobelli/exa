@@ -2,4 +2,4 @@
 "@exactly/mobile": patch
 ---
 
-🦺 check ibans before saving them
+🦺 check bank account numbers before saving them
