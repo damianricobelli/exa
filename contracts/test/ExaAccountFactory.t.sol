@@ -137,7 +137,7 @@ contract ExaAccountFactoryVersionTest is Test {
     address plugin = makeAddr("ExaPlugin");
     vm.etch(plugin, vm.getDeployedCode("ExaPlugin.sol:ExaPlugin"));
     assertEq(
-      vm.parseJsonString(vm.readFile("../common/factoryVersion.json"), ".default"),
+      vm.parseJsonString(vm.readFile("../common/factory-version.json"), ".default"),
       IPlugin(plugin).pluginMetadata().version,
       "default factory version != plugin version"
     );
