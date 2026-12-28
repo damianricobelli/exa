@@ -2570,6 +2570,27 @@ describe("manteca utils", () => {
       expect(vi.mocked(captureException).mock.calls).toStrictEqual(reports);
     });
 
+    it("asks again for a tax number that belongs to another document", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(mockFetchError(404, "USER_NF"));
+      const license = { ...mockIdentityDocument, id_number: { value: "30111222" } };
+      const { attributes } = mockPersonaAccount;
+      vi.spyOn(persona, "getAccount").mockResolvedValueOnce({
+        ...mockPersonaAccount,
+        attributes: {
+          ...attributes,
+          fields: {
+            ...attributes.fields,
+            documents: { value: [{ value: license }] },
+            tin: { value: "20-30999888-5" },
+          },
+        },
+      });
+      vi.spyOn(persona, "getDocumentForManteca").mockResolvedValueOnce(license);
+
+      await expect(manteca.onboarding(account, credentialId)).rejects.toThrow("invalid legal id");
+      expect(fetchSpy).toHaveBeenCalledOnce();
+    });
+
     it("uploads documents and accepts terms on a retry for an active user that still owes its tasks", async () => {
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")

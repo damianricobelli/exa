@@ -341,6 +341,19 @@ describe("bridge utils", () => {
       );
     });
 
+    it("screens the business before creating its customer", async () => {
+      vi.spyOn(persona, "getInquiry").mockResolvedValueOnce(businessInquiry);
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+      await expect(
+        bridge.onboarding(
+          { accountType: "business", acceptedTermsId: "agreement-1", credentialId: "cred-1", customerId: null },
+          () => Promise.reject(new Error("not available")),
+        ),
+      ).rejects.toThrow("not available");
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
     it("rejects a missing business inquiry", async () => {
       vi.spyOn(persona, "getInquiry").mockResolvedValueOnce(undefined); // eslint-disable-line unicorn/no-useless-undefined
       const getAccount = vi.spyOn(persona, "getAccount");

@@ -1504,6 +1504,7 @@ export default function bridge(key: string, url: string) {
           case "approved":
             break;
         }
+        await screen();
         const profile = parse(
           object({
             "business-name": pipe(string(), trim(), minLength(1)),

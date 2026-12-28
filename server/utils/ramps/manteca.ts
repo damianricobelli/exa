@@ -955,6 +955,11 @@ export default function manteca(key: string, url: string) {
     }
 
     if (!mantecaUser) {
+      const tin = personaAccount.attributes.fields.tin.value.replaceAll(/\D/g, "");
+      const numbers = argentineNumbers(personaAccount.attributes.fields.documents.value);
+      if (countryCode === "AR" && tin.length === 11 && numbers.length > 0 && !numbers.includes(tin.slice(2, 10))) {
+        throw new Error("invalid legal id");
+      }
       await screen?.();
       const { user } = await initiateOnboarding({
         email: personaAccount.attributes["email-address"],
