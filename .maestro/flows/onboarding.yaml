@@ -10,8 +10,8 @@ env:
 - runFlow: ../subflows/onboarding.yaml
 - assertTrue: '${http.post("http://localhost:3000/e2e/platinum", { body: output.credential }).ok}'
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
-- tapOn: Upgrade now
-- tapOn: Upgrade Exa Card
+- tapOn: Switch now
+- tapOn: Switch to Signature
 - tapOn: Activate new Exa Card
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
 - runFlow: ../subflows/store-coverage.yaml

@@ -29,10 +29,10 @@ export default function VisaSignatureSheet({ open, onClose }: { onClose: () => v
     onError: (error) => {
       reportError(error);
     },
-    meta: { toast: () => [t("Error upgrading card")] },
+    meta: { toast: () => [t("We couldn't switch your card to Signature. Please try again.")] },
   });
   return (
-    <InfoSheet open={open} title={t("Level up your Exa Card")} onClose={onClose}>
+    <InfoSheet open={open} title={t("Switch to Visa Signature")} onClose={onClose}>
       <View className="aspect-[1.586] w-full">
         <SignatureCard
           width="100%"
@@ -41,7 +41,9 @@ export default function VisaSignatureSheet({ open, onClose }: { onClose: () => v
           {...(Platform.OS === "web" ? undefined : { shouldRasterizeIOS: true })}
         />
       </View>
-      <Text subHeadline>{t("Move from Visa Platinum to Visa Signature and unlock premium benefits and perks.")}</Text>
+      <Text subHeadline>
+        {t("Your new card includes car rental discounts, travel assistance and more. Visa provides the benefits.")}
+      </Text>
       <Text footnote className="text-muted">
         {t("Your current card is deactivated. Remove it from your phone's wallet and add the new one.")}
       </Text>
@@ -51,7 +53,7 @@ export default function VisaSignatureSheet({ open, onClose }: { onClose: () => v
           upgrade("DELETED");
         }}
       >
-        <Button.Label>{t("Upgrade Exa Card")}</Button.Label>
+        <Button.Label>{t("Switch to Signature")}</Button.Label>
       </Button>
     </InfoSheet>
   );
