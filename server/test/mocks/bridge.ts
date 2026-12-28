@@ -54,6 +54,8 @@ const mock = vi.hoisted(() => {
       listExternalAccounts: (...parameters: Parameters<Bridge["listExternalAccounts"]>) =>
         current().listExternalAccounts(...parameters),
       onboarding: (...parameters: Parameters<Bridge["onboarding"]>) => current().onboarding(...parameters),
+      prepareOfframpTransfer: (...parameters: Parameters<Bridge["prepareOfframpTransfer"]>) =>
+        current().prepareOfframpTransfer(...parameters),
       removeExternalAccount: (...parameters: Parameters<Bridge["removeExternalAccount"]>) =>
         current().removeExternalAccount(...parameters),
       updateCustomer: (...parameters: Parameters<Bridge["updateCustomer"]>) => current().updateCustomer(...parameters),

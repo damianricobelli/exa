@@ -2882,6 +2882,7 @@ describe("bridge utils", () => {
         { case: "revoked", issues: ["invalid_brazilian_tax_id"], status: "revoked" },
       ] as const)("returns ACTIVE without kycLink when the endorsement is $case", async ({ issues, status }) => {
         vi.mocked(captureException).mockClear();
+        const reported: readonly string[] = issues;
         const endorsements = [
           endorsement("base", "approved"),
           {
@@ -2903,7 +2904,7 @@ describe("bridge utils", () => {
           onramp: { currencies: [...baseCurrencies, "USD"] },
           offramp: { currencies: [...baseCurrencies, "USD"] },
           futureRequirement: undefined,
-          ...(issues.some((issue) => issue === "endorsement_not_available_in_customers_region") && {
+          ...(reported.includes("endorsement_not_available_in_customers_region") && {
             unavailableCurrencies: { onramp: ["BRL"] },
           }),
         });
@@ -5546,6 +5547,74 @@ describe("bridge utils", () => {
     });
   });
 
+  describe("prepareOfframpTransfer", () => {
+    const account = parse(Address, padHex("0x1", { size: 20 }));
+    const deposit = parse(Address, padHex("0xde9", { size: 20 }));
+    const saved = staticTemplate({
+      externalAccountId: "ext-acc-1",
+      currency: "usd",
+      toAddress: deposit,
+      reference: "rent",
+    });
+
+    it("reuses a transfer with the same rail and reference", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(fetchResponse(externalAccountResponse("usd")))
+        .mockResolvedValueOnce(fetchResponse({ count: 1, data: [saved] }));
+
+      await expect(
+        bridge.prepareOfframpTransfer("ext-acc-1", account, activeCustomer, {
+          currency: "USD",
+          rail: "ach",
+          reference: "rent",
+        }),
+      ).resolves.toMatchObject({ depositInfo: [{ address: deposit }], transferId: saved.id });
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      { input: { currency: "USD", rail: "ach", reference: "gift" }, destination: { ach_reference: "gift" } },
+      { input: { currency: "USD", rail: "ach", reference: undefined }, destination: {} },
+      { input: { currency: "USD", rail: "wire", reference: "rent" }, destination: { wire_message: "rent" } },
+    ] as const)("creates another transfer for $input", async ({ destination, input }) => {
+      const created = {
+        ...saved,
+        id: "tr-new",
+        destination: {
+          currency: "usd",
+          external_account_id: "ext-acc-1",
+          payment_rail: input.rail,
+          ...destination,
+        },
+      };
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(fetchResponse(externalAccountResponse("usd")))
+        .mockResolvedValueOnce(fetchResponse({ count: 1, data: [saved] }))
+        .mockResolvedValueOnce(fetchResponse(created));
+
+      await expect(bridge.prepareOfframpTransfer("ext-acc-1", account, activeCustomer, input)).resolves.toMatchObject({
+        depositInfo: [{ rail: input.rail, reference: input.reference }],
+        transferId: "tr-new",
+      });
+      expect(JSON.parse(fetchSpy.mock.calls[2]?.[1]?.body as string)).toMatchObject({
+        destination: created.destination,
+        features: { static_template: true },
+      });
+    });
+
+    it("throws transfer not found without a saved transfer", async () => {
+      vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(fetchResponse(externalAccountResponse("usd")))
+        .mockResolvedValueOnce(fetchResponse({ count: 0, data: [] }));
+
+      await expect(
+        bridge.prepareOfframpTransfer("ext-acc-1", account, activeCustomer, { currency: "USD", rail: "ach" }),
+      ).rejects.toThrow("transfer not found");
+    });
+  });
+
   describe("getOfframpDepositDetails", () => {
     const account = parse(Address, padHex("0x1", { size: 20 }));
     const deposit = parse(Address, padHex("0xde9", { size: 20 }));
@@ -5698,6 +5767,38 @@ describe("bridge utils", () => {
           reference,
         },
       ]);
+    });
+
+    it("uses the oldest template by default and the asked one by id", async () => {
+      const saved = staticTemplate({
+        externalAccountId: "ext-acc-1",
+        currency: "usd",
+        toAddress: deposit,
+        reference: "rent",
+      });
+      const other = {
+        ...staticTemplate({ externalAccountId: "ext-acc-1", currency: "usd", toAddress: account, reference: "gift" }),
+        id: "tr-other",
+      };
+      vi.spyOn(globalThis, "fetch").mockImplementation((url) =>
+        Promise.resolve(
+          fetchResponse(
+            (url as string).includes("static_templates")
+              ? { count: 2, data: [other, saved] }
+              : externalAccountResponse("usd"),
+          ),
+        ),
+      );
+
+      await expect(bridge.getOfframpDepositDetails("ext-acc-1", account, activeCustomer, "USD")).resolves.toMatchObject(
+        [{ address: deposit, reference: "rent" }],
+      );
+      await expect(
+        bridge.getOfframpDepositDetails("ext-acc-1", account, activeCustomer, "USD", "tr-other"),
+      ).resolves.toMatchObject([{ address: account, reference: "gift" }]);
+      await expect(
+        bridge.getOfframpDepositDetails("ext-acc-1", account, activeCustomer, "USD", "tr-missing"),
+      ).rejects.toThrow("transfer not found");
     });
 
     it("matches static template on optimism for optimism sepolia chain", async () => {

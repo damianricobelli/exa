@@ -92,6 +92,7 @@ export default function bridge(key: string, url: string) {
     getVirtualAccounts,
     listExternalAccounts,
     onboarding,
+    prepareOfframpTransfer,
     removeExternalAccount,
     updateCustomer,
     updateExternalAccount,
@@ -889,6 +890,17 @@ export default function bridge(key: string, url: string) {
     account: string,
     customer: InferOutput<typeof CustomerResponse>,
     currency: (typeof supportedCurrencies)[number],
+    transferId?: string,
+  ) {
+    const { supportedChain, templates } = await getOfframpTemplates(externalAccountId, customer, currency);
+    const transfer = transferId ? templates.find(({ id }) => id === transferId) : templates.at(-1);
+    if (!transfer) throw new Error("transfer not found");
+    return offrampDepositDetails(transfer, supportedChain);
+  }
+  async function getOfframpTemplates(
+    externalAccountId: string,
+    customer: InferOutput<typeof CustomerResponse>,
+    currency: (typeof supportedCurrencies)[number],
   ) {
     if (customer.status !== "active") throw new Error("not active customer");
     const supportedChain = supportedChains[chain.id];
@@ -902,38 +914,35 @@ export default function bridge(key: string, url: string) {
     if (externalAccount.currency !== currencyToBridge[currency]) {
       throw new Error("external account currency mismatch");
     }
-    const paymentRail = paymentRailByBridgeCurrency[externalAccount.currency];
-    if (!paymentRail) throw new Error("external account not supported");
+    if (!paymentRailByBridgeCurrency[externalAccount.currency]) throw new Error("external account not supported");
     const templates = await getStaticTemplates(customer.id);
-    const transfer = templates.find(
-      ({ destination, source, state }) =>
-        destination.external_account_id === externalAccountId &&
-        source.payment_rail === supportedChain &&
-        source.currency === "usdc" &&
-        state !== "canceled",
-    );
-    if (!transfer) throw new Error("transfer not found");
-
-    return [
-      {
-        network: nativeNetwork[supportedChain].network,
-        displayName: nativeNetwork[supportedChain].displayName,
-        address: parse(Address, transfer.source_deposit_instructions.to_address),
-        fee: "0.0",
-        estimatedProcessingTime: "300",
-        rail:
-          transfer.destination.payment_rail === "ach" || transfer.destination.payment_rail === "wire"
-            ? transfer.destination.payment_rail
-            : undefined,
-        reference:
-          transfer.destination.ach_reference ??
-          transfer.destination.wire_message ??
-          transfer.destination.sepa_reference ??
-          transfer.destination.spei_reference ??
-          transfer.destination.reference ??
-          undefined,
-      },
-    ];
+    return {
+      supportedChain,
+      templates: templates.filter(
+        ({ destination, source, state }) =>
+          destination.external_account_id === externalAccountId &&
+          source.payment_rail === supportedChain &&
+          source.currency === "usdc" &&
+          state !== "canceled",
+      ),
+    };
+  }
+  async function prepareOfframpTransfer(
+    externalAccountId: string,
+    account: string,
+    customer: InferOutput<typeof CustomerResponse>,
+    input: InferOutput<typeof OfframpTransferInput>,
+  ) {
+    const { supportedChain, templates } = await getOfframpTemplates(externalAccountId, customer, input.currency);
+    if (templates.length === 0) throw new Error("transfer not found");
+    const rail = "rail" in input ? input.rail : undefined;
+    const transfer =
+      templates.findLast(
+        ({ destination }) =>
+          (!rail || destination.payment_rail === rail) && transferReference(destination) === input.reference,
+      ) ??
+      (await createOfframpTransfer(customer.id, account, externalAccountId, input.currency, rail, input.reference));
+    return { depositInfo: offrampDepositDetails(transfer, supportedChain), transferId: transfer.id };
   }
   async function getProvider(
     params: {
@@ -2304,6 +2313,27 @@ const IBAN = pipe(
     return rest === 1;
   }, "IBAN checksum"),
 );
+const WireMessage = pipe(
+  string(),
+  minLength(1),
+  check(
+    (value) => value.split("\n").every((line, index) => index < 4 && line.length <= 35),
+    "up to 4 lines of 35 characters",
+  ),
+);
+const AchReference = pipe(
+  string(),
+  minLength(1),
+  maxLength(10, "1-10 characters"),
+  regex(/^[\dA-Z ]+$/i, "letters, digits and spaces"),
+);
+const SpeiReference = pipe(
+  string(),
+  minLength(1),
+  maxLength(40, "1-40 characters"),
+  regex(/^[\dA-Z ]+$/i, "letters, digits and spaces"),
+);
+const PixReference = pipe(string(), minLength(1), maxLength(100, "1-100 characters"));
 const FasterPaymentsReference = pipe(string(), minLength(1), maxLength(18, "1-18 characters"));
 
 const AddressInput = object({
@@ -2332,28 +2362,12 @@ export const ExternalAccountInput = variant("currency", [
   object({
     ...UsdAccount.entries,
     rail: literal("wire"),
-    reference: optional(
-      pipe(
-        string(),
-        minLength(1),
-        check(
-          (value) => value.split("\n").every((line, index) => index < 4 && line.length <= 35),
-          "up to 4 lines of 35 characters",
-        ),
-      ),
-    ),
+    reference: optional(WireMessage),
   }),
   object({
     ...UsdAccount.entries,
     rail: optional(literal("ach")),
-    reference: optional(
-      pipe(
-        string(),
-        minLength(1),
-        maxLength(10, "1-10 characters"),
-        regex(/^[\dA-Z ]+$/i, "letters, digits and spaces"),
-      ),
-    ),
+    reference: optional(AchReference),
   }),
   object({
     currency: literal("EUR"),
@@ -2386,14 +2400,7 @@ export const ExternalAccountInput = variant("currency", [
     accountOwnerName: AccountOwnerName,
     clabe: pipe(string(), regex(/^\d{18}$/, "18 digits")),
     bankName: optional(BankName),
-    reference: optional(
-      pipe(
-        string(),
-        minLength(1),
-        maxLength(40, "1-40 characters"),
-        regex(/^[\dA-Z ]+$/i, "letters, digits and spaces"),
-      ),
-    ),
+    reference: optional(SpeiReference),
   }),
   object({
     currency: literal("BRL"),
@@ -2404,7 +2411,7 @@ export const ExternalAccountInput = variant("currency", [
       object({ brCode: pipe(string(), minLength(1)), documentNumber: optional(DocumentNumber) }),
     ]),
     bankName: optional(BankName),
-    reference: optional(pipe(string(), minLength(1), maxLength(100, "1-100 characters"))),
+    reference: optional(PixReference),
   }),
   object({
     currency: literal("GBP"),
@@ -2438,6 +2445,15 @@ export const ExternalAccountInput = variant("currency", [
     bankName: optional(BankName),
     reference: optional(FasterPaymentsReference),
   }),
+]);
+
+export const OfframpTransferInput = variant("currency", [
+  object({ currency: literal("USD"), rail: literal("ach"), reference: optional(AchReference) }),
+  object({ currency: literal("USD"), rail: literal("wire"), reference: optional(WireMessage) }),
+  object({ currency: literal("EUR"), reference: optional(SepaReference) }),
+  object({ currency: literal("MXN"), reference: optional(SpeiReference) }),
+  object({ currency: literal("BRL"), reference: optional(PixReference) }),
+  object({ currency: literal("GBP"), reference: optional(FasterPaymentsReference) }),
 ]);
 
 export const UpdateExternalAccountInput = variant("currency", [
@@ -2854,6 +2870,36 @@ const Transfer = object({
     to_address: nullish(string()),
   }),
 });
+
+function transferReference({
+  ach_reference,
+  reference,
+  sepa_reference,
+  spei_reference,
+  wire_message,
+}: InferOutput<typeof Transfer>["destination"]) {
+  return ach_reference ?? wire_message ?? sepa_reference ?? spei_reference ?? reference ?? undefined;
+}
+
+function offrampDepositDetails(
+  { destination, source_deposit_instructions }: InferOutput<typeof Transfer>,
+  supportedChain: NonNullable<(typeof supportedChains)[number]>,
+) {
+  return [
+    {
+      network: nativeNetwork[supportedChain].network,
+      displayName: nativeNetwork[supportedChain].displayName,
+      address: parse(Address, source_deposit_instructions.to_address),
+      fee: "0.0",
+      estimatedProcessingTime: "300",
+      rail:
+        destination.payment_rail === "ach" || destination.payment_rail === "wire"
+          ? destination.payment_rail
+          : undefined,
+      reference: transferReference(destination),
+    },
+  ];
+}
 
 const Transfers = object({ count: number(), data: array(Transfer) });
 

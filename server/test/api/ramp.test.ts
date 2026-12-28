@@ -1917,6 +1917,7 @@ describe("ramp api", () => {
             expect.any(String),
             bridgeCustomer,
             "USD",
+            undefined,
           );
         });
 
@@ -9901,6 +9902,58 @@ describe("ramp api", () => {
     });
   });
 
+  describe("prepare external account transfer", () => {
+    it("returns the transfer details", async () => {
+      vi.spyOn(bridge, "getCustomer").mockResolvedValue(bridgeCustomer);
+      const result = { depositInfo: [], transferId: "tr-1" };
+      const spy = vi.spyOn(bridge, "prepareOfframpTransfer").mockResolvedValue(result);
+
+      const response = await prepareTransfer({ currency: "USD", rail: "wire", reference: "invoice 4021" });
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toStrictEqual(result);
+      expect(spy).toHaveBeenCalledWith("ext-acc-1", expect.any(String), bridgeCustomer, {
+        currency: "USD",
+        rail: "wire",
+        reference: "invoice 4021",
+      });
+    });
+
+    it.each([
+      { currency: "USD", rail: "ach", reference: "longer than ten" },
+      { currency: "USD", rail: "wire", reference: "a".repeat(36) },
+      { currency: "EUR", reference: "short" },
+      { currency: "MXN", reference: "a".repeat(41) },
+      { currency: "GBP", reference: "a".repeat(19) },
+      { currency: "BRL", reference: "a".repeat(101) },
+    ])("returns 400 for $reference in $currency", async (json) => {
+      const spy = vi.spyOn(bridge, "prepareOfframpTransfer");
+
+      const response = await prepareTransfer(json);
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({ code: "bad request" });
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it("returns 400 when the transfer is not found", async () => {
+      vi.spyOn(bridge, "getCustomer").mockResolvedValue(bridgeCustomer);
+      vi.spyOn(bridge, "prepareOfframpTransfer").mockRejectedValue(new Error("transfer not found"));
+
+      const response = await prepareTransfer({ currency: "EUR", reference: "invoice" });
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toStrictEqual({ code: "transfer not found" });
+    });
+
+    it("returns 400 when not started", async () => {
+      const response = await prepareTransfer({ currency: "EUR" }, "ramp-test");
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toStrictEqual({ code: "not started" });
+    });
+  });
+
   describe("delete external account", () => {
     it("returns 400 for no credential", async () => {
       const response = await appClient["external-account"][":id"].$delete(
@@ -10377,4 +10430,11 @@ function screening() {
   return vi
     .spyOn(bridge, "onboarding")
     .mockImplementation((_params, _database, _persona, screen) => screen().then(() => undefined));
+}
+
+function prepareTransfer(json: object, credential = "ramp-bridge") {
+  return appClient["external-account"][":id"].transfer.$post(
+    { param: { id: "ext-acc-1" }, json: json as { currency: "EUR"; reference?: string } },
+    { headers: { "test-credential-id": credential } },
+  );
 }

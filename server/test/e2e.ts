@@ -1122,7 +1122,8 @@ vi.mock("../utils/ramps/bridge", async (importOriginal: () => Promise<typeof bri
   const original = await importOriginal();
   const accounts = new Map<string, InferOutput<typeof original.ExternalAccount>[]>();
   const beneficiaries = new Map<string, InferInput<typeof original.ExternalAccountInput>>();
-  const transfers = new Map<string, { address: Address; rail?: "ach" | "wire"; reference?: string }>();
+  const offrampDeposit = { network: "OPTIMISM", displayName: "Optimism", fee: "0.0", estimatedProcessingTime: "300" };
+  const transfers = new Map<string, { address: Address; id: string; rail?: string; reference?: string }[]>();
   return {
     ...original,
     default: (...parameters: Parameters<typeof original.default>) => ({
@@ -1159,16 +1160,18 @@ vi.mock("../utils/ramps/bridge", async (importOriginal: () => Promise<typeof bri
             _customerId: string,
             _account: string,
             id: string,
-            _currency: string,
+            currency: string,
             rail?: "ach" | "wire",
             reference?: string,
           ) => {
-            transfers.set(id, {
+            const transfer = {
               address: getAddress(slice(keccak256(toBytes(JSON.stringify(beneficiaries.get(id)))), 12)),
-              rail,
+              id: crypto.randomUUID(),
+              rail: rail ?? (currency === "USD" ? "ach" : undefined),
               reference,
-            });
-            return Promise.resolve({ id: crypto.randomUUID() });
+            };
+            transfers.set(id, [transfer]);
+            return Promise.resolve({ id: transfer.id });
           },
         ),
       getCustomer: vi
@@ -1229,19 +1232,16 @@ vi.mock("../utils/ramps/bridge", async (importOriginal: () => Promise<typeof bri
             ]);
         }
       }),
-      getOfframpDepositDetails: vi.fn().mockImplementation((id: string) => {
-        const transfer = transfers.get(id);
-        if (!transfer) return Promise.reject(new Error("transfer not found"));
-        return Promise.resolve([
-          {
-            network: "OPTIMISM",
-            displayName: "Optimism",
-            fee: "0.0",
-            estimatedProcessingTime: "300",
-            ...transfer,
+      getOfframpDepositDetails: vi
+        .fn()
+        .mockImplementation(
+          (id: string, _account: string, _customer: unknown, _currency: string, transferId?: string) => {
+            const transfer = transfers.get(id)?.find((item) => !transferId || item.id === transferId);
+            if (!transfer) return Promise.reject(new Error("transfer not found"));
+            const { id: _, ...details } = transfer;
+            return Promise.resolve([{ ...offrampDeposit, ...details }]);
           },
-        ]);
-      }),
+        ),
       getProvider: vi
         .fn()
         .mockImplementation(
@@ -1326,6 +1326,30 @@ vi.mock("../utils/ramps/bridge", async (importOriginal: () => Promise<typeof bri
             const id = crypto.randomUUID();
             if (accountType === "business") customers.set(id, { status: "not_started" });
             await database.update(credentials).set({ bridgeId: id }).where(eq(credentials.id, credentialId));
+          },
+        ),
+      prepareOfframpTransfer: vi
+        .fn()
+        .mockImplementation(
+          (
+            id: string,
+            _account: string,
+            _customer: unknown,
+            input: InferOutput<typeof original.OfframpTransferInput>,
+          ) => {
+            const list = transfers.get(id);
+            if (!list) return Promise.reject(new Error("transfer not found"));
+            const rail = "rail" in input ? input.rail : undefined;
+            const { reference } = input;
+            const transfer = list.find((item) => item.rail === rail && item.reference === reference) ?? {
+              address: getAddress(slice(keccak256(toBytes(JSON.stringify([id, rail, reference]))), 12)),
+              id: crypto.randomUUID(),
+              rail,
+              reference,
+            };
+            if (!list.includes(transfer)) transfers.set(id, [...list, transfer]);
+            const { id: transferId, ...details } = transfer;
+            return Promise.resolve({ depositInfo: [{ ...offrampDeposit, ...details }], transferId });
           },
         ),
       removeExternalAccount: vi.fn().mockImplementation(({ id: customerId }: { id: string }, id: string) => {

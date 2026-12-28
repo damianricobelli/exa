@@ -85,6 +85,7 @@ import {
   ExternalAccountId,
   ExternalAccountInput,
   fiatCurrencies,
+  OfframpTransferInput,
   UpdateExternalAccountInput,
 } from "../utils/ramps/bridge";
 import {
@@ -559,6 +560,7 @@ export default function route({
                       credential.account,
                       bridgeUser,
                       query.currency,
+                      query.transferId,
                     ),
                   } satisfies InferOutput<typeof RampResponse>,
                   200,
@@ -2418,6 +2420,108 @@ Returns the synthetic of the payment once the server executed it, or \`FAILED\` 
         }
       },
     )
+    .post(
+      "/external-account/:id/transfer",
+      auth,
+      describeRoute({
+        summary: "Prepare a transfer to an external account",
+        description: `
+Get where to send funds to pay the offramp bank account \`id\` with another reference or rail than the ones saved with it. What is saved with the account does not change.
+
+Send \`transferId\` in \`GET /ramp/quote\` to get the same deposit details again. The same reference and rail return the same details.
+        `,
+        tags: ["Ramp"],
+        security: [{ credentialAuth: [] }],
+        responses: {
+          200: {
+            description: "Transfer details",
+            content: {
+              "application/json": {
+                schema: resolver(object({ depositInfo: RampResponse.entries.depositInfo, transferId: string() })),
+              },
+            },
+          },
+          400: {
+            description: "Bad request",
+            content: {
+              "application/json": {
+                schema: resolver(
+                  object({
+                    code: picklist([
+                      "bad request",
+                      "external account currency mismatch",
+                      "external account not found",
+                      "external account not supported",
+                      "no credential",
+                      "not approved",
+                      "not available",
+                      "not started",
+                      "transfer not found",
+                    ]),
+                  }),
+                ),
+              },
+            },
+          },
+          429: {
+            description: "Too many requests",
+            content: { "application/json": { schema: resolver(object({ code: literal("too many requests") })) } },
+          },
+        },
+      }),
+      vValidator("param", object({ id: ExternalAccountId }), validatorHook()),
+      vValidator("json", OfframpTransferInput, validatorHook()),
+      async (c) => {
+        const { credentialId } = c.req.valid("cookie");
+        const credential = await database.query.credentials.findFirst({
+          where: eq(credentials.id, credentialId),
+          columns: { account: true, bridgeId: true },
+        });
+        if (!credential) return c.json({ code: "no credential" }, 400);
+        if (!credential.bridgeId) return c.json({ code: "not started" }, 400);
+        setUser({ id: parse(Address, credential.account) });
+
+        const bridgeUser = await bridge.getCustomer(credential.bridgeId);
+        if (!bridgeUser) return c.json({ code: "not started" }, 400);
+        if (bridgeUser.status !== "active") return c.json({ code: "not approved" }, 400);
+        if (await isBlocked(redis, credential.bridgeId)) return c.json({ code: "not available" }, 400);
+        if (
+          !(await withinLimits(redis, `ramp:reference:${credentialId}`, [
+            [30, 3600],
+            [100, 86_400],
+          ]))
+        ) {
+          return c.json({ code: "too many requests" }, 429);
+        }
+        try {
+          return c.json(
+            await bridge.prepareOfframpTransfer(
+              c.req.valid("param").id,
+              credential.account,
+              bridgeUser,
+              c.req.valid("json"),
+            ),
+            200,
+          );
+        } catch (error) {
+          if (
+            error instanceof Error &&
+            !(error instanceof ServiceError) &&
+            is(
+              picklist([
+                "external account currency mismatch",
+                "external account not found",
+                "external account not supported",
+                "transfer not found",
+              ]),
+              error.message,
+            )
+          )
+            return c.json({ code: error.message }, 400);
+          throw error;
+        }
+      },
+    )
     .delete(
       "/external-account/:id",
       auth,
@@ -2660,6 +2764,7 @@ function quoteQuery<const On extends PicklistOptions, const Off extends Picklist
       currency: picklist(fiatCurrencies),
       direction: picklist(off),
       externalAccountId: ExternalAccountId,
+      transferId: optional(ExternalAccountId),
       provider: literal("bridge"),
     }),
     object({
