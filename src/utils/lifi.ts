@@ -321,8 +321,9 @@ export function conversionsOptions(account: string | undefined) {
             });
             return transfers.flatMap((transfer) => {
               if (!("toAddress" in transfer) || transfer.substatus === "REFUNDED") return []; // cspell:ignore substatus
-              const { sending, receiving, toAddress } = transfer;
-              if (toAddress.toLowerCase() !== account.toLowerCase()) return [];
+              const { fromAddress, sending, receiving, toAddress } = transfer;
+              const owner = account.toLowerCase();
+              if (fromAddress.toLowerCase() !== owner || toAddress.toLowerCase() !== owner) return [];
               if (!("txHash" in receiving) || !sending.token || !receiving.token || !sending.timestamp) return [];
               if (sending.token.symbol === receiving.token.symbol) return [];
               return [
