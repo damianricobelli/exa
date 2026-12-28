@@ -241,12 +241,7 @@
     },
     "targets": {
       "test:eslint": {
-        "executor": "@nx/eslint:lint",
-        "options": {
-          "lintFilePatterns": [
-            "{projectRoot}"
-          ]
-        }
+        "command": "eslint ."
       },
       "prepare": {
         "dependsOn": [
