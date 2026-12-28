@@ -114,31 +114,7 @@ export default function hook({
             v.string(),
             v.check((input) => !!activityChain(input), "unsupported network"),
           ),
-          activity: v.array(
-            v.intersect([
-              v.object({
-                hash: Hash,
-                fromAddress: Address,
-                toAddress: Address,
-                log: v.nullish(v.object({ logIndex: Hex })),
-                typeTraceAddress: v.nullish(v.string()),
-              }),
-              v.variant("category", [
-                v.object({
-                  category: v.picklist(["external", "internal"]),
-                  asset: v.string(),
-                  rawContract: v.optional(v.object({ address: v.optional(v.undefined()), rawValue: v.optional(Hex) })),
-                  value: v.optional(v.number()),
-                }),
-                v.object({
-                  category: v.picklist(["token", "erc20", "erc721", "erc1155"]),
-                  asset: v.optional(v.string()),
-                  rawContract: v.object({ address: Address, rawValue: v.optional(Hex) }),
-                  value: v.optional(v.number()),
-                }),
-              ]),
-            ]),
-          ),
+          activity: v.pipe(v.array(v.unknown()), v.transform(readable)),
         }),
       }),
       validatorHook({ code: "bad alchemy", status: 200, debug }),
@@ -216,6 +192,7 @@ export default function hook({
           source: null | string;
         }
       >();
+      const arrivals: Promise<{ account: Address; asset: Address }[]>[] = [];
       const network = cryptoNetwork(payload.event.network);
       const at = eventTime(payload.createdAt);
       for (const {
@@ -374,10 +351,14 @@ export default function hook({
           })
           .catch((error: unknown) => captureException(error, { level: "error" }));
 
+        arrivals.push(known.then((isKnown) => (isKnown ? [{ account, asset }] : [])));
+      }
+      const arrived = await Promise.all(arrivals);
+      for (const { account, asset } of arrived.flat()) {
         if (pokes.has(account)) {
           pokes.get(account)?.assets.add(asset);
         } else {
-          const { publicKey, factory, salt, source } = accounts[account];
+          const { publicKey, factory, salt, source } = accounts[account]!; // eslint-disable-line @typescript-eslint/no-non-null-assertion -- arrivals only hold known accounts
           pokes.set(account, { publicKey, factory, salt, source, assets: new Set([asset]) });
         }
       }
@@ -445,6 +426,53 @@ export default function hook({
 }
 
 const Identity = v.object({ webhookId: v.string(), event: v.object({ network: v.string() }) });
+
+const Transfer = v.intersect([
+  v.object({
+    hash: Hash,
+    fromAddress: Address,
+    toAddress: Address,
+    log: v.nullish(v.object({ logIndex: Hex })),
+    typeTraceAddress: v.nullish(v.string()),
+  }),
+  v.variant("category", [
+    v.object({
+      category: v.picklist(["external", "internal"]),
+      asset: v.pipe(v.nullish(v.string()), v.transform(symbol)),
+      rawContract: v.optional(v.object({ address: v.optional(v.undefined()), rawValue: v.optional(Hex) })),
+      value: v.pipe(
+        v.nullish(v.number()),
+        v.transform((value) => value ?? undefined),
+      ),
+    }),
+    v.object({
+      category: v.picklist(["token", "erc20", "erc721", "erc1155"]),
+      asset: v.pipe(v.nullish(v.string()), v.transform(symbol)),
+      rawContract: v.object({ address: Address, rawValue: v.optional(Hex) }),
+      value: v.pipe(
+        v.nullish(v.number()),
+        v.transform((value) => value ?? undefined),
+      ),
+    }),
+  ]),
+]);
+
+function symbol(name: null | string | undefined) {
+  return name && /^[\p{L}\p{N}$._+-]{1,20}$/u.test(name) ? name : undefined;
+}
+
+function readable(items: unknown[]) {
+  return items.flatMap((item) => {
+    const { issues, output, success } = v.safeParse(Transfer, item);
+    if (success) return [output];
+    captureException(new Error("unreadable activity transfer"), {
+      level: "error",
+      fingerprint: ["unreadable-activity-transfer"],
+      contexts: { validation: v.flatten(issues) },
+    });
+    return [];
+  });
+}
 
 async function lifiToken(
   chainId: number,

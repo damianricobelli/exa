@@ -978,6 +978,24 @@ describe("address activity", () => {
     });
   });
 
+  it("processes the readable transfers of a delivery with an unreadable one", async () => {
+    const transfer = { ...activityPayload.json.event.activity[1], toAddress: account };
+    const response = await appClient.index.$post({
+      ...activityPayload,
+      json: {
+        ...activityPayload.json,
+        event: { ...activityPayload.json.event, activity: [{ ...transfer, hash: "unreadable" }, transfer] },
+      },
+    } as never);
+
+    expect(poke.enqueue).toHaveBeenCalledOnce();
+    expect(captureException).toHaveBeenCalledWith(
+      new Error("unreadable activity transfer"),
+      expect.objectContaining({ fingerprint: ["unreadable-activity-transfer"] }),
+    );
+    expect(response.status).toBe(200);
+  });
+
   it("ignores zero raw values when value is missing", async () => {
     const { value: _, ...transfer } = activityPayload.json.event.activity[1];
     const response = await appClient.index.$post({
@@ -1360,6 +1378,25 @@ describe("address activity", () => {
       expect(response.status).toBe(200);
     });
 
+    it("leaves names that are not symbols out of the notification", async () => {
+      mockLifiTokens({ [optMainnet.id]: [{ address: tokenAddress }] });
+      const request = lifiPayload(account);
+      const renamed = request.json.event.activity.map((transfer) => ({
+        ...transfer,
+        asset: "claim at token.example",
+      }));
+
+      await appClient.index.$post({
+        ...request,
+        json: { ...request.json, event: { ...request.json.event, activity: renamed } },
+      } as never);
+
+      await vi.waitUntil(() => sendPushNotificationMock.mock.calls.length > 0, 5000);
+      expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ contents: t("{{amount}} received", { amount: { en: "5", es: "5", pt: "5" } }) }),
+      );
+    });
+
     it("fetches from li.quest when codegen has no lifi url", async () => {
       const sendPushNotification = sendPushNotificationMock;
       mocks.lifiURL.mockReset();
@@ -1469,6 +1506,7 @@ describe("address activity", () => {
 
       expect(sendPushNotification).not.toHaveBeenCalled();
       expect(sardineCustomer).not.toHaveBeenCalled();
+      expect(poke.enqueue).not.toHaveBeenCalled();
       expect(response.status).toBe(200);
     });
 
