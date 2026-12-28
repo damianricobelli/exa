@@ -2,7 +2,6 @@ import { captureException, setContext, setUser } from "@sentry/node";
 import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
-  type AuthenticatorTransportFuture,
   type VerifiedAuthenticationResponse,
 } from "@simplewebauthn/server";
 import { and, DrizzleQueryError, eq, inArray, or } from "drizzle-orm";
@@ -283,6 +282,10 @@ When called with an Ethereum address as \`credentialId\`, this endpoint creates 
           {
             method: "webauthn" as const,
             ...options,
+            allowCredentials: options.allowCredentials?.map((credential) => ({
+              ...credential,
+              type: "public-key" as const,
+            })),
             extensions: options.extensions as Extract<
               InferOutput<typeof AuthenticationOptions>,
               { method: "webauthn" }
@@ -573,7 +576,7 @@ Submit the signed SIWE message to prove ownership of an Ethereum address. The se
                   credential: {
                     id: assertion.id,
                     publicKey: credential.publicKey,
-                    transports: (credential.transports as AuthenticatorTransportFuture[] | undefined) ?? undefined,
+                    transports: credential.transports ?? undefined,
                     counter: 0,
                   },
                 });

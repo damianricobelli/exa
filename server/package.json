@@ -55,7 +55,7 @@
     "@sentry/core": "catalog:",
     "@sentry/node": "catalog:",
     "@sentry/profiling-node": "catalog:",
-    "@simplewebauthn/server": "^13.3.3",
+    "@simplewebauthn/server": "^14.2.1",
     "@types/debug": "^4.1.13",
     "@valibot/to-json-schema": "^1.8.1",
     "@valora/viem-account-hsm-gcp": "^1.2.19",

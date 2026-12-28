@@ -860,9 +860,10 @@ describe("authentication", () => {
     expect(firstResponse.status).toBe(400);
     await expect(firstResponse.json()).resolves.toStrictEqual({ code: "bad authentication" });
     expect(captureException).toHaveBeenCalledExactlyOnceWith(
-      new Error(
-        `Unexpected authentication response origin "https://evil.example", expected one of: ${[...origins, ...androidOrigins].join(", ")}`,
-      ),
+      expect.objectContaining({
+        code: "UNEXPECTED_ORIGIN",
+        message: `Unexpected response origin "https://evil.example", expected one of: ${[...origins, ...androidOrigins].join(", ")}`,
+      }),
       { level: "warning", fingerprint: ["bad-authentication"] },
     );
     expect(secondResponse.status).toBe(400);
@@ -1944,9 +1945,10 @@ describe("registration", () => {
     expect(firstResponse.status).toBe(400);
     await expect(firstResponse.json()).resolves.toStrictEqual({ code: "bad registration" });
     expect(captureException).toHaveBeenCalledExactlyOnceWith(
-      new Error(
-        `Unexpected registration response origin "https://evil.example", expected one of: ${[...origins, ...androidOrigins].join(", ")}`,
-      ),
+      expect.objectContaining({
+        code: "UNEXPECTED_ORIGIN",
+        message: `Unexpected response origin "https://evil.example", expected one of: ${[...origins, ...androidOrigins].join(", ")}`,
+      }),
       { level: "warning", fingerprint: ["bad-registration"] },
     );
     expect(secondResponse.status).toBe(400);

@@ -2,7 +2,6 @@ import { captureException, getActiveSpan, setContext } from "@sentry/node";
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
-  type AuthenticatorTransportFuture,
   type VerifiedRegistrationResponse,
   type WebAuthnCredential,
 } from "@simplewebauthn/server";
@@ -266,6 +265,10 @@ export default function route({
           {
             method: "webauthn" as const,
             ...options,
+            excludeCredentials: options.excludeCredentials?.map((credential) => ({
+              ...credential,
+              type: "public-key" as const,
+            })),
             extensions: options.extensions as Extract<
               InferOutput<typeof RegistrationOptions>,
               { method: "webauthn" }
@@ -460,8 +463,7 @@ export default function route({
                           ]),
                         ),
                       ).toString("base64url"),
-                      transports:
-                        (attestation.response.transports as AuthenticatorTransportFuture[] | undefined) ?? undefined,
+                      transports: attestation.response.transports ?? undefined,
                     },
                   },
                   expectedRPID: rpId,
