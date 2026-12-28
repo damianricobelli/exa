@@ -344,7 +344,13 @@ function Transfer({
     <>
       <Hero
         amount={usd(item.usdAmount, language)}
-        note={item.type === "sent" && returned ? payoutNote(t, item, activity) : undefined}
+        note={
+          item.type === "sent" && returned
+            ? payoutNote(t, item, activity)
+            : payout?.status && payout.status !== "COMPLETED"
+              ? t("On its way to the bank")
+              : undefined
+        }
       />
       <View>
         <Token
