@@ -28,6 +28,7 @@ import { useCapabilities, useConnection, useReadContract, useSendCalls } from "w
 import chain, { chains as protocols } from "@exactly/common/generated/chain";
 
 import AssetSelectSheet from "./asset-select-sheet";
+import BridgeStatus from "./bridge-status";
 import { ChevronDown } from "../../generated/icons/chevron-down";
 import { ChevronRight } from "../../generated/icons/chevron-right";
 import { Wallet } from "../../generated/icons/wallet";
@@ -85,8 +86,6 @@ import Keypad from "../shared/keypad";
 import Prompt from "../shared/prompt";
 import SafeView from "../shared/safe-view";
 import Skeleton from "../shared/skeleton";
-import StatusView from "../shared/status-view";
-import Steps from "../shared/steps";
 import Button from "../shared/styled-button";
 import Term from "../shared/term";
 import Text from "../shared/text";
@@ -995,53 +994,17 @@ export default function Bridge() {
       router.dismissTo(fundingExit("/activity"));
     };
     return (
-      <StatusView
-        state={status === "error" ? "failed" : status === "success" && isTransferSuccess ? "done" : "active"}
-        title={
-          status === "error"
-            ? t("The deposit didn't go through")
-            : status === "success" && isTransferSuccess
-              ? t("Deposit received")
-              : t("Depositing")
-        }
-        note={
-          status === "error"
-            ? isExaSender
-              ? t("Your money is still in your account.")
-              : t("Your money is still in your wallet.")
-            : `${amount.toLocaleString(language, {
-                maximumFractionDigits: Math.min(6, bridgePreview.sourceToken.decimals),
-              })} ${bridgePreview.sourceToken.symbol}`
-        }
+      <BridgeStatus
+        amount={`${amount.toLocaleString(language, {
+          maximumFractionDigits: Math.min(6, bridgePreview.sourceToken.decimals),
+        })} ${bridgePreview.sourceToken.symbol}`}
+        delivered={isTransferSuccess}
+        detail={bridgeStatus}
+        external={!isExaSender}
+        network={destinationNetwork}
+        state={status}
         onClose={leave}
-        footer={
-          status !== "pending" && (
-            <Button variant="secondary" onPress={leave}>
-              <Button.Label>{status === "error" ? t("Back") : t("View activity")}</Button.Label>
-            </Button>
-          )
-        }
-      >
-        {status !== "error" && (
-          <Steps
-            steps={[
-              {
-                title: isExaSender ? t("Confirm with your passkey") : t("Confirm in your wallet"),
-                detail: status === "pending" ? bridgeStatus : undefined,
-                state: status === "pending" ? "active" : "done",
-              },
-              {
-                title: t("Delivered on {{network}}", { network: destinationNetwork }),
-                detail:
-                  status === "success" && !isTransferSuccess
-                    ? t("It can take up to 10 minutes. You can close the app.")
-                    : undefined,
-                state: status === "pending" ? "todo" : isTransferSuccess ? "done" : "active",
-              },
-            ]}
-          />
-        )}
-      </StatusView>
+      />
     );
   }
 
