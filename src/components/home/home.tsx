@@ -156,7 +156,7 @@ export default function Home() {
       <Steps onPress={({ step }) => (step === "completed" ? undefined : openBusiness)} />
     </Section>
   );
-  const onboarding = !business && isKYCFetched && (!isKYCApproved || !bytecode || card === null);
+  const onboarding = !business && isKYCFetched && !isKYCUnknown && (!isKYCApproved || !bytecode || card === null);
   const fresh = onboarding && !bytecode && activity?.length === 0;
 
   const due = useDebts().debts.find(({ chainId, maturity }) => !isProcessing(maturity, chainId));
@@ -200,7 +200,7 @@ export default function Home() {
           <LiquidationAlert />
         ) : deposits.failed.length > 0 ? (
           <DepositsAlert failed={deposits.failed} />
-        ) : business && isKYCUnknown ? (
+        ) : isKYCUnknown ? (
           <InfoAlert
             icon={RefreshCw}
             title={t("Couldn't load your verification status.")}
