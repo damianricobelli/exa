@@ -113,24 +113,26 @@ export default function Statement() {
         />
       )
     ) : (
-      <ScrollView
-        horizontal
-        className="grow-0"
-        contentContainerClassName="gap-2 px-5 web:desktop:w-full web:desktop:flex-wrap"
-        showsHorizontalScrollIndicator={false}
-      >
-        {periods.map((item) => (
-          <Chip
-            key={item}
-            role="tab"
-            label={short(item)}
-            selected={item === maturity}
-            onPress={() => {
-              select(String(item));
-            }}
-          />
-        ))}
-      </ScrollView>
+      <View className="shrink-0">
+        <ScrollView
+          horizontal
+          className="grow-0"
+          contentContainerClassName="gap-2 px-5 web:desktop:w-full web:desktop:flex-wrap"
+          showsHorizontalScrollIndicator={false}
+        >
+          {periods.map((item) => (
+            <Chip
+              key={item}
+              role="tab"
+              label={short(item)}
+              selected={item === maturity}
+              onPress={() => {
+                select(String(item));
+              }}
+            />
+          ))}
+        </ScrollView>
+      </View>
     ));
   const total = maturity !== undefined && (
     <View className="items-center gap-1 px-5 pt-7 pb-8 web:desktop:px-0 web:desktop:pt-1 web:desktop:pb-3">
