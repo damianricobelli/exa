@@ -26,10 +26,12 @@ export default function useEvents() {
     let attempts = 0;
     let rejected: number | undefined;
     let live = false;
+    const started = new WeakMap<object, number>();
 
     const appState = AppState.addEventListener("change", update);
-    const unsubscribe = queryClient.getQueryCache().subscribe(({ query: { queryHash } }) => {
-      if (queryHash === authHash) update();
+    const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
+      if (event.type === "updated" && event.action.type === "fetch") started.set(event.query, Date.now());
+      if (event.query.queryHash === authHash) update();
     });
     update();
     return () => {
@@ -57,7 +59,12 @@ export default function useEvents() {
 
     function catchUp(since?: number) {
       if (since !== undefined) {
-        invalidate(({ meta, state }) => !!meta?.events && state.dataUpdatedAt < since);
+        invalidate(
+          (query) =>
+            !!query.meta?.events &&
+            query.state.dataUpdatedAt < since &&
+            !(query.state.fetchStatus === "fetching" && (started.get(query) ?? 0) >= since),
+        );
         return;
       }
       queryClient
