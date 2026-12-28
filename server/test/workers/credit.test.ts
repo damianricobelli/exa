@@ -224,6 +224,20 @@ describe("credit worker", () => {
     expect(pushes(account)).toStrictEqual([]);
   });
 
+  it("keeps the mode chosen while the job was running", async () => {
+    await database.update(cards).set({ mode: 3 }).where(eq(cards.id, "credit-card"));
+    vi.spyOn(database.query.credentials, "findFirst").mockResolvedValueOnce({
+      cards: [{ id: "credit-card", mode: 0 }],
+    } as never);
+
+    await jobFinished(account);
+
+    await expect(
+      database.query.cards.findFirst({ columns: { mode: true }, where: eq(cards.id, "credit-card") }),
+    ).resolves.toStrictEqual({ mode: 3 });
+    expect(pushes(account)).toStrictEqual([]);
+  });
+
   it("does not change deleted cards", async () => {
     await database.update(cards).set({ status: "DELETED" }).where(eq(cards.id, "credit-card"));
 

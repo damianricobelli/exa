@@ -69,7 +69,12 @@ export default function worker({
         const card = credential?.cards[0];
         span.setAttribute("exa.card", card?.id);
         if (card?.mode === 0) {
-          await database.update(cards).set({ mode: 1 }).where(eq(cards.id, card.id));
+          const activated = await database
+            .update(cards)
+            .set({ mode: 1 })
+            .where(and(eq(cards.id, card.id), eq(cards.mode, 0)))
+            .returning({ id: cards.id });
+          if (activated.length === 0) return;
           span.setAttribute("exa.mode", 1);
           await onesignal
             .sendPushNotification({
