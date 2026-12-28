@@ -19,6 +19,7 @@ jobs:
       OPTIMISM_RPC_URL: ${{ secrets.OPTIMISM_RPC_URL || 'https://optimism.gateway.tenderly.co' }}
       OPTIMISM_SEPOLIA_RPC_URL: ${{ secrets.OPTIMISM_SEPOLIA_RPC_URL || 'https://sepolia.optimism.io' }}
       POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL || 'https://polygon.gateway.tenderly.co' }}
+      GAS_TOLERANCE: ${{ !secrets.BASE_RPC_URL && '1' || '' }}
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0, fetch-tags: true, filter: blob:none }
