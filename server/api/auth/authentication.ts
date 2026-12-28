@@ -538,7 +538,6 @@ Submit the signed SIWE message to prove ownership of an Ethereum address. The se
           }
           if (!credential) return c.json({ code: "no credential" }, 400);
         }
-        if (factory && factory !== parse(Address, credential.factory)) return c.json({ code: "bad factory" }, 400);
         setUser({ id: parse(Address, credential.account) });
 
         let rp: string | undefined;
@@ -602,6 +601,7 @@ Submit the signed SIWE message to prove ownership of an Ethereum address. The se
           captureException(error, { level: "error", tags: { unhandled: true } });
           return c.json({ code: "ouch" }, 500);
         }
+        if (factory && factory !== parse(Address, credential.factory)) return c.json({ code: "bad factory" }, 400);
 
         const sessionKey = randomUUID();
         const device = signals(c, headers?.ip);

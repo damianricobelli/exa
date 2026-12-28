@@ -354,6 +354,7 @@ export default function route({
               id: pipe(Address, title("Address"), description("Address to sign in with.")),
               signature: pipe(
                 Hex,
+                maxLength(65_536),
                 title("Signature"),
                 description("Signature of the cryptographic challenge message."),
               ),
@@ -377,11 +378,22 @@ export default function route({
                 ),
                 attestationObject: pipe(
                   Base64URL,
+                  maxLength(65_536),
                   title("Attestation data"),
                   description("Data from the authenticator."),
                 ),
                 transports: nullish(
-                  array(pipe(string(), title("Transport methods"), description("How the authenticator can be used."))),
+                  pipe(
+                    array(
+                      pipe(
+                        string(),
+                        maxLength(32),
+                        title("Transport methods"),
+                        description("How the authenticator can be used."),
+                      ),
+                    ),
+                    maxLength(16),
+                  ),
                 ),
               }),
               authenticatorAttachment: pipe(

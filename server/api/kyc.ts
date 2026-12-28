@@ -32,7 +32,7 @@ import {
   type InferOutput,
 } from "valibot";
 import { sha256, verifyMessage } from "viem";
-import { parseSiweMessage } from "viem/siwe";
+import { parseSiweMessage, validateSiweMessage } from "viem/siwe";
 
 import accountInit from "@exactly/common/account-init";
 import {
@@ -992,7 +992,9 @@ The admin should add a member using [addMember method](https://www.better-auth.c
 
         if (!siweMessage.chainId || !chains.has(siweMessage.chainId)) return c.json({ code: "bad chain" }, 400);
 
-        if (siweMessage.domain !== new URL(origin(c.req.raw)).host) return c.json({ code: "no permission" }, 403);
+        if (siweMessage.domain !== new URL(origin(c.req.raw)).host || !validateSiweMessage({ message: siweMessage })) {
+          return c.json({ code: "no permission" }, 403);
+        }
 
         const { verify, ...body } = payload;
         const hash =
@@ -1013,6 +1015,8 @@ The admin should add a member using [addMember method](https://www.better-auth.c
 
         if (credential.pandaId) return c.json({ code: "already started" }, 409);
 
+        const lock = `kyc:application:${credentialId}`;
+        if (!(await redis.set(lock, "", "EX", 60, "NX"))) return c.json({ code: "already started" }, 409);
         try {
           const application = await panda.submitApplication(body);
           await database
@@ -1032,6 +1036,8 @@ The admin should add a member using [addMember method](https://www.better-auth.c
             }
           }
           throw error;
+        } finally {
+          await redis.del(lock);
         }
       },
     )

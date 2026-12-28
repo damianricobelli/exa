@@ -4013,6 +4013,14 @@ describe("authenticated", () => {
             status: 400,
             body: { code: "bad chain" },
           },
+          {
+            name: "an expired approval",
+            chainId: chain.id,
+            edit: (message: string) =>
+              message.replace(/^(Issued At: .*)$/m, `$1\nExpiration Time: ${new Date(0).toISOString()}`),
+            status: 403,
+            body: { code: "no permission" },
+          },
         ])("answers $status to signatures for $name", async ({ chainId, edit, status, body }) => {
           await database.update(credentials).set({ source: null }).where(eq(credentials.id, account));
           const credential = await database.query.credentials.findFirst({ where: eq(credentials.id, account) });

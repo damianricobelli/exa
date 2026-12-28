@@ -1514,6 +1514,28 @@ describe("authentication", () => {
     await expect(redis.exists("session:test-session")).resolves.toBe(0);
   });
 
+  it("checks the signature before the factory of an existing account", async () => {
+    const id = own(parse(Address, slice(keccak256(toBytes("auth:siwe-factory-order")), 12)));
+    vi.spyOn(publicClient.default, "verifySiweMessage").mockResolvedValueOnce(true);
+    await appClient.index.$post(
+      { json: { method: "siwe", id, signature: "0xdeadbeef" }, query: {} },
+      { headers: { cookie: "session_id=test-session", origin: consumer } },
+    );
+    await redis.set("session:test-session", "test-challenge");
+    vi.spyOn(publicClient.default, "verifySiweMessage").mockResolvedValueOnce(false);
+
+    const response = await appClient.index.$post(
+      {
+        json: { method: "siwe", id, signature: "0xdeadbeef" },
+        query: { factory: getAddress(padHex("0xdead", { size: 20 })) },
+      },
+      { headers: { cookie: "session_id=test-session", origin: consumer } },
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toStrictEqual({ code: "bad authentication" });
+  });
+
   it("signs in to a legacy factory account using siwe", async () => {
     vi.spyOn(publicClient.default, "verifySiweMessage").mockResolvedValue(true);
     const id = own(parse(Address, slice(keccak256(toBytes("auth:siwe-legacy-factory")), 12)));
