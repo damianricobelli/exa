@@ -74,7 +74,7 @@ export default function Statement() {
   const { cards, payments, paid, due } = summary;
   const debt = debts.find((item) => item.chainId === chain.id && Number(item.maturity) === maturity);
   const owed = debt ? Number(debt.owed) / 10 ** debt.decimals : 0;
-  const loan = debt ? Number(debt.position) / 10 ** debt.decimals - Math.max(due, 0) : 0;
+  const loan = (debt ? Number(debt.position) / 10 ** debt.decimals : 0) - due;
   const empty = cards.length === 0 && payments.length === 0 && !debt;
   const ready = !isLoading && !empty;
 

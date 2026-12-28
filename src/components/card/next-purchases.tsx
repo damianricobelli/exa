@@ -233,7 +233,7 @@ export default function NextPurchases() {
       />
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-2 pb-4"
+        contentContainerClassName="px-2 pb-8"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -300,6 +300,11 @@ export default function NextPurchases() {
         {promo && <View className="px-3 pt-4">{promo}</View>}
       </ScrollView>
       <View className="px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 20) }}>
+        <View
+          aria-hidden
+          pointerEvents="none"
+          className="absolute inset-x-0 -top-8 h-8 bg-linear-to-t from-background to-background/0"
+        />
         <Text footnote role="status" className={exceeds ? "text-danger" : "text-muted"}>
           {exceeds
             ? mode > 0
