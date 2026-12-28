@@ -22,6 +22,7 @@ import registration from "./auth/registration";
 import card from "./card";
 import events from "./events";
 import kyc from "./kyc";
+import moversRoute from "./movers";
 import passkey from "./passkey";
 import paxRoute from "./pax";
 import ramp from "./ramp";
@@ -34,6 +35,7 @@ import androidFingerprints from "../utils/android/fingerprints";
 import appOrigin, { origins, related } from "../utils/app-origin";
 import createBetterAuth from "../utils/auth";
 import createCredential from "../utils/create-credential";
+import createMovers from "../utils/movers";
 
 import type * as schema from "../database/schema";
 import type createIntercom from "../utils/intercom";
@@ -132,6 +134,7 @@ export default function api({
     .route("/events", events({ auth, database }))
     .route("/card", card({ auth, credit, database, panda, pax, persona, redis, sardine, segment, walletExtension }))
     .route("/kyc", kyc({ auth, business, database, panda, persona, redis, segment }))
+    .route("/movers", moversRoute({ auth, movers: createMovers(redis) }))
     .route("/passkey", passkey({ auth, database })) // eslint-disable-line @typescript-eslint/no-deprecated -- // TODO remove
     .route("/pax", paxRoute({ auth, database, pax }))
     .route("/ramp", ramp({ auth, bridge, database, manteca, persona, pay, redis, sardine, segment }))
