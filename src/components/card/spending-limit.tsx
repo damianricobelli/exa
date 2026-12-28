@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { ChevronRight } from "../../generated/icons/chevron-right";
 import cn from "../../utils/cn";
 import usd from "../../utils/usd";
+import { edges, press } from "../shared/row-styles";
 import Skeleton from "../shared/skeleton";
 import Text from "../shared/text";
 
@@ -27,7 +28,7 @@ export default function SpendingLimit({
     <Pressable
       role={onPress ? "button" : undefined}
       disabled={!onPress || !limit}
-      className="mx-2 gap-2 rounded-2xl px-3 py-2 active:bg-surface web:hover:bg-surface"
+      className={cn(edges, press, "gap-2 py-2")}
       onPress={onPress}
     >
       <View className="min-h-7 flex-row items-center justify-between gap-4">

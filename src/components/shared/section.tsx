@@ -24,7 +24,7 @@ export default function Section({
 }) {
   return (
     <View className={className}>
-      <View className={cn("flex-row items-center justify-between gap-4 px-5", action && "min-h-11")}>
+      <View className={cn("flex-row items-center justify-between gap-4 px-5 web:desktop:mb-2", action && "min-h-11")}>
         <Text headline emphasized role="heading">
           {title}
         </Text>

@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 
 import { ChevronDown } from "../../generated/icons/chevron-down";
 import cn from "../../utils/cn";
+import { chosen, edges, inset, press } from "../shared/row-styles";
 import Text from "../shared/text";
 
 export default function AssetTableHeader<T extends string>({
@@ -16,7 +17,7 @@ export default function AssetTableHeader<T extends string>({
   sort?: T;
 }) {
   return (
-    <View role="row" className="mt-3 min-h-9 flex-row items-center gap-4 px-5">
+    <View role="row" className="mt-3 mb-1 min-h-9 flex-row items-center gap-4 px-8">
       {labels.map(({ key, label }, index) => {
         const active = key !== undefined && key === sort;
         const cell = cn("flex-row items-center gap-0.5", cells[index], index > 0 && "justify-end");
@@ -79,10 +80,13 @@ export function AssetTableRow({
     <Pressable
       role="button"
       aria-label={[title, price, value].filter(Boolean).join(", ")}
-      aria-current={selected || undefined}
+      aria-current={selected ? true : undefined}
       className={cn(
-        "mx-2 min-h-15 flex-row items-center gap-4 rounded-[14px] px-3 py-1.5 web:hover:bg-surface",
-        selected && "bg-surface",
+        edges,
+        inset,
+        press,
+        "min-h-15 flex-row items-center gap-4 py-1.5",
+        selected && chosen,
         dimmed && "opacity-50",
       )}
       onPress={onPress}

@@ -16,6 +16,7 @@ import { useProcessing } from "../../utils/is-processing";
 import overcharge from "../../utils/overcharge";
 import usd from "../../utils/usd";
 import useRecipients from "../../utils/use-recipients";
+import { chosen, edges, inset, press } from "../shared/row-styles";
 import Text from "../shared/text";
 
 import type { ActivityItem as Item } from "../../utils/query-client";
@@ -24,7 +25,7 @@ export default function ActivityItem({
   columns,
   item,
   height,
-  selected = false,
+  selected,
   stackProps,
 }: {
   columns?: "activity" | "home" | "purchases";
@@ -80,11 +81,14 @@ export default function ActivityItem({
   return (
     <Pressable
       role="button"
-      aria-current={selected || undefined}
+      aria-current={selected ? true : undefined}
       className={cn(
-        "mx-2 min-h-15 flex-row items-center gap-3 rounded-2xl px-3 active:bg-surface web:hover:bg-surface",
-        columns && "gap-4 rounded-[14px]",
-        selected && "bg-surface",
+        edges,
+        selected !== undefined && inset,
+        press,
+        "min-h-15 flex-row items-center gap-3",
+        columns && "gap-4",
+        selected && chosen,
       )}
       style={{ height }}
       onPress={() => {

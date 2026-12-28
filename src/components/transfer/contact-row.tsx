@@ -7,10 +7,12 @@ import { useRouter } from "expo-router";
 import ContactMenu from "./contact-menu";
 import { Ellipsis } from "../../generated/icons/ellipsis";
 import { Star } from "../../generated/icons/star";
+import cn from "../../utils/cn";
 import useDesktop from "../../utils/use-desktop";
 import Avatar from "../shared/avatar";
 import IconButton from "../shared/icon-button";
 import Row from "../shared/row";
+import { edges, press } from "../shared/row-styles";
 import Text from "../shared/text";
 
 import type { Contact } from "../../utils/use-contacts";
@@ -37,7 +39,7 @@ export default function ContactRow({ contact, onChoose }: { contact: Contact; on
       >
         <Pressable
           role="button"
-          className="mx-2 min-h-15 flex-row items-center gap-4 rounded-[14px] py-1.5 pr-16 pl-3 web:hover:bg-surface"
+          className={cn(edges, press, "min-h-15 flex-row items-center gap-4 py-1.5 pr-16")}
           onPress={open}
         >
           <View className="min-w-0 flex-1 flex-row items-center gap-3">

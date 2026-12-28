@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import cn from "../../utils/cn";
 import { bridgeMethods, currencies } from "../../utils/currencies";
 import useOpenRamp from "../../utils/use-open-ramp";
 import CurrencyLogo from "../shared/currency-logo";
@@ -36,8 +35,7 @@ export default function RampButton({
   const method = currency in bridgeMethods ? bridgeMethods[currency as keyof typeof bridgeMethods] : undefined;
   return (
     <Row
-      aria-current={selected ? true : undefined}
-      className={cn(selected && "bg-surface")}
+      selected={selected}
       trailing={selected === undefined ? undefined : null}
       leading={<CurrencyLogo currency={currency} />}
       title={info && offramp ? t(info.account) : info ? t(info.shortName) : currency}

@@ -40,7 +40,7 @@ export default function ReceiverSheet({
       <Row
         role="radio"
         aria-checked={!receiver}
-        className="-mx-3"
+        className="-mx-3 web:desktop:mx-0"
         title={t("Your Exa account")}
         trailing={receiver ? null : <Check size={20} />}
         onPress={() => {

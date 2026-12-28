@@ -6,7 +6,6 @@ import { useRouter } from "expo-router";
 
 import { Headset } from "../../generated/icons/headset";
 import { Search } from "../../generated/icons/search";
-import cn from "../../utils/cn";
 import { present, presentCollection } from "../../utils/intercom";
 import openBrowser from "../../utils/open-browser";
 import reportError from "../../utils/report-error";
@@ -107,8 +106,8 @@ export default function Help() {
             {matches.map((topic) => (
               <Row
                 key={topic}
-                aria-current={topic === shown || undefined}
-                className={cn("min-h-13 web:desktop:min-h-13 rounded-[14px]", topic === shown && "bg-surface")}
+                selected={topic === shown}
+                className="web:desktop:min-h-11"
                 title={topics[topic].title}
                 trailing={null}
                 onPress={() => {

@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, View } from "react-native";
 
 import cn from "../../utils/cn";
+import { chosen, edges, press } from "../shared/row-styles";
 import Skeleton from "../shared/skeleton";
 import Text from "../shared/text";
 
@@ -16,7 +17,7 @@ export default function PlanTable({
 }) {
   return (
     <View>
-      <View className="min-h-9 flex-row items-center gap-4">
+      <View className="min-h-9 flex-row items-center gap-4 px-3">
         {labels.map((title, index) => (
           <Text caption key={title} numberOfLines={1} className={cn("text-muted", cells[index])}>
             {title}
@@ -54,8 +55,10 @@ export function PlanRow({
       aria-label={[title, ...values, note].filter(Boolean).join(", ")}
       disabled={disabled}
       className={cn(
-        "-mx-3 min-h-12.5 flex-row items-center gap-4 rounded-[14px] px-3 web:hover:bg-surface",
-        selected && "bg-surface",
+        edges,
+        press,
+        "min-h-12.5 mx-0 flex-row items-center gap-4",
+        selected && chosen,
         disabled && "opacity-50",
       )}
       onPress={onPress}

@@ -5,9 +5,11 @@ import { Pressable, View } from "react-native";
 import { setStringAsync } from "expo-clipboard";
 import { selectionAsync } from "expo-haptics";
 
+import { edges, press } from "./row-styles";
 import Skeleton from "./skeleton";
 import Text from "./text";
 import { Copy } from "../../generated/icons/copy";
+import cn from "../../utils/cn";
 import reportError from "../../utils/report-error";
 import { toast } from "../../utils/toast";
 
@@ -19,7 +21,7 @@ export default function CopyRow({ label, value }: { label: string; value?: strin
       aria-busy={!value}
       aria-label={t("Copy {{value}}", { value: label })}
       disabled={!value}
-      className="mx-2 min-h-15 flex-row items-center gap-3 rounded-2xl py-2 pl-3 active:bg-surface web:hover:bg-surface"
+      className={cn(edges, press, "min-h-15 flex-row items-center gap-3 py-2 web:desktop:mx-5 web:desktop:bg-surface")}
       onPress={() => {
         if (!value) return;
         selectionAsync().catch(reportError);

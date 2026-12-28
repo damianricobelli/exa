@@ -32,6 +32,7 @@ import EmptyState from "../shared/empty-state";
 import IconButton from "../shared/icon-button";
 import InfoSheet from "../shared/info-sheet";
 import RowSkeleton from "../shared/row-skeleton";
+import { chosen, edges, inset, press } from "../shared/row-styles";
 import Section from "../shared/section";
 import SensitiveButton from "../shared/sensitive-button";
 import Button from "../shared/styled-button";
@@ -219,7 +220,7 @@ export default function Installments() {
             >
               <View className="gap-9">
                 <View role="table">
-                  <View role="row" className="min-h-9 mt-3 flex-row items-center gap-4 px-5">
+                  <View role="row" className="min-h-9 mt-3 mb-1 flex-row items-center gap-4 px-8">
                     {[t("Due"), t("Includes"), t("Amount")].map((label, index) => (
                       <Text
                         caption
@@ -351,7 +352,7 @@ function Line({
   detail,
   icon: Icon,
   onPress,
-  selected = false,
+  selected,
   title,
   value,
 }: {
@@ -367,10 +368,13 @@ function Line({
     <Pressable
       role="button"
       aria-label={[title, detail].filter(Boolean).join(", ")}
-      aria-current={selected || undefined}
+      aria-current={selected ? true : undefined}
       className={cn(
-        "mx-2 min-h-15 flex-row items-center gap-4 rounded-[14px] px-3 web:hover:bg-surface",
-        selected && "bg-surface",
+        edges,
+        selected !== undefined && inset,
+        press,
+        "min-h-15 flex-row items-center gap-4",
+        selected && chosen,
       )}
       onPress={onPress}
     >

@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, View, type PressableProps } from "react-native";
 
+import { chosen, edges, inset, press } from "./row-styles";
 import Text from "./text";
 import { ChevronRight } from "../../generated/icons/chevron-right";
 import cn from "../../utils/cn";
@@ -14,6 +15,7 @@ export default function Row({
   icon: Icon,
   leading,
   loading,
+  selected,
   sensitive = false,
   subtitle,
   title,
@@ -28,6 +30,7 @@ export default function Row({
   icon?: ReturnType<typeof icon>;
   leading?: React.ReactNode;
   loading?: boolean;
+  selected?: boolean;
   sensitive?: boolean;
   subtitle?: React.ReactNode;
   title: string;
@@ -39,9 +42,13 @@ export default function Row({
     <Pressable
       role={properties.onPress ? "button" : "none"}
       aria-busy={loading}
+      aria-current={selected ? true : undefined}
       className={cn(
-        "mx-2 min-h-15 web:desktop:min-h-14.5 flex-row items-center gap-3 rounded-2xl px-3 py-2 disabled:opacity-50",
-        properties.onPress && "active:bg-surface web:hover:bg-surface",
+        edges,
+        "min-h-15 web:desktop:min-h-14.5 flex-row items-center gap-3 py-2 disabled:opacity-50",
+        properties.onPress && press,
+        selected !== undefined && inset,
+        selected && chosen,
         className,
       )}
       {...properties}
