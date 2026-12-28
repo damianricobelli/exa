@@ -17,6 +17,7 @@ import {
   skipToken,
   type Query,
 } from "@tanstack/react-query";
+import i18n from "i18next";
 import { zeroAddress } from "viem";
 import { deserialize, serialize } from "wagmi";
 import { hashFn, structuralSharing } from "wagmi/query";
@@ -26,12 +27,12 @@ import chain from "@exactly/common/generated/chain";
 import { ping } from "./connectivity";
 import errorToast from "./error-toast";
 import reportError, { classifyError, requestSpans } from "./report-error";
+import { toast } from "./toast";
 import { isAvailable as isOwnerAvailable } from "./wagmi/owner";
 import release from "../generated/release";
 
 import type { Conversion } from "./lifi";
 import type { Activity } from "./server";
-import type { toast } from "./toast";
 import type { EventData, EventKind, ErrorCode as ServerErrorCode } from "@exactly/server/api"; // eslint-disable-line @nx/enforce-module-boundaries
 import type { Span } from "@sentry/react-native";
 import type { PersistedClient } from "@tanstack/query-persist-client-core";
@@ -124,6 +125,10 @@ const queryClient = new (class extends QueryClient {
   }),
   mutationCache: new MutationCache({
     onError: (error, _variables, _context, mutation) => {
+      if (mutation.options.mutationKey?.[0] === "sendCalls" && classifyError(error).biometric) {
+        toast.error(i18n.t("Turn on Face ID or Touch ID in your phone's Settings to confirm."));
+        return;
+      }
       const notice = mutation.meta?.toast?.(error);
       if (notice) errorToast(error, ...notice);
     },
