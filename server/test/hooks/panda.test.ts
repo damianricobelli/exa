@@ -2785,14 +2785,14 @@ describe("card operations", () => {
       it.each([
         [
           "BR",
-          900,
-          t("You paid about {{extra}} extra", { extra: f(9 - 9 / 1.133, "USD") }),
-          "You paid about $1.06 extra",
+          950,
+          t("You paid about {{extra}} extra", { extra: f(9.5 - 9.5 / 1.133, "USD") }),
+          "You paid about $1.12 extra",
           t(
             "{{amount}} at {{merchantName}}. Paid in {{count}} installments. This purchase was charged in dollars instead of local currency. Next time, choose local currency to pay about {{price}}",
-            { count: 0, amount: f(9, "USD"), merchantName: "99999", price: f(9 / 1.133, "USD") },
+            { count: 0, amount: f(9.5, "USD"), merchantName: "99999", price: f(9.5 / 1.133, "USD") },
           ),
-          "$9.00 at 99999. Paid with USDC. This purchase was charged in dollars instead of local currency. Next time, choose local currency to pay about $7.94",
+          "$9.50 at 99999. Paid with USDC. This purchase was charged in dollars instead of local currency. Next time, choose local currency to pay about $8.38",
         ],
         [
           "IT",
