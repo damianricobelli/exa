@@ -62,7 +62,7 @@ function clearance() {
   for (const bar of Object.values(document.querySelectorAll<HTMLElement>(".page-footer, .page-keypad"))) {
     if (!bar.checkVisibility()) continue;
     const { top } = bar.getBoundingClientRect();
-    if (top > 0 && top < window.innerHeight) bottom = Math.max(gap, window.innerHeight - top + 8);
+    if (top > 0 && top < window.innerHeight) bottom = Math.max(bottom, window.innerHeight - top + 8);
   }
   return bottom;
 }
