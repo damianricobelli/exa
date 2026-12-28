@@ -1,3 +1,4 @@
+import { captureException } from "@sentry/node";
 import { getCookie, getSignedCookie } from "hono/cookie";
 import { describeRoute, resolver } from "hono-openapi";
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -7,8 +8,9 @@ import AUTH_EXPIRY from "@exactly/common/auth-expiry";
 
 import type { Context, Next } from "hono";
 import type { BlankInput, Env, Input, MiddlewareHandler } from "hono/types";
+import type { Redis } from "ioredis";
 
-export default function auth(secret: string): Auth {
+export default function auth(secret: string, redis?: Redis): Auth {
   return Object.assign(
     async <E extends Env = Env, P extends string = string, I extends Input = BlankInput>(
       c: Context<E, P, AuthInput & I>,
@@ -23,6 +25,14 @@ export default function auth(secret: string): Auth {
           c.res = c.json({ code: "unauthorized" }, 401);
           return;
         }
+        if (
+          await redis?.exists(revocation(credentialId, Number(expires))).catch((error: unknown) => {
+            captureException(error, { level: "error" });
+          })
+        ) {
+          c.res = c.json({ code: "unauthorized" }, 401);
+          return;
+        }
         c.req.addValidatedData("cookie", { credentialId, expires: Number(expires) });
         await next();
       });
@@ -30,6 +40,14 @@ export default function auth(secret: string): Auth {
     },
     documentation,
   );
+}
+
+export async function revoke(redis: Redis, credentialId: string, expires: number) {
+  await redis.set(revocation(credentialId, expires), "1", "PX", Math.max(expires - Date.now(), 1));
+}
+
+function revocation(credentialId: string, expires: number) {
+  return `revoked:${credentialId}.${expires}`;
 }
 
 function unnamed(cookie: string | undefined, secret: string) {

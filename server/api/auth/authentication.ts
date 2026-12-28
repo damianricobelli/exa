@@ -54,6 +54,7 @@ import clientIP from "../../utils/client-ip";
 import decodePublicKey from "../../utils/decode-public-key";
 import publicClient from "../../utils/public-client";
 import { passkey, session, SESSION_TTL, signals } from "../../utils/sardine";
+import cookie from "../../utils/session-cookie";
 import vValidator from "../../utils/validator";
 import validatorHook from "../../utils/validator-hook";
 
@@ -626,11 +627,8 @@ Submit the signed SIWE message to prove ownership of an Ethereum address. The se
         const [intercomToken] = await Promise.all([
           intercom(parse(Address, credential.account), expires, parse(Address, credential.salt)),
           setSignedCookie(c, "credential_id", `${credential.id}.${expires.getTime()}`, authSecret, {
+            ...cookie,
             expires,
-            httpOnly: true,
-            ...(domain === "localhost"
-              ? { sameSite: "lax", secure: false }
-              : { sameSite: "none", secure: true, partitioned: true }),
           }),
         ]);
 

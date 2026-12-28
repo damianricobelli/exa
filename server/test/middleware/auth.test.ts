@@ -1,3 +1,6 @@
+import "../mocks/sentry";
+
+import { captureException } from "@sentry/node";
 import { Hono } from "hono";
 import { serializeSigned } from "hono/utils/cookie";
 import { describeRoute, resolver } from "hono-openapi";
@@ -7,22 +10,30 @@ import { describe, expect, it } from "vitest";
 
 import AUTH_EXPIRY from "@exactly/common/auth-expiry";
 
-import createAuth from "../../middleware/auth";
+import logout from "../../api/auth/logout";
+import createAuth, { type Auth } from "../../middleware/auth";
 import authSecret from "../../utils/auth-secret";
+import redis from "../../utils/redis";
 
-const app = new Hono().get(
-  "/",
-  createAuth(authSecret),
-  describeRoute({
-    responses: {
-      200: {
-        description: "Credential",
-        content: { "application/json": { schema: resolver(object({ credentialId: string(), expires: number() })) } },
+import type { Redis } from "ioredis";
+
+const app = protect(createAuth(authSecret));
+
+function protect(auth: Auth) {
+  return new Hono().get(
+    "/",
+    auth,
+    describeRoute({
+      responses: {
+        200: {
+          description: "Credential",
+          content: { "application/json": { schema: resolver(object({ credentialId: string(), expires: number() })) } },
+        },
       },
-    },
-  }),
-  (c) => c.json(c.req.valid("cookie")),
-);
+    }),
+    (c) => c.json(c.req.valid("cookie")),
+  );
+}
 
 describe("auth middleware", () => {
   it("accepts unexpired cookie", async () => {
@@ -103,6 +114,37 @@ describe("auth middleware", () => {
   it("rejects non-numeric expiry", async () => {
     const response = await request(`credential.${Date.now() + 60_000}ms`);
     expect(response.status).toBe(401);
+  });
+
+  it("ends only the session that logs out", async () => {
+    const auth = createAuth(authSecret, redis);
+    const sessions = protect(auth).route("/logout", logout({ auth, redis }));
+    const expires = Date.now() + 60_000;
+    const [ended, other] = await Promise.all(
+      [expires, expires + 1].map(async (time) => ({
+        headers: { cookie: await serializeSigned("credential_id", `logout-test.${time}`, authSecret) },
+      })),
+    );
+
+    const response = await sessions.request("/logout", { method: "POST", ...ended });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("set-cookie")).toMatch(/^credential_id=; Max-Age=0;/);
+    const replies = await Promise.all([ended, other].map(async (session) => sessions.request("/", session)));
+    expect(replies.map(({ status }) => status)).toStrictEqual([401, 200]);
+  });
+
+  it("accepts a session when ended sessions can't be read", async () => {
+    const error = new Error("redis down");
+    const auth = createAuth(authSecret, { exists: () => Promise.reject(error) } as unknown as Redis);
+    const sessions = protect(auth);
+
+    const response = await sessions.request("/", {
+      headers: { cookie: await serializeSigned("credential_id", `logout-test.${Date.now() + 60_000}`, authSecret) },
+    });
+
+    expect(response.status).toBe(200);
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(error, { level: "error" });
   });
 
   it("rejects missing cookie", async () => {

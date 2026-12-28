@@ -7,13 +7,13 @@ import { hexToBytes, isAddress, zeroAddress } from "viem";
 
 import AUTH_EXPIRY from "@exactly/common/auth-expiry";
 import deriveAddress from "@exactly/common/derive-address";
-import domain from "@exactly/common/domain";
 import { exaAccountFactoryAddress, factories } from "@exactly/common/generated/chain";
 import { Address } from "@exactly/common/validation";
 
 import decodePublicKey from "./decode-public-key";
 import { session, SESSION_TTL, signals } from "./sardine";
 import { tenant } from "./segment";
+import cookie from "./session-cookie";
 import { credentials } from "../database/schema";
 
 import type { IPAddress } from "./client-ip";
@@ -92,11 +92,8 @@ export default function createCredential({
     const device = signals(c, options?.ip);
     const sessionKey = crypto.randomUUID();
     await setSignedCookie(c, "credential_id", `${id}.${expires.getTime()}`, authSecret, {
+      ...cookie,
       expires,
-      httpOnly: true,
-      ...(domain === "localhost"
-        ? { sameSite: "lax", secure: false }
-        : { sameSite: "none", secure: true, partitioned: true }),
     });
     sardine
       .customer({

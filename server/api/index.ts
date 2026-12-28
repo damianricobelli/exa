@@ -17,6 +17,7 @@ import chain from "@exactly/common/generated/chain";
 
 import activity from "./activity";
 import authentication from "./auth/authentication";
+import logout from "./auth/logout";
 import registration from "./auth/registration";
 import card from "./card";
 import events from "./events";
@@ -91,7 +92,7 @@ export default function api({
   walletExtension: ReturnType<typeof createWalletExtension>;
 }) {
   const betterAuth = createBetterAuth(database, authSecret);
-  const auth = createAuth(authSecret);
+  const auth = createAuth(authSecret, redis);
   const org = createOrg(betterAuth);
   const credential = createCredential({ authSecret, database, redis, sardine, segment, subscribe });
   const app = new Hono()
@@ -126,6 +127,7 @@ export default function api({
         walletExtension,
       }),
     )
+    .route("/auth/logout", logout({ auth, redis }))
     .route("/activity", activity({ auth, database }))
     .route("/events", events({ auth, database }))
     .route("/card", card({ auth, credit, database, panda, pax, persona, redis, sardine, segment, walletExtension }))
