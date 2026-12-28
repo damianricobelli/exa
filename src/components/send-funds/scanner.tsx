@@ -15,6 +15,7 @@ import { Flashlight } from "../../generated/icons/flashlight";
 import { FlashlightOff } from "../../generated/icons/flashlight-off";
 import { X } from "../../generated/icons/x";
 import reportError from "../../utils/report-error";
+import { toast } from "../../utils/toast";
 import { cover } from "../../utils/update";
 import useDesktop from "../../utils/use-desktop";
 import useInsets from "../../utils/use-insets";
@@ -229,6 +230,7 @@ export default function Scanner({
               getStringAsync()
                 .then((data) => {
                   if (data.trim()) onPaste(data.trim());
+                  else toast.warning(t("There's nothing copied to paste."));
                 })
                 .catch(reportError);
             }}
