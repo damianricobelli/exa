@@ -1664,5 +1664,6 @@
   "Terms and conditions": "Términos y condiciones",
   "{{count}} purchases_one": "{{count}} compra",
   "{{count}} purchases_many": "{{count}} compras",
-  "{{count}} purchases_other": "{{count}} compras"
+  "{{count}} purchases_other": "{{count}} compras",
+  "Verification didn't open. Check your connection and try again.": "La verificación no se abrió. Revisa tu conexión y vuelve a intentar."
 }

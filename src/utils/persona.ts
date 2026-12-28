@@ -4,12 +4,14 @@ import type { Environment } from "react-native-persona";
 import { sdk } from "@farcaster/miniapp-sdk";
 import { startNewTrace } from "@sentry/browser";
 import { flush, metrics, startInactiveSpan, startSpan, withActiveSpan, type Span } from "@sentry/react-native";
+import i18n from "i18next";
 
 import domain from "@exactly/common/domain";
 
 import queryClient, { type EmbeddingContext } from "./query-client";
 import reportError from "./report-error";
 import { getKYCTokens, origin, type KYCStatus } from "./server";
+import { toast } from "./toast";
 import { cover } from "./update";
 import { isBusiness } from "./use-is-business";
 
@@ -35,8 +37,9 @@ export function startKYC(root: Span) {
 
   current?.controller.abort(new Error("persona inquiry aborted"));
   const controller = new AbortController();
+  const { promise: unopened, timer } = watch(controller);
 
-  const promise = (async () => {
+  const session = (async () => {
     const { signal } = controller;
     const onPageHide = () => controller.abort(unloaded);
 
@@ -65,7 +68,10 @@ export function startKYC(root: Span) {
           inquiryId,
           sessionToken,
           environment: environment as "production" | "sandbox", // TODO implement environmentId
-          onReady: () => client.open(),
+          onReady: () => {
+            clearTimeout(timer);
+            client.open();
+          },
           onComplete: () => {
             signal.removeEventListener("abort", onAbort);
             globalThis.removeEventListener("pagehide", onPageHide);
@@ -140,12 +146,19 @@ export function startKYC(root: Span) {
         .build()
         .start();
     }).finally(uncover);
-  })()
+  })();
+  const promise = Promise.race([session, unopened])
     .catch((error: unknown) => {
       if (controller.signal.reason === unloaded) return { status: "cancel" } as const;
+      if (controller.signal.reason === late) {
+        toast.error(i18n.t("Verification didn't open. Check your connection and try again."));
+        reportError(late, { level: "warning" });
+        return { status: "cancel" } as const;
+      }
       throw error;
     })
     .finally(() => {
+      clearTimeout(timer);
       if (current?.controller === controller) current = undefined;
     });
 
@@ -182,9 +195,10 @@ function startScopedInquiry(
 
   current?.controller.abort(new Error("persona inquiry aborted"));
   const controller = new AbortController();
+  const { promise: unopened, timer } = watch(controller);
   const queryKey = ["kyc", scope];
 
-  const promise = (async () => {
+  const session = (async () => {
     const { signal } = controller;
     const onPageHide = () => controller.abort(unloaded);
 
@@ -210,7 +224,10 @@ function startScopedInquiry(
           inquiryId,
           sessionToken,
           environment: environment as "production" | "sandbox",
-          onReady: () => client.open(),
+          onReady: () => {
+            clearTimeout(timer);
+            client.open();
+          },
           onComplete: () => {
             signal.removeEventListener("abort", onAbort);
             globalThis.removeEventListener("pagehide", onPageHide);
@@ -275,17 +292,35 @@ function startScopedInquiry(
         .build()
         .start();
     }).finally(uncover);
-  })()
+  })();
+  const promise = Promise.race([session, unopened])
     .catch((error: unknown) => {
       if (controller.signal.reason === unloaded) return { status: "cancel" } as const;
+      if (controller.signal.reason === late) {
+        toast.error(i18n.t("Verification didn't open. Check your connection and try again."));
+        reportError(late, { level: "warning" });
+        return { status: "cancel" } as const;
+      }
       throw error;
     })
     .finally(() => {
+      clearTimeout(timer);
       if (current?.controller === controller) current = undefined;
     });
 
   current = { scope, controller, promise, tokens };
   return promise;
+}
+
+function watch(controller: AbortController) {
+  return {
+    promise: new Promise<never>((_, reject) => {
+      controller.signal.addEventListener("abort", () => controller.signal.reason === late && reject(late), {
+        once: true,
+      });
+    }),
+    timer: Platform.OS === "web" ? setTimeout(() => controller.abort(late), 20_000) : undefined,
+  };
 }
 
 async function getRedirectURI() {
@@ -373,4 +408,5 @@ export function kycMutationOptions(): Pick<
   };
 }
 
+const late = new Error("persona inquiry never opened");
 const unloaded = new Error("page unloaded");
