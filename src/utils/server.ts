@@ -205,13 +205,23 @@ const api = hc<ExaAPI>(base, {
   },
 });
 
+export async function endSession() {
+  const expires = queryClient.getQueryData<number>(["auth"]);
+  if (expires === undefined || expires <= Date.now()) return;
+  try {
+    await api.auth.logout.$post(undefined, { init: { signal: deadline(undefined, 3000) } });
+  } catch (error) {
+    reportError(error);
+  }
+}
+
 const expired = new WeakSet<AbortSignal>();
-function deadline(signal?: AbortSignal) {
+function deadline(signal?: AbortSignal, timeout = 60_000) {
   const controller = new AbortController();
   setTimeout(() => {
     expired.add(controller.signal);
     controller.abort();
-  }, 60_000);
+  }, timeout);
   if (signal?.aborted) controller.abort();
   signal?.addEventListener("abort", () => {
     controller.abort();
