@@ -1,4 +1,4 @@
-import React from "react";
+import { createElement } from "react";
 
 import { Accessibility } from "../../generated/icons/accessibility";
 import { AirVent } from "../../generated/icons/air-vent";
@@ -171,8 +171,7 @@ import { Wrench } from "../../generated/icons/wrench";
 import type { IconProperties } from "../shared/icon";
 
 export default function CategoryIcon({ mcc, ...properties }: IconProperties & { mcc: string | undefined }) {
-  const Icon = categoryIcon(mcc);
-  return <Icon {...properties} />;
+  return createElement(categoryIcon(mcc), properties);
 }
 
 export function categoryIcon(mcc: string | undefined) {

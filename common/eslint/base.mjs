@@ -3,7 +3,7 @@ import comments from "@eslint-community/eslint-plugin-eslint-comments/configs";
 import nx from "@nx/eslint-plugin";
 import { defineConfig, globalIgnores } from "eslint/config";
 import { flatConfigs as importPlugin } from "eslint-plugin-import";
-import jsdoc from "eslint-plugin-jsdoc";
+import jsdocPlugin from "eslint-plugin-jsdoc";
 import perfectionist from "eslint-plugin-perfectionist";
 import { Alphabet } from "eslint-plugin-perfectionist/alphabet";
 import prettier from "eslint-plugin-prettier/recommended";
@@ -92,7 +92,7 @@ export default defineConfig([
       "perfectionist/sort-intersection-types": ["error", { type: "natural" }],
       "perfectionist/sort-enums": ["error", { type: "natural", partitionByNewLine: true }],
       "no-shadow": "off", // @typescript-eslint/no-shadow
-      "unicorn/filename-case": ["error", { case: "kebabCase", ignore: ["OneSignalSDKWorker\\.js$"] }],
+      "unicorn/filename-case": ["error", { case: "kebabCase", ignore: [String.raw`OneSignalSDKWorker\.js$`] }],
       "unicorn/no-array-reduce": "off",
       "unicorn/no-nested-ternary": "off", // no expression alternatives
       "unicorn/no-null": "off", // part of multiple apis
@@ -136,9 +136,9 @@ export default defineConfig([
   },
   {
     files: ["**/*.js", "**/*.cjs", "**/*.mjs", "**/*.jsx"],
-    ...jsdoc.configs["flat/recommended"],
+    ...jsdocPlugin.configs["flat/recommended"],
     rules: {
-      ...jsdoc.configs["flat/recommended"].rules,
+      ...jsdocPlugin.configs["flat/recommended"].rules,
       "jsdoc/require-param-description": "off",
       "jsdoc/require-returns": "off",
     },

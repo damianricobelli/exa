@@ -36,6 +36,7 @@ const tabs = [
 ] as const;
 
 export default function HomeLayout() {
+  // eslint-disable-next-line @eslint-react/static-components -- expo router returns a stable component
   const { NavigationContent, state } = useTabsWithTriggers({
     triggers: tabs.map(({ name, href }) => ({ type: "internal", name, href })),
   });
@@ -49,6 +50,7 @@ export default function HomeLayout() {
           <meta name="description" content="Exactly what finance should be today" />
         </Head>
       )}
+      {/* eslint-disable-next-line @eslint-react/static-components */}
       <NavigationContent>
         <View className="flex-1 bg-background">
           <TabBarContext value={desktop ? 96 : height}>

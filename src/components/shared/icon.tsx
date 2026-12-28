@@ -18,7 +18,6 @@ const elements: Record<string, ComponentType<Record<string, unknown>>> = {
 const Frame = withUniwind(Svg, { color: { fromClassName: "className", styleProperty: "color" } });
 
 export default function icon(nodes: [tag: string, attributes: Record<string, string>][]) {
-  // eslint-disable-next-line @eslint-react/component-hook-factories -- called once per generated module
   return function Icon({ size = 24, strokeWidth = 2, className = "text-foreground", ...properties }: IconProperties) {
     return (
       <Frame

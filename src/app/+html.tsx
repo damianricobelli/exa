@@ -103,7 +103,7 @@ export default function HTML({ children }: { children: ReactNode }) {
             ${bootStyle}/* #endregion */
           `}
         </style>
-        {/* eslint-disable-next-line @eslint-react/dom/no-dangerously-set-innerhtml -- cspell:ignore innerhtml */}
+        {/* eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- cspell:ignore innerhtml */}
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         {headNodes}
       </head>
