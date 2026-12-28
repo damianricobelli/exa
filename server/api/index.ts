@@ -8,6 +8,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { trimTrailingSlash } from "hono/trailing-slash";
 import { describeRoute } from "hono-openapi";
 import { createHash } from "node:crypto";
+import { env } from "node:process";
 import { parseJson, pipe, record, safeParse, string, unknown } from "valibot";
 import { base } from "viem/chains";
 
@@ -246,6 +247,18 @@ const reportUri = `https://o1351734.ingest.us.sentry.io/api/4506186349674496/sec
 }`;
 frontend.use(
   "/assets/*",
+const frameAncestors = [
+  "'self'",
+  "https://farcaster.xyz",
+  "https://base.app",
+  "https://base.org",
+  "https://base.dev",
+  "https://*.base.app",
+  "https://*.base.org",
+  "https://*.base.dev",
+  "https://sura.gg",
+  "https://*.sura.gg",
+];
   secureHeaders({
     xFrameOptions: false,
     crossOriginResourcePolicy: "cross-origin",
@@ -260,6 +273,7 @@ frontend.use(
       styleSrc: ["'self'", "'unsafe-inline'", "https://onesignal.com"],
       scriptSrc: [
         "'self'",
+    ...(env.ENFORCE_FRAME_ANCESTORS === "true" && { contentSecurityPolicy: { frameAncestors } }),
         "'wasm-unsafe-eval'",
         ...[bootScript, "globalThis.__EXPO_ROUTER_HYDRATE__=true;"].map(
           (script) => `'sha256-${createHash("sha256").update(script).digest("base64")}'`,
@@ -417,18 +431,7 @@ frontend.use(
         "https://static.au.intercomassets.com",
         // #endregion
       ],
-      frameAncestors: [
-        "'self'",
-        "https://farcaster.xyz",
-        "https://base.app",
-        "https://base.org",
-        "https://base.dev",
-        "https://*.base.app",
-        "https://*.base.org",
-        "https://*.base.dev",
-        "https://sura.gg",
-        "https://*.sura.gg",
-      ],
+      frameAncestors,
       scriptSrcAttr: ["'none'"],
       objectSrc: ["'none'"],
       baseUri: ["'none'"],

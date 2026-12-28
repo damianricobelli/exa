@@ -594,6 +594,19 @@ describe("web", () => {
     expect([image.status, image.headers.get("cache-control")]).toStrictEqual([404, "no-cache"]);
   });
 
+  it("limits who can frame the app only when configured", async () => {
+    const reporting = await site();
+    const open = await reporting.request("/");
+    vi.stubEnv("ENFORCE_FRAME_ANCESTORS", "true");
+    vi.resetModules();
+    const enforcing = await site();
+    const limited = await enforcing.request("/");
+
+    expect(open.headers.get("content-security-policy")).toBeNull();
+    expect(limited.headers.get("content-security-policy")).toMatch(/^frame-ancestors 'self' https:\/\/farcaster\.xyz /);
+    expect(limited.headers.get("content-security-policy-report-only")).toContain("frame-ancestors 'self'");
+  });
+
   it("caches hashed assets and revalidates the rest", async () => {
     const app = await site();
 
