@@ -155,6 +155,7 @@ export default function Swaps() {
     refetch: refetchBalances,
   } = useQuery(balancesOptions(account));
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [riskOpen, setRiskOpen] = useState(false);
   const typedRef = useRef<bigint>(undefined);
   const restored = useDraft("swaps", (): undefined | { acknowledged: boolean; swap: Swap } => {
     const current = queryClient.getQueryData<Swap>(["swap"]);
@@ -1422,13 +1423,15 @@ export default function Swaps() {
         })}
       </Text>
     );
+    const liquidation = showWarning && danger && (
+      <Text footnote role="alert" className="text-danger">
+        {t("Swapping this much of your collateral could instantly trigger liquidation.")}
+      </Text>
+    );
+    const risk = showWarning && danger ? liquidation : slip;
     const acknowledgement = showWarning && (
       <View className="gap-3">
-        {danger && (
-          <Text footnote role="alert" className="text-danger">
-            {t("Swapping this much of your collateral could instantly trigger liquidation.")}
-          </Text>
-        )}
+        {liquidation}
         <Pressable
           role="checkbox"
           aria-checked={acknowledged}
@@ -1444,11 +1447,12 @@ export default function Swaps() {
         </Pressable>
       </View>
     );
+    const unacknowledged = caution && !acknowledged;
     const actions = (
       <>
         <Button
           variant={caution && acknowledged && !retriable ? "danger-soft" : "primary"}
-          disabled={!retriable && (settling || disabled || (caution && !acknowledged))}
+          disabled={!retriable && (settling || disabled || (desktop && unacknowledged))}
           loading={
             retriable
               ? isRouteFetching
@@ -1460,6 +1464,7 @@ export default function Swaps() {
           }
           onPress={() => {
             if (retriable) refetchRoute().catch(reportError);
+            else if (unacknowledged) setRiskOpen(true);
             else swap();
           }}
         >
@@ -1528,6 +1533,26 @@ export default function Swaps() {
             }}
           >
             <Button.Label>{t("Got it")}</Button.Label>
+          </Button>
+        </InfoSheet>
+        <InfoSheet
+          open={riskOpen}
+          title={t("Before you swap")}
+          onClose={() => {
+            setRiskOpen(false);
+          }}
+        >
+          {slip}
+          {acknowledgement}
+          <Button
+            variant="danger-soft"
+            disabled={settling || disabled || unacknowledged}
+            onPress={() => {
+              setRiskOpen(false);
+              swap();
+            }}
+          >
+            <Button.Label>{buttonLabel}</Button.Label>
           </Button>
         </InfoSheet>
         <TokenSelectModal
@@ -1733,11 +1758,10 @@ export default function Swaps() {
                   </View>
                 </Pressable>
               )}
-              {slip}
-              {acknowledgement}
+              {message && risk}
             </ScrollView>
             <View>
-              {message && <View className="px-5 pb-3">{message}</View>}
+              {(message || risk) && <View className="px-5 pb-3">{message || risk}</View>}
               <View className="my-2 flex-row gap-2 px-5">
                 {[25, 50, 75, 100].map((percent) => (
                   <Chip

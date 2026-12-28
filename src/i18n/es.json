@@ -1151,6 +1151,7 @@
   "Account costs": "Costos de las cuentas",
   "In pesos, the exchange cost is already in the quote.": "En pesos, el costo de cambio ya está en la cotización.",
   "In other currencies, the cost of receiving is shown next to your account details.": "En las demás monedas, el costo de recibir está junto a los datos de tu cuenta.",
+  "Before you swap": "Antes de convertir",
   "Before you confirm a send you see the exact cost.": "Antes de confirmar un envío ves el costo exacto.",
   "Pay now takes each purchase from your dollars on OP Mainnet.": "Pagar ahora descuenta cada compra de tus dólares en OP Mainnet.",
   "In installments you don't sell your crypto: it stays as collateral and you pay in 1 to {{max}} installments at a fixed rate.": "En cuotas no vendes tu cripto: queda como garantía y pagas de 1 a {{max}} cuotas a tasa fija.",
