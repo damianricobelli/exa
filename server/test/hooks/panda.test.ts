@@ -6263,7 +6263,38 @@ describe("concurrency", () => {
       expect(Panda.getMutex(account2)?.isLocked()).toBe(false);
     });
 
-    it("keeps mutex when its authorization is partially captured", async () => {
+    it("declines an authorization whose card is frozen while it waits", async () => {
+      const cardId = `${account2}-card`;
+      onTestFinished(async () => {
+        await database.update(cards).set({ status: "ACTIVE" }).where(eq(cards.id, cardId));
+      });
+      const mutex = Panda.getMutex(account2) ?? Panda.createMutex(account2);
+      const unlock = await mutex.acquire();
+      const acquire = mutex.acquire.bind(mutex);
+      vi.spyOn(mutex, "acquire").mockImplementationOnce(async () => {
+        await database.update(cards).set({ status: "FROZEN" }).where(eq(cards.id, cardId));
+        unlock();
+        return acquire();
+      });
+
+      const response = await appClient.index.$post({
+        ...authorization,
+        json: {
+          ...authorization.json,
+          body: {
+            ...authorization.json.body,
+            id: "frozen-while-waiting",
+            spend: { ...authorization.json.body.spend, cardId },
+          },
+        },
+      });
+
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toStrictEqual({ code: "frozen card", rejectionCode: "NOT_PERMITTED" });
+      expect(mutex.isLocked()).toBe(false);
+    });
+
+    it("keeps mutex when its authorization is partially captured before its collection", async () => {
       const cardId = `${account2}-card`;
       const spend = await appClient.index.$post({
         ...authorization,

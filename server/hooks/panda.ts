@@ -396,6 +396,7 @@ export default function hook({
           }
           const mutex = getMutex(account) ?? createMutex(account);
           const transactionId = payload.body.id;
+          const waited = mutex.isLocked();
           let release: () => void;
           try {
             release = await startSpan({ name: "acquire mutex", op: "panda.mutex" }, () =>
@@ -428,6 +429,29 @@ export default function hook({
 
           try {
             const { amount, call, transaction } = await prepareCollection(
+            if (waited) {
+              const current = await database.query.cards.findFirst({
+                columns: { status: true },
+                where: eq(cards.id, payload.body.spend.cardId),
+              });
+              if (current?.status !== "ACTIVE") {
+                release();
+                const frozen = current?.status === "FROZEN";
+                trackAuthorizationRejected(
+                  account,
+                  payload,
+                  card.mode,
+                  card.credential.source,
+                  frozen ? "frozen-card" : "card-not-active",
+                  segment,
+                );
+                if (frozen) await reject(payload, jsonBody, "frozenCard");
+                return c.json(
+                  { code: frozen ? "frozen card" : "card not active", rejectionCode: "NOT_PERMITTED" },
+                  403 as UnofficialStatusCode,
+                );
+              }
+            }
               card,
               payload,
               database,
