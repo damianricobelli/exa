@@ -98,7 +98,7 @@ export default function hook({
       if (!identity.success) return c.json({ code: "unauthorized" }, 401);
       if (valid(identity.output, signature, payload)) return;
       if (!entries.has(identity.output.webhookId) && activityChain(identity.output.event.network)) {
-        await refresh(true);
+        await refresh(true).catch((error: unknown) => captureException(error, { level: "error" }));
         if (valid(identity.output, signature, payload)) return;
       }
       return c.json({ code: "unauthorized" }, 401);
@@ -424,10 +424,7 @@ export default function hook({
             .filter((current) => current.is_active)
             .map((current) => [current.id, { network: current.network, signingKey: current.signing_key }]),
         );
-        if (cached) {
-          refreshed = Date.now();
-          return;
-        }
+        if (cached) return;
         const networks = new Set(named.map(({ network }) => network));
         const missing = [...activityChains.values()]
           .map(({ alchemyNetwork }) => alchemyNetwork)
@@ -440,6 +437,7 @@ export default function hook({
         }
       })
       .finally(() => {
+        if (cached) refreshed = Date.now();
         refreshing = undefined;
       });
     return refreshing;

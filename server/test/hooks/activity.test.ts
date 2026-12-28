@@ -1752,6 +1752,20 @@ describe("webhook authentication", () => {
     expect(current.getWebhooks).toHaveBeenCalledTimes(2);
   });
 
+  it("waits before looking for webhooks again after a failure", async () => {
+    const current = api();
+    current.getWebhooks.mockResolvedValueOnce([webhook("activity")]).mockRejectedValue(new Error("alchemy down"));
+    const hook = createHook(current);
+    await hook.ready;
+
+    const first = await deliver(hook.app, payload("unknown", "ANVIL"), "unknown-key");
+    const second = await deliver(hook.app, payload("unknown", "ANVIL"), "unknown-key");
+
+    expect(first.status).toBe(401);
+    expect(second.status).toBe(401);
+    expect(current.getWebhooks).toHaveBeenCalledTimes(2);
+  });
+
   it("rejects a webhook delivered under a different network", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(1000);
