@@ -110,6 +110,7 @@ import {
   withLicenses,
   words,
 } from "../utils/ramps/manteca";
+import withinLimits from "../utils/rate-limit";
 import { session, signals } from "../utils/sardine";
 import { tenant } from "../utils/segment";
 import ServiceError from "../utils/service-error";
@@ -1020,6 +1021,7 @@ Add the tax id \`tin\` of the authenticated user, an Argentine CUIT or CUIL, as 
                     code: picklist([
                       "bad tax id",
                       "no credential",
+                      "no kyc",
                       "no persona account",
                       "not needed",
                       "not supported",
@@ -1049,10 +1051,11 @@ Add the tax id \`tin\` of the authenticated user, an Argentine CUIT or CUIL, as 
         const reads = Promise.allSettled([manteca.getPayCountries(), getBasicAccount(credentialId)]);
         const credential = await database.query.credentials.findFirst({
           where: eq(credentials.id, credentialId),
-          columns: { account: true, salt: true },
+          columns: { account: true, otherPandaId: true, pandaId: true, salt: true },
         });
         if (!credential) return c.json({ code: "no credential" }, 400);
         setUser({ id: parse(Address, credential.account) });
+        if (!credential.pandaId && !credential.otherPandaId) return c.json({ code: "no kyc" }, 400);
         if (parse(Address, credential.salt) === business) return c.json({ code: "not supported" }, 400);
         const [live, account] = await reads;
         if (live.status === "rejected") throw live.reason;
@@ -1120,7 +1123,7 @@ Start or resume the persona inquiry where the authenticated user adds a national
             content: {
               "application/json": {
                 schema: resolver(
-                  object({ code: picklist(["failed", "no credential", "not needed", "not supported"]) }),
+                  object({ code: picklist(["failed", "no credential", "no kyc", "not needed", "not supported"]) }),
                 ),
               },
             },
@@ -1137,10 +1140,11 @@ Start or resume the persona inquiry where the authenticated user adds a national
         ]);
         const credential = await database.query.credentials.findFirst({
           where: eq(credentials.id, credentialId),
-          columns: { account: true, salt: true },
+          columns: { account: true, otherPandaId: true, pandaId: true, salt: true },
         });
         if (!credential) return c.json({ code: "no credential" }, 400);
         setUser({ id: parse(Address, credential.account) });
+        if (!credential.pandaId && !credential.otherPandaId) return c.json({ code: "no kyc" }, 400);
         if (parse(Address, credential.salt) === business) return c.json({ code: "not supported" }, 400);
         const [live, account, latest] = await reads;
         if (live.status === "rejected") throw live.reason;
@@ -1176,7 +1180,7 @@ Start or resume the persona inquiry where the authenticated user adds a national
       describeRoute({
         summary: "Get offramp recipient",
         description:
-          "Get the holder of `key`, the account an offramp to `currency` pays out to: a CBU, CVU or alias for ARS, a pix key for BRL or a bre-b key for COP, as `POST /ramp/off` takes them. The response has the holder's `name` and masked `legalId` as manteca resolves them, the same `recipient` an offramp to an account held by someone else sends. When manteca resolves an alias to its CBU or CVU, `account` has it. It answers for any holder, not only the user. A user without an approved kyc returns `400` with `no kyc`. Only users with an active manteca account in the country of `currency` can look up a key. A key manteca can't pay out in `currency`, or one it returns without a holder name or tax id, returns `400` with `invalid key`.",
+          "Get the holder of `key`, the account an offramp to `currency` pays out to: a CBU, CVU or alias for ARS, a pix key for BRL or a bre-b key for COP, as `POST /ramp/off` takes them. The response has the holder's `name` and masked `legalId` as manteca resolves them, the same `recipient` an offramp to an account held by someone else sends. When manteca resolves an alias to its CBU or CVU, `account` has it. It answers for any holder, not only the user. A user without an approved kyc returns `400` with `no kyc`. Only users with an active manteca account in the country of `currency` can look up a key. A user who looks up too many keys returns `429` with `too many requests`. A key manteca can't pay out in `currency`, or one it returns without a holder name or tax id, returns `400` with `invalid key`.",
         tags: ["Ramp"],
         security: [{ credentialAuth: [] }],
         responses: {
@@ -1207,6 +1211,10 @@ Start or resume the persona inquiry where the authenticated user adds a national
               },
             },
           },
+          429: {
+            description: "Too many lookups",
+            content: { "application/json": { schema: resolver(object({ code: literal("too many requests") })) } },
+          },
         },
       }),
       vValidator(
@@ -1233,6 +1241,14 @@ Start or resume the persona inquiry where the authenticated user adds a national
         const user = await manteca.getUser(account);
         if (user?.status !== "ACTIVE") return c.json({ code: "not active" }, 400);
         if (user.exchange !== offramps[currency].exchange) return c.json({ code: "not supported" }, 400);
+        if (
+          !(await withinLimits(redis, `ramp:to:${credentialId}`, [
+            [60, 3600],
+            [200, 86_400],
+          ]))
+        ) {
+          return c.json({ code: "too many requests" }, 429);
+        }
         const destination = await manteca.getDestination(payoutKey(currency, key), offramps[currency].exchange);
         if (destination?.asset !== currency || !destination.recipientName || !destination.recipientLegalId) {
           return c.json({ code: "invalid key" }, 400);
@@ -1609,7 +1625,7 @@ The response locks the \`price\` in \`currency\` per USDC until \`expireAt\`. Pa
       describeRoute({
         summary: "Lock payment",
         description: `
-Lock the payment to the merchant destination \`pay\` for the authenticated user, with a document of the user as sender. Send the IANA time zone of the device in the \`time-zone\` header. When pay isn't live in the country of that time zone, it returns \`400\` with \`not available\`. Older builds send no time zone: without the header, the device is taken to be in Argentina, as before. The sender is a national id of any country, then the CPF of a Brazilian driver license, then the CUIT or CUIL of the user's Argentine national id or driver license, added as tax id, then a passport of any country, but outside Argentina a passport goes before a tax id, and an Argentine document pays in Argentina only as a national id or a tax id, and a Brazilian one can't pay in Brazil. The license is read only when its CPF would go before every other document, and a failed read leaves it out, unless no other document fits, where the request fails. The order follows the country of the time zone, and among documents of the class that goes first, one that also fits every country where pay is live goes first. When pay isn't live in the country of the currency of the destination either, it returns \`400\` with \`not available\` and that currency in \`asset\`. When that document doesn't fit the country of the currency of the destination, the sender is a document that fits both. A destination that states its currency is checked before the lock, where a Brazilian document, which manteca rejects in Brazil, returns \`400\` with \`payer rejected\` and that currency in \`asset\`. Without such a document, it returns \`400\` with \`no document\`, or with \`no persona account\` for a user that isn't verified, and the country of the time zone in \`country\`. When manteca rejects or blocks the sender, or locks with a sender that isn't that document, it returns \`400\` with \`payer rejected\`. Among documents of the same class, one issued in one of those countries goes first, then the newest.
+Lock the payment to the merchant destination \`pay\` for the authenticated user, with a document of the user as sender. Send the IANA time zone of the device in the \`time-zone\` header. When pay isn't live in the country of that time zone, it returns \`400\` with \`not available\`. Older builds send no time zone: without the header, the device is taken to be in Argentina, as before. The sender is a national id of any country, then the CPF of a Brazilian driver license, then the CUIT or CUIL of the user's Argentine national id or driver license, added as tax id, then a passport of any country, but outside Argentina a passport goes before a tax id, and an Argentine document pays in Argentina only as a national id or a tax id, and a Brazilian one can't pay in Brazil. The license is read only when its CPF would go before every other document, and a failed read leaves it out, unless no other document fits, where the request fails. The order follows the country of the time zone, and among documents of the class that goes first, one that also fits every country where pay is live goes first. When pay isn't live in the country of the currency of the destination either, it returns \`400\` with \`not available\` and that currency in \`asset\`. When that document doesn't fit the country of the currency of the destination, the sender is a document that fits both. A destination that states its currency is checked before the lock, where a Brazilian document, which manteca rejects in Brazil, returns \`400\` with \`payer rejected\` and that currency in \`asset\`. Without such a document, it returns \`400\` with \`no document\`, or with \`no persona account\` for a user that isn't verified, and the country of the time zone in \`country\`. A user without an approved kyc gets \`400\` with \`no kyc\`. When manteca rejects or blocks the sender, or locks with a sender that isn't that document, it returns \`400\` with \`payer rejected\`. Among documents of the same class, one issued in one of those countries goes first, then the newest.
 
 Send the \`amount\` in the currency of the destination when the destination has none. Without it, such a destination returns \`206\` with the recipient, the currency of the destination as \`asset\` and the price of one USDC in it as \`price\`, when manteca quotes it. A destination in a country where manteca has payments disabled, or in a currency manteca hasn't enabled for exa, returns \`400\` with \`unsupported currency\`. A destination whose amount the merchant hasn't entered yet returns \`400\` with \`missing amount\` until it does, and an expired one \`400\` with \`expired pay\`. A merchant manteca blocks returns \`400\` with \`merchant blocked\`, and an amount above manteca's maximum \`400\` with \`amount too high\`. When manteca can't decode destinations for a while, it returns \`503\` with \`pay unavailable\`, so the app can try again.
 
@@ -1645,6 +1661,7 @@ A lock to the same recipient for the same \`assetAmount\` in \`asset\` as a paym
                     code: picklist([
                       "bad pay",
                       "no credential",
+                      "no kyc",
                       "not supported",
                       "invalid amount",
                       "invalid order size",
@@ -1713,13 +1730,17 @@ A lock to the same recipient for the same \`assetAmount\` in \`asset\` as a paym
         }
         const credential = await database.query.credentials.findFirst({
           where: eq(credentials.id, credentialId),
-          columns: { account: true, salt: true },
+          columns: { account: true, otherPandaId: true, pandaId: true, salt: true },
         });
         if (!credential) {
           activeSpan?.setAttributes({ "pay.exit": "no credential" });
           return c.json({ code: "no credential" }, 400);
         }
         setUser({ id: parse(Address, credential.account) });
+        if (!credential.pandaId && !credential.otherPandaId) {
+          activeSpan?.setAttributes({ "pay.exit": "no kyc" });
+          return c.json({ code: "no kyc" }, 400);
+        }
         if (parse(Address, credential.salt) === business) {
           activeSpan?.setAttributes({ "pay.exit": "not supported" });
           return c.json({ code: "not supported" }, 400);

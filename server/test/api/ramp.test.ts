@@ -5035,6 +5035,20 @@ describe("ramp api", () => {
       expect(getDestination).not.toHaveBeenCalled();
     });
 
+    it("stops a user that looks up too many keys", async () => {
+      const key = "limit:ramp:to:ramp-test:3600";
+      await redis.set(key, 60, "EX", 60);
+      onTestFinished(async () => {
+        await redis.del(key);
+      });
+
+      const response = await lookup();
+
+      expect(response.status).toBe(429);
+      await expect(response.json()).resolves.toStrictEqual({ code: "too many requests" });
+      expect(manteca.getDestination).not.toHaveBeenCalled();
+    });
+
     it("looks up the key with kyc on the other deployment", async () => {
       vi.spyOn(manteca, "getUser").mockResolvedValueOnce(mantecaUser);
       vi.spyOn(manteca, "getDestination").mockResolvedValueOnce(destination);
@@ -5137,6 +5151,9 @@ describe("ramp api", () => {
       paymentAgainstAmount: "2.44921774",
       expireAt: "2026-11-11T11:33:26.000-03:00",
       creationTime: "2026-11-11T11:28:26.096-03:00",
+    };
+    const noKyc = {
+      headers: { "test-credential-id": "ramp-bridge", "time-zone": "America/Argentina/Cordoba" },
     };
     const synthetic = {
       id: "synthetic",
@@ -5533,6 +5550,27 @@ describe("ramp api", () => {
         await expect(response.json()).resolves.toStrictEqual({ available: false, currencies: [] });
         expect(captureException).not.toHaveBeenCalled();
       });
+    });
+
+    it.each([
+      ["a payment", () => appClient.pay.$post({ json: { pay: "qr" } }, noKyc)],
+      ["a tax id", () => appClient.pay.tax.$post({ json: { tin: "20123456786" } }, noKyc)],
+      ["a document", () => appClient.pay.document.$post({}, noKyc)],
+    ])("returns no kyc for %s without an approved kyc", async (_, request) => {
+      vi.spyOn(manteca, "getPayCountries").mockResolvedValue(["AR"]);
+      vi.spyOn(persona, "getAccount").mockResolvedValue(basicAccount);
+      vi.spyOn(persona, "getLatestInquiry").mockResolvedValue(undefined); // eslint-disable-line unicorn/no-useless-undefined
+      const lockPayment = vi.spyOn(manteca, "lockPayment");
+      await database.update(credentials).set({ pandaId: null }).where(eq(credentials.id, "ramp-bridge"));
+      onTestFinished(async () => {
+        await database.update(credentials).set({ pandaId: "bridgePandaId" }).where(eq(credentials.id, "ramp-bridge"));
+      });
+
+      const response = await request();
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toStrictEqual({ code: "no kyc" });
+      expect(lockPayment).not.toHaveBeenCalled();
     });
 
     describe("tax", () => {
