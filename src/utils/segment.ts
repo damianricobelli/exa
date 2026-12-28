@@ -23,7 +23,18 @@ const analytics =
         else window.addEventListener("load", () => resolve(), { once: true });
       })
         .then(() => import("@segment/analytics-next"))
-        .then(({ AnalyticsBrowser }) => ({ segment: AnalyticsBrowser.load({ writeKey }) }))
+        .then(({ AnalyticsBrowser }) => {
+          const segment = AnalyticsBrowser.load({ writeKey });
+          segment
+            .addSourceMiddleware(({ payload, next }) => {
+              const { context } = payload.obj;
+              if (context?.page)
+                context.page = { path: location.pathname, title: document.title, ...address(location.pathname) };
+              next(payload);
+            })
+            .catch(reportError);
+          return { segment };
+        })
         .catch(() => null)
     : undefined;
 
@@ -34,8 +45,8 @@ export function identify(userId: Address) {
 export function page(href: string) {
   analytics
     ?.then((loaded) => {
-      const url = new URL(href, location.origin);
-      return loaded?.segment.page({ path: url.pathname, url: url.href, search: url.search });
+      const { pathname } = new URL(href, location.origin);
+      return loaded?.segment.page({ path: pathname, ...address(pathname) });
     })
     .catch(reportError);
 }
@@ -46,4 +57,8 @@ export function track(event: string, properties?: Record<string, unknown>) {
 
 export function reset() {
   analytics?.then((loaded) => loaded?.segment.reset()).catch(reportError);
+}
+
+function address(pathname: string) {
+  return { referrer: "", search: "", url: `${location.origin}${pathname}` };
 }
