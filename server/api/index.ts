@@ -24,6 +24,7 @@ import card from "./card";
 import events from "./events";
 import kyc from "./kyc";
 import moversRoute from "./movers";
+import notifications from "./notifications";
 import passkey from "./passkey";
 import paxRoute from "./pax";
 import ramp from "./ramp";
@@ -40,6 +41,7 @@ import createMovers from "../utils/movers";
 
 import type * as schema from "../database/schema";
 import type createIntercom from "../utils/intercom";
+import type createNotificationIdentity from "../utils/notification-identity";
 import type createPanda from "../utils/panda";
 import type createPax from "../utils/pax";
 import type createPersona from "../utils/persona";
@@ -65,6 +67,7 @@ export default function api({
   database,
   intercom,
   manteca,
+  notificationIdentity,
   panda,
   pax,
   persona,
@@ -83,6 +86,7 @@ export default function api({
   database: NodePgDatabase<typeof schema>;
   intercom: ReturnType<typeof createIntercom>;
   manteca: ReturnType<typeof createManteca>;
+  notificationIdentity?: ReturnType<typeof createNotificationIdentity>;
   panda: ReturnType<typeof createPanda>;
   pax?: ReturnType<typeof createPax>;
   pay: ReturnType<typeof createPay>;
@@ -136,6 +140,7 @@ export default function api({
     .route("/card", card({ auth, credit, database, panda, pax, persona, redis, sardine, segment, walletExtension }))
     .route("/kyc", kyc({ auth, business, database, panda, persona, redis, segment }))
     .route("/movers", moversRoute({ auth, movers: createMovers(redis) }))
+    .route("/notifications", notifications({ auth, database, identity: notificationIdentity }))
     .route("/passkey", passkey({ auth, database })) // eslint-disable-line @typescript-eslint/no-deprecated -- // TODO remove
     .route("/pax", paxRoute({ auth, database, pax }))
     .route("/ramp", ramp({ auth, bridge, database, manteca, persona, pay, redis, sardine, segment }))
@@ -242,11 +247,6 @@ frontend.use((_, next) => {
   setExtra("exa.ignore", true);
   return next();
 });
-const reportUri = `https://o1351734.ingest.us.sentry.io/api/4506186349674496/security/?sentry_key=ac8875331e4cecd67dd0a7519a36dfeb&sentry_environment=${
-  { "web.exactly.app": "production" }[domain] ?? /^(.+)\.exactly\.app$/.exec(domain)?.[1] ?? domain
-}`;
-frontend.use(
-  "/assets/*",
 const frameAncestors = [
   "'self'",
   "https://farcaster.xyz",
@@ -259,6 +259,11 @@ const frameAncestors = [
   "https://sura.gg",
   "https://*.sura.gg",
 ];
+const reportUri = `https://o1351734.ingest.us.sentry.io/api/4506186349674496/security/?sentry_key=ac8875331e4cecd67dd0a7519a36dfeb&sentry_environment=${
+  { "web.exactly.app": "production" }[domain] ?? /^(.+)\.exactly\.app$/.exec(domain)?.[1] ?? domain
+}`;
+frontend.use(
+  "/assets/*",
   secureHeaders({
     xFrameOptions: false,
     crossOriginResourcePolicy: "cross-origin",
@@ -268,12 +273,12 @@ frontend.use(
   secureHeaders({
     xFrameOptions: false,
     reportingEndpoints: [{ name: "sentry", url: reportUri }],
+    ...(env.ENFORCE_FRAME_ANCESTORS === "true" && { contentSecurityPolicy: { frameAncestors } }),
     contentSecurityPolicyReportOnly: {
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://onesignal.com"],
       scriptSrc: [
         "'self'",
-    ...(env.ENFORCE_FRAME_ANCESTORS === "true" && { contentSecurityPolicy: { frameAncestors } }),
         "'wasm-unsafe-eval'",
         ...[bootScript, "globalThis.__EXPO_ROUTER_HYDRATE__=true;"].map(
           (script) => `'sha256-${createHash("sha256").update(script).digest("base64")}'`,

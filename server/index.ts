@@ -15,6 +15,7 @@ import createAlchemy from "./utils/alchemy";
 import { drain, listen } from "./utils/events";
 import createIntercom from "./utils/intercom";
 import createMaturity from "./utils/maturity";
+import createNotificationIdentity from "./utils/notification-identity";
 import createOnesignal from "./utils/onesignal";
 import createPanda from "./utils/panda";
 import createPax from "./utils/pax";
@@ -169,6 +170,7 @@ const api = disabled.has("api")
       database,
       intercom: createIntercom(parse(pipe(string("intercom"), nonEmpty("intercom")), env.INTERCOM_IDENTITY_KEY)),
       manteca,
+      notificationIdentity: createNotificationIdentity(env.ONESIGNAL_IDENTITY_KEY),
       panda,
       pax,
       persona,
