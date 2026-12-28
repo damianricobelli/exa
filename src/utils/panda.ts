@@ -113,6 +113,17 @@ async function encrypt(data: string) {
   };
 }
 
+export function randomPIN() {
+  if (Platform.OS !== "web") {
+    const crypto = require("react-native-quick-crypto") as typeof Crypto; // eslint-disable-line unicorn/prefer-module
+    return String(crypto.randomInt(10_000)).padStart(4, "0");
+  }
+  const values = new Uint16Array(1);
+  do window.crypto.getRandomValues(values);
+  while (values[0]! >= 60_000); // eslint-disable-line @typescript-eslint/no-non-null-assertion
+  return String(values[0]! % 10_000).padStart(4, "0"); // eslint-disable-line @typescript-eslint/no-non-null-assertion
+}
+
 export async function encryptPIN(pin: string) {
   if (pin.length !== 4) throw new Error(`pin must be 4 digits`);
   const data = `2${pin.length.toString(16)}${pin}${"F".repeat(14 - pin.length)}`;

@@ -20,7 +20,7 @@ import { Credential } from "@exactly/common/validation";
 
 import { answered, base, ping } from "./connectivity";
 import { login as loginIntercom, type Session } from "./intercom";
-import { decrypt, decryptPIN, encryptPIN, session } from "./panda";
+import { decrypt, decryptPIN, encryptPIN, randomPIN, session } from "./panda";
 import queryClient, { APIError, isServer, NetworkError, type AuthMethod } from "./query-client";
 import reportError, { classifyError, requestSpans } from "./report-error";
 import settled from "./settled";
@@ -330,7 +330,7 @@ async function getPIN() {
   const { secret, pan, cvc, pin } = result;
   const decryptedPIN = pin ? await decryptPIN(pin.data, pin.iv, secret) : null;
   if (!decryptedPIN) {
-    const newPIN = String(Math.floor(Math.random() * 10_000)).padStart(4, "0");
+    const newPIN = randomPIN();
     await setCardPIN(newPIN);
     return { ...result, details: { pan, cvc, pin: newPIN } };
   }
