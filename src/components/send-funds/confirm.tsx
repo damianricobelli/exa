@@ -6,7 +6,7 @@ import { setStringAsync } from "expo-clipboard";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
 import { ChainType } from "@lifi/sdk";
-import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useQueries, useQuery } from "@tanstack/react-query";
 import { getTransactionReceipt, readContract } from "@wagmi/core/actions";
 import { parse, safeParse } from "valibot";
 import {
@@ -1026,6 +1026,55 @@ export default function Confirm({
   useCover(focused && (pending || success || sendError));
 
   const invalidReceiver = !receiver || receiverHex === zeroAddress || (!routed && !receiverHex);
+  const networks =
+    typeof network === "string" || !receiverHex || !destination
+      ? []
+      : [...new Set([payChain, destinationChain, ...(reach?.[payChain] ?? [])])]
+          .flatMap((id) => {
+            const token = tokens?.find(
+              (item) => item.chainId === (id as typeof item.chainId) && item.symbol === destination.symbol,
+            );
+            const item = chains?.find((candidate) => candidate.id === id);
+            return token && item?.chainType === ChainType.EVM ? [{ id, name: item.name, token }] : [];
+          })
+          .sort((a, b) => Number(b.id === payChain) - Number(a.id === payChain) || a.name.localeCompare(b.name));
+  const priced = networks.filter(({ id }) => id !== destinationChain && !isDirect(id) && alchemyChains.has(id));
+  const quotes = useQueries({
+    queries: priced.map(({ id, token }) => ({
+      queryKey: [
+        "lifi",
+        "cost",
+        address,
+        payChain,
+        payUnderlying,
+        id,
+        token.address,
+        receiver,
+        String(fromAmount),
+        !!market,
+      ],
+      queryFn: () => {
+        if (!address || !payUnderlying) throw new Error("missing route parameters");
+        return getRouteFrom({
+          fromChainId: payChain,
+          toChainId: id,
+          fromTokenAddress: payUnderlying,
+          toTokenAddress: token.address,
+          fromAmount,
+          fromAddress: address,
+          toAddress: receiver,
+          nativeless: !!market, // cspell:ignore nativeless
+        });
+      },
+      enabled: sheet === "network" && !!address && !!payUnderlying && fromAmount > 0n && !!receiver && !blocked,
+      staleTime: 2 * quoteValidity,
+      retry: false,
+      meta: { warnError: () => true },
+    })),
+  });
+  function isDirect(id: number) {
+    return id === payChain && paySymbol === destination?.symbol;
+  }
   if (invalidReceiver || (!pay && !form)) {
     return (
       <SafeView className="size-full">
@@ -1061,18 +1110,20 @@ export default function Confirm({
     networkFeeUSD === undefined || (routed && feePercent === undefined)
       ? undefined
       : networkFeeUSD + (paidUSD * (feePercent ?? 0)) / 100;
-  const networks =
-    typeof network === "string" || !receiverHex || !destination
-      ? []
-      : [...new Set([payChain, destinationChain, ...(reach?.[payChain] ?? [])])]
-          .flatMap((id) => {
-            const token = tokens?.find(
-              (item) => item.chainId === (id as typeof item.chainId) && item.symbol === destination.symbol,
-            );
-            const item = chains?.find((candidate) => candidate.id === id);
-            return token && item?.chainType === ChainType.EVM ? [{ id, name: item.name, token }] : [];
-          })
-          .sort((a, b) => Number(b.id === payChain) - Number(a.id === payChain) || a.name.localeCompare(b.name));
+  function costOf(id: number) {
+    if (id === destinationChain) return cost;
+    if (isDirect(id)) return sponsored ? 0 : undefined;
+    const quoted = quotes[priced.findIndex((item) => item.id === id)]?.data?.estimate;
+    if (!quoted?.fromAmountUSD || !quoted.toAmountUSD || (!sponsored && !quoted.gasCosts)) return;
+    const gas = sponsored ? 0 : (quoted.gasCosts ?? []).reduce((sum, { amountUSD }) => sum + Number(amountUSD), 0);
+    return Math.max(0, Number(quoted.fromAmountUSD) - Number(quoted.toAmountUSD)) + gas;
+  }
+  function costText(id: number) {
+    if (id === destinationChain && ownerPays) return t("Paid by your wallet");
+    const value = fromAmount > 0n ? costOf(id) : undefined;
+    if (value === undefined) return;
+    return value > 0 ? t("Cost {{amount}}", { amount: usd(Math.max(0.01, value), language) }) : t("Free");
+  }
   const closeSheet = () => {
     setSheet(undefined);
   };
@@ -1331,7 +1382,7 @@ export default function Confirm({
             "If it's an exchange account, pick the network it shows. If it asks for a memo, you can't send to it from here.",
           )}
           options={networks.map(({ id, name: label }) => ({
-            detail: id === payChain && paySymbol === destination?.symbol ? t("No conversion") : undefined,
+            detail: costText(id) ?? (isDirect(id) ? t("No conversion") : undefined),
             icon: <ChainLogo chainId={id} size={40} />,
             label,
             value: String(id),
