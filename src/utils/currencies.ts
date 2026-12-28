@@ -14,7 +14,7 @@ export const currencies = {
   BRL: {
     name: "Brazilian Real",
     shortName: "Reals",
-    account: "Account in reais",
+    account: "Account in reals",
     country: "Brazil",
     emoji: "🇧🇷",
     symbol: "R$",
