@@ -384,5 +384,6 @@
   :root {
     font-size: 15.5px;
     --spacing: 4px;
+    --text-caption2: 12px;
   }
 }

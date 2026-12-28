@@ -36,7 +36,7 @@ import {
   setContext,
   wrap,
 } from "@sentry/react-native";
-import { IsRestoringProvider, QueryClientProvider, useQuery, type Query } from "@tanstack/react-query";
+import { IsRestoringProvider, QueryClientProvider, useIsRestoring, useQuery, type Query } from "@tanstack/react-query";
 import { getConnection, reconnect } from "@wagmi/core";
 import { proxy } from "comlink";
 import { WagmiProvider } from "wagmi";
@@ -378,6 +378,7 @@ function Navigator() {
   const { data: credential, isLoading, isFetched } = useQuery<Credential>({ queryKey: ["credential"] });
   const { data: isMiniApp } = useQuery({ queryKey: ["is-miniapp"] });
   const { data: intercom } = useQuery<Session>({ queryKey: ["intercom"] });
+  const restoring = useIsRestoring();
   const ready = !isLoading && isFetched;
   const authenticated = ready && !!credential;
   const href = useUnstableGlobalHref();
@@ -428,8 +429,8 @@ function Navigator() {
   }, [href, router]);
   const segments = useSegments();
   useEffect(() => {
-    if (ready) return reveal(segments);
-  }, [ready, segments]);
+    if (ready && !restoring) return reveal(segments);
+  }, [ready, restoring, segments]);
   const segmentsRef = useRef(segments);
   segmentsRef.current = segments;
   useEffect(() => {
