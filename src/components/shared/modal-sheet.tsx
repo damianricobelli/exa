@@ -34,6 +34,7 @@ export default function ModalSheet({
   const sheetRef = useRef<BottomSheetRef>(null);
   const scrollRef = useRef<React.ComponentRef<typeof NativeScrollView>>(null);
   const closingRef = useRef(false);
+  const dismissedRef = useRef(false);
   const [mounted, setMounted] = useState(shown);
   const [round, setRound] = useState(0);
   const background = useThemeColor("background");
@@ -42,13 +43,15 @@ export default function ModalSheet({
   useLayoutEffect(() => {
     if (!shown) return;
     const sheet = sheetRef.current;
+    dismissedRef.current = false;
     Keyboard.dismiss();
     return () => {
+      if (dismissedRef.current) return;
       closingRef.current = true;
       Keyboard.dismiss();
       sheet?.dismiss().catch(reportError);
     };
-  }, [shown]);
+  }, [round, shown]);
   if (!mounted) return null;
   return (
     <BottomSheet
@@ -65,6 +68,7 @@ export default function ModalSheet({
       scrollableRef={scrollRef}
       style={heightPercent ? { flex: 1 } : undefined}
       onDidDismiss={() => {
+        dismissedRef.current = true;
         setMounted(false);
         setRound(round + 1);
         if (closingRef.current) closingRef.current = false;
