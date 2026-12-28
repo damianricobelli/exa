@@ -713,6 +713,7 @@
   "Confirmed": "Confirmada",
   "Delivered on {{network}}": "Entregue na {{network}}",
   "The transfer wasn't confirmed. Nothing was sent.": "A transferência não foi confirmada. Nada foi enviado.",
+  "Couldn't pay the bank": "Não foi possível pagar ao banco",
   "Paid to the bank": "Paga ao banco",
   "Returned": "Devolvida",
   "View activity": "Ver atividade",
@@ -803,7 +804,6 @@
   "Swapping {{amount}}": "Convertendo {{amount}}",
   "New balance in your account": "Novo saldo na sua conta",
   "{{time}} left": "Faltam {{time}}",
-  "Security wait": "Espera de segurança",
   "Name, alias, CVU, IBAN, PIX or 0x": "Nome, alias, CVU, IBAN, PIX ou 0x",
   "See everyone": "Ver todos",
   "New account": "Conta nova",
@@ -1617,5 +1617,9 @@
   "The rate is locked when you confirm. If the bank can't be paid, the money goes back to your account.": "A cotação fica fixa quando você confirma. Se não for possível pagar ao banco, o dinheiro volta para a sua conta.",
   "In seconds": "Em segundos",
   "Arrives in seconds": "Chega em segundos",
-  "The account holder changed. Go back and check who you're sending to.": "O titular da conta mudou. Volte e confira para quem você está enviando."
+  "The account holder changed. Go back and check who you're sending to.": "O titular da conta mudou. Volte e confira para quem você está enviando.",
+  "It finishes on its own. You can close the app.": "Termina sozinha. Você pode fechar o app.",
+  "{{amount}}, not deposited": "{{amount}}, sem depositar",
+  "{{amount}} on {{network}}": "{{amount}} na {{network}}",
+  "{{symbol}} in your account": "{{symbol}} na sua conta"
 }

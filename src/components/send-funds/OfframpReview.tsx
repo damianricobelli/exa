@@ -393,7 +393,7 @@ export default function OfframpReview({
             steps={[
               { title: t("Confirmed"), state: "done" },
               {
-                title: t("Paid to the bank"),
+                title: returned ? t("Couldn't pay the bank") : t("Paid to the bank"),
                 detail:
                   paid || returned
                     ? undefined

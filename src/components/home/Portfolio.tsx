@@ -263,42 +263,51 @@ export default function Portfolio() {
     yield: t("Yield"),
   };
 
-  const renderHolding = ({ address: token, asset, key, rate, status, stock }: (typeof holdings)[number]) => (
-    <AssetRow
-      key={key}
-      columns={desktop}
-      rate={rate ? percent(rate) : undefined}
-      selected={split && detail?.key === `${asset.chainId}:${token}`}
-      asset={asset}
-      status={status}
-      shares={
-        stock
-          ? toShares(
-              asset.type === "external" ? (asset.amount ?? 0n) : asset.floatingDepositAssets,
-              asset.decimals,
-              multipliers?.[stocks.findIndex((item) => item.key === key)]?.result,
-            )
-          : undefined
-      }
-      detail={
-        !desktop && (tab === "collateral" || sort === "yield") ? (
-          rate ? (
-            t("Earns {{rate}}", { rate: percent(rate) })
-          ) : undefined
-        ) : asset.symbol === "USDC" ? undefined : (
-          <Trend
-            chainId={asset.chainId}
-            address={token}
-            symbol={asset.symbol}
-            onChange={(change) => {
-              setChanges((current) => (current[key] === change ? current : { ...current, [key]: change }));
-            }}
-          />
-        )
-      }
-      onPress={open(asset, status) ?? (split ? choose(`${asset.chainId}:${token}`) : undefined)}
-    />
-  );
+  const repeats = ({ asset, key, title }: (typeof holdings)[number]) => {
+    const others = holdings.filter((item) => item.key !== key && item.title === title);
+    if (others.some((item) => item.asset.chainId !== asset.chainId)) return "network" as const;
+    return others.length > 0 && asset.type === "external" ? ("wallet" as const) : undefined;
+  };
+  const renderHolding = (holding: (typeof holdings)[number]) => {
+    const { address: token, asset, key, rate, status, stock } = holding;
+    return (
+      <AssetRow
+        key={key}
+        columns={desktop}
+        rate={rate ? percent(rate) : undefined}
+        selected={split && detail?.key === `${asset.chainId}:${token}`}
+        asset={asset}
+        status={status}
+        shares={
+          stock
+            ? toShares(
+                asset.type === "external" ? (asset.amount ?? 0n) : asset.floatingDepositAssets,
+                asset.decimals,
+                multipliers?.[stocks.findIndex((item) => item.key === key)]?.result,
+              )
+            : undefined
+        }
+        detail={
+          !desktop && (tab === "collateral" || sort === "yield") ? (
+            rate ? (
+              t("Earns {{rate}}", { rate: percent(rate) })
+            ) : undefined
+          ) : asset.symbol === "USDC" ? undefined : (
+            <Trend
+              chainId={asset.chainId}
+              address={token}
+              symbol={asset.symbol}
+              onChange={(change) => {
+                setChanges((current) => (current[key] === change ? current : { ...current, [key]: change }));
+              }}
+            />
+          )
+        }
+        onPress={open(asset, status) ?? (split ? choose(`${asset.chainId}:${token}`) : undefined)}
+        repeated={repeats(holding)}
+      />
+    );
+  };
 
   const balance = (
     <View className="web:desktop:flex-row web:desktop:items-baseline web:desktop:gap-3">

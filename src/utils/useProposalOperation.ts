@@ -8,11 +8,13 @@ import ProposalType, {
   decodeCrossRepayAtMaturity,
   decodeRepayAtMaturity,
   decodeRollDebt,
+  decodeSwap,
   decodeWithdraw,
 } from "@exactly/common/ProposalType";
 import shortenHex from "@exactly/common/shortenHex";
 
 import formatDate from "./formatDate";
+import { lifiTokensOptions } from "./lifi";
 import usd from "./usd";
 import useAsset from "./useAsset";
 import useNow from "./useNow";
@@ -41,6 +43,7 @@ export default function useProposalOperation({
   const wait = waitOf(unlock, useNow(true), t);
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   const type = proposal.proposalType as ProposalType;
+  const { data: tokens } = useQuery({ ...lifiTokensOptions, enabled: type === ProposalType.Swap });
   const assets =
     type === ProposalType.Redeem && market && market.totalFloatingDepositShares > 0n
       ? (proposal.amount * market.totalFloatingDepositAssets) / market.totalFloatingDepositShares
@@ -101,13 +104,18 @@ export default function useProposalOperation({
           outcome: t("Installment due {{date}}", { date: maturity(decodeRollDebt(proposal.data).borrowMaturity) }),
           subject: t("Installment due {{date}}", { date: maturity(decodeRollDebt(proposal.data).repayMaturity) }),
         };
-      default:
+      default: {
+        const output = type === ProposalType.Swap ? decodeSwap(proposal.data).assetOut.toLowerCase() : undefined;
+        const symbol = tokens?.find(
+          ({ address, chainId: id }) => (id as number) === chainId && address.toLowerCase() === output,
+        )?.symbol;
         return {
           action: t("Swapping {{amount}}", { amount }),
           icon: Repeat,
-          outcome: t("New balance in your account"),
-          subject: t("Swap"),
+          outcome: symbol ? t("{{symbol}} in your account", { symbol }) : t("New balance in your account"),
+          subject: token && symbol ? t("{{from}} to {{to}}", { from: token, to: symbol }) : t("Swap"),
         };
+      }
     }
   })();
   return {
@@ -118,13 +126,14 @@ export default function useProposalOperation({
       : wait.left > 0
         ? t("{{time}} left", { time: wait.text })
         : t("Finishing"),
+    held: true,
     icon,
     state: wait.late ? "late" : "active",
     steps: [
       { state: "done", title: t("Confirmed with your passkey") },
       {
         state: wait.left > 0 ? "active" : "done",
-        title: t("Security wait"),
+        title: t("Exa's required wait"),
         value: wait.left > 0 ? wait.text : undefined,
       },
       { state: wait.left > 0 ? "todo" : "active", title: outcome },
@@ -140,6 +149,7 @@ export type Operation = {
   action: string;
   amount: string;
   detail: string;
+  held?: boolean;
   icon: ReturnType<typeof icon>;
   onDismiss?: () => void;
   state: "active" | "done" | "failed" | "late";

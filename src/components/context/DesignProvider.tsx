@@ -15,5 +15,5 @@ export default function DesignProvider({ children }: { children: ReactNode }) {
 
 const config = {
   devInfo: { stylingPrinciples: false },
-  toast: { insets: { bottom: 112, left: 20, right: 20 } },
+  toast: { insets: { bottom: 132, left: 20, right: 20 } },
 } as const;

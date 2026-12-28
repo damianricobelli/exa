@@ -113,7 +113,10 @@ export default function useContacts(search = "") {
         id: receiver,
         chainType,
         currency: "USDC",
-        detail: shortenHex(receiver, 6, 4),
+        detail:
+          ens || people?.some(({ accounts: owned, name }) => name && owned.includes(receiver))
+            ? shortenHex(receiver, 6, 4)
+            : t("Crypto address"),
         name: ens || shortenHex(receiver, 4, 4),
         value: receiver,
         open: () => {

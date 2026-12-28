@@ -15,7 +15,7 @@ import type { Operation } from "../../utils/useProposalOperation";
 
 export default function OperationDetail({ operation }: { operation: Operation }) {
   const { t } = useTranslation();
-  const { action, onDismiss, state, steps, subject } = operation;
+  const { action, held, onDismiss, state, steps, subject } = operation;
   return (
     <View className="gap-6 px-5 pt-7">
       <View className="items-center gap-3" role="status">
@@ -31,9 +31,11 @@ export default function OperationDetail({ operation }: { operation: Operation })
         <Text emphasized title className="text-center tabular-nums">
           {action}
         </Text>
-        <Text subHeadline className="text-center text-muted">
-          {subject}
-        </Text>
+        {!action.includes(subject) && (
+          <Text subHeadline className="text-center text-muted">
+            {subject}
+          </Text>
+        )}
       </View>
       <Steps steps={steps} />
       <Text footnote className="text-muted">
@@ -41,9 +43,11 @@ export default function OperationDetail({ operation }: { operation: Operation })
           ? t("Your money is still yours. Contact support if you don't see it in your balance.")
           : state === "late"
             ? t("You don't need to do anything. Don't send it again, it could go out twice.")
-            : t(
-                "Exa holds every withdrawal of your collateral for about 1 minute, then it goes out on its own. You can close the app.",
-              )}
+            : held
+              ? t(
+                  "Exa holds every withdrawal of your collateral for about 1 minute, then it goes out on its own. You can close the app.",
+                )
+              : t("It finishes on its own. You can close the app.")}
       </Text>
       {(state === "failed" || state === "late") && (
         <View className="gap-2">

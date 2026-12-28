@@ -10,6 +10,7 @@ import { Info } from "../../generated/icons/Info";
 import { getTokenLogoURI } from "../../utils/assetLogos";
 import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
+import { useChainName } from "../../utils/useBridges";
 import useDesktop from "../../utils/useDesktop";
 import { valueOf, type PortfolioAsset } from "../../utils/usePortfolio";
 import { AssetTableRow } from "../desktop/AssetTable";
@@ -24,6 +25,7 @@ export default function AssetRow({
   onPress,
   plain = false,
   rate,
+  repeated,
   selected,
   shares,
   status,
@@ -34,6 +36,7 @@ export default function AssetRow({
   onPress?: () => void;
   plain?: boolean;
   rate?: string;
+  repeated?: "network" | "wallet";
   selected?: boolean;
   shares?: number;
   status?: "pending" | "setup" | "unsupported";
@@ -43,13 +46,14 @@ export default function AssetRow({
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const name = useChainName();
   const split = useDesktop("split");
   const { chainId, decimals, symbol } = asset;
   const usdValue = valueOf(asset);
   const external = asset.type === "external";
   const amount = Number(external ? (asset.amount ?? 0n) : asset.floatingDepositAssets) / 10 ** decimals;
   const title = assetTitle(asset, t("Dollars (USDC)"));
-  const quantity =
+  const held =
     shares === undefined
       ? `${amount.toLocaleString(
           language,
@@ -61,6 +65,12 @@ export default function AssetRow({
           count: shares,
           amount: shares.toLocaleString(language, { maximumFractionDigits: 4 }),
         });
+  const quantity =
+    repeated === "wallet"
+      ? t("{{amount}}, not deposited", { amount: held })
+      : repeated === "network"
+        ? t("{{amount}} on {{network}}", { amount: held, network: name(chainId) })
+        : held;
   const logo = (
     <AssetLogo
       network
@@ -91,10 +101,10 @@ export default function AssetRow({
     selectionAsync().catch(reportError);
     const address = external ? asset.address : asset.asset;
     if (split) {
-      router.push({ pathname: "/portfolio", params: { selected: `${chainId}:${address}` } });
+      router.navigate({ pathname: "/portfolio", params: { selected: `${chainId}:${address}` } });
       return;
     }
-    router.push({
+    router.navigate({
       pathname: "/asset",
       params: { address, chainId: String(chainId), ...(!external && { market: asset.market }) },
     });

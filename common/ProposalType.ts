@@ -96,3 +96,19 @@ export function decodeBorrowAtMaturity(data: `0x${string}`) {
     data,
   )[0];
 }
+
+export function decodeSwap(data: `0x${string}`) {
+  return decodeAbiParameters(
+    [
+      {
+        type: "tuple",
+        components: [
+          { name: "assetOut", type: "address" },
+          { name: "minAmountOut", type: "uint256" },
+          { name: "route", type: "bytes" },
+        ],
+      },
+    ],
+    data,
+  )[0];
+}
