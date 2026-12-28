@@ -24,7 +24,7 @@ export default function ModalSheet({
   heightPercent?: number;
   onClose: () => void;
   open: boolean;
-  popover?: boolean;
+  popover?: boolean; // eslint-disable-line @eslint-react/no-unused-props -- only the web version anchors to its trigger
   queued?: boolean;
   scrollsUnderInset?: boolean;
   surface?: "black";
