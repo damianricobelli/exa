@@ -196,6 +196,7 @@ export default function Destinations({ search }: { search: string }) {
               <RampButton
                 key={currency}
                 currency={currency}
+                destination={search}
                 direction="offramp"
                 provider="manteca"
                 status={manteca?.status ?? "NOT_STARTED"}

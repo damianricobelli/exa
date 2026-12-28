@@ -16,6 +16,7 @@ import { Hourglass } from "../../generated/icons/hourglass";
 import completeOnboarding, { livenessResult, onboardingIntentKey } from "../../utils/complete-onboarding";
 import { currencies, isValidCurrency } from "../../utils/currencies";
 import { newMessage } from "../../utils/intercom";
+import { isDestination, offrampCurrency } from "../../utils/offramp";
 import openBrowser from "../../utils/open-browser";
 import queryClient from "../../utils/query-client";
 import reportError from "../../utils/report-error";
@@ -227,7 +228,10 @@ export default function Status() {
       queryClient.removeQueries({ queryKey: onboardingIntentKey(typedProvider, offramp ? "offramp" : "onramp") });
       if (offramp && typedProvider === "manteca") {
         router.replace({
-          pathname: queryClient.getQueryData<string>(["offramp", "destination"])
+          pathname: isDestination(
+            queryClient.getQueryData<string>(["offramp", "destination"]) ?? "",
+            offrampCurrency(currency),
+          )
             ? "/send-funds/offramp-amount"
             : "/send-funds/destination",
           params: { currency },

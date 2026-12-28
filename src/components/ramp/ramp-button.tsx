@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 
 import { bridgeMethods, currencies } from "../../utils/currencies";
+import queryClient from "../../utils/query-client";
 import useOpenRamp from "../../utils/use-open-ramp";
 import CurrencyLogo from "../shared/currency-logo";
 import Row from "../shared/row";
@@ -9,6 +10,7 @@ import Row from "../shared/row";
 export default function RampButton({
   contact,
   currency,
+  destination,
   direction,
   onNavigate,
   provider,
@@ -18,6 +20,7 @@ export default function RampButton({
 }: {
   contact?: string;
   currency: string;
+  destination?: string;
   direction: "offramp" | "onramp";
   onNavigate?: () => void;
   provider: "bridge" | "manteca";
@@ -62,6 +65,10 @@ export default function RampButton({
       }
       onPress={() => {
         onNavigate?.();
+        if (offramp) {
+          if (destination) queryClient.setQueryData(["offramp", "destination"], destination);
+          else queryClient.removeQueries({ queryKey: ["offramp", "destination"], exact: true });
+        }
         open({ contact, currency, provider, status });
       }}
     />
