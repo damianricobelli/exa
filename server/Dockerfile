@@ -8,10 +8,19 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y ca-certificates curl git rsync unzip --no-install-recommends && \
   rm -rf /var/lib/apt/lists/* && \
-  corepack enable && \
-  curl -fsSL https://foundry.paradigm.xyz | bash
-ENV PATH="$PATH:/root/.foundry/bin"
-RUN foundryup -i v1.11.0
+  corepack enable
+# cspell:ignore dpkg esac
+ARG FOUNDRY_VERSION="v1.11.0"
+RUN arch="$(dpkg --print-architecture)" && \
+  case "$arch" in \
+    amd64) checksum="efd0d8fedb6d8d07c33a66ce3743fe146b63d5f7f673f3e5b77538a0e9088b99" ;; \
+    arm64) checksum="cd35b56bfe3522b5cf2c60315ae687ae25a271abe0dcfbecd19712a3eb606c9c" ;; \
+    *) exit 1 ;; \
+  esac && \
+  curl -fsSLo /tmp/foundry.tar.gz "https://github.com/foundry-rs/foundry/releases/download/$FOUNDRY_VERSION/foundry_${FOUNDRY_VERSION}_linux_$arch.tar.gz" && \
+  echo "$checksum  /tmp/foundry.tar.gz" | sha256sum -c - && \
+  tar -xzf /tmp/foundry.tar.gz -C /usr/local/bin forge cast anvil && \
+  rm /tmp/foundry.tar.gz
 WORKDIR /usr/src/app
 COPY . .
 ENV NX_DAEMON=false
