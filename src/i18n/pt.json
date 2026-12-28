@@ -1,4 +1,5 @@
 {
+  "Accounts in {{currency}} aren't available in your country yet.": "As contas em {{currency}} ainda não estão disponíveis no seu país.",
   "Advanced mode": "Modo avançado",
   "Contact support so we can check what happened.": "Entre em contato com o suporte para verificarmos o que aconteceu.",
   "Couldn't load trending assets. Please try again.": "Não foi possível carregar os ativos em alta. Tente novamente.",
@@ -21,6 +22,7 @@
   "Minimum amount is {{minimum}}.": "O valor mínimo é {{minimum}}.",
   "NEW": "NOVO",
   "No route available for this transfer.": "Nenhuma rota disponível para esta transferência.",
+  "We couldn't open the verification. Please try again.": "Não foi possível abrir a verificação. Tente de novo.",
   "We couldn’t confirm {{name}} on {{network}}": "Não conseguimos confirmar {{name}} em {{network}}",
   "Check the recipient and try again": "Confira o destinatário e tente de novo",
   "Change recipient": "Alterar destinatário",
@@ -50,6 +52,7 @@
   "We couldn't find an account for this CBU, CVU or alias.": "Não encontramos uma conta para este CBU, CVU ou alias.",
   "We couldn’t prepare this transfer": "Não foi possível preparar esta transferência",
   "You can only send to an account in your name.": "Você só pode enviar para uma conta em seu nome.",
+  "You can't receive {{currency}} for now": "Você não pode receber {{currency}} por enquanto",
   "Your account has pending requests. Try upgrading again in a moment.": "Sua conta tem solicitações pendentes. Tente atualizar novamente em instantes.",
   "Your balance changed. Check the amount and try again.": "Seu saldo mudou. Confira o valor e tente novamente.",
   "Your balance is now lower than this amount": "Seu saldo agora é menor que este valor",

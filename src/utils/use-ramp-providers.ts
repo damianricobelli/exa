@@ -37,5 +37,16 @@ export default function useRampProviders(direction: "offramp" | "onramp") {
           ("kycCurrencies" in provider && !!provider.kycCurrencies?.[side]?.length) ||
           ("reviewCurrencies" in provider && !!provider.reviewCurrencies?.[side]?.length),
       ));
-  return { countryCode, hasFiat, isKYCApproved, isPending, providers };
+  const offered = new Set<string>(
+    Object.values(providers ?? {}).flatMap((provider) => [
+      ...provider.on.currencies.filter((item) => typeof item === "string"),
+      ...("kycCurrencies" in provider ? (provider.kycCurrencies?.on ?? []) : []),
+      ...("reviewCurrencies" in provider ? (provider.reviewCurrencies?.on ?? []) : []),
+    ]),
+  );
+  const unavailable =
+    direction === "onramp" && providers && "unavailableCurrencies" in providers.bridge
+      ? (providers.bridge.unavailableCurrencies?.on ?? []).filter((currency) => !offered.has(currency))
+      : [];
+  return { countryCode, hasFiat, isKYCApproved, isPending, providers, unavailable };
 }

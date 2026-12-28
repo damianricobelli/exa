@@ -12,6 +12,7 @@ import RampWebView from "./ramp-web-view";
 import { Camera } from "../../generated/icons/camera";
 import { CircleAlert } from "../../generated/icons/circle-alert";
 import { FileText } from "../../generated/icons/file-text";
+import { Globe } from "../../generated/icons/globe";
 import { Hourglass } from "../../generated/icons/hourglass";
 import completeOnboarding, { livenessResult, onboardingIntentKey } from "../../utils/complete-onboarding";
 import { currencies, isValidCurrency } from "../../utils/currencies";
@@ -28,7 +29,10 @@ import SafeView from "../shared/safe-view";
 import Button from "../shared/styled-button";
 
 export default function Status() {
-  const { t } = useTranslation();
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
   const router = useRouter();
 
   const { currency, network, status, pending, poll, provider, direction, liveness } = useLocalSearchParams<{
@@ -268,15 +272,18 @@ export default function Status() {
   }, []);
 
   const ready = !isPending || (timedOut && (!isFetching || isFetchedAfterMount));
-  const shown = needsMoreInfo
-    ? "needs info"
-    : inReview
-      ? "in review"
-      : needsSupport
-        ? "support"
-        : isOnboarding
-          ? "waiting"
-          : "failed";
+  const shown =
+    status === "NOT_AVAILABLE"
+      ? "unavailable"
+      : needsMoreInfo
+        ? "needs info"
+        : inReview
+          ? "in review"
+          : needsSupport
+            ? "support"
+            : isOnboarding
+              ? "waiting"
+              : "failed";
   useEffect(() => {
     if (ready) traceRef.current?.setAttribute("ramp.state", shown);
   }, [ready, shown]);
@@ -317,7 +324,7 @@ export default function Status() {
     mutationFn: () => getBridgeLink(providersOptions, (item) => ("kycLink" in item ? item.kycLink : undefined)),
     onSuccess: setVerificationURI,
     onError: () => {
-      toast.error(t("Something went wrong. Please try again."));
+      toast.error(t("We couldn't open the verification. Please try again."));
     },
   });
 
@@ -350,13 +357,14 @@ export default function Status() {
           onError={() => {
             traceRef.current?.setAttribute("ramp.link", "error");
             setVerificationURI(undefined);
-            toast.error(t("Something went wrong. Please try again."));
+            toast.error(t("We couldn't open the verification. Please try again."));
           }}
         />
       </SafeView>
     );
   }
 
+  const named = validCurrency ? t(currencies[currency].shortName).toLocaleLowerCase(language) : (currency ?? "");
   const partner = typedProvider === "bridge" ? "Bridge" : "Manteca";
   const other = (
     <Button variant="secondary" onPress={leave}>
@@ -368,7 +376,17 @@ export default function Status() {
       <Header title={isValidCurrency(currency) ? t(currencies[currency].shortName) : (currency ?? "")} onBack={leave} />
       <ScrollView className="flex-1" contentContainerClassName="pb-6">
         {ready ? (
-          needsMoreInfo ? (
+          status === "NOT_AVAILABLE" ? (
+            <Prompt
+              icon={Globe}
+              title={t("You can't receive {{currency}} for now", { currency: named })}
+              description={t("Accounts in {{currency}} aren't available in your country yet.", { currency: named })}
+            >
+              <Button onPress={leave}>
+                <Button.Label>{t("Deposit another way")}</Button.Label>
+              </Button>
+            </Prompt>
+          ) : needsMoreInfo ? (
             <Prompt
               icon={FileText}
               title={t("Some details are missing")}

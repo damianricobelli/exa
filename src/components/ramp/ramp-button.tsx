@@ -32,7 +32,7 @@ export default function RampButton({
   const open = useOpenRamp(direction);
   const offramp = direction === "offramp";
 
-  if (status === "NOT_AVAILABLE") return null;
+  if (status === "NOT_AVAILABLE" && offramp) return null;
 
   const info = currency in currencies ? currencies[currency as keyof typeof currencies] : undefined;
   const method = currency in bridgeMethods ? bridgeMethods[currency as keyof typeof bridgeMethods] : undefined;
@@ -44,25 +44,27 @@ export default function RampButton({
       leading={<CurrencyLogo currency={currency} />}
       title={info && offramp ? t(info.account) : info ? t(info.shortName) : currency}
       subtitle={
-        verification === "needed"
-          ? t("Verification needed")
-          : verification === "review"
-            ? t("Verification in review")
-            : info && offramp
-              ? t(info.country)
-              : !offramp && status === "NOT_STARTED"
-                ? t("Open account")
-                : !offramp && status === "ONBOARDING"
-                  ? t("Being opened")
-                  : provider === "bridge" && method
-                    ? t(method)
-                    : currency === "ARS"
-                      ? t("Alias and CVU")
-                      : currency === "BRL"
-                        ? t("Pix key")
-                        : currency === "COP"
-                          ? t("Bre-B key")
-                          : t("From Argentina")
+        status === "NOT_AVAILABLE"
+          ? t("Not available")
+          : verification === "needed"
+            ? t("Verification needed")
+            : verification === "review"
+              ? t("Verification in review")
+              : info && offramp
+                ? t(info.country)
+                : !offramp && status === "NOT_STARTED"
+                  ? t("Open account")
+                  : !offramp && status === "ONBOARDING"
+                    ? t("Being opened")
+                    : provider === "bridge" && method
+                      ? t(method)
+                      : currency === "ARS"
+                        ? t("Alias and CVU")
+                        : currency === "BRL"
+                          ? t("Pix key")
+                          : currency === "COP"
+                            ? t("Bre-B key")
+                            : t("From Argentina")
       }
       onPress={() => {
         onNavigate?.();

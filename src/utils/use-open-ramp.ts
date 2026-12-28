@@ -34,6 +34,7 @@ export default function useOpenRamp(direction: "offramp" | "onramp") {
         break;
       case "ONBOARDING":
       case "CONTACT_SUPPORT":
+      case "NOT_AVAILABLE":
         go({
           pathname: offramp ? "/send-funds/status" : "/add-funds/status",
           params: { ...params, status, direction },

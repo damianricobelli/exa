@@ -83,7 +83,7 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
   });
 
   const { data: method } = useQuery<AuthMethod>({ queryKey: ["method"] });
-  const { isKYCApproved, hasFiat, isPending, providers } = useRampProviders("onramp");
+  const { isKYCApproved, hasFiat, isPending, providers, unavailable } = useRampProviders("onramp");
   const { transfers: step, locked, profile } = useBusiness();
   const transfers = locked ? profile : step;
   if (type === "crypto" && !children) return <Redirect href="/add-funds/add-crypto" />;
@@ -122,7 +122,7 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
           <Transfers />
         </Section>
       ) : (
-        hasFiat !== false &&
+        (hasFiat !== false || unavailable.length > 0) &&
         (business || chain.id !== base.id) && (
           <Section title={t("From a bank")} className="web:desktop:gap-2">
             {!business && !isKYCApproved ? (
@@ -148,6 +148,16 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
                     provider={key}
                     status={status}
                     verification={verification}
+                    selected={desktop ? parameters.currency === currency && !crypto : undefined}
+                  />
+                ))}
+                {unavailable.toSorted(byCurrency).map((currency) => (
+                  <RampButton
+                    key={currency}
+                    currency={currency}
+                    direction="onramp"
+                    provider="bridge"
+                    status="NOT_AVAILABLE"
                     selected={desktop ? parameters.currency === currency && !crypto : undefined}
                   />
                 ))}

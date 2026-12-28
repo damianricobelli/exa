@@ -770,6 +770,10 @@ export async function getRampProviders(countryCode?: string, redirectURL?: strin
         kycCurrencies: "kycCurrencies" in legacy && legacy.kycCurrencies ? sides(legacy.kycCurrencies) : undefined,
         reviewCurrencies:
           "reviewCurrencies" in legacy && legacy.reviewCurrencies ? sides(legacy.reviewCurrencies) : undefined,
+        unavailableCurrencies:
+          "unavailableCurrencies" in legacy && legacy.unavailableCurrencies
+            ? { on: legacy.unavailableCurrencies.onramp }
+            : undefined,
       },
     };
   }
