@@ -114,7 +114,7 @@ export default function Balance({
               <Pressable
                 role="button"
                 hitSlop={12}
-                className="flex-row items-center gap-1.5 active:opacity-70"
+                className="-mx-3 -my-1 flex-row items-center gap-1.5 rounded-2xl px-3 py-1 active:bg-surface web:hover:bg-surface"
                 onPress={() => {
                   selectionAsync().catch(reportError);
                   queryClient.setQueryData(["settings", "local-balance"], !local);

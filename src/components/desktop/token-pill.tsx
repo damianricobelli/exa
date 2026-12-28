@@ -23,7 +23,7 @@ export default function TokenPill({
     <Pressable
       role="button"
       aria-label={`${label}, ${symbol ?? ""}`}
-      className="h-10.5 flex-row items-center gap-2 rounded-full bg-background pr-3 pl-1.5 active:scale-97 web:transition-transform"
+      className="h-10.5 flex-row items-center gap-2 rounded-full bg-background pr-3 pl-1.5 transition-[scale,background-color] duration-150 active:scale-97 web:hover:bg-surface-secondary"
       onPress={onPress}
     >
       {symbol ? (

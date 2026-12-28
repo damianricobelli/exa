@@ -1717,7 +1717,7 @@ export default function Swaps() {
                 <Pressable
                   role="button"
                   aria-label={t("Swap details")}
-                  className="-mx-3 min-h-11 flex-row items-center justify-between gap-3 rounded-2xl px-3 active:bg-surface"
+                  className="-mx-3 min-h-11 flex-row items-center justify-between gap-3 rounded-2xl px-3 active:bg-surface web:hover:bg-surface"
                   onPress={() => {
                     setDetailsOpen(true);
                   }}

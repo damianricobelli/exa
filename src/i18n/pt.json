@@ -558,7 +558,6 @@
   "transaction declined": "transação rejeitada",
   "merchants from this country are not accepted": "estabelecimentos deste país não são aceitos",
   "Transfer failed. Please try again.": "A transferência falhou. Tente novamente.",
-  "Transfer failed": "A transferência falhou",
   "Transfer": "Transferir",
   "Transfer arrived on {{to}}": "A transferência chegou em {{to}}",
   "Transfer transaction submitted": "Transação de transferência enviada",
