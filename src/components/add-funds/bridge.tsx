@@ -66,6 +66,7 @@ import useDesktop from "../../utils/use-desktop";
 import useDraft from "../../utils/use-draft";
 import useKYC from "../../utils/use-kyc";
 import usePortfolio from "../../utils/use-portfolio";
+import useQuoteExpired from "../../utils/use-quote-expired";
 import useReserve from "../../utils/use-reserve";
 import useSingleMutation from "../../utils/use-single-mutation";
 import exaConfig from "../../utils/wagmi/exa";
@@ -496,16 +497,8 @@ export default function Bridge() {
   });
 
   const quote = bridgeQuote && !bridgeQuoteError ? bridgeQuote : undefined;
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (!quoteUpdatedAt) return;
-    const timer = setTimeout(
-      () => setNow(Math.max(Date.now(), quoteUpdatedAt + quoteValidity)),
-      quoteUpdatedAt + quoteValidity - Date.now(),
-    );
-    return () => clearTimeout(timer);
-  }, [quoteUpdatedAt]);
-  const quoteExpired = !!quote && now >= quoteUpdatedAt + quoteValidity;
+  const lapsed = useQuoteExpired(quoteUpdatedAt);
+  const quoteExpired = !!quote && lapsed;
   useEffect(() => {
     mountedRef.current = true;
     const root = startNewTrace(() => startInactiveSpan({ name: "bridge", op: "bridge" }));

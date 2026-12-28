@@ -79,6 +79,7 @@ import useKYC from "../../utils/use-kyc";
 import useMarketOpen from "../../utils/use-market-open";
 import useMarkets from "../../utils/use-markets";
 import usePortfolio, { type ProtocolAsset } from "../../utils/use-portfolio";
+import useQuoteExpired from "../../utils/use-quote-expired";
 import useReserve from "../../utils/use-reserve";
 import useSend from "../../utils/use-send";
 import useSimulateProposal from "../../utils/use-simulate-proposal";
@@ -585,16 +586,8 @@ export default function Swaps() {
     meta: { dropError: () => true },
   });
 
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (!routeUpdatedAt) return;
-    const timer = setTimeout(
-      () => setNow(Math.max(Date.now(), routeUpdatedAt + quoteValidity)),
-      routeUpdatedAt + quoteValidity - Date.now(),
-    );
-    return () => clearTimeout(timer);
-  }, [routeUpdatedAt]);
-  const quoteExpired = !!route && now >= routeUpdatedAt + quoteValidity;
+  const lapsed = useQuoteExpired(routeUpdatedAt);
+  const quoteExpired = !!route && lapsed;
 
   const toAmount = route?.toAmount ?? inputToAmount;
   const tool = route?.tool ?? "";

@@ -47,6 +47,7 @@ import useNetwork from "../../utils/use-network";
 import usePortfolio from "../../utils/use-portfolio";
 import useProposalManager from "../../utils/use-proposal-manager";
 import { REPAY_SLIPPAGE } from "../../utils/use-proposal-operation";
+import useQuoteExpired from "../../utils/use-quote-expired";
 import useSimulateProposal, { useProposalPreview } from "../../utils/use-simulate-proposal";
 import useSingleMutation from "../../utils/use-single-mutation";
 import exa from "../../utils/wagmi/exa";
@@ -380,16 +381,8 @@ export default function Repay({
     refetchInterval: 20_000,
   });
 
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (!routeUpdatedAt) return;
-    const timer = setTimeout(
-      () => setNow(Math.max(Date.now(), routeUpdatedAt + quoteValidity)),
-      routeUpdatedAt + quoteValidity - Date.now(),
-    );
-    return () => clearTimeout(timer);
-  }, [routeUpdatedAt]);
-  const quoteExpired = !!route && now >= routeUpdatedAt + quoteValidity;
+  const lapsed = useQuoteExpired(routeUpdatedAt);
+  const quoteExpired = !!route && lapsed;
 
   const maxAmountIn = route?.fromAmount ? pad(route.fromAmount, REPAY_SLIPPAGE) + 69n : undefined; // HACK try to avoid ZERO_SHARES on dust deposit
 
