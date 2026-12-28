@@ -682,133 +682,135 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
 
       const response = [
         ...purchases.flatMap(({ id: cardId, lastFour, transactions: txs }) =>
-          txs.map(({ hashes, payload }) => {
-            const panda = safeParse(PandaActivity, {
-              ...(payload as object),
-              hashes,
-              mined: hashes.map((h) => !!borrows?.has(h as Hash) || landed.has(h as Hash)),
-              borrows: hashes.map((h) => {
-                const b = borrows?.get(h as Hash);
-                if (!b) return null;
-                const filtered =
-                  maturity === undefined ? b.events : b.events.filter(({ maturity: m }) => Number(m) === maturity);
-                if (filtered.length === 0) return null;
-                return {
-                  events: maturity !== undefined && b.events.length > 1 ? b.events : filtered,
-                  timestamp: b.blockNumber && timestamps.get(b.blockNumber),
-                };
-              }),
-            });
-            if (panda.success) {
-              if (maturity === undefined || pdf) return { ...panda.output, cardId, lastFour };
-              const operations: typeof panda.output.operations = [];
-              for (const operation of panda.output.operations) {
-                if (!("borrow" in operation)) continue;
-                const { borrow } = operation;
-                if (!("installments" in borrow)) {
-                  const event = borrows?.get(operation.transactionHash)?.events[0];
-                  if (event && Number(event.maturity) === maturity) operations.push(operation);
-                  continue;
+          txs.map(
+            contained(({ hashes, payload }) => {
+              const panda = safeParse(PandaActivity, {
+                ...(payload as object),
+                hashes,
+                mined: hashes.map((h) => !!borrows?.has(h as Hash) || landed.has(h as Hash)),
+                borrows: hashes.map((h) => {
+                  const b = borrows?.get(h as Hash);
+                  if (!b) return null;
+                  const filtered =
+                    maturity === undefined ? b.events : b.events.filter(({ maturity: m }) => Number(m) === maturity);
+                  if (filtered.length === 0) return null;
+                  return {
+                    events: maturity !== undefined && b.events.length > 1 ? b.events : filtered,
+                    timestamp: b.blockNumber && timestamps.get(b.blockNumber),
+                  };
+                }),
+              });
+              if (panda.success) {
+                if (maturity === undefined || pdf) return { ...panda.output, cardId, lastFour };
+                const operations: typeof panda.output.operations = [];
+                for (const operation of panda.output.operations) {
+                  if (!("borrow" in operation)) continue;
+                  const { borrow } = operation;
+                  if (!("installments" in borrow)) {
+                    const event = borrows?.get(operation.transactionHash)?.events[0];
+                    if (event && Number(event.maturity) === maturity) operations.push(operation);
+                    continue;
+                  }
+                  const raw = borrows?.get(operation.transactionHash)?.events;
+                  if (!raw) continue;
+                  const sorted = raw.toSorted((a, b) => Number(a.maturity) - Number(b.maturity));
+                  const installments = sorted.flatMap((event, n) => {
+                    const installment = borrow.installments[n];
+                    if (Number(event.maturity) !== maturity || !installment) return [];
+                    return [installment];
+                  });
+                  if (installments.length === 0) continue;
+                  const usdAmount = raw.reduce(
+                    (sum, { assets, maturity: m }) => (Number(m) === maturity ? sum + Number(assets) / 1e6 : sum),
+                    0,
+                  );
+                  const exchangeRate = operation.usdAmount === 0 ? 1 : operation.amount / operation.usdAmount;
+                  operations.push({
+                    ...operation,
+                    amount: usdAmount * exchangeRate,
+                    borrow: {
+                      ...operation.borrow,
+                      fee: installments.reduce((sum, { fee }) => sum + fee, 0),
+                      rate: installments.reduce((sum, { rate }) => sum + rate, 0) / installments.length,
+                      installments,
+                    },
+                    usdAmount,
+                  });
                 }
-                const raw = borrows?.get(operation.transactionHash)?.events;
-                if (!raw) continue;
-                const sorted = raw.toSorted((a, b) => Number(a.maturity) - Number(b.maturity));
-                const installments = sorted.flatMap((event, n) => {
-                  const installment = borrow.installments[n];
+                const [first] = operations;
+                if (!first) return;
+                return {
+                  ...panda.output,
+                  currency: first.currency,
+                  amount: operations.reduce((sum, { amount }) => sum + amount, 0),
+                  cardId,
+                  lastFour,
+                  operations,
+                  usdAmount: operations.reduce((sum, { usdAmount }) => sum + usdAmount, 0),
+                };
+              }
+
+              if (hashes.length !== 1) throw new Error("cryptomate transactions need to have only one hash");
+              const hash = hashes[0];
+              const borrow = borrows?.get(hash as Hash);
+              const filtered =
+                maturity === undefined || !borrow
+                  ? borrow?.events
+                  : borrow.events.filter(({ maturity: m }) => Number(m) === maturity);
+              if (maturity !== undefined && borrow && filtered?.length === 0) return;
+              const events = !borrow || maturity === undefined || borrow.events.length <= 1 ? filtered : borrow.events;
+              const cryptomate = safeParse(
+                { 0: DebitActivity, 1: CreditActivity }[events?.length ?? 0] ?? InstallmentsActivity,
+                {
+                  ...(payload as object),
+                  hash,
+                  events,
+                  blockTimestamp: borrow?.blockNumber && timestamps.get(borrow.blockNumber),
+                },
+              );
+              if (cryptomate.success) {
+                if (maturity === undefined || pdf) return { ...cryptomate.output, cardId, lastFour };
+                if (!borrow) return;
+                if (borrow.events.length <= 1) return { ...cryptomate.output, cardId, lastFour };
+                if (!("borrow" in cryptomate.output) || !("installments" in cryptomate.output.borrow))
+                  return { ...cryptomate.output, cardId, lastFour };
+                const { borrow: outputBorrow } = cryptomate.output;
+                const sortedEvents = borrow.events.toSorted((a, b) => Number(a.maturity) - Number(b.maturity));
+                const installments = sortedEvents.flatMap((event, n) => {
+                  const installment = outputBorrow.installments[n];
                   if (Number(event.maturity) !== maturity || !installment) return [];
                   return [installment];
                 });
-                if (installments.length === 0) continue;
-                const usdAmount = raw.reduce(
+                if (installments.length === 0) return;
+                const usdAmount = borrow.events.reduce(
                   (sum, { assets, maturity: m }) => (Number(m) === maturity ? sum + Number(assets) / 1e6 : sum),
                   0,
                 );
-                const exchangeRate = operation.usdAmount === 0 ? 1 : operation.amount / operation.usdAmount;
-                operations.push({
-                  ...operation,
+                const exchangeRate =
+                  cryptomate.output.usdAmount === 0 ? 1 : cryptomate.output.amount / cryptomate.output.usdAmount;
+                return {
+                  ...cryptomate.output,
                   amount: usdAmount * exchangeRate,
                   borrow: {
-                    ...operation.borrow,
+                    ...outputBorrow,
                     fee: installments.reduce((sum, { fee }) => sum + fee, 0),
                     rate: installments.reduce((sum, { rate }) => sum + rate, 0) / installments.length,
                     installments,
                   },
+                  cardId,
+                  lastFour,
                   usdAmount,
-                });
+                };
               }
-              const [first] = operations;
-              if (!first) return;
-              return {
-                ...panda.output,
-                currency: first.currency,
-                amount: operations.reduce((sum, { amount }) => sum + amount, 0),
-                cardId,
-                lastFour,
-                operations,
-                usdAmount: operations.reduce((sum, { usdAmount }) => sum + usdAmount, 0),
-              };
-            }
-
-            if (hashes.length !== 1) throw new Error("cryptomate transactions need to have only one hash");
-            const hash = hashes[0];
-            const borrow = borrows?.get(hash as Hash);
-            const filtered =
-              maturity === undefined || !borrow
-                ? borrow?.events
-                : borrow.events.filter(({ maturity: m }) => Number(m) === maturity);
-            if (maturity !== undefined && borrow && filtered?.length === 0) return;
-            const events = !borrow || maturity === undefined || borrow.events.length <= 1 ? filtered : borrow.events;
-            const cryptomate = safeParse(
-              { 0: DebitActivity, 1: CreditActivity }[events?.length ?? 0] ?? InstallmentsActivity,
-              {
-                ...(payload as object),
-                hash,
-                events,
-                blockTimestamp: borrow?.blockNumber && timestamps.get(borrow.blockNumber),
-              },
-            );
-            if (cryptomate.success) {
-              if (maturity === undefined || pdf) return { ...cryptomate.output, cardId, lastFour };
-              if (!borrow) return;
-              if (borrow.events.length <= 1) return { ...cryptomate.output, cardId, lastFour };
-              if (!("borrow" in cryptomate.output) || !("installments" in cryptomate.output.borrow))
-                return { ...cryptomate.output, cardId, lastFour };
-              const { borrow: outputBorrow } = cryptomate.output;
-              const sortedEvents = borrow.events.toSorted((a, b) => Number(a.maturity) - Number(b.maturity));
-              const installments = sortedEvents.flatMap((event, n) => {
-                const installment = outputBorrow.installments[n];
-                if (Number(event.maturity) !== maturity || !installment) return [];
-                return [installment];
-              });
-              if (installments.length === 0) return;
-              const usdAmount = borrow.events.reduce(
-                (sum, { assets, maturity: m }) => (Number(m) === maturity ? sum + Number(assets) / 1e6 : sum),
-                0,
-              );
-              const exchangeRate =
-                cryptomate.output.usdAmount === 0 ? 1 : cryptomate.output.amount / cryptomate.output.usdAmount;
-              return {
-                ...cryptomate.output,
-                amount: usdAmount * exchangeRate,
-                borrow: {
-                  ...outputBorrow,
-                  fee: installments.reduce((sum, { fee }) => sum + fee, 0),
-                  rate: installments.reduce((sum, { rate }) => sum + rate, 0) / installments.length,
-                  installments,
+              captureException(new Error("bad transaction"), {
+                level: "error",
+                contexts: {
+                  cryptomate: { success: cryptomate.success, ...flatten(cryptomate.issues) },
+                  panda: { success: panda.success, ...flatten(panda.issues) },
                 },
-                cardId,
-                lastFour,
-                usdAmount,
-              };
-            }
-            captureException(new Error("bad transaction"), {
-              level: "error",
-              contexts: {
-                cryptomate: { success: cryptomate.success, ...flatten(cryptomate.issues) },
-                panda: { success: panda.success, ...flatten(panda.issues) },
-              },
-            });
-          }),
+              });
+            }),
+          ),
         ),
         ...pays.map(({ amount, createdAt, credit, funding, hash, id, ...pay }) => {
           const trimmed = maturity !== undefined && !pdf;
@@ -1587,3 +1589,13 @@ export type OnchainActivity = InferOutput<typeof OnchainActivity>;
 export type PandaActivity = InferOutput<typeof PandaActivity>;
 export type RepayActivity = InferOutput<typeof RepayActivity>;
 export type WithdrawActivity = InferOutput<typeof WithdrawActivity>;
+
+function contained<T, Result>(convert: (value: T) => Result) {
+  return (value: T) => {
+    try {
+      return convert(value);
+    } catch (error: unknown) {
+      captureException(error, { level: "error" });
+    }
+  };
+}

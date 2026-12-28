@@ -1205,6 +1205,30 @@ describe.concurrent("authenticated", () => {
       }
     });
 
+    it("skips a purchase that only holds a declined request", async () => {
+      const id = "declined-request-only";
+      await database.insert(transactions).values([
+        {
+          id,
+          cardId: "first-activity-card",
+          hashes: [zeroHash],
+          payload: { bodies: [{ action: "requested", status: "declined" }], type: "panda" },
+        },
+      ]);
+      try {
+        const response = await appClient.index.$get(
+          { query: { include: "card" } },
+          { headers: { "test-credential-id": "bob" } },
+        );
+
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toMatchObject(httpSerialize(activity));
+        expect(captureException).toHaveBeenCalledOnce();
+      } finally {
+        await database.delete(transactions).where(eq(transactions.id, id));
+      }
+    });
+
     it("filters by maturity", async () => {
       expect.hasAssertions();
       const response = await appClient.index.$get(
