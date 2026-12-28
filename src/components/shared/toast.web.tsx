@@ -31,7 +31,7 @@ export default function Toaster() {
       {({ toast: item }) => (
         <Toast
           toast={item}
-          className="mx-auto flex min-h-11 w-fit max-w-full items-center gap-2 rounded-full bg-foreground px-4.5 py-2.5 shadow-none"
+          className="mx-auto flex min-h-11 w-max max-w-[min(var(--toast-width),calc(100vw-2rem))] items-center gap-2 rounded-full bg-foreground px-4.5 py-2.5 shadow-none"
         >
           {item.content.indicator}
           <Toast.Content>
