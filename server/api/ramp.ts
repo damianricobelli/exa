@@ -177,7 +177,7 @@ export default function route({
       describeRoute({
         summary: "Get ramp providers",
         description:
-          "Get the onramp and offramp currencies and the onboarding status of the authenticated user in each provider. `include` limits the response to the given providers and directions, and names the directions `on` and `off`, also in `kycCurrencies` and `reviewCurrencies`. Without it, the response lists the bridge onramp and offramp and the manteca onramp, with their `onramp` and `offramp` names.",
+          "Get the onramp and offramp currencies and the onboarding status of the authenticated user in each provider. `include` limits the response to the given providers and directions, and names the directions `on` and `off`, also in `kycCurrencies` and `reviewCurrencies`. With `bridge-on`, `unavailableCurrencies` lists the currencies bridge doesn't offer in the country of the user. Without it, the response lists the bridge onramp and offramp and the manteca onramp, with their `onramp` and `offramp` names.",
         tags: ["Ramp"],
         security: [{ credentialAuth: [] }],
         responses: {
@@ -305,6 +305,11 @@ export default function route({
                       ...(bridgeOn && { on: bridgeProvider.reviewCurrencies.onramp }),
                       ...(bridgeOff && { off: bridgeProvider.reviewCurrencies.offramp }),
                     },
+                  }),
+                ...(bridgeOn &&
+                  "unavailableCurrencies" in bridgeProvider &&
+                  bridgeProvider.unavailableCurrencies && {
+                    unavailableCurrencies: { on: bridgeProvider.unavailableCurrencies.onramp },
                   }),
                 ...("futureRequirement" in bridgeProvider &&
                   bridgeProvider.futureRequirement && { futureRequirement: bridgeProvider.futureRequirement }),
@@ -2943,6 +2948,7 @@ const ProviderInfo = variant("provider", [
     reviewCurrencies: optional(
       object({ onramp: array(picklist(fiatCurrencies)), offramp: array(picklist(fiatCurrencies)) }),
     ),
+    unavailableCurrencies: optional(object({ onramp: array(picklist(fiatCurrencies)) })),
   }),
 ]);
 
@@ -2969,6 +2975,7 @@ const ProviderSides = object({
       reviewCurrencies: optional(
         object({ on: optional(array(picklist(fiatCurrencies))), off: optional(array(picklist(fiatCurrencies))) }),
       ),
+      unavailableCurrencies: optional(object({ on: array(picklist(fiatCurrencies)) })),
     }),
   ),
 });

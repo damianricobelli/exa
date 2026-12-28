@@ -1124,6 +1124,13 @@ export default function bridge(key: string, url: string) {
         ].filter((currency) => !offramp.includes(currency) && !fix?.kycCurrencies.offramp.includes(currency)),
       };
 
+      const unavailable = [
+        ...new Set(
+          bridgeUser.endorsements
+            .filter(({ requirements }) => requirements.issues.includes("endorsement_not_available_in_customers_region"))
+            .flatMap((endorsement) => fiat(endorsement.name, "onramp")),
+        ),
+      ].filter((currency) => !onramp.includes(currency));
       return {
         status: "ACTIVE" as const,
         onramp: { currencies: [...currencies.onramp, ...onramp] },
@@ -1131,6 +1138,7 @@ export default function bridge(key: string, url: string) {
         futureRequirement: requirement,
         ...fix,
         ...((reviewCurrencies.onramp.length > 0 || reviewCurrencies.offramp.length > 0) && { reviewCurrencies }),
+        ...(unavailable.length > 0 && { unavailableCurrencies: { onramp: unavailable } }),
       };
     }
 
@@ -1165,7 +1173,12 @@ export default function bridge(key: string, url: string) {
     } = await persona.getUnknownAccount(params.credentialId);
     if (!account) throw new Error("no persona account");
     if (account.attributes["country-code"] && denylist.has(account.attributes["country-code"])) {
-      return { onramp: { currencies: [] }, offramp: { currencies: [] }, status: "NOT_AVAILABLE" as const };
+      return {
+        onramp: { currencies: [] },
+        offramp: { currencies: [] },
+        status: "NOT_AVAILABLE" as const,
+        unavailableCurrencies: { onramp: [...fiatCurrencies] },
+      };
     }
     if (account.attributes.fields?.bridge_enable?.value !== true) {
       if (params.customerId) {
@@ -1196,6 +1209,7 @@ export default function bridge(key: string, url: string) {
       ...(countryCode === "GB" ? ["faster_payments" as const] : []),
     ];
 
+    const onramp = endorsements.flatMap((endorsement) => fiat(endorsement, "onramp"));
     return {
       status: "NOT_STARTED" as const,
       tosLink: await agreementLink(
@@ -1207,11 +1221,14 @@ export default function bridge(key: string, url: string) {
         })(),
       ),
       onramp: {
-        currencies: [...currencies.onramp, ...endorsements.flatMap((endorsement) => fiat(endorsement, "onramp"))],
+        currencies: [...currencies.onramp, ...onramp],
       },
       offramp: {
         currencies: [...currencies.offramp, ...endorsements.flatMap((endorsement) => fiat(endorsement, "offramp"))],
       },
+      ...(countryCode && {
+        unavailableCurrencies: { onramp: fiatCurrencies.filter((currency) => !onramp.includes(currency)) },
+      }),
     };
   }
   async function getQuote(from: "USD", to: (typeof quoteCurrencies)[number]) {

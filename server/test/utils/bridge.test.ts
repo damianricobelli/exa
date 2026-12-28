@@ -724,6 +724,7 @@ describe("bridge utils", () => {
           tosLink: "https://tos.link/agree",
           onramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
           offramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
+          unavailableCurrencies: { onramp: ["BRL", "GBP", "MXN"] },
         });
         expect(fetchSpy).toHaveBeenNthCalledWith(
           1,
@@ -2661,6 +2662,7 @@ describe("bridge utils", () => {
           onramp: { currencies: [...baseCurrencies, "USD"] },
           offramp: { currencies: [...baseCurrencies, "USD"] },
           futureRequirement: undefined,
+          unavailableCurrencies: { onramp: ["BRL"] },
         });
         expect(fetchSpy).toHaveBeenCalledOnce();
         expectNotApproved(endorsements);
@@ -2901,6 +2903,9 @@ describe("bridge utils", () => {
           onramp: { currencies: [...baseCurrencies, "USD"] },
           offramp: { currencies: [...baseCurrencies, "USD"] },
           futureRequirement: undefined,
+          ...(issues.some((issue) => issue === "endorsement_not_available_in_customers_region") && {
+            unavailableCurrencies: { onramp: ["BRL"] },
+          }),
         });
         expect(fetchSpy).toHaveBeenCalledOnce();
         expectNotApproved(endorsements);
@@ -3048,6 +3053,7 @@ describe("bridge utils", () => {
           tosLink: "https://tos.link/agree",
           onramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
           offramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
+          unavailableCurrencies: { onramp: ["BRL", "GBP", "MXN"] },
         });
         expect(captureException).not.toHaveBeenCalled();
         expect(setContext).not.toHaveBeenCalled();
@@ -3073,6 +3079,7 @@ describe("bridge utils", () => {
           tosLink: "https://tos.link/agree",
           onramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
           offramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
+          unavailableCurrencies: { onramp: ["BRL", "GBP", "MXN"] },
         });
         expect(persona.getDocumentForBridge).not.toHaveBeenCalled();
         expect(captureException).not.toHaveBeenCalled();
@@ -3090,6 +3097,7 @@ describe("bridge utils", () => {
           tosLink: "https://tos.link/agree",
           onramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
           offramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
+          unavailableCurrencies: { onramp: ["BRL", "GBP", "MXN"] },
         });
         expect(captureException).not.toHaveBeenCalled();
       });
@@ -3211,6 +3219,7 @@ describe("bridge utils", () => {
           onramp: { currencies: [] },
           offramp: { currencies: [] },
           status: "NOT_AVAILABLE",
+          unavailableCurrencies: { onramp: ["BRL", "EUR", "GBP", "MXN", "USD"] },
         });
         expect(fetchSpy).not.toHaveBeenCalled();
       });
@@ -3314,6 +3323,7 @@ describe("bridge utils", () => {
             tosLink: "https://tos.link/agree",
             onramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
             offramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
+            unavailableCurrencies: { onramp: ["BRL", "GBP", "MXN"] },
           });
           expect(captureException).not.toHaveBeenCalled();
         },
@@ -3338,6 +3348,7 @@ describe("bridge utils", () => {
           tosLink: "https://tos.link/agree",
           onramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
           offramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
+          unavailableCurrencies: { onramp: ["BRL", "GBP", "MXN"] },
         });
         expect(captureException).not.toHaveBeenCalled();
       });
@@ -3385,6 +3396,7 @@ describe("bridge utils", () => {
           tosLink: "https://tos.link/agree",
           onramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
           offramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
+          unavailableCurrencies: { onramp: ["BRL", "GBP", "MXN"] },
         });
       });
 
@@ -3442,6 +3454,7 @@ describe("bridge utils", () => {
           tosLink: "https://tos.link/agree",
           onramp: { currencies: [...baseCurrencies, "USD", "EUR", "MXN"] },
           offramp: { currencies: [...baseCurrencies, "USD", "EUR", "MXN"] },
+          unavailableCurrencies: { onramp: ["BRL", "GBP"] },
         });
       });
 
@@ -3464,6 +3477,7 @@ describe("bridge utils", () => {
           tosLink: "https://tos.link/agree",
           onramp: { currencies: [...baseCurrencies, "USD", "EUR", "BRL"] },
           offramp: { currencies: [...baseCurrencies, "USD", "EUR", "BRL"] },
+          unavailableCurrencies: { onramp: ["GBP", "MXN"] },
         });
       });
 
@@ -3486,6 +3500,7 @@ describe("bridge utils", () => {
           tosLink: "https://tos.link/agree",
           onramp: { currencies: [...baseCurrencies, "USD", "EUR", "GBP"] },
           offramp: { currencies: [...baseCurrencies, "USD", "EUR", "GBP"] },
+          unavailableCurrencies: { onramp: ["BRL", "MXN"] },
         });
       });
 
@@ -3537,6 +3552,7 @@ describe("bridge utils", () => {
           tosLink: "https://tos.link/agree",
           onramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
           offramp: { currencies: [...baseCurrencies, "USD", "EUR"] },
+          unavailableCurrencies: { onramp: ["BRL", "GBP", "MXN"] },
         });
       });
     });

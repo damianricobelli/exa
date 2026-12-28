@@ -252,6 +252,7 @@ describe("ramp api", () => {
         kycLink: "https://bridge.test/kyc",
         kycCurrencies: { onramp: ["EUR"], offramp: ["MXN"] },
         reviewCurrencies: { onramp: ["GBP"], offramp: ["BRL"] },
+        unavailableCurrencies: { onramp: ["MXN"] },
       });
 
       const response = await appClient.index.$get(
@@ -275,6 +276,7 @@ describe("ramp api", () => {
           kycLink: "https://bridge.test/kyc",
           kycCurrencies: { on: ["EUR"], off: ["MXN"] },
           reviewCurrencies: { on: ["GBP"], off: ["BRL"] },
+          unavailableCurrencies: { on: ["MXN"] },
         },
       });
     });
