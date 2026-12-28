@@ -1,6 +1,7 @@
 import "./utils/clock";
 import "./utils/polyfill";
 import "./utils/debug";
+import "./utils/mount";
 
 import "expo-router/entry";
 
