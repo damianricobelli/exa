@@ -344,69 +344,71 @@ export default function AssetSelection() {
           )}
         </View>
         {chips.length > 0 && (
-          <ScrollView
-            horizontal
-            className="grow-0 shrink-0"
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View className="flex-row gap-2 items-center px-5">
-              {(advanced && locked === undefined
-                ? [...pills.slice(0, 2), "stocks" as const, ...pills.slice(2)]
-                : pills
-              ).map((item) =>
-                item === "stocks" ? (
-                  <Chip
-                    key={item}
-                    disabled={!compatible(base.id)}
-                    icon={<ChartNoAxesCombined size={16} className="text-foreground" />}
-                    label={t("Stocks")}
-                    selected={filter === "stocks"}
-                    onPress={() => {
-                      if (!compatible(base.id)) {
-                        setBlocked({
-                          compatible: false,
-                          id: base.id,
-                          name: chains?.find((known) => known.id === base.id)?.name ?? base.name,
-                        });
-                        return;
+          <View className="shrink-0">
+            <ScrollView
+              horizontal
+              className="grow-0 shrink-0"
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View className="flex-row gap-2 items-center px-5">
+                {(advanced && locked === undefined
+                  ? [...pills.slice(0, 2), "stocks" as const, ...pills.slice(2)]
+                  : pills
+                ).map((item) =>
+                  item === "stocks" ? (
+                    <Chip
+                      key={item}
+                      disabled={!compatible(base.id)}
+                      icon={<ChartNoAxesCombined size={16} className="text-foreground" />}
+                      label={t("Stocks")}
+                      selected={filter === "stocks"}
+                      onPress={() => {
+                        if (!compatible(base.id)) {
+                          setBlocked({
+                            compatible: false,
+                            id: base.id,
+                            name: chains?.find((known) => known.id === base.id)?.name ?? base.name,
+                          });
+                          return;
+                        }
+                        setFilter(filter === "stocks" ? undefined : "stocks");
+                      }}
+                    />
+                  ) : (
+                    <Chip
+                      key={item.id}
+                      disabled={item.disabled}
+                      icon={<ChainLogo chainId={item.id} size={16} />}
+                      label={item.name}
+                      selected={filter === item.id}
+                      onPress={
+                        locked === undefined || item.disabled
+                          ? () => {
+                              if (item.disabled) {
+                                setBlocked({ compatible: compatible(item.id), id: item.id, name: item.name });
+                                return;
+                              }
+                              setFilter(filter === item.id ? undefined : item.id);
+                            }
+                          : undefined
                       }
-                      setFilter(filter === "stocks" ? undefined : "stocks");
+                    />
+                  ),
+                )}
+                {chips.length > pills.length && (
+                  <Chip
+                    icon={<Ellipsis size={16} className="text-foreground" />}
+                    label={t("More")}
+                    selected={false}
+                    onPress={() => {
+                      setNetworks(true);
                     }}
                   />
-                ) : (
-                  <Chip
-                    key={item.id}
-                    disabled={item.disabled}
-                    icon={<ChainLogo chainId={item.id} size={16} />}
-                    label={item.name}
-                    selected={filter === item.id}
-                    onPress={
-                      locked === undefined || item.disabled
-                        ? () => {
-                            if (item.disabled) {
-                              setBlocked({ compatible: compatible(item.id), id: item.id, name: item.name });
-                              return;
-                            }
-                            setFilter(filter === item.id ? undefined : item.id);
-                          }
-                        : undefined
-                    }
-                  />
-                ),
-              )}
-              {chips.length > pills.length && (
-                <Chip
-                  icon={<Ellipsis size={16} className="text-foreground" />}
-                  label={t("More")}
-                  selected={false}
-                  onPress={() => {
-                    setNetworks(true);
-                  }}
-                />
-              )}
-            </View>
-          </ScrollView>
+                )}
+              </View>
+            </ScrollView>
+          </View>
         )}
         {locked !== undefined &&
           !search &&
