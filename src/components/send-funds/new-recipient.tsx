@@ -26,6 +26,7 @@ import {
   sortCode,
   text,
   ukAccount,
+  useFieldFocus,
   validator,
   wireReference,
   type FieldConfig,
@@ -176,6 +177,7 @@ export default function NewRecipient() {
   const currentCountry = useSelector(form.store, ({ values }) => values.address_country ?? "");
 
   const visibleFields = build ? build({ ownerType: currentOwnerType, variant: currentVariant }) : [];
+  const focus = useFieldFocus(visibleFields);
 
   const canContinue = useSelector(form.store, ({ values, fieldMeta }) => {
     return visibleFields.every((field) => {
@@ -284,6 +286,7 @@ export default function NewRecipient() {
                     <BRCodeField value={value} name={code.ownerName} />
                   ) : (
                     <FieldInput
+                      {...focus(field.path)}
                       field={field}
                       value={value}
                       country={currentCountry}

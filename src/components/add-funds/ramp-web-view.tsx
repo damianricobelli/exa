@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { WebView } from "react-native-webview";
 
 import reportError from "../../utils/report-error";
 import useCover from "../../utils/use-cover";
+import Spinner from "../shared/spinner";
 
 export default function RampWebView({
   uri,
@@ -18,6 +19,7 @@ export default function RampWebView({
   uri: string;
 }) {
   useCover(true);
+  const [loading, setLoading] = useState(true);
   const redirectedRef = useRef(false);
   const handleRedirect = useCallback(
     (url: string, done: boolean) => {
@@ -44,6 +46,11 @@ export default function RampWebView({
     window.addEventListener("message", listener);
     return () => window.removeEventListener("message", listener);
   }, [handleRedirect, onError, redirectURL, uri]);
+  const placeholder = loading && (
+    <View className="absolute inset-0 items-center justify-center bg-background">
+      <Spinner size="lg" className="text-link" />
+    </View>
+  );
   if (Platform.OS === "web") {
     const widget = new URL(uri);
     const embed = widget.hostname.endsWith(".withpersona.com") && widget.pathname === "/verify"; // cspell:ignore withpersona
@@ -51,39 +58,52 @@ export default function RampWebView({
       widget.pathname = "/widget";
       widget.searchParams.set("iframe-origin", window.location.origin);
     }
-    return React.createElement("iframe", {
+    const frame = React.createElement("iframe", {
       ref: frameRef,
       src: embed ? widget.href : uri,
       allow: embed ? "camera; microphone" : undefined,
       style: { flex: 1, border: "none", width: "100%", height: "100%" },
       onLoad: (event: SyntheticEvent<HTMLIFrameElement>) => {
+        setLoading(false);
         try {
           const url = event.currentTarget.contentWindow?.location.href;
           if (url?.startsWith(redirectURL)) handleRedirect(url, completed(url));
         } catch {} // eslint-disable-line no-empty -- cross-origin expected
       },
     });
+    return (
+      <View className="flex-1">
+        {frame}
+        {placeholder}
+      </View>
+    );
   }
   return (
-    <WebView
-      source={{ uri }}
-      style={{ flex: 1 }}
-      onShouldStartLoadWithRequest={(request) => {
-        if (request.url.startsWith(redirectURL)) {
-          handleRedirect(request.url, completed(request.url));
-          return false;
-        }
-        return true;
-      }}
-      onError={({ nativeEvent }) => {
-        onError?.();
-        report(nativeEvent.url, nativeEvent.description);
-      }}
-      onHttpError={({ nativeEvent }) => {
-        onError?.();
-        report(nativeEvent.url, nativeEvent.statusCode);
-      }}
-    />
+    <View className="flex-1">
+      <WebView
+        source={{ uri }}
+        style={{ flex: 1 }}
+        onLoadEnd={() => {
+          setLoading(false);
+        }}
+        onShouldStartLoadWithRequest={(request) => {
+          if (request.url.startsWith(redirectURL)) {
+            handleRedirect(request.url, completed(request.url));
+            return false;
+          }
+          return true;
+        }}
+        onError={({ nativeEvent }) => {
+          onError?.();
+          report(nativeEvent.url, nativeEvent.description);
+        }}
+        onHttpError={({ nativeEvent }) => {
+          onError?.();
+          report(nativeEvent.url, nativeEvent.statusCode);
+        }}
+      />
+      {placeholder}
+    </View>
   );
 }
 

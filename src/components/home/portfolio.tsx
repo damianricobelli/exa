@@ -770,7 +770,7 @@ export default function Portfolio() {
                   router.navigate({ pathname: "/explore", params: tab === "stocks" ? { filter: "stocks" } : {} });
                 }}
               >
-                <Button.Label className="text-body">{t("Explore")}</Button.Label>
+                <Button.Label>{t("Explore")}</Button.Label>
               </Button>
             )}
           </View>

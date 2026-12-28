@@ -58,7 +58,6 @@ export default function ModalSheet({
       draggable={dismissible}
       grabber={dismissible}
       backgroundColor={surface ?? background}
-      cornerRadius={36}
       insetAdjustment="never"
       scrollableRef={scrollRef}
       style={heightPercent ? { flex: 1 } : undefined}

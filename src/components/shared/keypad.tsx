@@ -1,12 +1,13 @@
 import React, { useEffect, useEffectEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, useWindowDimensions, View } from "react-native";
 
 import { selectionAsync } from "expo-haptics";
 import { useIsFocused } from "expo-router";
 
 import Text from "./text";
 import { Delete } from "../../generated/icons/delete";
+import cn from "../../utils/cn";
 import reportError from "../../utils/report-error";
 import separatorOf from "../../utils/separator-of";
 
@@ -24,6 +25,7 @@ export default function Keypad({
     i18n: { language },
   } = useTranslation();
   const focused = useIsFocused();
+  const { height } = useWindowDimensions();
   function press(key: string) {
     const next = typed(value, key, decimals);
     if (next !== value) onChange(next);
@@ -50,7 +52,10 @@ export default function Keypad({
               key={key}
               role="button"
               aria-label={key === "Backspace" ? t("Delete") : key === "." ? t("Decimal separator") : key}
-              className="h-14 flex-1 items-center justify-center rounded-2xl transition-transform active:scale-[0.97] active:bg-surface web:hover:bg-surface"
+              className={cn(
+                "h-14 flex-1 items-center justify-center rounded-2xl transition-transform active:scale-[0.97] active:bg-surface web:hover:bg-surface",
+                height < 700 && "h-12",
+              )}
               onPressIn={() => {
                 selectionAsync().catch(reportError);
               }}

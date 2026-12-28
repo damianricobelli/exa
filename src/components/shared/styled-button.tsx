@@ -33,15 +33,15 @@ export default function Button({
       {...properties}
     >
       {loading && <Spinner size="md" className={labels[variant]} />}
-      <IdleContext value={idle}>{children}</IdleContext>
+      <ToneContext value={idle ? "text-subtle" : labels[variant]}>{children}</ToneContext>
     </HeroButton>
   );
 }
 
-const IdleContext = createContext(false);
+const ToneContext = createContext<"text-subtle" | (typeof labels)[Variant]>(labels.primary);
 
 function Label({ className, ...properties }: ComponentProps<typeof HeroButton.Label>) {
-  return <HeroButton.Label className={cn(label, use(IdleContext) && "text-subtle", className)} {...properties} />;
+  return <HeroButton.Label className={cn(label, use(ToneContext), className)} {...properties} />;
 }
 
 Button.Label = Label;

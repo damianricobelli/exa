@@ -177,7 +177,7 @@ function Purchase({ item }: { item: Extract<ActivityItem, { type: "card" | "pand
               setLearn(true);
             }}
           >
-            <Button.Label className="text-body">{t("How to avoid it")}</Button.Label>
+            <Button.Label>{t("How to avoid it")}</Button.Label>
           </Button>
         </View>
       )}

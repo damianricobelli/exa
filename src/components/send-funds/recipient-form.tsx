@@ -1,6 +1,6 @@
-import React, { type ComponentProps } from "react";
+import React, { useRef, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 import { check, length, maxLength, minLength, pipe, regex, safeParse, string } from "valibot";
@@ -218,19 +218,39 @@ function SelectField({
   );
 }
 
+export function useFieldFocus(fields: FieldConfig[]) {
+  const inputsRef = useRef(new Map<string, null | { focus: () => void }>());
+  return (path: string) => {
+    const next = fields[fields.findIndex((field) => field.path === path) + 1];
+    return {
+      ref: (input: null | { focus: () => void }) => {
+        inputsRef.current.set(path, input);
+      },
+      onNext:
+        Platform.OS !== "web" && next?.kind === "text" && !next.options
+          ? () => inputsRef.current.get(next.path)?.focus()
+          : undefined,
+    };
+  };
+}
+
 export function FieldInput({
+  ref,
   field,
   value,
   country,
   onBlur,
   onChange,
+  onNext,
   onOpen,
 }: {
   country: string;
   field: FieldConfig;
   onBlur?: () => void;
   onChange: (text: string) => void;
+  onNext?: () => void;
   onOpen: () => void;
+  ref?: (input: null | { focus: () => void }) => void;
   value: string;
 }) {
   const {
@@ -256,10 +276,15 @@ export function FieldInput({
     const Entry = field.inputMode === "numeric" ? NumberInput : Input;
     return (
       <Entry
+        ref={ref}
         aria-label={label}
         autoCapitalize={field.autoCapitalize ?? "words"}
         className={field.multiline ? "h-auto min-h-24 py-4" : undefined}
         multiline={field.multiline}
+        enterKeyHint={onNext && !field.multiline ? "next" : undefined}
+        inputAccessoryViewButtonLabel={t("Next")}
+        submitBehavior={onNext && !field.multiline ? "submit" : undefined}
+        onSubmitEditing={field.multiline ? undefined : onNext}
         value={value}
         onBlur={onBlur}
         onChangeText={onChange}

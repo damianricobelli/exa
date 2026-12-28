@@ -14,6 +14,7 @@ import {
   nest,
   optionsFor,
   routing,
+  useFieldFocus,
   validator,
   type FieldConfig,
 } from "./recipient-form";
@@ -72,6 +73,7 @@ export default function EditRecipient() {
     : [];
   const address = addressFields(isUSD ? { optionalGroup: true } : {});
   const fields = [...accountFields, ...address];
+  const focus = useFieldFocus(fields);
   const sections: { fields: FieldConfig[]; subtitle?: ParseKeys; title?: ParseKeys }[] = isUSD
     ? [
         { title: "Account details", fields: accountFields },
@@ -187,6 +189,7 @@ export default function EditRecipient() {
                     error={meta.isBlurred && typeof meta.errors[0] === "string" ? meta.errors[0] : undefined}
                   >
                     <FieldInput
+                      {...focus(field.path)}
                       field={field}
                       value={value}
                       country={currentCountry}
