@@ -40,6 +40,7 @@ import { credentials, transactions } from "../database/schema";
 import t, { f } from "../i18n";
 import bodyLimit from "../middleware/body-limit";
 import { block } from "../utils/bridge-block";
+import { DepositDetails, recordDeposit } from "../utils/bridge-deposit";
 import { emit } from "../utils/events";
 import { bridgeCurrencies, publicKey } from "../utils/ramps/bridge";
 import { Amount } from "../utils/ramps/manteca";
@@ -148,6 +149,7 @@ export default function hook({
             object({ type: literal("activation"), id: string(), customer_id: string() }),
             object({ type: literal("deactivation"), id: string(), customer_id: string() }),
             object({
+              ...DepositDetails,
               amount: string(),
               currency: picklist(bridgeCurrencies),
               customer_id: string(),
@@ -156,13 +158,17 @@ export default function hook({
               type: literal("funds_received"),
             }),
             object({
+              ...DepositDetails,
               type: literal("funds_scheduled"),
+              currency: optional(picklist(bridgeCurrencies)),
               id: string(),
               customer_id: string(),
               deposit_id: nullish(string()),
             }),
             object({
+              ...DepositDetails,
               type: literal("in_review"),
+              currency: optional(picklist(bridgeCurrencies)),
               id: string(),
               customer_id: string(),
               deposit_id: nullish(string()),
@@ -184,7 +190,38 @@ export default function hook({
               type: literal("payment_submitted"),
               receipt: object({ initial_amount: string() }),
             }),
-            object({ type: literal("refund"), id: string(), customer_id: string(), deposit_id: nullish(string()) }),
+            object({
+              ...DepositDetails,
+              type: literal("refund"),
+              currency: optional(picklist(bridgeCurrencies)),
+              id: string(),
+              customer_id: string(),
+              deposit_id: nullish(string()),
+            }),
+            object({
+              ...DepositDetails,
+              type: literal("refund_failed"),
+              currency: optional(picklist(bridgeCurrencies)),
+              id: string(),
+              customer_id: string(),
+              deposit_id: nullish(string()),
+            }),
+            object({
+              ...DepositDetails,
+              type: literal("refund_in_flight"),
+              currency: optional(picklist(bridgeCurrencies)),
+              id: string(),
+              customer_id: string(),
+              deposit_id: nullish(string()),
+            }),
+            object({
+              ...DepositDetails,
+              type: literal("refunded"),
+              currency: optional(picklist(bridgeCurrencies)),
+              id: string(),
+              customer_id: string(),
+              deposit_id: nullish(string()),
+            }),
           ]),
         }),
         object({ event_type: literal("virtual_account.activity.updated"), event_object: unknown() }),
@@ -401,6 +438,16 @@ export default function hook({
             .catch((error: unknown) => captureException(error, { level: "error" }));
           return c.json({ code: "ok" }, 200);
         case "virtual_account.activity.created":
+          switch (payload.event_object.type) {
+            case "account_update":
+            case "activation":
+            case "deactivation":
+            case "microdeposit":
+              break;
+            default:
+              await recordDeposit(database, credential.id, payload.event_object);
+              emit(redis, account, "activity");
+          }
           if (payload.event_object.type === "funds_received") {
             const event = payload.event_object;
             bridge
@@ -427,6 +474,24 @@ export default function hook({
                     })
                   : undefined,
               )
+              .catch((error: unknown) => captureException(error, { level: "error" }));
+          }
+          if (payload.event_object.type === "refunded") {
+            const { amount, currency, deposit_id: depositId, id } = payload.event_object;
+            onesignal
+              .sendPushNotification({
+                userId: account,
+                headings: t("Deposit returned"),
+                contents:
+                  amount && currency
+                    ? t("{{amount}} {{asset}} went back to the account they came from", {
+                        amount: f(amount),
+                        asset: currency.toUpperCase(),
+                      })
+                    : t("The money went back to the account it came from"),
+                idempotencyKey: v5(`https://exact.ly/bridge-deposit/${depositId ?? id}/refunded`, v5.URL),
+                topic: depositId ? `bridge-deposit/${depositId}` : undefined,
+              })
               .catch((error: unknown) => captureException(error, { level: "error" }));
           }
           if (payload.event_object.type === "payment_submitted") {

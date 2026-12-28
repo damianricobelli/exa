@@ -70,5 +70,8 @@
   "{{symbol}} sent to {{recipient}}": "{{symbol}} enviados para {{recipient}}",
   "{{refundAmount}} USDC from {{merchantName}} have been refunded to your account": "{{refundAmount}} USDC de {{merchantName}} foram reembolsados para sua conta",
   "Scheduled send": "Envio programado",
-  "Confirm with your passkey to send {{amount}} to {{recipient}}": "Confirme com sua passkey para enviar {{amount}} para {{recipient}}"
+  "Confirm with your passkey to send {{amount}} to {{recipient}}": "Confirme com sua passkey para enviar {{amount}} para {{recipient}}",
+  "Deposit returned": "Depósito devolvido",
+  "{{amount}} {{asset}} went back to the account they came from": "{{amount}} {{asset}} voltaram para a conta de origem",
+  "The money went back to the account it came from": "O dinheiro voltou para a conta de origem"
 }

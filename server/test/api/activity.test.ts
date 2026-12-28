@@ -1726,6 +1726,46 @@ describe.concurrent("authenticated", () => {
       ]);
     });
 
+    it("returns bank deposits only when included", async () => {
+      const id = "bank-deposit";
+      const timestamp = new Date().toISOString();
+      await database.insert(transactions).values({
+        id,
+        credentialId: "bob",
+        hashes: [],
+        payload: {
+          type: "deposit",
+          provider: "bridge",
+          status: "received",
+          stage: 1,
+          amount: 120,
+          currency: "USD",
+          createdAt: timestamp,
+        },
+      });
+      onTestFinished(() =>
+        database
+          .delete(transactions)
+          .where(eq(transactions.id, id))
+          .then(() => undefined),
+      );
+
+      const [included, everything] = await Promise.all(
+        [{ include: "deposit" as const }, undefined].map(async (query) => {
+          const response = await appClient.index.$get(query && { query }, {
+            headers: { "test-credential-id": "bob" },
+          });
+          return (await response.json()) as { id: string }[];
+        }),
+      );
+
+      expect(included).toStrictEqual([
+        { type: "deposit", id, timestamp, amount: 120, currency: "USD", status: "received" },
+      ]);
+      expect(everything?.map((item) => item.id)).not.toContain(id);
+      expect(captureException).not.toHaveBeenCalled();
+    });
+
     it("sorts same-block deposits by log index", async () => {
       const owner = createWalletClient({
         chain,

@@ -74,6 +74,7 @@ import { Address, Hash, type Hex } from "@exactly/common/validation";
 import { effectiveRate, WAD } from "@exactly/lib";
 
 import { cards, credentials, transactions } from "../database/schema";
+import { DepositReason, DepositStatus, openDeposits } from "../utils/bridge-deposit";
 import { collectors as cryptomateCollectors } from "../utils/cryptomate";
 import { declineKey, declineMessage, markup, collectors as pandaCollectors } from "../utils/panda";
 import publicClient from "../utils/public-client";
@@ -87,7 +88,7 @@ import type * as schema from "../database/schema";
 import type { Auth } from "../middleware/auth";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
-const ActivityTypes = picklist(["card", "pay", "received", "repay", "sent"]);
+const ActivityTypes = picklist(["card", "deposit", "pay", "received", "repay", "sent"]);
 
 const collectors = new Set([...cryptomateCollectors, ...pandaCollectors].map((a) => a.toLowerCase() as Hex));
 
@@ -101,6 +102,8 @@ export default function route({ auth, database }: { auth: Auth; database: NodePg
 Get the card purchases, deposits, repays, withdraws and pays of the authenticated user, newest first. A pay borrowed at a fixed rate carries its installments in the \`borrow\` of its operation, like a card purchase.
 
 \`include\` limits the activity to the given types. With \`maturity\`, card purchases, pays and repays are limited to that maturity, so only pays borrowed with an installment in it are left, and the response is a pdf statement when the request accepts \`application/pdf\`, with the card purchases and the pays borrowed in installments. When the request accepts \`text/csv\`, the response is the card purchases as csv, without declined ones. Send the IANA time zone of the device in the \`time-zone\` header to date statements and csv rows in it: statement purchases, payments and the period by day, the statement due date with its time and zone, and csv rows by second. Without it, or with a time zone the server doesn't know, they are in UTC.
+
+A bank deposit that hasn't reached the account is only returned when \`include\` has \`deposit\`. Its \`status\` is \`scheduled\` while the bank sends it, \`received\` or \`review\` before it is credited, \`returning\` while it goes back to its sender, \`returned\` once it did and \`failed\` when it couldn't be returned. It is left out once it is credited, when it shows as \`received\`.
 
 A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when the withdraw ran and updated by the provider's outcome, with the account it pays as \`destination\` and the holder of that account as \`name\` when they are known. When the bank could not be paid, \`rejected\` has the reason when the user can act on it, and \`support\` says the refund needs a person.
       `,
@@ -187,11 +190,13 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
       const pdf = accept === "application/pdf";
       function ignore(type: InferInput<typeof ActivityTypes>) {
         if (accept === "text/csv" && type !== "card") return true;
-        if (include === undefined) return type === "pay" && !pdf;
+        if (include === undefined) return type === "deposit" || (type === "pay" && !pdf);
         return Array.isArray(include) ? !include.includes(type) : include !== type;
       }
 
       const { credentialId } = c.req.valid("cookie");
+      const arriving = ignore("deposit") ? undefined : openDeposits(database, credentialId);
+      arriving?.catch(() => undefined);
       const credential = await database.query.credentials.findFirst({
         where: eq(credentials.id, credentialId),
         columns: { account: true },
@@ -890,6 +895,7 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
             contexts: { event: { ...event, timestamp } },
           });
         }),
+        ...((await arriving) ?? []),
       ]
         .filter(<T>(value: T | undefined): value is T => value !== undefined)
         .toSorted((a, b) => b.timestamp.localeCompare(a.timestamp) || collator.compare(b.id, a.id));
@@ -1112,6 +1118,17 @@ const Activity = array(
       rate: optional(number()),
       status: optional(picklist(syntheticStatuses)),
       refund: optional(picklist(withdrawStatuses)),
+    }),
+    object({
+      type: literal("deposit"),
+      id: string(),
+      timestamp: string(),
+      currency: string(),
+      amount: number(),
+      status: DepositStatus,
+      sender: optional(string()),
+      arrivesOn: optional(string()),
+      reason: optional(DepositReason),
     }),
     object({ ...Onchain, type: literal("received") }),
     object({ ...Onchain, type: literal("repay"), positionAmount: number() }),

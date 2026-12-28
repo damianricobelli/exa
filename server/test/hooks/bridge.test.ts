@@ -219,6 +219,57 @@ describe("bridge hook", () => {
     expect(captureException).not.toHaveBeenCalled();
   });
 
+  it("records and announces a returned deposit", async () => {
+    const event = {
+      event_type: "virtual_account.activity.created",
+      event_object: {
+        id: "evt_refunded",
+        type: "refunded",
+        amount: "98.76",
+        currency: "usd",
+        customer_id: "bridgeCustomerId",
+        deposit_id: "deposit_refunded",
+        source: { payment_rail: "ach_push", sender_name: "ACME INC" },
+        refund: { code: "300", reason: "Transaction Review", refunded_at: "2030-01-01T00:00:00.000Z" },
+      },
+    };
+    const response = await appClient.index.$post({
+      header: { "x-webhook-signature": createSignature(event) },
+      json: event as never,
+    });
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toStrictEqual({ code: "ok" });
+    await expect(
+      database.query.transactions.findFirst({ where: eq(transactions.id, "deposit_refunded") }),
+    ).resolves.toMatchObject({
+      credentialId: "bridge-test",
+      payload: { type: "deposit", status: "returned", amount: 98.76, currency: "USD", sender: "ACME INC" },
+    });
+    expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
+      userId: account,
+      headings: t("Deposit returned"),
+      contents: t("{{amount}} {{asset}} went back to the account they came from", { amount: f("98.76"), asset: "USD" }),
+      idempotencyKey: v5("https://exact.ly/bridge-deposit/deposit_refunded/refunded", v5.URL),
+      topic: "bridge-deposit/deposit_refunded",
+    });
+  });
+
+  it.each(["refund", "refund_failed", "refund_in_flight"])("accepts %s without a push", async (type) => {
+    const event = {
+      event_type: "virtual_account.activity.created",
+      event_object: { id: `evt_${type}`, type, customer_id: "bridgeCustomerId", deposit_id: null },
+    };
+    const response = await appClient.index.$post({
+      header: { "x-webhook-signature": createSignature(event) },
+      json: event as never,
+    });
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toStrictEqual({ code: "ok" });
+    expect(sendPushNotificationMock).not.toHaveBeenCalled();
+  });
+
   it("sends push notification on funds_received virtual account", async () => {
     vi.spyOn(segment, "track").mockReturnValue();
     const sendPushNotification = sendPushNotificationMock;
