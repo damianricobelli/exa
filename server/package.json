@@ -114,7 +114,7 @@
     "eslint": "catalog:",
     "eslint-config-universe": "^15.0.3",
     "eslint-plugin-drizzle": "^0.2.3",
-    "execa": "^9.6.1",
+    "execa": "^10.2.1",
     "istanbul-lib-coverage": "^3.2.2",
     "istanbul-lib-instrument": "^6.0.3",
     "istanbul-lib-report": "^3.0.1",
