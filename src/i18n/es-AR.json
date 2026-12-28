@@ -290,6 +290,7 @@
   "Point at the QR code of an address.": "Apuntá al QR de una dirección.",
   "You can move it as soon as your previous operation finishes.": "Vas a poder pasarla en cuanto termine tu operación anterior.",
   "This installment can't be moved right now. You can pay it or try again later.": "Ahora no se puede pasar esta cuota. Podés pagarla o probar más tarde.",
+  "Turn on Face ID or Touch ID in your phone's Settings to confirm.": "Activá Face ID o Touch ID en los Ajustes de tu teléfono para confirmar.",
   "Note, only you can see it": "Nota, solo la ves vos",
   "The card doesn't use {{asset}}. Convert it to spend it and raise your limit.": "La tarjeta no usa {{asset}}. Convertilo para gastarlo y sumar límite.",
   "The card doesn't use what you have on {{network}}. Move it to {{chain}} to spend it and raise your limit.": "La tarjeta no usa lo que tenés en {{network}}. Pasalo a {{chain}} para gastarlo y sumar límite.",

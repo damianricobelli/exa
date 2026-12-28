@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { startSpan } from "@sentry/react-native";
 import { hashKey, queryOptions, skipToken, useQuery } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import chain from "@exactly/common/generated/chain";
 
 import queryClient from "./query-client";
 import { classifyError } from "./report-error";
+import { toast } from "./toast";
 import exa from "./wagmi/exa";
 import waitForCalls, { UO_MAGIC_ID } from "./wait-for-calls";
 
@@ -16,6 +18,7 @@ import type { Span } from "@sentry/react-native";
 import type { Address, Hex } from "viem";
 
 export default function useSend(chainId: number, { key, spend }: { key?: readonly unknown[]; spend?: Spend } = {}) {
+  const { t } = useTranslation();
   const mountId = useId();
   const queryKey = ["send", chainId, ...(key ?? [mountId])];
   const { data: submitted } = useQuery<null | string>({ queryKey, queryFn: skipToken });
@@ -66,6 +69,12 @@ export default function useSend(chainId: number, { key, spend }: { key?: readonl
             queryClient.setQueryData(queryKey, result.id);
             onSent?.(result.id);
             return result.id;
+          })
+          .catch((error: unknown) => {
+            if (classifyError(error).biometric) {
+              toast.error(t("Turn on Face ID or Touch ID in your phone's Settings to confirm."));
+            }
+            throw error;
           })
           .finally(() => inflight.delete(inflightKey));
         inflight.set(inflightKey, pending);

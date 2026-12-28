@@ -172,7 +172,7 @@ function classify({ code, endpoint, message, name, reason, revert, rpc, status }
       (passkeyKnownPatterns.some((pattern) => pattern.test(message)) ||
         authPrefixes.some((prefix) => message.startsWith(prefix))));
   const passkeyWarning = passkeyKnown && !passkeyCancelled && !passkeyNotAllowed;
-  const biometric = code === "ERR_BIOMETRIC";
+  const biometric = code === "ERR_BIOMETRIC" || message?.includes("Biometrics must be enabled") === true;
   const walletRejected = status === "4001" || status === "5000";
   const walletIncomplete = message === "Wallet is not set up yet; complete onboarding first";
   const bundleCancelled = status === "5730";
@@ -242,6 +242,7 @@ function classify({ code, endpoint, message, name, reason, revert, rpc, status }
   return {
     androidPasskey,
     authKnown,
+    biometric,
     bundleCancelled,
     fingerprint: value,
     known,
