@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 
 import { Toast, toast } from "@heroui/react/toast";
 
@@ -7,9 +7,11 @@ import { CircleAlert } from "../../generated/icons/circle-alert";
 import { register } from "../../utils/toast";
 
 export default function Toaster() {
+  const [bottom, setBottom] = useState(gap);
   useEffect(
     () =>
       register((label, { action, failed, icon: Icon = failed ? CircleAlert : Check }) => {
+        setBottom(clearance());
         const id = toast(label, {
           indicator: <Icon size={18} className="text-background" />,
           timeout: action ? 5000 : failed ? 4000 : 2600,
@@ -27,7 +29,11 @@ export default function Toaster() {
     [],
   );
   return (
-    <Toast.Provider placement="bottom" className="bottom-28 desktop:bottom-7 [body:has(#update)_&]:desktop:bottom-22">
+    <Toast.Provider
+      placement="bottom"
+      style={{ "--clearance": `${bottom}px` } as React.CSSProperties}
+      className="bottom-(--clearance) desktop:bottom-7 [body:has(#update)_&]:desktop:bottom-22"
+    >
       {({ toast: item }) => (
         <Toast
           toast={item}
@@ -47,4 +53,16 @@ export default function Toaster() {
       )}
     </Toast.Provider>
   );
+}
+
+const gap = 112;
+
+function clearance() {
+  let bottom = gap;
+  for (const footer of Object.values(document.querySelectorAll<HTMLElement>(".page-footer"))) {
+    if (!footer.checkVisibility()) continue;
+    const { top } = footer.getBoundingClientRect();
+    if (top > 0 && top < window.innerHeight) bottom = Math.max(gap, window.innerHeight - top + 8);
+  }
+  return bottom;
 }
