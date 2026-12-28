@@ -14,7 +14,6 @@ import {
   decimal,
   digits,
   fallback,
-  fallback,
   finite,
   flatten,
   gtValue,
@@ -500,7 +499,7 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
                           quote: offramp.quote,
                           destination: offramp.destination ?? offramp.to,
                           name: offramp.holder?.name,
-                          rejected: offramp.rejected,
+                          rejected: is(Rejection, offramp.rejected) ? offramp.rejected : undefined,
                           ...(offramp.support !== undefined && { support: true }),
                         },
                       }),
@@ -1010,7 +1009,7 @@ const OfframpActivity = object({
   destination: optional(string()),
   to: optional(string()),
   holder: optional(object({ name: optional(string()) })),
-  rejected: optional(fallback(optional(Rejection))),
+  rejected: optional(string()),
   support: optional(string()),
 });
 
