@@ -101,7 +101,7 @@ export default function AssetRow({
     selectionAsync().catch(reportError);
     const address = external ? asset.address : asset.asset;
     if (split) {
-      router.navigate({ pathname: "/portfolio", params: { selected: `${chainId}:${address}` } });
+      router.navigate({ pathname: "/portfolio", params: { selected: assetKey(asset) } });
       return;
     }
     router.navigate({
@@ -140,6 +140,12 @@ export default function AssetRow({
       onPress={press}
     />
   );
+}
+
+export function assetKey(asset: PortfolioAsset) {
+  return asset.type === "external"
+    ? `${asset.chainId}:${asset.address}`
+    : `${asset.chainId}:${asset.asset}:${asset.market}`;
 }
 
 export function assetTitle(asset: PortfolioAsset, dollars: string) {

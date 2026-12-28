@@ -34,7 +34,7 @@ import useRecipients from "../../utils/use-recipients";
 import useSheet from "../../utils/use-sheet";
 import ActivityIcon from "../activity/activity-icon";
 import { activityTitle } from "../activity/activity-sheet";
-import { assetTitle } from "../home/asset-row";
+import { assetKey, assetTitle } from "../home/asset-row";
 import AssetLogo from "../shared/asset-logo";
 import Avatar from "../shared/avatar";
 import EmptyState from "../shared/empty-state";
@@ -208,7 +208,7 @@ function Results({ onClose }: { onClose: () => void }) {
             .map(({ asset, title }) => {
               const address = asset.type === "external" ? asset.address : asset.asset;
               return {
-                key: `${asset.chainId}:${address}`,
+                key: assetKey(asset),
                 icon: (
                   <AssetLogo
                     network

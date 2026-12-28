@@ -13,7 +13,7 @@ import chain, { alchemyChains, marketUSDCAddress } from "@exactly/common/generat
 import { Address } from "@exactly/common/validation";
 import { borrowLimit, WAD } from "@exactly/lib";
 
-import AssetRow, { assetTitle } from "./asset-row";
+import AssetRow, { assetKey, assetTitle } from "./asset-row";
 import DepositsAlert from "./deposits-alert";
 import SortSheet from "./sort-sheet";
 import TokenRow from "./token-row";
@@ -254,9 +254,7 @@ export default function Portfolio() {
     setNetwork(undefined);
   }
 
-  const first = main[0]
-    ? `${main[0].asset.chainId}:${main[0].address}`
-    : offers[0] && `${offers[0].chainId}:${offers[0].address}`;
+  const first = main[0] ? assetKey(main[0].asset) : offers[0] && `${offers[0].chainId}:${offers[0].address}`;
   const detail = split ? selection(chosen ?? first) : undefined;
 
   function choose(key: string) {
@@ -289,7 +287,7 @@ export default function Portfolio() {
         key={key}
         columns={desktop}
         rate={rate ? percent(rate) : undefined}
-        selected={split && detail?.key === `${asset.chainId}:${token}`}
+        selected={split && detail?.key === assetKey(asset)}
         asset={asset}
         status={status}
         shares={
@@ -317,7 +315,7 @@ export default function Portfolio() {
             />
           )
         }
-        onPress={open(asset, status) ?? (split ? choose(`${asset.chainId}:${token}`) : undefined)}
+        onPress={open(asset, status) ?? (split ? choose(assetKey(asset)) : undefined)}
         repeated={repeats(holding)}
       />
     );
@@ -471,8 +469,8 @@ export default function Portfolio() {
                 key={`${asset.chainId}:${asset.market}`}
                 columns={desktop}
                 rate={asset.rate ? percent(asset.rate) : undefined}
-                selected={split && detail?.key === `${asset.chainId}:${asset.asset}`}
-                onPress={split ? choose(`${asset.chainId}:${asset.asset}`) : undefined}
+                selected={split && detail?.key === assetKey(asset)}
+                onPress={split ? choose(assetKey(asset)) : undefined}
                 asset={asset}
                 detail={!desktop && asset.rate ? t("Earns {{rate}}", { rate: percent(asset.rate) }) : undefined}
               />
@@ -626,7 +624,13 @@ export default function Portfolio() {
             !!detail && (
               <Sticky>
                 <Pane>
-                  <AssetDetail key={chosen ?? first} pane address={detail.address} chainId={detail.chainId} />
+                  <AssetDetail
+                    key={detail.key}
+                    pane
+                    address={detail.address}
+                    chainId={detail.chainId}
+                    market={detail.market}
+                  />
                 </Pane>
               </Sticky>
             )
@@ -872,8 +876,14 @@ function Figure({ info, label, onInfo, value }: { info?: string; label: string; 
 }
 
 function selection(key?: string) {
-  const [chainId, address = ""] = key?.split(":") ?? [];
-  return key && isAddress(address) ? { address: parse(Address, address), chainId: Number(chainId), key } : undefined;
+  const [chainId, address = "", market = ""] = key?.split(":") ?? [];
+  if (!key || !isAddress(address)) return;
+  return {
+    address: parse(Address, address),
+    chainId: Number(chainId),
+    key,
+    market: isAddress(market) ? parse(Address, market) : undefined,
+  };
 }
 
 export type Sort = "change" | "name" | "value" | "yield";
