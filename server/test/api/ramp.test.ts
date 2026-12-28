@@ -148,6 +148,8 @@ describe("ramp api", () => {
 
   afterEach(async () => {
     vi.restoreAllMocks();
+    const inquiries = await redis.keys("kyc:inquiry:ramp-*");
+    if (inquiries.length > 0) await redis.del(...inquiries);
     await setBridgeCredential();
   });
 
@@ -1656,8 +1658,6 @@ describe("ramp api", () => {
         expect(response.status).toBe(500);
       });
 
-      describe("offramp", () => {
-        it("returns 400 when bridgeId is missing", async () => {
       it.each([{}, { direction: "off" as const, externalAccountId: "ext-acc-1" }])(
         "answers not available to a blocked customer with %o",
         async (query) => {
@@ -1681,6 +1681,35 @@ describe("ramp api", () => {
         },
       );
 
+      describe("offramp", () => {
+        it("stops a user that asks for too many crypto transfers", async () => {
+          const key = "limit:ramp:transfer:ramp-bridge:3600";
+          await redis.set(key, 240, "EX", 60);
+          onTestFinished(async () => {
+            await redis.del(key);
+          });
+          vi.spyOn(bridge, "getCustomer").mockResolvedValue(bridgeCustomer);
+          const getDetails = vi.spyOn(bridge, "getCryptoOfframpDepositDetails");
+
+          const response = await appClient.quote.$get(
+            {
+              query: {
+                provider: "bridge",
+                currency: "USDT",
+                network: "TRON",
+                direction: "off",
+                address: "TNPeeaaFB7K9cmo4uQpcU32zGK8G1NYqeL", // cspell:disable-line
+              } as never,
+            },
+            { headers: { "test-credential-id": "ramp-bridge" } },
+          );
+
+          expect(response.status).toBe(429);
+          await expect(response.json()).resolves.toStrictEqual({ code: "too many requests" });
+          expect(getDetails).not.toHaveBeenCalled();
+        });
+
+        it("returns 400 when bridgeId is missing", async () => {
           const response = await appClient.quote.$get(
             {
               query: {
@@ -2186,7 +2215,13 @@ describe("ramp api", () => {
           sessionToken: "token_fields",
         });
         expect(persona.getPendingInquiryTemplate).toHaveBeenCalledExactlyOnceWith("ramp-test", "manteca");
-        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", MANTECA_TEMPLATE_EXTRA_FIELDS);
+        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith(
+          "ramp-test",
+          MANTECA_TEMPLATE_EXTRA_FIELDS,
+          undefined,
+          undefined,
+          expect.stringMatching(/:0$/),
+        );
         expect(captureException).not.toHaveBeenCalled();
       });
 
@@ -2359,7 +2394,13 @@ describe("ramp api", () => {
           inquiryId: "inq_fields_retry",
           sessionToken: "token_retry",
         });
-        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", MANTECA_TEMPLATE_EXTRA_FIELDS);
+        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith(
+          "ramp-test",
+          MANTECA_TEMPLATE_EXTRA_FIELDS,
+          undefined,
+          undefined,
+          expect.stringMatching(/:0$/),
+        );
       });
 
       it("returns 400 for no document error when no id class inquiry exists", async () => {
@@ -3352,7 +3393,13 @@ describe("ramp api", () => {
         });
         expect(persona.getLatestInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", MANTECA_TEMPLATE_WITH_ID_CLASS);
         expect(persona.getFailedInquiries).not.toHaveBeenCalled();
-        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", MANTECA_TEMPLATE_WITH_ID_CLASS);
+        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith(
+          "ramp-test",
+          MANTECA_TEMPLATE_WITH_ID_CLASS,
+          undefined,
+          undefined,
+          expect.stringMatching(/:0$/),
+        );
         expect(persona.resumeInquiry).toHaveBeenCalledExactlyOnceWith("inq_doc_first");
         expect(captureException).toHaveBeenCalledExactlyOnceWith(
           ...noDocumentCapture({ id: undefined, status: undefined, idClass: undefined }),
@@ -3418,7 +3465,13 @@ describe("ramp api", () => {
           MANTECA_TEMPLATE_WITH_ID_CLASS,
           3,
         );
-        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", MANTECA_TEMPLATE_WITH_ID_CLASS);
+        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith(
+          "ramp-test",
+          MANTECA_TEMPLATE_WITH_ID_CLASS,
+          undefined,
+          undefined,
+          expect.stringMatching(/:0$/),
+        );
         expect(persona.resumeInquiry).toHaveBeenCalledExactlyOnceWith("inq_doc_retry");
         expect(captureException).toHaveBeenCalledExactlyOnceWith(
           ...noDocumentCapture({ id: "inq_doc_failed", status: "failed", idClass: undefined }),
@@ -3493,7 +3546,13 @@ describe("ramp api", () => {
           expect(persona.getLatestInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", PANDA_TEMPLATE);
           expect(persona.getInquiry).not.toHaveBeenCalled();
           expect(captureException).not.toHaveBeenCalled();
-          expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", PANDA_TEMPLATE);
+          expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith(
+            "ramp-test",
+            PANDA_TEMPLATE,
+            undefined,
+            undefined,
+            expect.stringMatching(/:0$/),
+          );
           expect(persona.resumeInquiry).toHaveBeenCalledExactlyOnceWith("inq_basic_new");
         },
       );
@@ -3574,7 +3633,13 @@ describe("ramp api", () => {
           sessionToken: "token_basic_first",
         });
         expect(persona.getLatestInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", PANDA_TEMPLATE);
-        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", PANDA_TEMPLATE);
+        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith(
+          "ramp-test",
+          PANDA_TEMPLATE,
+          undefined,
+          undefined,
+          expect.stringMatching(/:0$/),
+        );
         expect(persona.resumeInquiry).toHaveBeenCalledExactlyOnceWith("inq_basic_first");
         expect(captureException).not.toHaveBeenCalled();
       });
@@ -5917,6 +5982,23 @@ describe("ramp api", () => {
         expect(resumeInquiry).not.toHaveBeenCalled();
       });
 
+      it("shares one inquiry between simultaneous requests", async () => {
+        vi.spyOn(persona, "getLatestInquiry").mockResolvedValue(undefined); // eslint-disable-line unicorn/no-useless-undefined
+        const createInquiry = vi.spyOn(persona, "createInquiry").mockResolvedValue({
+          data: { id: "inq_shared", type: "inquiry", attributes: { status: "created", "reference-id": "ramp-test" } },
+        } as never);
+        vi.spyOn(persona, "resumeInquiry").mockResolvedValue({ meta: { "session-token": "token" } } as never);
+
+        const responses = await Promise.all(
+          Array.from({ length: 3 }, () => appClient.pay.document.$post({}, { headers })),
+        );
+
+        await expect(Promise.all(responses.map((response) => response.json()))).resolves.toStrictEqual(
+          Array.from({ length: 3 }, () => ({ inquiryId: "inq_shared", sessionToken: "token" })),
+        );
+        expect(createInquiry).toHaveBeenCalledOnce();
+      });
+
       it("creates the id class inquiry", async () => {
         vi.spyOn(persona, "getLatestInquiry").mockResolvedValueOnce(undefined); // eslint-disable-line unicorn/no-useless-undefined
         vi.spyOn(persona, "createInquiry").mockResolvedValueOnce({
@@ -5932,7 +6014,13 @@ describe("ramp api", () => {
         expect(response.status).toBe(200);
         await expect(response.json()).resolves.toStrictEqual({ inquiryId: "inq_pay", sessionToken: "token_pay" });
         expect(persona.getLatestInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", PAY_TEMPLATE);
-        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", PAY_TEMPLATE);
+        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith(
+          "ramp-test",
+          PAY_TEMPLATE,
+          undefined,
+          undefined,
+          expect.stringMatching(/:0$/),
+        );
       });
 
       it("resumes a pending inquiry", async () => {
@@ -5993,7 +6081,13 @@ describe("ramp api", () => {
 
         expect(response.status).toBe(200);
         await expect(response.json()).resolves.toStrictEqual({ inquiryId: "inq_retry", sessionToken: "token_retry" });
-        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith("ramp-test", PAY_TEMPLATE);
+        expect(persona.createInquiry).toHaveBeenCalledExactlyOnceWith(
+          "ramp-test",
+          PAY_TEMPLATE,
+          undefined,
+          undefined,
+          expect.stringMatching(/:0$/),
+        );
       });
 
       it("returns failed when the inquiry is declined", async () => {
@@ -9211,6 +9305,24 @@ describe("ramp api", () => {
       expect(createSpy).not.toHaveBeenCalled();
     });
 
+    it("answers not available to a blocked customer", async () => {
+      await block(redis, "bridge-customer-123");
+      onTestFinished(async () => {
+        await redis.del("bridge:blocked:bridge-customer-123");
+      });
+      vi.spyOn(bridge, "getCustomer").mockResolvedValue(bridgeCustomer);
+      const createSpy = vi.spyOn(bridge, "createExternalAccount");
+
+      const response = await appClient["external-account"].$post(
+        { json: input },
+        { headers: { "test-credential-id": "ramp-bridge" } },
+      );
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toStrictEqual({ code: "not available" });
+      expect(createSpy).not.toHaveBeenCalled();
+    });
+
     it("returns 400 for input without account details", async () => {
       const createSpy = vi.spyOn(bridge, "createExternalAccount");
 
@@ -9327,24 +9439,6 @@ describe("ramp api", () => {
 
     it("forwards the wire rail and reference to the offramp transfer", async () => {
       vi.spyOn(bridge, "getCustomer").mockResolvedValue(bridgeCustomer);
-    it("answers not available to a blocked customer", async () => {
-      await block(redis, "bridge-customer-123");
-      onTestFinished(async () => {
-        await redis.del("bridge:blocked:bridge-customer-123");
-      });
-      vi.spyOn(bridge, "getCustomer").mockResolvedValue(bridgeCustomer);
-      const createSpy = vi.spyOn(bridge, "createExternalAccount");
-
-      const response = await appClient["external-account"].$post(
-        { json: input },
-        { headers: { "test-credential-id": "ramp-bridge" } },
-      );
-
-      expect(response.status).toBe(400);
-      await expect(response.json()).resolves.toStrictEqual({ code: "not available" });
-      expect(createSpy).not.toHaveBeenCalled();
-    });
-
       vi.spyOn(bridge, "createExternalAccount").mockResolvedValue(externalAccount);
       const transferSpy = vi.spyOn(bridge, "createOfframpTransfer").mockResolvedValue(undefined as never);
 

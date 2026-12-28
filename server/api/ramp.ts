@@ -51,7 +51,7 @@ import {
   type InferOutput,
   type PicklistOptions,
 } from "valibot";
-import { isAddressEqual, parseUnits } from "viem";
+import { isAddressEqual, parseUnits, withRetry } from "viem";
 import { entryPoint06Abi, entryPoint06Address } from "viem/account-abstraction";
 
 import chain from "@exactly/common/generated/chain";
@@ -64,6 +64,7 @@ import { canRetry } from "./kyc";
 import { credentials, transactions } from "../database/schema";
 import { isBlocked } from "../utils/bridge-block";
 import clientIP from "../utils/client-ip";
+import createInquiry from "../utils/create-inquiry";
 import { inPayTrace, linked } from "../utils/pay-trace";
 import {
   ADDRESS_TEMPLATE,
@@ -363,11 +364,11 @@ export default function route({
               },
             },
           },
-          503: {
           429: {
             description: "Too many quotes",
             content: { "application/json": { schema: resolver(object({ code: literal("too many requests") })) } },
           },
+          503: {
             description: "Quote unavailable",
             content: { "application/json": { schema: resolver(object({ code: literal("no quote") })) } },
           },
@@ -503,7 +504,6 @@ export default function route({
             const bridgeUser = await bridge.getCustomer(credential.bridgeId);
             if (!bridgeUser) return c.json({ code: "not started" }, 400);
             if (bridgeUser.status !== "active") return c.json({ code: "not approved" }, 400);
-            const price = (await bridge.getQuote("USD", query.currency)) satisfies QuoteResponse;
             if (await isBlocked(redis, credential.bridgeId)) return c.json({ code: "not available" }, 400);
             if (
               (query.direction === "offramp" || query.direction === "off") &&
@@ -515,6 +515,7 @@ export default function route({
             ) {
               return c.json({ code: "too many requests" }, 429);
             }
+            const price = (await bridge.getQuote("USD", query.currency)) satisfies QuoteResponse;
             const quote = query.direction === "on" || query.direction === "off" ? price : rates(price);
 
             if (query.direction === "offramp" || query.direction === "off") {
@@ -696,7 +697,6 @@ Returns \`pending\` while a verification is in review. When the provider needs m
         setUser({ id: account });
 
         const accountType = parse(Address, credential.salt) === business ? "business" : "consumer";
-        switch (onboarding.provider) {
         const screen = async (name: string) => {
           const headers = safeParse(clientIP({}), c.req.header());
           const device = signals(c, headers.success ? headers.output.ip : undefined);
@@ -715,6 +715,7 @@ Returns \`pending\` while a verification is in review. When the provider needs m
           getActiveSpan()?.setAttributes({ "exa.risk": risk.level, "exa.score": risk.customer?.score });
           if (risk.level === "very_high") throw new Error("not available");
         };
+        switch (onboarding.provider) {
           case "manteca":
             if (accountType === "business") return c.json({ code: "not supported" }, 400);
             try {
@@ -734,8 +735,8 @@ Returns \`pending\` while a verification is in review. When the provider needs m
               }
               if (error instanceof Error) {
                 switch (error.message) {
-                  case "not supported chain id":
                   case "not available":
+                  case "not supported chain id":
                     return c.json({ code: error.message }, 400);
                   case "missing fields": {
                     let template: Awaited<ReturnType<(typeof persona)["getPendingInquiryTemplate"]>>;
@@ -763,6 +764,7 @@ Returns \`pending\` while a verification is in review. When the provider needs m
                       return c.json({ code: "failed" }, 400);
                     }
                     const { inquiryId, sessionToken } = await getOrCreateInquiry(
+                      redis,
                       credentialId,
                       template,
                       persona,
@@ -804,6 +806,7 @@ Returns \`pending\` while a verification is in review. When the provider needs m
                   }
                   case "invalid legal id": {
                     const { inquiryId, sessionToken } = await getOrCreateInquiry(
+                      redis,
                       credentialId,
                       MANTECA_TEMPLATE_EXTRA_FIELDS,
                       persona,
@@ -885,6 +888,7 @@ Returns \`pending\` while a verification is in review. When the provider needs m
                     return c.json({ code: error.message }, 400);
                   case "invalid address": {
                     const { inquiryId, sessionToken } = await getOrCreateInquiry(
+                      redis,
                       credentialId,
                       ADDRESS_TEMPLATE,
                       persona,
@@ -929,6 +933,7 @@ Returns \`pending\` while a verification is in review. When the provider needs m
                       return c.json({ code: "failed" }, 400);
                     }
                     const { inquiryId, sessionToken } = await getOrCreateInquiry(
+                      redis,
                       credentialId,
                       MANTECA_TEMPLATE_WITH_ID_CLASS,
                       persona,
@@ -948,6 +953,7 @@ Returns \`pending\` while a verification is in review. When the provider needs m
                       return c.json({ code: "failed" }, 400);
                     }
                     const { inquiryId, sessionToken } = await getOrCreateInquiry(
+                      redis,
                       credentialId,
                       PANDA_TEMPLATE,
                       persona,
@@ -1201,7 +1207,7 @@ Start or resume the persona inquiry where the authenticated user adds a national
         ) {
           return c.json({ code: "failed" }, 400);
         }
-        return c.json(await getOrCreateInquiry(credentialId, PAY_TEMPLATE, persona, inquiry), 200);
+        return c.json(await getOrCreateInquiry(redis, credentialId, PAY_TEMPLATE, persona, inquiry), 200);
       },
     )
     .get(
@@ -2242,13 +2248,13 @@ Returns the synthetic of the payment once the server executed it, or \`FAILED\` 
                       "invalid bank name",
                       "no credential",
                       "not approved",
+                      "not available",
                       "not started",
                       "postal code required",
                     ]),
                   }),
                 ),
               },
-                      "not available",
             },
           },
         },
@@ -2267,13 +2273,13 @@ Returns the synthetic of the payment once the server executed it, or \`FAILED\` 
         const bridgeUser = await bridge.getCustomer(credential.bridgeId);
         if (!bridgeUser) return c.json({ code: "not started" }, 400);
         if (bridgeUser.status !== "active") return c.json({ code: "not approved" }, 400);
+        if (await isBlocked(redis, credential.bridgeId)) return c.json({ code: "not available" }, 400);
 
         const payload = c.req.valid("json");
         try {
           const externalAccount = await bridge.createExternalAccount(bridgeUser, payload);
           await bridge
             .createOfframpTransfer(
-        if (await isBlocked(redis, credential.bridgeId)) return c.json({ code: "not available" }, 400);
               bridgeUser.id,
               credential.account,
               externalAccount.id,
@@ -2473,19 +2479,31 @@ Returns the synthetic of the payment once the server executed it, or \`FAILED\` 
 }
 
 async function getOrCreateInquiry(
+  redis: Redis,
   credentialId: string,
   template: string,
   persona: ReturnType<typeof createPersona>,
   existing: Awaited<ReturnType<ReturnType<typeof createPersona>["getInquiry"]>>,
 ) {
-  const { data: inquiry } =
+  const inquiryId =
     existing?.attributes.status === "created" ||
     existing?.attributes.status === "pending" ||
     existing?.attributes.status === "expired"
-      ? { data: { id: existing.id } }
-      : await persona.createInquiry(credentialId, template);
-  const { meta } = await persona.resumeInquiry(inquiry.id);
-  return { inquiryId: inquiry.id, sessionToken: meta["session-token"] };
+      ? existing.id
+      : await withRetry(
+          async () => {
+            const id = await createInquiry(redis, persona, { credentialId, previousId: existing?.id, template });
+            if (!id) throw new Error("inquiry in progress");
+            return id;
+          },
+          {
+            delay: 500,
+            retryCount: 10,
+            shouldRetry: ({ error }) => error.message === "inquiry in progress",
+          },
+        );
+  const { meta } = await persona.resumeInquiry(inquiryId);
+  return { inquiryId, sessionToken: meta["session-token"] };
 }
 
 type QuoteResponse = undefined | { buy: string; sell: string };

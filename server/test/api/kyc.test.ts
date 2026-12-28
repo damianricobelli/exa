@@ -2082,10 +2082,16 @@ describe("authenticated", () => {
 
         expect(persona.getUnknownAccount).toHaveBeenCalledExactlyOnceWith("bob");
         expect(persona.getCardLimitStatus).toHaveBeenCalledExactlyOnceWith("bob", unknownAccount);
-        expect(persona.createInquiry).toHaveBeenCalledWith("bob", CARD_LIMIT_TEMPLATE, undefined, {
-          "name-first": "ALEXANDER J",
-          "name-last": "SAMPLE",
-        });
+        expect(persona.createInquiry).toHaveBeenCalledWith(
+          "bob",
+          CARD_LIMIT_TEMPLATE,
+          undefined,
+          {
+            "name-first": "ALEXANDER J",
+            "name-last": "SAMPLE",
+          },
+          `bob:${CARD_LIMIT_TEMPLATE}:initial:0`,
+        );
         await expect(response.json()).resolves.toStrictEqual({
           inquiryId: resumeTemplate.data.id,
           sessionToken,
@@ -2110,7 +2116,13 @@ describe("authenticated", () => {
           { headers: { "test-credential-id": "bob" } },
         );
 
-        expect(persona.createInquiry).toHaveBeenCalledWith("bob", CARD_LIMIT_TEMPLATE, undefined, undefined);
+        expect(persona.createInquiry).toHaveBeenCalledWith(
+          "bob",
+          CARD_LIMIT_TEMPLATE,
+          undefined,
+          undefined,
+          `bob:${CARD_LIMIT_TEMPLATE}:initial:0`,
+        );
         await expect(response.json()).resolves.toStrictEqual({
           inquiryId: resumeTemplate.data.id,
           sessionToken,
@@ -2224,10 +2236,16 @@ describe("authenticated", () => {
           { headers: { "test-credential-id": "bob" } },
         );
 
-        expect(persona.createInquiry).toHaveBeenCalledWith("bob", CARD_LIMIT_TEMPLATE, "https://example.com", {
-          "name-first": "ALEXANDER J",
-          "name-last": "SAMPLE",
-        });
+        expect(persona.createInquiry).toHaveBeenCalledWith(
+          "bob",
+          CARD_LIMIT_TEMPLATE,
+          "https://example.com",
+          {
+            "name-first": "ALEXANDER J",
+            "name-last": "SAMPLE",
+          },
+          `bob:${CARD_LIMIT_TEMPLATE}:initial:0`,
+        );
         await expect(response.json()).resolves.toStrictEqual({
           inquiryId: resumeTemplate.data.id,
           sessionToken,
@@ -2947,7 +2965,9 @@ describe("authenticated", () => {
         expect(createInquiry).toHaveBeenCalledExactlyOnceWith(
           businessId,
           PANDA_BUSINESS_CHECKBOX_TEMPLATE,
-          undefined, // eslint-disable-line unicorn/no-useless-undefined
+          undefined,
+          undefined,
+          `${businessId}:${PANDA_BUSINESS_CHECKBOX_TEMPLATE}:initial:0`,
         );
         expect(resumeInquiry).toHaveBeenCalledWith(inquiry.data.id);
         await expect(response.json()).resolves.toStrictEqual({
@@ -3046,7 +3066,9 @@ describe("authenticated", () => {
         expect(createInquiry).toHaveBeenCalledExactlyOnceWith(
           businessId,
           BUSINESS_PANDA_REPRESENTATIVE_TEMPLATE,
-          undefined, // eslint-disable-line unicorn/no-useless-undefined
+          undefined,
+          undefined,
+          `${businessId}:${BUSINESS_PANDA_REPRESENTATIVE_TEMPLATE}:initial:0`,
         );
         expect(resumeInquiry).toHaveBeenCalledWith(inquiry.data.id);
         await expect(response.json()).resolves.toStrictEqual({
@@ -3646,7 +3668,9 @@ describe("authenticated", () => {
         expect(createInquiry).toHaveBeenLastCalledWith(
           businessId,
           BUSINESS_PANDA_REPRESENTATIVE_TEMPLATE,
-          undefined, // eslint-disable-line unicorn/no-useless-undefined
+          undefined,
+          undefined,
+          `${businessId}:${BUSINESS_PANDA_REPRESENTATIVE_TEMPLATE}:initial:0`,
         );
         await expect(representativeTokens.json()).resolves.toStrictEqual({
           inquiryId: resumeTemplate.data.id,

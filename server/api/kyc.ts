@@ -46,6 +46,7 @@ import { Address, Hex } from "@exactly/common/validation";
 import { credentials, walletAddresses } from "../database/schema";
 import { origin } from "../utils/app-origin";
 import clientIP from "../utils/client-ip";
+import createInquiry from "../utils/create-inquiry";
 import decodePublicKey from "../utils/decode-public-key";
 import { Application, UpdateApplicationRequest as ApplicationUpdate } from "../utils/panda";
 import {
@@ -73,7 +74,6 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Redis } from "ioredis";
 
 const MAX_FAILED_INQUIRIES = 3;
-const UNSETTLED_STATUSES = new Set([401, 408, 409, 429, 502, 503, 504]);
 
 const canonicalize = import("canonicalize").then(({ default: serialize }) => serialize);
 
@@ -650,8 +650,9 @@ The \`business\` and \`panda-business\` scopes need a business account, and answ
               for (const [, template] of businessSteps) {
                 const inquiry = await persona.getInquiry(credentialId, template);
                 if (!inquiry) {
-                  const { data } = await persona.createInquiry(credentialId, template, redirectURI);
-                  return c.json(await generateInquiryTokens(data.id, persona), 200);
+                  const id = await createInquiry(redis, persona, { credentialId, redirectURI, template });
+                  if (!id) return c.json({ code: "processing" }, 409);
+                  return c.json(await generateInquiryTokens(id, persona), 200);
                 }
                 switch (inquiry.attributes.status) {
                   case "created":
@@ -694,13 +695,14 @@ The \`business\` and \`panda-business\` scopes need a business account, and answ
                 object({ "name-first": string(), "name-last": string() }),
                 unknownAccount.data[0]?.attributes,
               );
-              const { data } = await persona.createInquiry(
+              const id = await createInquiry(redis, persona, {
                 credentialId,
-                CARD_LIMIT_TEMPLATE,
+                fields: names.success ? names.output : undefined,
                 redirectURI,
-                names.success ? names.output : undefined,
-              );
-              return c.json(await generateInquiryTokens(data.id, persona), 200);
+                template: CARD_LIMIT_TEMPLATE,
+              });
+              if (!id) return c.json({ code: "processing" }, 409);
+              return c.json(await generateInquiryTokens(id, persona), 200);
             }
             case "approved":
             case "completed":
@@ -741,24 +743,14 @@ The \`business\` and \`panda-business\` scopes need a business account, and answ
             scope !== "business" &&
             (await canRetry(credentialId, inquiryTemplateId, persona)))
         ) {
-          const attempt = `${credentialId}:${inquiryTemplateId}:${inquiry?.id ?? "initial"}`;
-          const key = `kyc:inquiry:${attempt}`;
-          if (!(await redis.set(key, "", "EX", 60, "NX"))) {
-            const createdId = await redis.get(key);
-            if (!createdId) return c.json({ code: "processing" }, 409);
-            return c.json(await generateInquiryTokens(createdId, persona), 200);
-          }
-          const generation = Number(await redis.getex(`${key}:generation`, "EX", 86_400)); // cspell:ignore getex
-          const { data } = await persona
-            .createInquiry(credentialId, inquiryTemplateId, redirectURI, undefined, `${attempt}:${generation}`)
-            .catch(async (error: unknown) => {
-              if (error instanceof ServiceError && !UNSETTLED_STATUSES.has(error.status)) {
-                await redis.multi().incr(`${key}:generation`).expire(`${key}:generation`, 86_400).del(key).exec();
-              }
-              throw error;
-            });
-          await redis.set(key, data.id, "EX", 86_400);
-          return c.json(await generateInquiryTokens(data.id, persona), 200);
+          const id = await createInquiry(redis, persona, {
+            credentialId,
+            previousId: inquiry?.id,
+            redirectURI,
+            template: inquiryTemplateId,
+          });
+          if (!id) return c.json({ code: "processing" }, 409);
+          return c.json(await generateInquiryTokens(id, persona), 200);
         }
 
         switch (inquiry.attributes.status) {
