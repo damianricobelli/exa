@@ -409,7 +409,9 @@ export default function Review({
             : t("Nothing was borrowed.")
           : done
             ? t("{{amount}} in the account you chose", { amount: money(amount) })
-            : t("You receive {{amount}}", { amount: money(amount) })
+            : receiver === address
+              ? t("You receive {{amount}}", { amount: money(amount) })
+              : t("{{name}} receives {{amount}}", { name: shortenHex(receiver ?? "", 6, 8), amount: money(amount) })
       }
       onClose={() => {
         if (error && form) resetProposal();
