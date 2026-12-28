@@ -1,7 +1,7 @@
 import React, { use } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 
 import chain, { marketUSDCAddress } from "@exactly/common/generated/chain";
 import MAX_INSTALLMENTS from "@exactly/common/max-installments";
@@ -20,6 +20,7 @@ import PaneContext from "../context/pane-context";
 export default function TopicSheet({ onClose, open, topic }: { onClose: () => void; open: boolean; topic?: Topic }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const pathname = usePathname();
   const pane = use(PaneContext) === "pane";
   const topics = useTopics();
   const content = topic && topics[topic];
@@ -50,6 +51,16 @@ export default function TopicSheet({ onClose, open, topic }: { onClose: () => vo
           }}
         >
           <Button.Label>{t("Add assets")}</Button.Label>
+        </Button>
+      )}
+      {topic === "installments" && pathname !== "/next-purchases" && (
+        <Button
+          onPress={() => {
+            onClose();
+            router.navigate("/next-purchases");
+          }}
+        >
+          <Button.Label>{t("Compare costs")}</Button.Label>
         </Button>
       )}
       {!pane && (

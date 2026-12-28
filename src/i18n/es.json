@@ -879,6 +879,7 @@
   "In about {{count}} minutes_one": "En {{count}} minuto aprox.",
   "In about {{count}} minutes_other": "En {{count}} minutos aprox.",
   "Got it": "Entendido",
+  "Compare costs": "Comparar costos",
   "You converted {{amount}}": "Convertiste {{amount}}",
   "The conversion didn't go through": "La conversión no se hizo",
   "Converting {{amount}}": "Convirtiendo {{amount}}",
