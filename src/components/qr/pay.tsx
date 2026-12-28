@@ -406,7 +406,6 @@ export default function Pay() {
       return Number(value).toLocaleString(language, {
         style: "currency",
         currency,
-        currencyDisplay: "narrowSymbol",
         trailingZeroDisplay: "stripIfInteger",
       });
     } catch {
