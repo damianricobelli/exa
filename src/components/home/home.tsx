@@ -149,6 +149,7 @@ export default function Home() {
     </Section>
   );
   const onboarding = !business && isKYCFetched && (!isKYCApproved || !bytecode || card === null);
+  const fresh = onboarding && !bytecode && activity?.length === 0;
 
   const due = useDebts().debts.find(({ chainId, maturity }) => !isProcessing(maturity, chainId));
 
@@ -253,7 +254,7 @@ export default function Home() {
                 {due && <InstallmentRow named debt={due} onPress={openDebt} />}
               </View>
               <View className="mt-9">
-                <Money assets={allAssets} pending={isPending} />
+                <Money assets={allAssets} pending={isPending && !fresh} />
               </View>
             </>
           }
@@ -304,7 +305,7 @@ export default function Home() {
                 />
               </View>
             )}
-            <Money assets={allAssets} pending={isPending} />
+            <Money assets={allAssets} pending={isPending && !fresh} />
             {((!onboarding && !setup) || !!activity?.length) && (
               <LatestActivity activity={activity} loading={activityPending} />
             )}

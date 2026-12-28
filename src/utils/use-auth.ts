@@ -14,10 +14,10 @@ import tenants from "@exactly/common/tenants";
 
 import alchemyConnector from "./alchemy-connector";
 import errorToast from "./error-toast";
-import queryClient, { type AuthMethod } from "./query-client";
+import queryClient, { type ActivityItem, type AuthMethod } from "./query-client";
 import reportError, { classifyError } from "./report-error";
 import { track } from "./segment";
-import { APIError, createCredential, getCredential, isUnlinked, origin } from "./server";
+import { APIError, createCredential, getCredential, isUnlinked, origin, type KYCStatus } from "./server";
 import { isStuck } from "./settled";
 import { toast } from "./toast";
 import { cover } from "./update";
@@ -54,6 +54,10 @@ export default function useAuth(onSuccess?: (credential: Credential) => unknown)
         }
       }
       const credential = method === "siwe" || !register ? await getCredential() : await createCredential(hints);
+      if (method !== "siwe" && register) {
+        queryClient.setQueryData<ActivityItem[]>(["activity"], [], { updatedAt: 0 });
+        queryClient.setQueryData<KYCStatus>(["kyc", "status"], { code: "not started" }, { updatedAt: 0 });
+      }
       queryClient.setQueryData<Credential>(["credential"], credential);
       await connectExa({ connector: alchemyConnector });
       return credential;
