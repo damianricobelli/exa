@@ -43,6 +43,7 @@ import { Address, Hash, Hex } from "@exactly/common/validation";
 
 import { credentials, transactions } from "../database/schema";
 import t, { f } from "../i18n";
+import bodyLimit from "../middleware/body-limit";
 import { activityChain, activityName } from "../utils/alchemy";
 import { emit } from "../utils/events";
 import publicClient, { clients } from "../utils/public-client";
@@ -83,7 +84,7 @@ export default function hook({
   let entries = new Map<string, { network: string; signingKey: string }>();
   let refreshed = 0;
   let refreshing: Promise<void> | undefined;
-  const app = new Hono().post(
+  const app = new Hono().use(bodyLimit).post(
     "/",
     validator("header", async ({ "x-alchemy-signature": signature }, c) => {
       const payload = await c.req.arrayBuffer();

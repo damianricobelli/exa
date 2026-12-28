@@ -70,6 +70,7 @@ import { MATURITY_INTERVAL, splitInstallments } from "@exactly/lib";
 
 import { cards, credentials, transactions } from "../database/schema";
 import t, { f } from "../i18n";
+import bodyLimit from "../middleware/body-limit";
 import { emit } from "../utils/events";
 import {
   acquireMutex,
@@ -148,7 +149,7 @@ export default function hook({
 }) {
   const keys = v.parse(v.array(v.pipe(v.string(), v.trim(), v.nonEmpty("panda webhooks"))), webhookKey.split(","));
   const wallet = createWallet(settler);
-  const app = new Hono().post(
+  const app = new Hono().use(bodyLimit).post(
     "/",
     async (_, next) => {
       getIsolationScope().addEventProcessor((event) =>

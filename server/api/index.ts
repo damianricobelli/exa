@@ -27,6 +27,7 @@ import ramp from "./ramp";
 import schedules from "./schedule";
 import webhook from "./webhook";
 import createAuth from "../middleware/auth";
+import bodyLimit from "../middleware/body-limit";
 import createOrg from "../middleware/org";
 import androidFingerprints from "../utils/android/fingerprints";
 import appOrigin, { origins, related } from "../utils/app-origin";
@@ -101,6 +102,7 @@ export default function api({
         exposeHeaders: ["User-Country", "X-Session-Id"],
       }),
     )
+    .use(bodyLimit)
     .use((c, next) => {
       if (c.req.method.toUpperCase() === "OPTIONS") return next();
       if (!c.req.header("origin") && !c.req.header("sec-fetch-site")) return next();

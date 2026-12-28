@@ -56,6 +56,7 @@ import { Address, Hash } from "@exactly/common/validation";
 
 import { credentials, transactions } from "../database/schema";
 import t, { f } from "../i18n";
+import bodyLimit from "../middleware/body-limit";
 import { emit } from "../utils/events";
 import { inPayTrace, linked } from "../utils/pay-trace";
 import {
@@ -381,7 +382,7 @@ export default function hook({
       withdraw: Awaited<ReturnType<typeof manteca.getRefund>> | typeof unavailable;
     }
   >();
-  const app = new Hono().post(
+  const app = new Hono().use(bodyLimit).post(
     "/",
     headerValidator(mantecaWebhookKey),
     vValidator("json", Payload, async (result, c) => {

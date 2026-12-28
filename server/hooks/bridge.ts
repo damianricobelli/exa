@@ -38,6 +38,7 @@ import { Address, Hash } from "@exactly/common/validation";
 
 import { credentials, transactions } from "../database/schema";
 import t, { f } from "../i18n";
+import bodyLimit from "../middleware/body-limit";
 import { emit } from "../utils/events";
 import { bridgeCurrencies, publicKey } from "../utils/ramps/bridge";
 import { Amount } from "../utils/ramps/manteca";
@@ -95,7 +96,7 @@ export default function hook({
       contexts: { details: { bridgeId, credentialId, level } },
     });
   }
-  const app = new Hono().post(
+  const app = new Hono().use(bodyLimit).post(
     "/",
     headerValidator(bridgeWebhookKey),
     vValidator(

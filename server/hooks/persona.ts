@@ -44,6 +44,7 @@ import { CLASSIC_PRODUCT_ID } from "@exactly/common/panda";
 import { Address } from "@exactly/common/validation";
 
 import { cards, credentials } from "../database/schema";
+import bodyLimit from "../middleware/body-limit";
 import { emit } from "../utils/events";
 import { cardName } from "../utils/identity";
 import issueCard from "../utils/issue-card";
@@ -118,7 +119,7 @@ export default function hook({
   sardine: ReturnType<typeof createSardine>;
   segment: ReturnType<typeof createSegment>;
 }) {
-  const app = new Hono().post(
+  const app = new Hono().use(bodyLimit).post(
     "/",
     headerValidator(personaWebhookSecret),
     vValidator(

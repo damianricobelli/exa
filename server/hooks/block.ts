@@ -65,6 +65,7 @@ import { Address, Hash, Hex } from "@exactly/common/validation";
 
 import { credentials, transactions } from "../database/schema";
 import t, { f } from "../i18n";
+import bodyLimit from "../middleware/body-limit";
 import { blockName, headerValidator } from "../utils/alchemy";
 import ensClient from "../utils/ens-client";
 import { emit } from "../utils/events";
@@ -190,7 +191,7 @@ export default function hook({
     ),
     initializeAlchemy(alchemy, networks.values()),
   ]);
-  const app = new Hono().post(
+  const app = new Hono().use(bodyLimit).post(
     "/",
     vValidator(
       "query",

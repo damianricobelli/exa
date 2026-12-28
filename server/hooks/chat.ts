@@ -5,6 +5,7 @@ import { validator } from "hono/validator";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import * as v from "valibot";
 
+import bodyLimit from "../middleware/body-limit";
 import { own } from "../supervise";
 import validatorHook from "../utils/validator-hook";
 import createQueue from "../workers/chat/queue";
@@ -25,6 +26,7 @@ export default function chat({
   redis.on("error", (error: unknown) => captureException(error));
   const queue = createQueue(redis);
   const app = new Hono()
+    .use(bodyLimit)
     .get(
       "/",
       vValidator(
