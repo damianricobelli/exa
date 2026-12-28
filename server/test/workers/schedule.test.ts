@@ -145,6 +145,53 @@ describe("schedule worker", () => {
     expect(captureException).not.toHaveBeenCalled();
   });
 
+  it("keeps repeating after a reminder that is never delivered", async () => {
+    const at = new Date(Date.now() - 1000);
+    const next = new Date(at.getTime() + 7 * 24 * 60 * 60_000);
+    const id = await insert({ frequency: "weekly", nextAt: at, startAt: at });
+    const done = finished(events, `${id}-${at.getTime()}`);
+    sendPushNotification.mockRejectedValueOnce(new Error("onesignal down"));
+
+    await queue.add("schedule", { id, at: at.getTime() }, { jobId: `${id}-${at.getTime()}`, attempts: 1 });
+
+    await expect(done).rejects.toThrow("onesignal down");
+    await expect(read(id)).resolves.toMatchObject({ dueAt: at, nextAt: next });
+    const queued = await queue.getJob(`${id}-${next.getTime()}`);
+    await expect(queued?.isDelayed()).resolves.toBe(true);
+    await queued?.remove();
+  });
+
+  it("drops a retry once the send is confirmed", async () => {
+    const at = new Date(Date.now() - 1000);
+    const next = new Date(at.getTime() + 7 * 24 * 60 * 60_000);
+    const id = await insert({ frequency: "weekly", nextAt: next, startAt: at });
+    const done = finished(events, `${id}-${at.getTime()}`);
+
+    await schedule.enqueue(id, at);
+    await done;
+
+    expect(sendPushNotification).not.toHaveBeenCalled();
+    await expect(read(id)).resolves.toMatchObject({ dueAt: null, nextAt: next });
+  });
+
+  it("queues the reminders missing from redis when it starts", async () => {
+    const at = new Date(Date.now() + 24 * 60 * 60_000);
+    const fired = new Date(Date.now() - 1000);
+    const [lost, waiting] = await Promise.all([
+      insert({ nextAt: at, startAt: at }),
+      insert({ dueAt: fired, nextAt: fired, startAt: fired }),
+    ]);
+    const restarted = scheduleWorker({ bullmq, database, onesignal: createOnesignal("onesignal"), schedule });
+
+    await restarted.ready;
+    await restarted.close();
+
+    const queued = await queue.getJob(`${lost}-${at.getTime()}`);
+    await expect(queued?.isDelayed()).resolves.toBe(true);
+    await expect(queue.getJob(`${waiting}-${fired.getTime()}`)).resolves.toBeUndefined();
+    await queued?.remove();
+  });
+
   it("captures invalid jobs without retrying", async () => {
     const id = `invalid-${Date.now()}`;
     const done = finished(events, id);

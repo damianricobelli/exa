@@ -1,6 +1,6 @@
 import { captureException, setUser } from "@sentry/node";
 import { UnrecoverableError } from "bullmq";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, ne, or } from "drizzle-orm";
 import { v5 } from "uuid";
 import * as v from "valibot";
 
@@ -37,22 +37,32 @@ export default function worker({
       });
     },
     name,
+    ready: database.query.schedules
+      .findMany({
+        where: or(isNull(schedules.dueAt), ne(schedules.dueAt, schedules.nextAt)),
+        columns: { id: true, nextAt: true },
+      })
+      .then((pending) => Promise.all(pending.map(({ id, nextAt }) => schedule.enqueue(id, nextAt)))),
     async process(job, span) {
       const data = v.safeParse(v.object({ at: v.number(), id: v.string() }), job.data);
       if (!data.success) {
         throw Object.assign(new UnrecoverableError("invalid job data"), { cause: new v.ValiError(data.issues) });
       }
       const at = new Date(data.output.at);
-      const due = and(eq(schedules.id, data.output.id), eq(schedules.nextAt, at));
       const found = await database.query.schedules.findFirst({
-        where: due,
+        where: and(eq(schedules.id, data.output.id), or(eq(schedules.nextAt, at), eq(schedules.dueAt, at))),
         with: { credential: { columns: { account: true } } },
       });
       span.setAttribute("schedule.found", !!found);
       if (!found) return;
       const { amount, credential, currency, id, kind, recipient } = found;
       setUser({ id: credential.account });
-      const nextAt = following(found, at);
+      const nextAt = found.nextAt > at ? found.nextAt : following(found, new Date(Math.max(at.getTime(), Date.now())));
+      await database
+        .update(schedules)
+        .set({ dueAt: at, ...(nextAt && { nextAt }) })
+        .where(and(eq(schedules.id, id), eq(schedules.nextAt, at)));
+      if (nextAt) await schedule.enqueue(id, nextAt);
       await onesignal.sendPushNotification({
         userId: credential.account,
         headings: t("Scheduled send"),
@@ -69,11 +79,6 @@ export default function worker({
         path: `/scheduled?id=${id}`,
         topic: `schedule/${id}`,
       });
-      if (nextAt) await schedule.enqueue(id, nextAt);
-      await database
-        .update(schedules)
-        .set({ dueAt: at, ...(nextAt && { nextAt }) })
-        .where(due);
     },
   });
 }
