@@ -34,7 +34,7 @@ export default function Pair({
   } = useTranslation();
   const [integer, fraction] = pay.input.split(".");
   return (
-    <View className="mt-4 rounded-[20px] bg-surface">
+    <View className="mt-4 rounded-[20px] web:desktop:rounded-panel bg-surface">
       <Side
         label={t("You pay")}
         token={pay.token}

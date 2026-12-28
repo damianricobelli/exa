@@ -13,6 +13,7 @@ import { newMessage, presentArticle } from "../../utils/intercom";
 import reportError from "../../utils/report-error";
 import useBack from "../../utils/use-back";
 import useBeginKYC from "../../utils/use-begin-kyc";
+import useDesktop from "../../utils/use-desktop";
 import useKYC from "../../utils/use-kyc";
 import Footer from "../shared/footer";
 import Group, { GroupRow } from "../shared/group";
@@ -28,6 +29,7 @@ export default function Identity() {
   const { t } = useTranslation();
   const router = useRouter();
   const back = useBack();
+  const desktop = useDesktop();
   const { isFetched, status } = useKYC();
   const { mutate: beginKYC, isPending } = useBeginKYC();
   return (
@@ -56,6 +58,7 @@ export default function Identity() {
               </Group>
               <View className="mt-4">
                 <TextButton
+                  align={desktop ? "start" : "center"}
                   footnote
                   onPress={() => {
                     presentArticle("9448693").catch(reportError);
@@ -104,7 +107,7 @@ export default function Identity() {
         )}
       </ScrollView>
       {isFetched && status === "pending" && (
-        <Footer>
+        <Footer className="web:desktop:items-start">
           <Button
             loading={isPending}
             onPress={() => {

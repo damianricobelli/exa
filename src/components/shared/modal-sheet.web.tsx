@@ -53,7 +53,7 @@ export default function ModalSheet({
           placement="bottom start"
           offset={8}
           containerPadding={12}
-          className="sheet-scope flex w-max max-w-[min(360px,calc(100vw-24px))] min-w-60 flex-col overflow-hidden rounded-[20px] bg-background shadow-popover"
+          className="sheet-scope flex w-max max-w-[min(360px,calc(100vw-24px))] min-w-60 flex-col overflow-hidden rounded-panel bg-background shadow-popover"
         >
           <Popover.Dialog aria-label={t("Details")} className="flex min-h-0 flex-col p-0">
             {content}
@@ -75,7 +75,7 @@ export default function ModalSheet({
           <Modal.Dialog
             aria-label={t("Details")}
             className={cn(
-              "sheet-scope w-115 max-w-[calc(100vw-32px)] rounded-[26px] p-0 shadow-dialog",
+              "sheet-scope w-115 max-w-[calc(100vw-32px)] rounded-dialog p-0 shadow-dialog",
               heightPercent ? "h-160 max-h-full" : "max-h-full",
               surface === "black" ? "bg-black" : "bg-background",
             )}

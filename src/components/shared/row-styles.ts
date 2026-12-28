@@ -1,4 +1,4 @@
-export const edges = "mx-2 rounded-2xl px-3 web:desktop:my-px web:desktop:rounded-xl";
+export const edges = "mx-2 rounded-2xl px-3 web:desktop:my-px web:desktop:rounded-control";
 
 export const inset = "web:desktop:mx-5";
 

@@ -150,7 +150,7 @@ export function SwapGate({ children }: { children: React.ReactNode }) {
         });
       }}
     >
-      <View className="min-h-100 justify-center">{children}</View>
+      <View className="min-h-75">{children}</View>
     </Page>
   );
 }

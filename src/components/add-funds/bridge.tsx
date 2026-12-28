@@ -1277,7 +1277,7 @@ export default function Bridge() {
   );
   if (desktop) {
     return (
-      <Page narrow title={title} onBack={goBack}>
+      <Page width="narrow" title={title} onBack={goBack}>
         {empty ? (
           nothing
         ) : (

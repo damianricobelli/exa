@@ -31,6 +31,7 @@ import SwapPage, { SwapGate } from "./swap-page";
 import SwapStatus from "./swap-status";
 import { ChevronRight } from "../../generated/icons/chevron-right";
 import { IdCard } from "../../generated/icons/id-card";
+import { ReceiptText } from "../../generated/icons/receipt-text";
 import { Repeat } from "../../generated/icons/repeat";
 import { TriangleAlert } from "../../generated/icons/triangle-alert";
 import { estimateCalls } from "../../utils/account-client";
@@ -84,6 +85,7 @@ import useSimulateProposal from "../../utils/use-simulate-proposal";
 import useSingleMutation from "../../utils/use-single-mutation";
 import exaConfig from "../../utils/wagmi/exa";
 import useEstimateContractGas from "../../utils/wagmi/use-estimate-contract-gas";
+import Lead, { Points } from "../desktop/lead";
 import Checkbox from "../shared/checkbox";
 import Chip from "../shared/chip";
 import EmptyState from "../shared/empty-state";
@@ -1282,15 +1284,50 @@ export default function Swaps() {
           </Button>
         </View>
       ) : empty ? (
-        <EmptyState icon={Repeat} title={t("Nothing to swap yet")} description={t("Deposit assets to start swapping.")}>
-          <Button
-            onPress={() => {
-              router.navigate("/add-funds");
-            }}
+        desktop ? (
+          <Lead
+            title={t("Nothing to swap yet")}
+            description={t("Deposit assets to start swapping.")}
+            aside={
+              <Points
+                items={[
+                  {
+                    icon: Repeat,
+                    title: t("Between crypto and stocks"),
+                    description: t("From your dollars to Bitcoin, Ethereum, NVIDIA or Tesla, in one step."),
+                  },
+                  {
+                    icon: ReceiptText,
+                    title: t("You see the cost first"),
+                    description: t("The rate, the fee and what you receive, before you confirm."),
+                  },
+                ]}
+              />
+            }
           >
-            <Button.Label>{t("Deposit")}</Button.Label>
-          </Button>
-        </EmptyState>
+            <Button
+              onPress={() => {
+                router.navigate("/add-funds");
+              }}
+            >
+              <Button.Label>{t("Deposit")}</Button.Label>
+            </Button>
+          </Lead>
+        ) : (
+          <EmptyState
+            icon={Repeat}
+            title={t("Nothing to swap yet")}
+            description={t("Deposit assets to start swapping.")}
+          >
+            <Button
+              onPress={() => {
+                router.navigate("/add-funds");
+              }}
+            >
+              <Button.Label>{t("Deposit")}</Button.Label>
+            </Button>
+          </EmptyState>
+        )
       ) : null;
     const value =
       whole && fromToken ? formatUnits(trim(fromAmount, fromToken.token.decimals), fromToken.token.decimals) : input;

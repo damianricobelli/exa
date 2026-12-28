@@ -36,7 +36,7 @@ export default function Action({
         aria-label={label}
         aria-busy={busy}
         className={cn(
-          "items-center justify-center rounded-[14px] transition-[scale,background-color] duration-150 active:scale-[0.97]",
+          "items-center justify-center rounded-control transition-[scale,background-color] duration-150 active:scale-[0.97]",
           fill && "flex-1",
           inline || fill ? "min-h-11.5 min-w-31 flex-row gap-2 px-4.5" : "min-h-18.5 flex-1 gap-1.5 px-1",
           primary

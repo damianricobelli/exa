@@ -38,7 +38,7 @@ export default function NotFound() {
           description={t("The link you followed doesn’t match any screen in the app.")}
         />
       </View>
-      <Footer>
+      <Footer className="web:desktop:items-center">
         <Button
           onPress={() => {
             queryClient.removeQueries({ queryKey: ["deeplink"] });

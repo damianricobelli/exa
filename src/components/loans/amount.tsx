@@ -12,6 +12,9 @@ import chain from "@exactly/common/generated/chain";
 import { MATURITY_INTERVAL, min } from "@exactly/lib";
 
 import Review from "./review";
+import { CalendarCheck } from "../../generated/icons/calendar-check";
+import { Coins } from "../../generated/icons/coins";
+import { LockKeyhole } from "../../generated/icons/lock-keyhole";
 import cn from "../../utils/cn";
 import formatDate from "../../utils/format-date";
 import Loan from "../../utils/loan";
@@ -25,7 +28,9 @@ import useDraft from "../../utils/use-draft";
 import useLoan from "../../utils/use-loan";
 import useMarkets from "../../utils/use-markets";
 import useSettled from "../../utils/use-settled";
+import Lead, { Points } from "../desktop/lead";
 import MoneyField from "../desktop/money-field";
+import Page from "../desktop/page";
 import PlanTable, { PlanRow } from "../desktop/plan-table";
 import AmountDisplay from "../shared/amount-display";
 import AssetLogo from "../shared/asset-logo";
@@ -54,7 +59,7 @@ export default function Amount() {
     t,
     i18n: { language },
   } = useTranslation();
-  const { data: bytecode } = useBytecode({ address, chainId: chain.id, query: { enabled: !!address } });
+  const { data: bytecode, isSuccess } = useBytecode({ address, chainId: chain.id, query: { enabled: !!address } });
   const { markets } = useMarkets({ enabled: !!bytecode });
   const { market, amount: preset, installments: count, maturity: due } = parse(Loan, useLocalSearchParams());
   const { market: asset, borrowAvailable, firstMaturity, maxInstallments } = useAsset(market);
@@ -156,6 +161,52 @@ export default function Amount() {
         ? t("Amount too small for {{count}} installments.", { count: installments })
         : t("These terms aren't available right now. Try again in a moment.")
       : undefined;
+  if (desktop && (markets ? borrowAvailable === 0n : isSuccess && !bytecode))
+    return (
+      <Page
+        title={t("Loan")}
+        topic="loan"
+        onBack={() => {
+          back(() => {
+            router.replace("/pay-mode");
+          });
+        }}
+      >
+        <Lead
+          title={t("Deposit to get a loan")}
+          description={t("What you deposit backs the loan, so you don't have to sell it.")}
+          aside={
+            <Points
+              items={[
+                {
+                  icon: Coins,
+                  title: t("You don't sell anything"),
+                  description: t("Your assets stay yours and keep earning while they back the loan."),
+                },
+                {
+                  icon: LockKeyhole,
+                  title: t("Fixed rate"),
+                  description: t("You see the total before you confirm, and it doesn't change if you pay on time."),
+                },
+                {
+                  icon: CalendarCheck,
+                  title: t("In installments"),
+                  description: t("You choose how many and when the first one is due."),
+                },
+              ]}
+            />
+          }
+        >
+          <Button
+            onPress={() => {
+              router.navigate("/add-funds");
+            }}
+          >
+            <Button.Label>{t("Deposit")}</Button.Label>
+          </Button>
+        </Lead>
+      </Page>
+    );
   if (desktop)
     return (
       <>

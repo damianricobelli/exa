@@ -39,7 +39,7 @@ export default function SearchInput({
         className={cn(
           icon && "pl-11",
           (!!value || !!trailing) && "pr-14",
-          compact && "h-10.5 rounded-[14px] pl-10 text-[1rem] web:desktop:h-10.5",
+          compact && "h-10.5 rounded-control pl-10 text-[1rem] web:desktop:h-10.5",
         )}
         {...properties}
         value={value}

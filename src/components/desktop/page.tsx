@@ -8,28 +8,30 @@ import type { Topic } from "../shared/topic-sheet";
 
 export default function Page({
   children,
-  narrow = false,
+  footer,
   onBack,
   onEndReached,
   ref,
   title,
   topic,
   trailing,
+  width = "page",
 }: {
   children: React.ReactNode;
-  narrow?: boolean;
+  footer?: React.ReactNode;
   onBack?: () => void;
   onEndReached?: () => void;
   ref?: React.Ref<React.ComponentRef<typeof ScrollView>>;
   title?: string;
   topic?: Topic;
   trailing?: React.ReactNode;
+  width?: keyof typeof widths;
 }) {
   return (
     <ScrollView
       ref={ref}
       className="size-full bg-background web:[scrollbar-gutter:stable]"
-      contentContainerClassName={cn("mx-auto w-full pt-7 pb-24", narrow ? "max-w-145" : "max-w-315 px-3 web:wide:px-5")}
+      contentContainerClassName={cn("mx-auto min-h-full w-full px-3 pt-7 pb-8 web:wide:px-5", widths[width])}
       keyboardShouldPersistTaps="handled"
       scrollEventThrottle={64}
       onScroll={
@@ -42,6 +44,9 @@ export default function Page({
     >
       {title !== undefined && <Header title={title} topic={topic} trailing={trailing} onBack={onBack} />}
       <View>{children}</View>
+      {!!footer && <View className="mt-auto max-w-260 px-5 pt-16">{footer}</View>}
     </ScrollView>
   );
 }
+
+const widths = { page: "max-w-315", narrow: "max-w-151" };

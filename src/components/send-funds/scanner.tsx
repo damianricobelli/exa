@@ -239,8 +239,8 @@ export default function Scanner({
     </View>
   );
   return desktop ? (
-    <Page narrow title={title} onBack={onClose}>
-      <View className="mx-5 h-130 overflow-hidden rounded-[22px]">{view}</View>
+    <Page width="narrow" title={title} onBack={onClose}>
+      <View className="mx-5 h-130 overflow-hidden rounded-panel">{view}</View>
     </Page>
   ) : (
     view

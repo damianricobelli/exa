@@ -4,6 +4,7 @@ export default extendTailwindMerge({
   extend: {
     conflictingClassGroups: { "font-family": ["font-weight"] },
     theme: {
+      radius: ["item", "control", "inner", "panel", "dialog"],
       text: [
         "large-title",
         "title",

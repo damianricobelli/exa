@@ -112,6 +112,7 @@ export default function Currency() {
           <Row
             role="radio"
             aria-checked={currency === selected}
+            selected={desktop ? currency === selected : undefined}
             title={name}
             subtitle={country}
             trailing={

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
 
@@ -17,6 +17,7 @@ import openBrowser from "../../utils/open-browser";
 import reportError from "../../utils/report-error";
 import { getRampProviders, origin } from "../../utils/server";
 import useBack from "../../utils/use-back";
+import useDesktop from "../../utils/use-desktop";
 import useIsBusiness from "../../utils/use-is-business";
 import useKYC from "../../utils/use-kyc";
 import Header from "../shared/header";
@@ -34,6 +35,7 @@ export default function Benefits() {
   const router = useRouter();
   const back = useBack();
   const business = useIsBusiness();
+  const desktop = useDesktop();
   const { approved } = useKYC();
   const { data: country } = useQuery<string>({ queryKey: ["user", "country"] });
   const redirectURL = `${origin}/add-funds`;
@@ -111,17 +113,22 @@ export default function Benefits() {
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="pt-4 pb-12" showsVerticalScrollIndicator={false}>
-        {benefits.map(({ icon, title }, index) => (
-          <Row
-            key={title}
-            icon={icon}
-            title={title}
-            onPress={() => {
-              setSelected(index);
-              setOpen(true);
-            }}
-          />
-        ))}
+        <View className="web:desktop:mx-5 web:desktop:rounded-panel web:desktop:bg-surface">
+          <View className="web:desktop:pane-scope web:desktop:py-1.5">
+            {benefits.map(({ description, icon, title }, index) => (
+              <Row
+                key={title}
+                icon={icon}
+                title={title}
+                subtitle={desktop ? description : undefined}
+                onPress={() => {
+                  setSelected(index);
+                  setOpen(true);
+                }}
+              />
+            ))}
+          </View>
+        </View>
       </ScrollView>
       <InfoSheet
         open={open}

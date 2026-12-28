@@ -229,9 +229,9 @@ export default function Home() {
   );
   if (desktop) {
     return (
-      <Page ref={scrollRef}>
+      <Page ref={scrollRef} footer={<HomeDisclaimer />}>
         {notice}
-        <View className="mb-10 flex-row flex-wrap items-start justify-between gap-y-5">
+        <View className="mb-8 flex-row flex-wrap items-start justify-between gap-y-5">
           <Balance averageRate={averageRate} pending={isPending || deposits.isPending} total={totalBalanceUSD} />
           <View className="pt-4">
             <HomeActions deployed={!!bytecode} funded={funded} />
@@ -266,9 +266,6 @@ export default function Home() {
             )}
           </View>
         </Split>
-        <View className="mt-12 px-5">
-          <HomeDisclaimer />
-        </View>
         {sheets}
         <TimeToFullDisplay ready={!!markets && !!activity} />
       </Page>

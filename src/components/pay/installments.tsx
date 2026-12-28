@@ -10,6 +10,7 @@ import { borrowLimit, MATURITY_INTERVAL } from "@exactly/lib";
 import Repay from "./repay";
 import { CalendarCheck } from "../../generated/icons/calendar-check";
 import { Check } from "../../generated/icons/check";
+import { CreditCard } from "../../generated/icons/credit-card";
 import { HandCoins } from "../../generated/icons/hand-coins";
 import { Share } from "../../generated/icons/share";
 import cn from "../../utils/cn";
@@ -25,11 +26,12 @@ import usePendingOperations from "../../utils/use-pending-operations";
 import useRolloverCheck from "../../utils/use-rollover-check";
 import useStatement from "../../utils/use-statement";
 import useStatements from "../../utils/use-statements";
+import Lead, { Points } from "../desktop/lead";
 import Page from "../desktop/page";
 import Pane from "../desktop/pane";
 import Split, { Sticky } from "../desktop/split";
+import Summary from "../desktop/summary";
 import RollDebt, { rolloverMaturity } from "../roll-debt/roll-debt";
-import EmptyState from "../shared/empty-state";
 import IconButton from "../shared/icon-button";
 import InfoSheet from "../shared/info-sheet";
 import RowSkeleton from "../shared/row-skeleton";
@@ -124,10 +126,30 @@ export default function Installments() {
       <Page title={t("Installments")} trailing={trailing}>
         <View className="gap-9">
           {complete ? (
-            <EmptyState
-              icon={CalendarCheck}
+            <Lead
               title={t("You have nothing to pay")}
               description={t("Purchases in installments and loans will show up here.")}
+              aside={
+                <Points
+                  items={[
+                    {
+                      icon: CreditCard,
+                      title: t("Buy in installments"),
+                      description: t("Choose how to pay for your next purchases before you buy."),
+                    },
+                    {
+                      icon: HandCoins,
+                      title: t("Get a loan"),
+                      description: t("Get dollars without selling what you have."),
+                    },
+                    {
+                      icon: CalendarCheck,
+                      title: t("Pay when it suits you"),
+                      description: t("You pay them yourself before each date. There's no automatic debit."),
+                    },
+                  ]}
+                />
+              }
             />
           ) : (
             <View>
@@ -196,23 +218,25 @@ export default function Installments() {
           ),
         }}
         page={(content) => (
-          <Page title={t("Installments")} trailing={trailing}>
-            <View className="mb-5 -mt-3 flex-row flex-wrap items-baseline gap-x-4 px-5">
-              <Text
-                sensitive
-                emphasized
-                className="text-[2.5rem] leading-[1.2] tracking-[-0.02em] tabular-nums"
-                numberOfLines={1}
-              >
-                {usd(
-                  debts.reduce((sum, { decimals, owed }) => sum + money(owed, decimals), 0),
-                  language,
-                )}
-              </Text>
-              <Text footnote className="text-muted">
-                {t("Total of {{count}} installments", { count: debts.length })}
-              </Text>
-            </View>
+          <Page>
+            <Summary title={t("Installments")} trailing={trailing}>
+              <View className="flex-row flex-wrap items-baseline gap-x-4">
+                <Text
+                  sensitive
+                  emphasized
+                  className="text-[2.5rem] leading-[1.2] tracking-[-0.02em] tabular-nums"
+                  numberOfLines={1}
+                >
+                  {usd(
+                    debts.reduce((sum, { decimals, owed }) => sum + money(owed, decimals), 0),
+                    language,
+                  )}
+                </Text>
+                <Text footnote className="text-muted">
+                  {t("Total of {{count}} installments", { count: debts.length })}
+                </Text>
+              </View>
+            </Summary>
             <Split
               aside={
                 <Sticky>

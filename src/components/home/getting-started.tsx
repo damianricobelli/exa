@@ -51,8 +51,8 @@ export default function GettingStarted({ funded, kyc }: { funded: boolean; kyc: 
     },
   ];
   return (
-    <View className="web:desktop:mx-5 web:desktop:rounded-[22px] web:desktop:bg-surface">
-      <Section title={t("Start using Exa")} className="web:desktop:pane-scope web:desktop:pt-5.5 web:desktop:pb-4">
+    <View className="web:desktop:mx-5 web:desktop:rounded-panel web:desktop:bg-surface">
+      <Section title={t("Start using Exa")} className="web:desktop:pane-scope web:desktop:pt-4.5 web:desktop:pb-1.5">
         {steps.map(({ done, enabled, onPress, subtitle, title }, index) => (
           <Row
             key={title}

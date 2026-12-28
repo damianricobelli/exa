@@ -956,7 +956,7 @@ export default function Pay() {
     );
     if (desktop) {
       return (
-        <Page narrow title={recipient || t("Pay with QR")} onBack={leave}>
+        <Page width="narrow" title={recipient || t("Pay with QR")} onBack={leave}>
           <MoneyField
             focused
             label={t("{{name}} receives", { name: recipientName })}

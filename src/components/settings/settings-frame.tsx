@@ -69,7 +69,7 @@ export default function SettingsFrame({
                   role="link"
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "h-11 flex-row items-center gap-3 rounded-xl px-3 web:hover:bg-surface",
+                    "h-11 flex-row items-center gap-3 rounded-control px-3 web:hover:bg-surface",
                     current && "bg-surface-secondary",
                   )}
                   onPress={() => {
@@ -84,7 +84,7 @@ export default function SettingsFrame({
               );
             })}
         </View>
-        <View className="min-w-0 max-w-165 flex-1">
+        <View className="min-w-0 flex-1">
           <PaneContext value="section">{children}</PaneContext>
         </View>
       </View>

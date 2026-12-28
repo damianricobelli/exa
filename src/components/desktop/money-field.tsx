@@ -65,7 +65,7 @@ export default function MoneyField({
   return (
     <label
       className={cn(
-        "flex cursor-text items-center gap-3 rounded-[18px] bg-surface pr-4.5 ring-inset transition-shadow ",
+        "flex cursor-text items-center gap-3 rounded-inner bg-surface pr-4.5 ring-inset transition-shadow ",
         !readOnly && "focus-within:ring-2",
         danger ? "focus-within:ring-danger" : "focus-within:ring-focus",
       )}

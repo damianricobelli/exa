@@ -51,7 +51,7 @@ export default function Options({ items, note, onClose, open, title, value }: Co
                 key={key}
                 id={key}
                 textValue={label}
-                className="min-h-10 rounded-[10px] px-2.5 data-[focus-visible=true]:bg-surface"
+                className="min-h-10 rounded-item px-2.5 data-[focus-visible=true]:bg-surface"
               >
                 {leading ?? (Icon && <Icon size={18} className={danger ? "text-danger" : "text-muted"} />)}
                 <View className="min-w-0 flex-1">

@@ -201,9 +201,9 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
         }}
       >
         <View className="flex-row items-start web:split:gap-6">
-          <View className="w-72 shrink-0 gap-8 web:split:w-90">{sources}</View>
-          <View className="min-w-0 max-w-150 flex-1 px-5">
-            <View className="rounded-[22px] bg-surface">
+          <View className="w-72 shrink-0 gap-8 web:split:w-108">{sources}</View>
+          <View className="min-w-0 flex-1 px-5">
+            <View className="rounded-panel bg-surface">
               <View className="pane-scope px-1 pt-4 pb-1">
                 <PaneContext value="section">{children ?? <AddCrypto />}</PaneContext>
               </View>

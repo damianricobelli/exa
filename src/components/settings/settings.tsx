@@ -74,6 +74,7 @@ export default function Settings() {
   };
   const themes = !isBaseTheme && (
     <Group
+      bare
       title={t("Theme")}
       note={
         theme === "system"
@@ -84,7 +85,6 @@ export default function Settings() {
       }
     >
       <Segments
-        className="bg-transparent p-0"
         items={[
           { key: "system", label: t("Automatic") },
           { key: "light", label: t("Light") },
@@ -149,7 +149,7 @@ export default function Settings() {
     <Pressable
       role="button"
       hitSlop={12}
-      className="mt-6 self-center web:desktop:self-start web:desktop:ml-4 active:opacity-70"
+      className="mt-6 self-center web:desktop:self-start active:opacity-70"
       onPress={() => {
         setStringAsync(release)
           .then(() => {

@@ -43,7 +43,7 @@ export default function Companies() {
           <GroupRow icon={Check} title={t("The person who will use the card")} />
         </Group>
       </ScrollView>
-      <Footer>
+      <Footer className="web:desktop:items-start">
         <Button
           onPress={() => {
             if (businessOrigin) openBrowser(businessOrigin, { external: true }).catch(reportError);

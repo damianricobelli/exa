@@ -19,8 +19,10 @@ import statement from "../../utils/statement";
 import usd from "../../utils/usd";
 import useBack from "../../utils/use-back";
 import useDebts from "../../utils/use-debts";
+import useDesktop from "../../utils/use-desktop";
 import useStatement from "../../utils/use-statement";
 import useStatements from "../../utils/use-statements";
+import Page from "../desktop/page";
 import Chip from "../shared/chip";
 import EmptyState from "../shared/empty-state";
 import Header from "../shared/header";
@@ -41,6 +43,7 @@ export default function Statement() {
   } = useTranslation();
   const router = useRouter();
   const back = useBack();
+  const desktop = useDesktop();
   const parameter = useLocalSearchParams().maturity;
   const raw = Array.isArray(parameter) ? parameter[0] : parameter;
   const { debts } = useDebts();
@@ -82,181 +85,191 @@ export default function Statement() {
   const short = (value: number | string) =>
     formatDate(typeof value === "number" ? value * 1000 : value, language, { month: "long", day: "numeric" });
 
+  const leave = () => {
+    back(() => {
+      router.dismissTo("/pay-mode");
+    });
+  };
+  const share = ready ? (
+    <IconButton
+      icon={Share}
+      aria-label={t("Export")}
+      onPress={() => {
+        setExportOpen(true);
+      }}
+    />
+  ) : undefined;
+  const content = (
+    <>
+      {maturity !== undefined &&
+        (periods.length <= 3 ? (
+          periods.length > 1 && (
+            <Segments
+              className="mx-5"
+              items={periods.map((item) => ({ key: String(item), label: short(item) }))}
+              value={String(maturity)}
+              onChange={select}
+            />
+          )
+        ) : (
+          <ScrollView
+            horizontal
+            className="grow-0"
+            contentContainerClassName="gap-2 px-5"
+            showsHorizontalScrollIndicator={false}
+          >
+            {periods.map((item) => (
+              <Chip
+                key={item}
+                role="tab"
+                label={short(item)}
+                selected={item === maturity}
+                onPress={() => {
+                  select(String(item));
+                }}
+              />
+            ))}
+          </ScrollView>
+        ))}
+      {isLoading ? (
+        <View>
+          <View className="items-center gap-3 py-8">
+            <Skeleton width={140} height={18} />
+            <Skeleton width={190} height={42} radius={12} />
+          </View>
+          <RowSkeleton />
+          <RowSkeleton />
+        </View>
+      ) : isError && !data ? (
+        <View className="px-5 pt-5">
+          <InfoAlert
+            variant="error"
+            exiting={null}
+            title={t("Couldn't load your statement. Please try again.")}
+            actionText={t("Retry")}
+            loading={isFetching}
+            onPress={() => {
+              refetch().catch(reportError);
+            }}
+          />
+        </View>
+      ) : empty || maturity === undefined ? (
+        <EmptyState icon={CalendarCheck} title={t("No statement for this period")} />
+      ) : (
+        <>
+          <View className="items-center gap-1 px-5 pt-7 pb-8">
+            <Text subHeadline>
+              {paidAt
+                ? t("Paid on {{date}}", { date: short(paidAt) })
+                : debt?.overdue
+                  ? t("Overdue since {{date}}", { date: short(maturity) })
+                  : t("Due {{date}}", { date: short(maturity) })}
+            </Text>
+            <Text
+              sensitive
+              emphasized
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums"
+            >
+              {usd(paidAt ? paid : debt ? owed : due, language)}
+            </Text>
+          </View>
+          {cards.map((card) => (
+            <View key={card.id}>
+              {cards.length > 1 && (
+                <Text footnote className="px-5 pt-2 text-muted">
+                  {t("Card ending in {{lastFour}}", { lastFour: card.lastFour })}
+                </Text>
+              )}
+              {card.dates.flatMap(({ rows }) =>
+                rows.map((row) => (
+                  <Row
+                    key={row.id}
+                    icon={ShoppingBag}
+                    title={row.merchant}
+                    subtitle={
+                      row.total > 1
+                        ? t("Installment {{current}} of {{total}}", { current: row.current, total: row.total })
+                        : undefined
+                    }
+                    sensitive
+                    value={usd(row.amount, language)}
+                    trailing={null}
+                  />
+                )),
+              )}
+            </View>
+          ))}
+          {loan >= 0.01 && (
+            <Row icon={HandCoins} title={t("Loan")} sensitive value={usd(loan, language)} trailing={null} />
+          )}
+          {payments.map((payment) => {
+            const off =
+              payment.positionAmount > 0 ? (payment.positionAmount - payment.amount) / payment.positionAmount : 0;
+            return (
+              <Row
+                key={payment.id}
+                icon={Check}
+                title={t("Payment")}
+                subtitle={short(payment.timestamp)}
+                sensitive
+                value={`− ${usd(payment.positionAmount, language)}`}
+                detail={
+                  off >= 0.0001
+                    ? t("{{percent}} OFF", { percent: percent(off) })
+                    : off <= -0.0001
+                      ? t("{{percent}} late fee", { percent: percent(-off) })
+                      : undefined
+                }
+                trailing={null}
+              />
+            );
+          })}
+          {debt && (
+            <View className="px-5 pt-5">
+              <Button
+                onPress={() => {
+                  router.navigate({
+                    pathname: "/pay",
+                    params: { maturity: String(debt.maturity), chainId: String(debt.chainId) },
+                  });
+                }}
+              >
+                <Button.Label>{t("Pay this installment")}</Button.Label>
+              </Button>
+            </View>
+          )}
+        </>
+      )}
+    </>
+  );
+  const sheet = maturity !== undefined && period && (
+    <ExportSheet
+      open={exportOpen}
+      onClose={() => {
+        setExportOpen(false);
+      }}
+      maturity={maturity}
+      period={period}
+      data={summary}
+    />
+  );
+  if (desktop) {
+    return (
+      <Page title={t("Statement")} trailing={share} onBack={leave}>
+        <View className="max-w-190">{content}</View>
+        {sheet}
+      </Page>
+    );
+  }
   return (
     <SafeView className="size-full bg-background">
-      <Header
-        title={t("Statement")}
-        onBack={() => {
-          back(() => {
-            router.dismissTo("/pay-mode");
-          });
-        }}
-        trailing={
-          ready ? (
-            <IconButton
-              icon={Share}
-              aria-label={t("Export")}
-              onPress={() => {
-                setExportOpen(true);
-              }}
-            />
-          ) : undefined
-        }
-      />
+      <Header title={t("Statement")} trailing={share} onBack={leave} />
       <ScrollView className="flex-1" contentContainerClassName="grow pt-4 pb-6" showsVerticalScrollIndicator={false}>
-        {maturity !== undefined &&
-          (periods.length <= 3 ? (
-            periods.length > 1 && (
-              <Segments
-                className="mx-5"
-                items={periods.map((item) => ({ key: String(item), label: short(item) }))}
-                value={String(maturity)}
-                onChange={select}
-              />
-            )
-          ) : (
-            <ScrollView
-              horizontal
-              className="grow-0"
-              contentContainerClassName="gap-2 px-5"
-              showsHorizontalScrollIndicator={false}
-            >
-              {periods.map((item) => (
-                <Chip
-                  key={item}
-                  role="tab"
-                  label={short(item)}
-                  selected={item === maturity}
-                  onPress={() => {
-                    select(String(item));
-                  }}
-                />
-              ))}
-            </ScrollView>
-          ))}
-        {isLoading ? (
-          <View>
-            <View className="items-center gap-3 py-8">
-              <Skeleton width={140} height={18} />
-              <Skeleton width={190} height={42} radius={12} />
-            </View>
-            <RowSkeleton />
-            <RowSkeleton />
-          </View>
-        ) : isError && !data ? (
-          <View className="px-5 pt-5">
-            <InfoAlert
-              variant="error"
-              exiting={null}
-              title={t("Couldn't load your statement. Please try again.")}
-              actionText={t("Retry")}
-              loading={isFetching}
-              onPress={() => {
-                refetch().catch(reportError);
-              }}
-            />
-          </View>
-        ) : empty || maturity === undefined ? (
-          <EmptyState icon={CalendarCheck} title={t("No statement for this period")} />
-        ) : (
-          <>
-            <View className="items-center gap-1 px-5 pt-7 pb-8">
-              <Text subHeadline>
-                {paidAt
-                  ? t("Paid on {{date}}", { date: short(paidAt) })
-                  : debt?.overdue
-                    ? t("Overdue since {{date}}", { date: short(maturity) })
-                    : t("Due {{date}}", { date: short(maturity) })}
-              </Text>
-              <Text
-                sensitive
-                emphasized
-                adjustsFontSizeToFit
-                numberOfLines={1}
-                className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums"
-              >
-                {usd(paidAt ? paid : debt ? owed : due, language)}
-              </Text>
-            </View>
-            {cards.map((card) => (
-              <View key={card.id}>
-                {cards.length > 1 && (
-                  <Text footnote className="px-5 pt-2 text-muted">
-                    {t("Card ending in {{lastFour}}", { lastFour: card.lastFour })}
-                  </Text>
-                )}
-                {card.dates.flatMap(({ rows }) =>
-                  rows.map((row) => (
-                    <Row
-                      key={row.id}
-                      icon={ShoppingBag}
-                      title={row.merchant}
-                      subtitle={
-                        row.total > 1
-                          ? t("Installment {{current}} of {{total}}", { current: row.current, total: row.total })
-                          : undefined
-                      }
-                      sensitive
-                      value={usd(row.amount, language)}
-                      trailing={null}
-                    />
-                  )),
-                )}
-              </View>
-            ))}
-            {loan >= 0.01 && (
-              <Row icon={HandCoins} title={t("Loan")} sensitive value={usd(loan, language)} trailing={null} />
-            )}
-            {payments.map((payment) => {
-              const off =
-                payment.positionAmount > 0 ? (payment.positionAmount - payment.amount) / payment.positionAmount : 0;
-              return (
-                <Row
-                  key={payment.id}
-                  icon={Check}
-                  title={t("Payment")}
-                  subtitle={short(payment.timestamp)}
-                  sensitive
-                  value={`− ${usd(payment.positionAmount, language)}`}
-                  detail={
-                    off >= 0.0001
-                      ? t("{{percent}} OFF", { percent: percent(off) })
-                      : off <= -0.0001
-                        ? t("{{percent}} late fee", { percent: percent(-off) })
-                        : undefined
-                  }
-                  trailing={null}
-                />
-              );
-            })}
-            {debt && (
-              <View className="px-5 pt-5">
-                <Button
-                  onPress={() => {
-                    router.navigate({
-                      pathname: "/pay",
-                      params: { maturity: String(debt.maturity), chainId: String(debt.chainId) },
-                    });
-                  }}
-                >
-                  <Button.Label>{t("Pay this installment")}</Button.Label>
-                </Button>
-              </View>
-            )}
-          </>
-        )}
+        {content}
       </ScrollView>
-      {maturity !== undefined && period && (
-        <ExportSheet
-          open={exportOpen}
-          onClose={() => {
-            setExportOpen(false);
-          }}
-          maturity={maturity}
-          period={period}
-          data={summary}
-        />
-      )}
+      {sheet}
     </SafeView>
   );
 

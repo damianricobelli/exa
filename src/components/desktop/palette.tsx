@@ -56,7 +56,7 @@ export default function Palette({ onClose, open }: { onClose: () => void; open: 
       <Modal.Container placement="top" className="animate-none! sm:px-4 sm:pt-[max(6vh,24px)] sm:pb-4">
         <Modal.Dialog
           aria-label={t("Search")}
-          className="sheet-scope h-120 max-h-[calc(100dvh-80px)] w-150 max-w-[calc(100vw-32px)] overflow-hidden rounded-[26px] bg-background p-0 font-normal text-callout text-foreground shadow-dialog"
+          className="sheet-scope h-120 max-h-[calc(100dvh-80px)] w-150 max-w-[calc(100vw-32px)] overflow-hidden rounded-dialog bg-background p-0 font-normal text-callout text-foreground shadow-dialog"
         >
           <Results onClose={onClose} />
         </Modal.Dialog>
@@ -334,7 +334,7 @@ function Results({ onClose }: { onClose: () => void }) {
                   aria-selected={index === selected}
                   tabIndex={-1}
                   className={cn(
-                    "flex min-h-14.5 cursor-pointer items-center gap-3 rounded-[14px] px-3 py-1",
+                    "flex min-h-14.5 cursor-pointer items-center gap-3 rounded-control px-3 py-1",
                     index === selected && "bg-surface",
                   )}
                   onPointerMove={() => {

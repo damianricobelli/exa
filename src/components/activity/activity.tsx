@@ -125,7 +125,7 @@ export default function Activity() {
               split &&
               !!chosen && (
                 <Sticky>
-                  <View className="web:max-h-[calc(100vh-48px)] web:overflow-y-auto web:rounded-[22px]">
+                  <View className="web:max-h-[calc(100vh-48px)] web:overflow-y-auto web:rounded-panel">
                     <PaneContext value="pane">
                       <ActivitySheet key={chosen} fallback={chosen} />
                     </PaneContext>

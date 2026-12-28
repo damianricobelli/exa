@@ -89,7 +89,7 @@ export default function Balance({
           <ChevronRight size={22} className="text-subtle" />
         </Pressable>
       )}
-      <View className="mt-5 min-h-8 web:desktop:mt-0 web:desktop:min-h-9 flex-row flex-wrap items-center gap-x-5">
+      <View className="mt-5 min-h-8 web:desktop:mt-0 web:desktop:min-h-0 web:desktop:pt-2 flex-row flex-wrap items-center gap-x-5 web:desktop:empty:hidden">
         {pending ? (
           <Skeleton height={16} width={140} />
         ) : (

@@ -17,8 +17,11 @@ import AssetRow, { assetTitle } from "./asset-row";
 import DepositsAlert from "./deposits-alert";
 import SortSheet from "./sort-sheet";
 import TokenRow from "./token-row";
+import { ChartLine } from "../../generated/icons/chart-line";
 import { Coins } from "../../generated/icons/coins";
+import { CreditCard } from "../../generated/icons/credit-card";
 import { Info } from "../../generated/icons/info";
+import { KeyRound } from "../../generated/icons/key-round";
 import { Repeat } from "../../generated/icons/repeat";
 import { Search } from "../../generated/icons/search";
 import { SlidersHorizontal } from "../../generated/icons/sliders-horizontal";
@@ -44,9 +47,11 @@ import useTradable from "../../utils/use-tradable";
 import exaConfig from "../../utils/wagmi/exa";
 import { AssetDetail } from "../asset/asset";
 import AssetTableHeader from "../desktop/asset-table";
+import Lead, { Points } from "../desktop/lead";
 import Page from "../desktop/page";
 import Pane from "../desktop/pane";
 import Split, { Sticky } from "../desktop/split";
+import Summary from "../desktop/summary";
 import Toolbar from "../desktop/toolbar";
 import ChainLogo from "../shared/chain-logo";
 import EmptyState from "../shared/empty-state";
@@ -173,7 +178,6 @@ export default function Portfolio() {
   const dust = query ? [] : visible.filter(({ asset }) => valueOf(asset) < 1);
   const adjusted = sort !== "value" || network !== undefined;
   const loading = isPending || deposits.isPending;
-  const listed = loading || holdings.length > 0 || tab !== "all";
   const amount = usd(total, language);
   const percent = (rate: bigint) =>
     (Number(rate) / 1e18).toLocaleString(language, { style: "percent", maximumFractionDigits: 2 });
@@ -478,7 +482,7 @@ export default function Portfolio() {
     </>
   );
   const legal = tab !== "stocks" && (
-    <Text caption2 className="px-5 pt-6 text-subtle">
+    <Text caption2 className="px-5 pt-6 text-subtle web:desktop:px-0 web:desktop:pt-0">
       <Trans
         i18nKey="Performance is variable, not guaranteed, and powered by <protocol>Exactly Protocol</protocol>. Yields depend on protocol performance and network activity. Past performance does not guarantee future results."
         components={{
@@ -529,12 +533,62 @@ export default function Portfolio() {
   );
   const owed = debts.reduce((sum, { decimals, owed: debt }) => sum + Number(debt) / 10 ** decimals, 0);
   const limit = markets ? Number(formatUnits(borrowLimit(markets, marketUSDCAddress), 6)) : 0;
+  if (desktop && !loading && holdings.length === 0) {
+    return (
+      <Page title={t("Your money")} footer={legal}>
+        <Lead
+          title={t("Make your money work from day one")}
+          description={t(
+            "Deposit from a wallet, an exchange or a bank. You'll see here what you have and how much it earns.",
+          )}
+          aside={
+            <Points
+              items={[
+                {
+                  icon: ChartLine,
+                  title: t("It earns on its own"),
+                  description: t("Your dollars start earning when they arrive, with nothing to set up."),
+                },
+                {
+                  icon: CreditCard,
+                  title: t("It backs your card"),
+                  description: t("Pay in installments without selling what you have."),
+                },
+                {
+                  icon: KeyRound,
+                  title: t("Only you move it"),
+                  description: t("Every movement is confirmed with your passkey."),
+                },
+              ]}
+            />
+          }
+        >
+          <Button
+            onPress={() => {
+              router.navigate("/add-funds");
+            }}
+          >
+            <Button.Label>{t("Deposit")}</Button.Label>
+          </Button>
+          <Button
+            variant="secondary"
+            onPress={() => {
+              router.navigate("/explore");
+            }}
+          >
+            <Button.Label>{t("Explore")}</Button.Label>
+          </Button>
+        </Lead>
+        {sheets}
+      </Page>
+    );
+  }
   if (desktop) {
     return (
-      <Page
-        title={t("Your money")}
-        trailing={
-          holdings.length > 0 && (
+      <Page footer={legal}>
+        <Summary
+          title={t("Your money")}
+          trailing={
             <Button
               variant="secondary"
               onPress={() => {
@@ -544,10 +598,10 @@ export default function Portfolio() {
               <Repeat size={20} />
               <Button.Label>{t("Swap", { context: "home" })}</Button.Label>
             </Button>
-          )
-        }
-      >
-        <View className="-mt-2 mb-7 px-5">{balance}</View>
+          }
+        >
+          {balance}
+        </Summary>
         <Split
           aside={
             split &&
@@ -560,30 +614,28 @@ export default function Portfolio() {
             )
           }
         >
-          {listed && (
-            <Toolbar
-              trailing={
-                <>
-                  {field}
-                  {names.size > 1 && (
-                    <IconButton
-                      icon={SlidersHorizontal}
-                      aria-label={t("Filter by network")}
-                      className={cn(
-                        "rounded-[14px] web:desktop:size-10.5 web:desktop:bg-surface",
-                        network !== undefined && "text-link",
-                      )}
-                      onPress={() => {
-                        setSortOpen(true);
-                      }}
-                    />
-                  )}
-                </>
-              }
-            >
-              {segments}
-            </Toolbar>
-          )}
+          <Toolbar
+            trailing={
+              <>
+                {field}
+                {names.size > 1 && (
+                  <IconButton
+                    icon={SlidersHorizontal}
+                    aria-label={t("Filter by network")}
+                    className={cn(
+                      "rounded-control web:desktop:size-10.5 web:desktop:bg-surface",
+                      network !== undefined && "text-link",
+                    )}
+                    onPress={() => {
+                      setSortOpen(true);
+                    }}
+                  />
+                )}
+              </>
+            }
+          >
+            {segments}
+          </Toolbar>
           {network !== undefined && (
             <View className="flex-row items-center gap-2 px-5 pt-3">
               <Text footnote className="text-muted">
@@ -613,7 +665,7 @@ export default function Portfolio() {
               />
             </View>
           )}
-          {listed && (loading || visible.length > 0) && (
+          {(loading || visible.length > 0) && (
             <AssetTableHeader<Sort>
               sort={sort}
               onSort={setSort}
@@ -628,7 +680,6 @@ export default function Portfolio() {
           {rows}
           {market}
         </Split>
-        <View className="mt-6">{legal}</View>
         <SelectSheet
           open={sortOpen}
           title={t("Network")}

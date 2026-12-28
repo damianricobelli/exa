@@ -48,6 +48,12 @@
   --text-caption2: 0.75rem;
   --text-caption2--line-height: 1rem;
 
+  --radius-item: 10px;
+  --radius-control: 14px;
+  --radius-inner: 18px;
+  --radius-panel: 22px;
+  --radius-dialog: 26px;
+
   --breakpoint-desktop: 760px;
   --breakpoint-split: 1080px;
   --breakpoint-wide: 1240px;

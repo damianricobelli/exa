@@ -14,8 +14,11 @@ import reportError from "../../utils/report-error";
 import useAccount from "../../utils/use-account";
 import useBack from "../../utils/use-back";
 import useBridges, { dismiss, useChainName } from "../../utils/use-bridges";
+import useDesktop from "../../utils/use-desktop";
 import usePendingOperations from "../../utils/use-pending-operations";
 import useProposalOperation, { type Operation } from "../../utils/use-proposal-operation";
+import Page from "../desktop/page";
+import EmptyState from "../shared/empty-state";
 import Header from "../shared/header";
 import InfoSheet from "../shared/info-sheet";
 import RefreshControl from "../shared/refresh-control";
@@ -32,6 +35,7 @@ export default function PendingProposals() {
   } = useTranslation();
   const router = useRouter();
   const back = useBack();
+  const desktop = useDesktop();
   const { address } = useAccount();
   const name = useChainName();
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
@@ -42,16 +46,70 @@ export default function PendingProposals() {
   const { bridges, now } = useBridges();
   const count = proposals.length + bridges.length + mutations.length;
   const single = count === 1;
+  const leave = () => {
+    back(() => {
+      router.dismissTo(desktop ? "/activity" : "/(main)/(tabs)");
+    });
+  };
+  const content = (
+    <>
+      {count === 0 && (
+        <EmptyState icon={Check} title={t("There are no operations in progress")}>
+          <TextButton
+            footnote
+            onPress={() => {
+              router.dismissTo("/activity");
+            }}
+          >
+            {t("View activity")}
+          </TextButton>
+        </EmptyState>
+      )}
+      {proposals.map((proposal) => (
+        <ProposalEntry key={`${proposal.chainId}:${proposal.nonce}`} proposal={proposal} single={single} />
+      ))}
+      {bridges.map((bridge) => (
+        <Entry
+          key={bridge.id}
+          single={single}
+          operation={{
+            ...bridgeOperation(bridge, { hidden, language, name, now, t }),
+            onDismiss:
+              bridge.result !== undefined || bridge.state === "unconfirmed"
+                ? () => {
+                    dismiss(address, bridge.id);
+                  }
+                : undefined,
+          }}
+        />
+      ))}
+      {mutations.map(({ id }) => (
+        <View key={id} className="min-h-15 flex-row items-center gap-3 px-5 py-2">
+          <View className="size-10 items-center justify-center rounded-full bg-surface">
+            <Spinner className="text-link" />
+          </View>
+          <Text subHeadline className="flex-1">
+            {t("Sending your request")}
+          </Text>
+        </View>
+      ))}
+      {count > 1 && (
+        <Text footnote className="px-5 pt-3 text-muted">
+          {t("They run in order and each one takes about 1 minute. You can close the app.")}
+        </Text>
+      )}
+    </>
+  );
+  if (desktop) {
+    return (
+      <Page title={t("In progress")} onBack={leave}>
+        {content}
+      </Page>
+    );
+  }
   return (
     <SafeView className="size-full bg-background">
-      <Header
-        title={t("In progress")}
-        onBack={() => {
-          back(() => {
-            router.dismissTo("/(main)/(tabs)");
-          });
-        }}
-      />
+      <Header title={t("In progress")} onBack={leave} />
       <ScrollView
         contentContainerClassName="grow pb-6"
         showsVerticalScrollIndicator={false}
@@ -68,57 +126,7 @@ export default function PendingProposals() {
           />
         }
       >
-        {count === 0 && (
-          <View className="flex-1 items-center justify-center gap-3 px-5" role="status">
-            <View className="size-14 items-center justify-center rounded-full bg-surface">
-              <Check size={24} className="text-muted" />
-            </View>
-            <Text headline emphasized className="text-center">
-              {t("There are no operations in progress")}
-            </Text>
-            <TextButton
-              footnote
-              onPress={() => {
-                router.dismissTo("/activity");
-              }}
-            >
-              {t("View activity")}
-            </TextButton>
-          </View>
-        )}
-        {proposals.map((proposal) => (
-          <ProposalEntry key={`${proposal.chainId}:${proposal.nonce}`} proposal={proposal} single={single} />
-        ))}
-        {bridges.map((bridge) => (
-          <Entry
-            key={bridge.id}
-            single={single}
-            operation={{
-              ...bridgeOperation(bridge, { hidden, language, name, now, t }),
-              onDismiss:
-                bridge.result !== undefined || bridge.state === "unconfirmed"
-                  ? () => {
-                      dismiss(address, bridge.id);
-                    }
-                  : undefined,
-            }}
-          />
-        ))}
-        {mutations.map(({ id }) => (
-          <View key={id} className="min-h-15 flex-row items-center gap-3 px-5 py-2">
-            <View className="size-10 items-center justify-center rounded-full bg-surface">
-              <Spinner className="text-link" />
-            </View>
-            <Text subHeadline className="flex-1">
-              {t("Sending your request")}
-            </Text>
-          </View>
-        ))}
-        {count > 1 && (
-          <Text footnote className="px-5 pt-3 text-muted">
-            {t("They run in order and each one takes about 1 minute. You can close the app.")}
-          </Text>
-        )}
+        {content}
       </ScrollView>
     </SafeView>
   );

@@ -67,7 +67,7 @@ export default function Term({
         "-mx-3 min-h-12 flex-row items-center justify-between gap-4 rounded-2xl px-3 active:bg-surface",
         press && "web:hover:bg-surface",
         inner && "min-h-10.5",
-        form && "min-h-13.5 rounded-[14px]",
+        form && "min-h-13.5 rounded-control",
       )}
       onPress={press}
     >

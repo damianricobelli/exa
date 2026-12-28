@@ -71,7 +71,7 @@ export default function Sidebar({ onSearch }: { onSearch: () => void }) {
       <a
         href="/"
         aria-label={t("Exa, home")}
-        className="mb-3.5 flex h-11 shrink-0 items-center gap-2.5 rounded-xl px-2 text-[1.25rem] font-semibold tracking-[-0.01em] outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-focus wide:px-2.5"
+        className="mb-3.5 flex h-11 shrink-0 items-center gap-2.5 rounded-control px-2 text-[1.25rem] font-semibold tracking-[-0.01em] outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-focus wide:px-2.5"
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
@@ -179,7 +179,7 @@ export default function Sidebar({ onSearch }: { onSearch: () => void }) {
 }
 
 const item =
-  "flex size-12 shrink-0 cursor-pointer items-center justify-center gap-3 rounded-xl px-0 text-left no-underline outline-offset-[-2px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus wide:h-11 wide:w-full wide:justify-start wide:px-3";
+  "flex size-12 shrink-0 cursor-pointer items-center justify-center gap-3 rounded-control px-0 text-left no-underline outline-offset-[-2px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus wide:h-11 wide:w-full wide:justify-start wide:px-3";
 const label = "hidden min-w-0 flex-1 truncate wide:block";
 
 const sections = [

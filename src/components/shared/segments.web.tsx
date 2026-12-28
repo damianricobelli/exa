@@ -21,7 +21,7 @@ export default function Segments<T extends string>({
         if (next && next !== value) onChange(next);
       }}
     >
-      <Tabs.ListContainer className="rounded-2xl desktop:rounded-[14px]">
+      <Tabs.ListContainer className="rounded-2xl desktop:rounded-control">
         <Tabs.List
           aria-label={items.map(({ label }) => label).join(", ")}
           className="desktop:grid desktop:auto-cols-fr desktop:grid-flow-col"
@@ -30,10 +30,10 @@ export default function Segments<T extends string>({
             <Tabs.Tab
               key={key}
               id={key}
-              className="h-11 min-w-max flex-1 rounded-xl px-2 desktop:px-3 font-normal text-subheadline desktop:h-8.5 desktop:rounded-[10px] desktop:text-[1rem]"
+              className="h-11 min-w-max flex-1 rounded-xl px-2 desktop:px-3 font-normal text-subheadline desktop:h-8.5 desktop:rounded-item desktop:text-[1rem]"
             >
               {label}
-              <Tabs.Indicator className="rounded-xl border border-border desktop:rounded-[10px]" />
+              <Tabs.Indicator className="rounded-xl border border-border desktop:rounded-item" />
             </Tabs.Tab>
           ))}
         </Tabs.List>

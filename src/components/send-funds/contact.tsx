@@ -276,7 +276,7 @@ export default function Contact() {
                     aria-label={t("Name")}
                     autoComplete="off"
                     enterKeyHint="done"
-                    className="h-11.5 min-w-0 flex-1 rounded-[14px] bg-surface px-4 font-semibold text-foreground ring-2 ring-focus outline-none"
+                    className="h-11.5 min-w-0 flex-1 rounded-control bg-surface px-4 font-semibold text-foreground ring-2 ring-focus outline-none"
                     value={name}
                     onChangeText={setName}
                     onSubmitEditing={save}

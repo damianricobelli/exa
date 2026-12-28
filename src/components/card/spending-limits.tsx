@@ -50,7 +50,7 @@ export default function SpendingLimits() {
         </View>
       </ScrollView>
       {!processing && (
-        <Footer>
+        <Footer className="web:desktop:items-start">
           <Button disabled={pending} loading={pending} onPress={increase}>
             <Button.Label>{t("Request an increase")}</Button.Label>
           </Button>

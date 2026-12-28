@@ -58,7 +58,7 @@ export default function NextPurchases() {
   const spending = markets ? withdrawLimit(markets, marketUSDCAddress) : undefined;
   const credit = markets ? borrowLimit(markets, marketUSDCAddress) : undefined;
   const limit = mode > 0 ? credit : spending;
-  const exceeds = limit !== undefined && amount > limit;
+  const exceeds = !!limit && amount > limit;
   const { promoEnd } = getPromoMonths(language);
 
   const usd = (value: bigint) => formatUsd(Number(formatUnits(value, 6)), language);
@@ -154,9 +154,11 @@ export default function NextPurchases() {
                     ? mode > 0
                       ? t("This purchase is more than you can spend in installments.")
                       : t("This purchase is more than you can spend paying now.")
-                    : mode === 0
-                      ? t("It's taken from your dollars on {{chain}}.", { chain: chain.name })
-                      : t("You don't sell your assets: they stay as collateral.")}
+                    : limit === 0n
+                      ? t("Add money to start buying.")
+                      : mode === 0
+                        ? t("It's taken from your dollars on {{chain}}.", { chain: chain.name })
+                        : t("You don't sell your assets: they stay as collateral.")}
                 </Text>
                 <Text footnote className="text-muted">
                   {t("It applies to what you buy from now on. Purchases you already made don't change.")}
