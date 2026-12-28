@@ -308,6 +308,7 @@ export default function hook({
         });
       } else if (!credential && payload.event_type === "customer.updated.status_transitioned") {
         const isBusiness = payload.event_object.type === "business";
+        const reference = payload.event_object.client_reference_id;
         credential = await (
           isBusiness
             ? Promise.resolve(payload.event_object.client_reference_id ?? undefined)
@@ -323,7 +324,7 @@ export default function hook({
                   return accounts?.length === 1 ? accounts[0]?.attributes["reference-id"] : undefined;
                 })
         ).then((referenceId) =>
-          referenceId
+          referenceId && (!reference || reference === referenceId)
             ? database
                 .update(credentials)
                 .set({ bridgeId })

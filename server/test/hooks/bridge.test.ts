@@ -659,6 +659,34 @@ describe("bridge hook", () => {
     );
   });
 
+  it("does not pair a customer whose reference names another credential", async () => {
+    vi.spyOn(segment, "track").mockReturnValue();
+    vi.spyOn(bridge, "getCustomer").mockResolvedValue({
+      id: "referenced-bridge-id",
+      email: "fallback@example.com",
+      status: "active",
+      endorsements: [],
+    });
+    vi.spyOn(persona, "searchAccounts").mockResolvedValue([{ attributes: { "reference-id": "fallback-test" } }]);
+    const payload = {
+      ...statusTransitioned,
+      event_object: {
+        ...statusTransitioned.event_object,
+        id: "referenced-bridge-id",
+        client_reference_id: "another-credential",
+      },
+    };
+
+    await appClient.index.$post({
+      header: { "x-webhook-signature": createSignature(payload) },
+      json: payload as never,
+    });
+
+    await expect(
+      database.query.credentials.findFirst({ where: eq(credentials.bridgeId, "referenced-bridge-id") }),
+    ).resolves.toBeUndefined();
+  });
+
   it("resolves credential via persona email fallback on status_transitioned", async () => {
     vi.spyOn(segment, "track").mockReturnValue();
     const sendPushNotification = sendPushNotificationMock;
