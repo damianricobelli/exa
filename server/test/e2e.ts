@@ -1784,6 +1784,8 @@ async function mockAccount(referenceId: string) {
         type: "account" as const,
         attributes: {
           "country-code": "AR",
+          "name-first": "Test",
+          "name-last": "User",
           fields: {
             name: { value: { first: { value: "Test" }, middle: { value: null }, last: { value: "User" } } },
             documents: {

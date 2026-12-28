@@ -30,6 +30,7 @@ import {
   transform,
   trim,
   union,
+  type InferOutput,
 } from "valibot";
 import { sha256, verifyMessage } from "viem";
 import { parseSiweMessage } from "viem/siwe";
@@ -55,6 +56,7 @@ import {
   CRYPTOMATE_TEMPLATE,
   PANDA_BUSINESS_CHECKBOX_TEMPLATE,
   PANDA_TEMPLATE,
+  parseAccount,
   syncing,
 } from "../utils/persona";
 import publicClient from "../utils/public-client";
@@ -84,6 +86,8 @@ const KYCStatusResponse = object({
   reason: pipe(string(), metadata({ examples: ["", "BAD_SELFIE"] })),
   status: pipe(string(), metadata({ examples: ["approved", "denied"] })),
 });
+
+const Identity = object({ name: string(), country: optional(string()), document: optional(string()) });
 
 const ApplicationLink = optional(object({ params: record(string(), string()), url: string() }));
 
@@ -1158,6 +1162,62 @@ The admin should add a member using [addMember method](https://www.better-auth.c
         const status = await panda.getApplicationStatus(credential.pandaId);
         return c.json(
           { code: "ok", status: status.applicationStatus, reason: status.applicationReason ?? "unknown" },
+          200,
+        );
+      },
+    )
+    .get(
+      "/identity",
+      auth,
+      honoOpenapi.describeRoute({
+        summary: "Get verified identity",
+        description:
+          "Get the name, the last three characters of the document and the country the authenticated user verified. A business account gets `400 not supported`.",
+        tags: ["KYC"],
+        security: [{ credentialAuth: [] }],
+        responses: {
+          200: {
+            description: "Verified identity",
+            content: { "application/json": { schema: resolver(Identity) } },
+          },
+          400: {
+            description: "Identity not verified or not supported",
+            content: {
+              "application/json": {
+                schema: resolver(object({ code: picklist(["not started", "not supported"]) })),
+              },
+            },
+          },
+          500: {
+            description: "Credential not found",
+            content: {
+              "application/json": {
+                schema: resolver(object({ code: literal("no credential") })),
+              },
+            },
+          },
+        },
+      }),
+      async (c) => {
+        c.header("Cache-Control", "no-store");
+        const { credentialId } = c.req.valid("cookie");
+        const credential = await database.query.credentials.findFirst({
+          columns: { account: true, salt: true },
+          where: eq(credentials.id, credentialId),
+        });
+        if (!credential) return c.json({ code: "no credential" }, 500);
+        if (tenant(credential.salt) === "business") return c.json({ code: "not supported" }, 400);
+        setUser({ id: parse(Address, credential.account) });
+        const attributes = parseAccount(await persona.getUnknownAccount(credentialId))?.attributes;
+        const name = [attributes?.["name-first"], attributes?.["name-last"]].filter(Boolean).join(" ");
+        if (!attributes || !name) return c.json({ code: "not started" }, 400);
+        const document = attributes.fields.documents?.value[0]?.value.id_number?.value.trim();
+        return c.json(
+          {
+            name,
+            country: attributes["country-code"] ?? undefined,
+            document: document && document.length > 5 ? document.slice(-3) : undefined,
+          } satisfies InferOutput<typeof Identity>,
           200,
         );
       },

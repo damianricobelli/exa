@@ -631,6 +631,7 @@ const CardLimitAccount = object({
                   id_class: object({ value: string() }),
                   id_document_id: object({ value: string() }),
                   id_issuing_country: object({ value: string() }),
+                  id_number: fallback(optional(object({ value: string() })), undefined), // eslint-disable-line unicorn/no-useless-undefined
                 }),
               }),
             ),

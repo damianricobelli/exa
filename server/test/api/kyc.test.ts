@@ -12,11 +12,11 @@ import crypto from "node:crypto";
 import { env } from "node:process";
 import { v5 } from "uuid";
 import { nonEmpty, parse, pipe, string } from "valibot";
-import { getAddress, padHex, sha256 } from "viem";
+import { getAddress, padHex, sha256, zeroAddress } from "viem";
 import { mnemonicToAccount } from "viem/accounts";
 import { mainnet, moonbeamDev } from "viem/chains";
 import { createSiweMessage, generateSiweNonce } from "viem/siwe";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import domain from "@exactly/common/domain";
 import chain, { exaAccountFactoryAddress, exaPluginAddress } from "@exactly/common/generated/chain";
@@ -1014,6 +1014,114 @@ describe("authenticated", () => {
         await expect(response.json()).resolves.toStrictEqual({ code: "processing" });
         expect(response.status).toBe(400);
       });
+    });
+  });
+
+  describe("identity", () => {
+    it("returns name, country and only the end of the document", async () => {
+      vi.spyOn(persona, "getUnknownAccount").mockResolvedValueOnce({
+        data: [
+          {
+            ...basicAccount,
+            attributes: {
+              ...basicAccount.attributes,
+              "country-code": "AR",
+              "name-first": "Test",
+              "name-last": "User",
+              fields: {
+                documents: {
+                  value: [
+                    {
+                      value: {
+                        id_class: { value: "id" },
+                        id_document_id: { value: "doc" },
+                        id_issuing_country: { value: "AR" },
+                        id_number: { value: "30123482" },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      });
+
+      const response = await identity("bob");
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      await expect(response.text()).resolves.toBe(
+        JSON.stringify({ name: "Test User", country: "AR", document: "482" }),
+      );
+    });
+
+    it.each([
+      ["short", { id_number: { value: "12345" } }],
+      ["missing", {}],
+      ["empty", { id_number: { value: null } }],
+    ])("omits a %s document number", async (_, number) => {
+      vi.spyOn(persona, "getUnknownAccount").mockResolvedValueOnce({
+        data: [
+          {
+            ...basicAccount,
+            attributes: {
+              "country-code": null,
+              "name-first": "Test",
+              "name-last": null,
+              fields: {
+                documents: {
+                  value: [
+                    {
+                      value: {
+                        id_class: { value: "id" },
+                        id_document_id: { value: "doc" },
+                        id_issuing_country: { value: "AR" },
+                        ...number,
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      });
+
+      const response = await identity("bob");
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toStrictEqual({ name: "Test" });
+    });
+
+    it("returns not started without a verified account", async () => {
+      vi.spyOn(persona, "getUnknownAccount").mockResolvedValueOnce({ data: [] });
+
+      const response = await identity("bob");
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toStrictEqual({ code: "not started" });
+    });
+
+    it("returns not supported for a business account", async () => {
+      await database.update(credentials).set({ salt: business }).where(eq(credentials.id, "bob"));
+      onTestFinished(async () => {
+        await database.update(credentials).set({ salt: zeroAddress }).where(eq(credentials.id, "bob"));
+      });
+      const getUnknownAccount = vi.spyOn(persona, "getUnknownAccount");
+
+      const response = await identity("bob");
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toStrictEqual({ code: "not supported" });
+      expect(getUnknownAccount).not.toHaveBeenCalled();
+    });
+
+    it("returns no credential for an unknown one", async () => {
+      const response = await identity("nobody");
+
+      expect(response.status).toBe(500);
+      await expect(response.json()).resolves.toStrictEqual({ code: "no credential" });
     });
   });
 
@@ -4713,6 +4821,10 @@ S2kN/NOykbyVL4lgtUzf0IfkwpCHWOrrpQA4yKk3kQRAenP7rOZThdiNNzz4U2BE
     });
   });
 });
+
+function identity(id: string) {
+  return appClient.identity.$get(undefined, { headers: { "test-credential-id": id, SessionID: "fakeSession" } });
+}
 
 const basicAccount = {
   type: "account" as const,
