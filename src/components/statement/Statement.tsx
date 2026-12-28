@@ -233,7 +233,7 @@ export default function Statement() {
               <View className="px-5 pt-5">
                 <Button
                   onPress={() => {
-                    router.push({
+                    router.navigate({
                       pathname: "/pay",
                       params: { maturity: String(debt.maturity), chainId: String(debt.chainId) },
                     });

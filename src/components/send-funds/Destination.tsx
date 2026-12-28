@@ -91,7 +91,7 @@ export default function Destination() {
 
   function choose(chosen: string) {
     queryClient.setQueryData(["offramp", "destination"], chosen);
-    router.push({ pathname: "/send-funds/offramp-amount", params: { currency } });
+    router.navigate({ pathname: "/send-funds/offramp-amount", params: { currency } });
   }
 
   return (

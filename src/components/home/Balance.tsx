@@ -20,8 +20,6 @@ import Skeleton from "../shared/Skeleton";
 import Text from "../shared/Text";
 import TextButton from "../shared/TextButton";
 
-import type { ActivityItem } from "../../utils/queryClient";
-
 export default function Balance({
   averageRate,
   pending,
@@ -74,7 +72,7 @@ export default function Balance({
           className="-mx-3 flex-row items-center gap-1.5 self-start rounded-2xl px-3 py-1 active:bg-surface"
           onPress={() => {
             selectionAsync().catch(reportError);
-            router.push("/portfolio");
+            router.navigate("/portfolio");
           }}
         >
           <Text
@@ -100,7 +98,7 @@ export default function Balance({
               <TextButton
                 footnote
                 onPress={() => {
-                  router.push({ pathname: "/portfolio", params: { tab: "collateral" } });
+                  router.navigate({ pathname: "/portfolio", params: { tab: "collateral" } });
                 }}
               >
                 {t("Earns {{rate}} yearly", {
@@ -137,7 +135,7 @@ export default function Balance({
                 footnote
                 className="text-muted"
                 onPress={() => {
-                  router.push("/activity");
+                  router.navigate("/activity");
                 }}
               >
                 {t("Processing balance {{amount}}", {

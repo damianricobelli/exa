@@ -326,7 +326,7 @@ export default function Amount() {
         <Button
           disabled={amount === 0n || insufficient || unavailable || (warning && !acknowledged)}
           onPress={() => {
-            router.push({
+            router.navigate({
               pathname: "/loan/review",
               params: {
                 market,

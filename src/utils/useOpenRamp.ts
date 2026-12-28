@@ -9,7 +9,7 @@ export default function useOpenRamp(direction: "offramp" | "onramp") {
   const pathname = usePathname();
   const desktop = useDesktop();
   const offramp = direction === "offramp";
-  const go = desktop && pathname.startsWith("/add-funds") ? router.replace : router.push;
+  const go = desktop && pathname.startsWith("/add-funds") ? router.replace : router.navigate;
   return function open({
     contact,
     currency,
@@ -24,7 +24,7 @@ export default function useOpenRamp(direction: "offramp" | "onramp") {
     status: "ACTIVE" | "CONTACT_SUPPORT" | "NOT_AVAILABLE" | "NOT_STARTED" | "ONBOARDING";
   }) {
     if (business && status !== "ACTIVE") {
-      router.push("/business");
+      router.navigate("/business");
       return;
     }
     const params = { currency, provider, ...(network && { network }), ...(contact && { contact }) };

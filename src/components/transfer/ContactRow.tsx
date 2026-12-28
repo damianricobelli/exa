@@ -86,7 +86,7 @@ export default function ContactRow({ contact, onChoose }: { contact: Contact; on
           className="-mr-2 size-11 items-center justify-center rounded-full active:bg-surface-secondary"
           onPress={(event) => {
             event.stopPropagation();
-            router.push({ pathname: "/send-funds/contact", params: { id } });
+            router.navigate({ pathname: "/send-funds/contact", params: { id } });
           }}
         >
           <Ellipsis size={20} className="text-muted" />

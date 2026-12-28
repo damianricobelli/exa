@@ -33,7 +33,7 @@ export default function LatestActivity({
       title={title ?? t("Activity")}
       action={activity?.length ? (title ? t("View all", { context: "items" }) : t("View all")) : undefined}
       onPress={() => {
-        router.push("/activity");
+        router.navigate("/activity");
       }}
     >
       {loading

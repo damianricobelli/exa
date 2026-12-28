@@ -66,7 +66,7 @@ export default function SendFunds() {
             icon={QrCode}
             aria-label={t("Scan QR code")}
             onPress={() => {
-              router.push("/send-funds/qr");
+              router.navigate("/send-funds/qr");
             }}
           />
         }

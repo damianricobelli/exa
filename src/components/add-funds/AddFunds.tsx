@@ -133,7 +133,7 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
                   total: Object.keys(currencies).length,
                 })}
                 onPress={() => {
-                  router.push("/identity");
+                  router.navigate("/identity");
                 }}
               />
             ) : isPending ? (
@@ -176,14 +176,14 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
               ownerAccount && t("Connected, {{address}}", { address: ensName ?? shortenHex(ownerAccount, 4, 4) })
             }
             onPress={() => {
-              router.push("/add-funds/bridge");
+              router.navigate("/add-funds/bridge");
             }}
           />
         )}
         <CryptoRow
           selected={desktop ? crypto : undefined}
           onPress={() => {
-            (desktop ? router.replace : router.push)("/add-funds/add-crypto");
+            (desktop ? router.replace : router.navigate)("/add-funds/add-crypto");
           }}
         />
       </Section>

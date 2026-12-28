@@ -21,7 +21,7 @@ export default function GettingStarted({ funded, kyc }: { funded: boolean; kyc: 
       done: verified,
       enabled: !verified,
       onPress: () => {
-        router.push("/identity");
+        router.navigate("/identity");
       },
       subtitle:
         kyc === "review"
@@ -35,7 +35,7 @@ export default function GettingStarted({ funded, kyc }: { funded: boolean; kyc: 
       done: funded,
       enabled: !funded && (verified || kyc === "review"),
       onPress: () => {
-        router.push("/add-funds");
+        router.navigate("/add-funds");
       },
       subtitle: t("From a bank or a wallet."),
       title: t("Add money"),
@@ -44,7 +44,7 @@ export default function GettingStarted({ funded, kyc }: { funded: boolean; kyc: 
       done: false,
       enabled: verified && funded,
       onPress: () => {
-        router.push({ pathname: "/card", params: { activate: "true" } });
+        router.navigate({ pathname: "/card", params: { activate: "true" } });
       },
       subtitle: t("It's virtual and has no cost."),
       title: t("Activate your card"),

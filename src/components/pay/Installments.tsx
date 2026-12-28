@@ -90,7 +90,7 @@ export default function Installments() {
         className="ml-2"
         variant="secondary"
         onPress={() => {
-          router.push("/loan");
+          router.navigate("/loan");
         }}
       >
         <HandCoins size={20} />
@@ -107,7 +107,7 @@ export default function Installments() {
             maturity={maturity}
             title={day(maturity)}
             onPress={() => {
-              router.push({ pathname: "/statement", params: { maturity: String(maturity) } });
+              router.navigate({ pathname: "/statement", params: { maturity: String(maturity) } });
             }}
           />
         ))}

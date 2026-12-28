@@ -46,7 +46,7 @@ export default function NextPurchasesRow() {
         </View>
       }
       onPress={() => {
-        router.push("/next-purchases");
+        router.navigate("/next-purchases");
       }}
     />
   );

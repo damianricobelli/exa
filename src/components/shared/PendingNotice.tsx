@@ -74,7 +74,7 @@ function Notice({
         aria-label={[t("Pending operations"), title, subject].filter(Boolean).join(", ")}
         className="min-h-15 flex-row items-center gap-3 rounded-2xl bg-surface px-4 py-2.5 active:bg-surface-secondary"
         onPress={() => {
-          router.push("/pending-proposals");
+          router.navigate("/pending-proposals");
         }}
       >
         <View className="size-6 items-center justify-center">

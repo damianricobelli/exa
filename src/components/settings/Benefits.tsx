@@ -79,7 +79,7 @@ export default function Benefits() {
             description: t("Receive transfers with your own account details. Everything arrives as USDC."),
             icon: Landmark,
             onPress: () => {
-              router.push("/add-funds");
+              router.navigate("/add-funds");
             },
             title: t("Accounts in dollars and euros"),
           },
@@ -93,7 +93,7 @@ export default function Benefits() {
             description: t("Buy NVIDIA, Tesla, Apple and more, at any time."),
             icon: ChartLine,
             onPress: () => {
-              router.push({ pathname: "/explore", params: { filter: "stocks" } });
+              router.navigate({ pathname: "/explore", params: { filter: "stocks" } });
             },
             title: t("Stocks"),
           },

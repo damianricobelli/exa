@@ -722,7 +722,7 @@ export default function Pay() {
                   onSuccess(result) {
                     if (result.status === "cancel") return;
                     if (result.status === "blocked") {
-                      router.push("/identity");
+                      router.navigate("/identity");
                       return;
                     }
                     refresh().catch(reportError);
@@ -745,7 +745,7 @@ export default function Pay() {
                 onPress={() => {
                   queryClient.invalidateQueries({ queryKey: ["ramp", "pay", "available"] }).catch(reportError);
                   settingUpRef.current = true;
-                  router.push({ pathname: "/qr/setup", params: { resume: "1" } });
+                  router.navigate({ pathname: "/qr/setup", params: { resume: "1" } });
                 }}
               >
                 <Button.Label>{pay.step === "cuit" ? t("Add CUIT or CUIL") : t("Add document")}</Button.Label>
@@ -1080,7 +1080,7 @@ export default function Pay() {
             onPress={() => {
               depositingRef.current = true;
               returnAfterFunding({ pathname: "/qr/pay", params: { qr: code } });
-              router.push("/add-funds");
+              router.navigate("/add-funds");
             }}
           >
             <Button.Label>{t("Add funds")}</Button.Label>

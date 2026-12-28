@@ -19,7 +19,7 @@ export default function Empty() {
       <Button
         className="mt-1 min-w-50"
         onPress={() => {
-          router.push("/add-funds");
+          router.navigate("/add-funds");
         }}
       >
         <Button.Label>{t("Deposit")}</Button.Label>

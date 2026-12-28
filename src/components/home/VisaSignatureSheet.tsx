@@ -24,7 +24,7 @@ export default function VisaSignatureSheet({ open, onClose }: { onClose: () => v
       await queryClient.resetQueries({ queryKey: ["card", "details"] });
       toast.success(t("Card upgraded successfully"));
       onClose();
-      router.push("/card");
+      router.navigate("/card");
     },
     onError: (error) => {
       reportError(error);

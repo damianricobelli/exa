@@ -171,7 +171,7 @@ function RolloverButton({
     onSuccess() {
       refetchPendingProposals().catch(reportError);
       onClose();
-      router.push("/pending-proposals");
+      router.navigate("/pending-proposals");
     },
     onError(error) {
       if (reportError(error).authKnown) resetProposeRollDebt();

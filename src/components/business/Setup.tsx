@@ -235,7 +235,7 @@ export default function Setup() {
                     }
                   : step.step === "completed" && !step.locked && step.id !== "profile"
                     ? () => {
-                        router.push(step.id === "card" ? "/card" : "/add-funds");
+                        router.navigate(step.id === "card" ? "/card" : "/add-funds");
                       }
                     : actionable(step)
                       ? step.id === "card"

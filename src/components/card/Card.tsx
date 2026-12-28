@@ -177,7 +177,7 @@ export default function Card() {
           .end();
         if (isOffboarded(error)) setUnavailableShown(true);
         else if (data) queryClient.setQueryData(["card-details-open"], true);
-        else if (isSuccess) router.push("/business");
+        else if (isSuccess) router.navigate("/business");
         else errorToast(error, t("An error occurred. Please try again later."));
         return;
       }
@@ -193,7 +193,7 @@ export default function Card() {
             .setStatus({ code: 2, message: isSuccess ? "failed_precondition" : "internal_error" })
             .end();
           if (isSuccess) {
-            router.push("/identity");
+            router.navigate("/identity");
           } else {
             errorToast(error, t("An error occurred. Please try again later."));
           }
@@ -249,7 +249,7 @@ export default function Card() {
       if (code !== "not started" && code !== "no kyc") {
         root?.setAttribute("card.exit", "kyc").setStatus({ code: 2, message: "failed_precondition" }).end();
         if (code === "bad kyc") setVerificationFailureShown(true);
-        else router.push("/identity");
+        else router.navigate("/identity");
         return;
       }
       beginKYC.mutate(root, {
@@ -263,7 +263,7 @@ export default function Card() {
           if (result.status === "blocked") {
             root?.setAttribute("card.exit", "kyc").setStatus({ code: 2, message: "failed_precondition" }).end();
             if (after === "bad kyc") setVerificationFailureShown(true);
-            else router.push("/identity");
+            else router.navigate("/identity");
             return;
           }
           if (after === "ok" || after === "legacy kyc") setDisclaimerShown(true);
@@ -525,7 +525,7 @@ export default function Card() {
                 loading={isRevealing || isGeneratingCard}
                 onPress={() => {
                   if (pendingCard?.href) {
-                    router.push(pendingCard.href);
+                    router.navigate(pendingCard.href);
                     return;
                   }
                   if (isRevealBusy()) return;
@@ -597,7 +597,7 @@ export default function Card() {
       limit={limit}
       spent={spent}
       onPress={() => {
-        router.push("/card-limits");
+        router.navigate("/card-limits");
       }}
     />
   );
@@ -777,7 +777,7 @@ export default function Card() {
               title={t("Installments")}
               action={t("View statement")}
               onPress={() => {
-                router.push("/pay-mode");
+                router.navigate("/pay-mode");
               }}
             >
               {debts.slice(0, 3).map((debt) => (
@@ -785,7 +785,7 @@ export default function Card() {
                   key={`${debt.chainId}:${debt.maturity}`}
                   debt={debt}
                   onPress={() => {
-                    router.push({
+                    router.navigate({
                       pathname: "/pay-mode",
                       params: { maturity: String(debt.maturity), chainId: String(debt.chainId) },
                     });

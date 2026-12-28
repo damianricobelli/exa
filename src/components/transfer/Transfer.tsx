@@ -93,7 +93,7 @@ export default function Transfer() {
                   title={t("Send to")}
                   action={t("See everyone")}
                   onPress={() => {
-                    router.push("/send-funds");
+                    router.navigate("/send-funds");
                   }}
                 >
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-5">
@@ -110,7 +110,7 @@ export default function Transfer() {
                           } else contact.accounts[0]?.open();
                         }}
                         onLongPress={() => {
-                          router.push({ pathname: "/send-funds/contact", params: { id: contact.id } });
+                          router.navigate({ pathname: "/send-funds/contact", params: { id: contact.id } });
                         }}
                       >
                         <Avatar name={contact.name} currency={contact.accounts[0]?.currency} size={56} />

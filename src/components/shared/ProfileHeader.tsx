@@ -38,7 +38,7 @@ export default function ProfileHeader() {
           icon={Settings}
           aria-label={t("Settings")}
           onPress={() => {
-            router.push("/settings");
+            router.navigate("/settings");
           }}
         />
       </View>

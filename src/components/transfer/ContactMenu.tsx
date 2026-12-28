@@ -35,7 +35,7 @@ export default function ContactMenu({
             trailing={null}
             onPress={() => {
               onClose();
-              router.push({ pathname: "/send-funds/contact", params: { id: contact.id } });
+              router.navigate({ pathname: "/send-funds/contact", params: { id: contact.id } });
             }}
           />
           <Row

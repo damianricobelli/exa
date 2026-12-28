@@ -79,7 +79,7 @@ export default function ActivitySheet({ fallback }: { fallback?: string }) {
               className="mt-2"
               onPress={() => {
                 router.setParams({ activity: undefined });
-                router.push("/add-funds");
+                router.navigate("/add-funds");
               }}
             >
               <Button.Label>{t("Add money to your account")}</Button.Label>

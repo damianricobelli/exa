@@ -50,7 +50,7 @@ export default function Welcome({ kyc }: { kyc: KYCState }) {
         <Button
           className="mt-3 self-stretch"
           onPress={() => {
-            router.push(approved ? "/add-funds" : "/identity");
+            router.navigate(approved ? "/add-funds" : "/identity");
           }}
         >
           <Button.Label>{approved ? t("Deposit") : business ? t("See details") : t("Verify identity")}</Button.Label>

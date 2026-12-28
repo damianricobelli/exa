@@ -89,7 +89,7 @@ function Results({ onClose }: { onClose: () => void }) {
         title: t("Send", { context: "home" }),
         words: t("transfer pay"),
         open: () => {
-          router.push("/send-funds");
+          router.navigate("/send-funds");
         },
       },
       {
@@ -97,7 +97,7 @@ function Results({ onClose }: { onClose: () => void }) {
         title: t("Deposit", { context: "home" }),
         words: t("receive account address"),
         open: () => {
-          router.push("/add-funds");
+          router.navigate("/add-funds");
         },
       },
       {
@@ -105,7 +105,7 @@ function Results({ onClose }: { onClose: () => void }) {
         title: t("Swap", { context: "home" }),
         words: t("buy sell exchange"),
         open: () => {
-          router.push("/swaps");
+          router.navigate("/swaps");
         },
       },
       {
@@ -113,7 +113,7 @@ function Results({ onClose }: { onClose: () => void }) {
         title: t("Get a loan"),
         words: t("borrow credit"),
         open: () => {
-          router.push({ pathname: "/loan/amount", params: { market: marketUSDCAddress } });
+          router.navigate({ pathname: "/loan/amount", params: { market: marketUSDCAddress } });
         },
       },
       ...(business
@@ -123,7 +123,7 @@ function Results({ onClose }: { onClose: () => void }) {
               title: t("Your business"),
               words: t("company verification"),
               open: () => {
-                router.push("/business");
+                router.navigate("/business");
               },
             },
           ]
@@ -133,7 +133,7 @@ function Results({ onClose }: { onClose: () => void }) {
               title: t("Pay with QR"),
               words: t("scan"),
               open: () => {
-                router.push("/qr");
+                router.navigate("/qr");
               },
             },
           ]),
@@ -142,7 +142,7 @@ function Results({ onClose }: { onClose: () => void }) {
         title: t("Next purchases"),
         words: t("pay now installments"),
         open: () => {
-          router.push("/next-purchases");
+          router.navigate("/next-purchases");
         },
       },
       {
@@ -150,7 +150,7 @@ function Results({ onClose }: { onClose: () => void }) {
         title: t("Card limits"),
         words: "",
         open: () => {
-          router.push("/card-limits");
+          router.navigate("/card-limits");
         },
       },
       {
@@ -158,7 +158,7 @@ function Results({ onClose }: { onClose: () => void }) {
         title: t("Local currency"),
         words: "",
         open: () => {
-          router.push("/currency");
+          router.navigate("/currency");
         },
       },
       {
@@ -193,7 +193,7 @@ function Results({ onClose }: { onClose: () => void }) {
           title: name,
           detail: accounts.length > 1 ? t("{{count}} accounts", { count: accounts.length }) : accounts[0]?.detail,
           open: () => {
-            if (accounts.length > 1) router.push({ pathname: "/send-funds/contact", params: { id } });
+            if (accounts.length > 1) router.navigate({ pathname: "/send-funds/contact", params: { id } });
             else accounts[0]?.open();
           },
         })),
@@ -223,7 +223,7 @@ function Results({ onClose }: { onClose: () => void }) {
                 detail: asset.symbol,
                 value: hidden ? "***" : usd(valueOf(asset), language),
                 open: () => {
-                  router.push({
+                  router.navigate({
                     pathname: "/asset",
                     params: {
                       address,

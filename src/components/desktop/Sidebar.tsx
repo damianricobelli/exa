@@ -158,7 +158,7 @@ export default function Sidebar({ onSearch }: { onSearch: () => void }) {
               trailing={null}
               onPress={() => {
                 close();
-                router.push("/identity");
+                router.navigate("/identity");
               }}
             />
           )}

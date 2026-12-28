@@ -28,7 +28,7 @@ export default function Transfers({ onNavigate }: { onNavigate?: () => void }) {
       }
       onPress={() => {
         onNavigate?.();
-        router.push("/business");
+        router.navigate("/business");
       }}
     />
   );

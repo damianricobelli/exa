@@ -66,7 +66,7 @@ export default function TransferPage() {
         <Button
           variant="secondary"
           onPress={() => {
-            router.push("/send-funds/qr");
+            router.navigate("/send-funds/qr");
           }}
         >
           <QrCode size={20} />

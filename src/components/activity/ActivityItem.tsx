@@ -158,9 +158,9 @@ function Recipient({ item }: { item: Item }) {
 function activityKind(item: Item, refund: boolean, t: ReturnType<typeof useTranslation>["t"]) {
   if (refund) return t("Refund");
   switch (item.type) {
-    case "pay":
     case "convert":
       return t("Conversion");
+    case "pay":
       return t("QR payment");
     case "received":
       return t("Deposit", { context: "kind" });

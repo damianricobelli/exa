@@ -151,7 +151,7 @@ const TabBar = memo(function TabBar({ focused, onHeight }: { focused: number; on
             aria-label={t("Pay with QR")}
             onPress={() => {
               selectionAsync().catch(reportError);
-              router.push(pay.available ? "/qr" : "/qr/setup");
+              router.navigate(pay.available ? "/qr" : "/qr/setup");
             }}
           >
             <QrCode size={26} className="text-accent-foreground" />

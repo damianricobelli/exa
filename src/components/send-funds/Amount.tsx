@@ -88,7 +88,7 @@ export default function Amount() {
   const destinationChain = typeof requestedChain === "string" ? Number(requestedChain) : chain.id;
 
   const restored = useDraft("send-funds/amount", (): Entry => entry);
-  const [entry, setEntry] = useState(restored ?? parseEntry(scheduledEntry) ?? empty);
+  const [entry, setEntry] = useState(() => restored ?? parseEntry(scheduledEntry) ?? empty);
   const [payOpen, setPayOpen] = useState(false);
   const [priceErrors] = useState<PriceErrors>(() => new WeakMap());
 
@@ -311,7 +311,7 @@ export default function Amount() {
   }
 
   function changeAsset() {
-    router.push({ pathname: "/send-funds/asset", params: { receiver, ens, chainType, network } });
+    router.navigate({ pathname: "/send-funds/asset", params: { receiver, ens, chainType, network } });
   }
 
   const networkName =
@@ -331,7 +331,7 @@ export default function Amount() {
 
   function proceed() {
     if (!send || expired.length > 0) return;
-    router.push({ pathname: "/send-funds/confirm", params: send });
+    router.navigate({ pathname: "/send-funds/confirm", params: send });
   }
 
   const recipient = typeof ens === "string" && ens ? ens : shortenHex(receiver, 6, 4);

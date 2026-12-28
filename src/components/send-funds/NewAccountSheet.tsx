@@ -69,7 +69,7 @@ export default function NewAccountSheet({
             title={t("Verify your identity to send to a bank")}
             onPress={() => {
               onClose();
-              router.push("/identity");
+              router.navigate("/identity");
             }}
           />
         ) : (business || countryCode) && isPending ? (

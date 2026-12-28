@@ -52,7 +52,7 @@ export default function History() {
                   date: formatDate(maturity * 1000, language, { year: "numeric", month: "long", day: "numeric" }),
                 })}
                 onPress={() => {
-                  router.push({ pathname: "/statement", params: { maturity: String(maturity) } });
+                  router.navigate({ pathname: "/statement", params: { maturity: String(maturity) } });
                 }}
               />
             ))

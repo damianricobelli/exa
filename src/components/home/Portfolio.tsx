@@ -415,7 +415,7 @@ export default function Portfolio() {
               variant="secondary"
               className="mt-1 min-w-50"
               onPress={() => {
-                router.push("/add-funds");
+                router.navigate("/add-funds");
               }}
             >
               <Button.Label>{t("Deposit")}</Button.Label>
@@ -437,7 +437,7 @@ export default function Portfolio() {
           title={t("To buy")}
           action={query ? undefined : desktop ? t("Explore") : t("View all", { context: "items" })}
           onPress={() => {
-            router.push({ pathname: "/explore", params: tab === "stocks" ? { filter: "stocks" } : {} });
+            router.navigate({ pathname: "/explore", params: tab === "stocks" ? { filter: "stocks" } : {} });
           }}
         >
           {offers.map((token) => (
@@ -532,7 +532,7 @@ export default function Portfolio() {
             <Button
               variant="secondary"
               onPress={() => {
-                router.push("/swaps");
+                router.navigate("/swaps");
               }}
             >
               <Repeat size={20} />
@@ -681,7 +681,7 @@ export default function Portfolio() {
                 className="px-4.5"
                 aria-label={t("Explore crypto and stocks")}
                 onPress={() => {
-                  router.push({ pathname: "/explore", params: tab === "stocks" ? { filter: "stocks" } : {} });
+                  router.navigate({ pathname: "/explore", params: tab === "stocks" ? { filter: "stocks" } : {} });
                 }}
               >
                 <Button.Label className="text-body">{t("Explore")}</Button.Label>

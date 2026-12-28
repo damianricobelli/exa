@@ -7,7 +7,7 @@ export default function useOpenRoot() {
     const { pathname } = new URL(href, "https://exa");
     const main = state.routes.find(({ name }) => name === "(main)")?.state;
     if (tabs.has(pathname) || main?.routes.some(({ name }) => name.endsWith(`)${pathname}`))) router.dismissTo(href);
-    else router.push(href);
+    else router.navigate(href);
   };
 }
 

@@ -307,6 +307,7 @@ export default function Review({
                 pathname: "/loan/amount",
                 params: { market, amount: String(amount), installments: String(count), maturity: String(maturity) },
               });
+            });
           }}
         />
         <ScrollView
@@ -389,10 +390,10 @@ export default function Review({
       </SafeView>
     );
   }
-  return (
   function home() {
     router.dismissTo("/(main)/(tabs)");
   }
+  return (
     <StatusView
       state={error ? "failed" : done ? "done" : "active"}
       title={

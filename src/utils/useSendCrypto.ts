@@ -15,7 +15,7 @@ export default function useSendCrypto() {
     const preset = safeParse(Address, asset);
     const locked = typeof network === "string" && scanned === receiver ? network : undefined;
     const params = { receiver, ens, chainType, network: locked };
-    router.push(
+    router.navigate(
       chainType === ChainType.EVM
         ? {
             pathname: "/send-funds/amount",

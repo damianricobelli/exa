@@ -74,8 +74,8 @@ import useDeposits from "../../utils/useDeposits";
 import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
 import useKYC from "../../utils/useKYC";
-import useMarkets from "../../utils/useMarkets";
 import useMarketOpen from "../../utils/useMarketOpen";
+import useMarkets from "../../utils/useMarkets";
 import usePortfolio, { type ProtocolAsset } from "../../utils/usePortfolio";
 import useReserve from "../../utils/useReserve";
 import useSend from "../../utils/useSend";
@@ -173,9 +173,9 @@ export default function Swaps() {
   const { data: country } = useQuery<string>({ queryKey: ["user", "country"] });
   const restricted = restrictedCountries.has(country ?? "");
   const allowlists = useAllowlists();
+  const open = useMarketOpen();
   const {
     data: lifiTokens,
-  const open = useMarketOpen();
     error: tokensError,
     errorUpdateCount: tokensErrors,
     isLoading: isTokensLoading,
@@ -1034,10 +1034,10 @@ export default function Swaps() {
   useEffect(() => {
     if (!executionHash && routeStatus?.status !== "DONE") return;
     queryClient.invalidateQueries({ queryKey: ["lifi", "balances"] }).catch(reportError);
+    queryClient.invalidateQueries({ queryKey: ["conversions"] }).catch(reportError);
     for (const id of new Set([fromChain, toChain])) {
       queryClient.invalidateQueries({ queryKey: networkOptions(account, id).queryKey }).catch(reportError);
     }
-    queryClient.invalidateQueries({ queryKey: ["conversions"] }).catch(reportError);
   }, [executionHash, routeStatus?.status]); // eslint-disable-line @eslint-react/exhaustive-deps -- query key changes every render
   useEffect(() => {
     if (isSwapping || isSwapSuccess || !traceRef.current?.isRecording()) return;
@@ -1246,7 +1246,7 @@ export default function Swaps() {
               beginKYC.mutate(undefined, {
                 onSuccess(result) {
                   if (result.status === "complete") router.dismissTo("/(main)/(tabs)");
-                  else if (result.status === "blocked") router.push("/identity");
+                  else if (result.status === "blocked") router.navigate("/identity");
                 },
                 onError(error) {
                   if (error instanceof APIError && error.text === "failed") {

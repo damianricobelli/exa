@@ -97,7 +97,7 @@ export default function Scheduled() {
               <Button
                 onPress={() => {
                   setOpen(false);
-                  router.push(scheduleHref(chosen));
+                  router.navigate(scheduleHref(chosen));
                 }}
               >
                 <Button.Label>{chosen.dueAt ? t("Review transfer") : t("Change or send now")}</Button.Label>

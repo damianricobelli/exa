@@ -32,7 +32,7 @@ export default function Receive({ fresh = false }: { fresh?: boolean }) {
       title={fresh ? (setup ? t("Receive") : t("You can already receive")) : t("Receive")}
       action={fresh ? undefined : t("View all", { context: "items" })}
       onPress={() => {
-        router.push("/add-funds");
+        router.navigate("/add-funds");
       }}
     >
       {setup ? (
@@ -47,7 +47,7 @@ export default function Receive({ fresh = false }: { fresh?: boolean }) {
       )}
       <CryptoRow
         onPress={() => {
-          router.push("/add-funds/add-crypto");
+          router.navigate("/add-funds/add-crypto");
         }}
       />
     </Section>

@@ -45,7 +45,7 @@ export default function TopicSheet({ onClose, open, topic }: { onClose: () => vo
         <Button
           onPress={() => {
             onClose();
-            router.push("/add-funds");
+            router.navigate("/add-funds");
           }}
         >
           <Button.Label>{t("Add assets")}</Button.Label>

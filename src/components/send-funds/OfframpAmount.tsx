@@ -213,7 +213,7 @@ export default function OfframpAmount() {
         <Button
           disabled={!name || !rate || !entered || hasError || !!quoteError}
           onPress={() => {
-            router.push({ pathname: "/send-funds/offramp-review", params: { currency, amount } });
+            router.navigate({ pathname: "/send-funds/offramp-review", params: { currency, amount } });
           }}
         >
           <Button.Label>{t("Review transfer")}</Button.Label>

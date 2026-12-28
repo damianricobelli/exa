@@ -40,7 +40,7 @@ export default function TokenRow({
   function press() {
     selectionAsync().catch(reportError);
     if (onSelect) onSelect();
-    else router.push({ pathname: "/asset", params: { address, chainId: String(chainId) } });
+    else router.navigate({ pathname: "/asset", params: { address, chainId: String(chainId) } });
   }
   if (columns) {
     return (

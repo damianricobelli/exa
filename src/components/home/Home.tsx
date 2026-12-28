@@ -141,7 +141,7 @@ export default function Home() {
         : [],
     ) ?? [];
   function openBusiness() {
-    router.push("/business");
+    router.navigate("/business");
   }
   const setup = business && !!current && current.step !== "unavailable" && (
     <Section title={t("Set up your business account")}>
@@ -196,7 +196,7 @@ export default function Home() {
             icon={CreditCard}
             title={cardLimitPeriod.warning}
             onPress={() => {
-              router.push("/card-limits");
+              router.navigate("/card-limits");
             }}
           />
         ) : pendingOperations + settledOperations > 0 ? (
@@ -216,7 +216,7 @@ export default function Home() {
         abroad={abroad}
         promoted={!!card && card.status !== "FROZEN"}
         onPromoPress={() => {
-          router.push("/next-purchases");
+          router.navigate("/next-purchases");
         }}
       />
       <VisaSignatureModal
@@ -242,7 +242,7 @@ export default function Home() {
                 <CardPreview
                   frozen={!card || card.status === "FROZEN"}
                   onPress={() => {
-                    router.push("/card");
+                    router.navigate("/card");
                   }}
                 />
               </View>

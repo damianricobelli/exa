@@ -57,7 +57,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
       }
     }
     if (manager) {
-      router.push("/send-funds");
+      router.navigate("/send-funds");
     } else {
       if (proposalManager === null && isPending) return;
       const found = plugin ?? (await refetchPlugin());
@@ -77,7 +77,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
         toast.error(t("An error occurred. Please try again later."));
         return;
       }
-      router.push(proposals[0] > 0n ? "/pending-proposals" : "/send-funds");
+      router.navigate(proposals[0] > 0n ? "/pending-proposals" : "/send-funds");
     }
   };
   const settling = proposalManager === undefined ? !managerFailed || retrying : proposalManager === null && isPending;
@@ -101,7 +101,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
       label={t("Deposit", { context: "home" })}
       primary={!unlocked}
       onPress={() => {
-        router.push("/add-funds");
+        router.navigate("/add-funds");
       }}
     />
   );
@@ -115,7 +115,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
         label={t("Swap", { context: "home" })}
         disabled={!unlocked}
         onPress={() => {
-          router.push("/swaps");
+          router.navigate("/swaps");
         }}
       />
       <Action
@@ -124,7 +124,7 @@ export default function HomeActions({ deployed, funded }: { deployed: boolean; f
         label={t("Borrow", { context: "home" })}
         disabled={!deployed}
         onPress={() => {
-          router.push({ pathname: "/loan/amount", params: { market: marketUSDCAddress } });
+          router.navigate({ pathname: "/loan/amount", params: { market: marketUSDCAddress } });
         }}
       />
     </View>

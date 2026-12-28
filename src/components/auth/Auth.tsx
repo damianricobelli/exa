@@ -68,7 +68,7 @@ export default function Auth() {
           className="web:desktop:min-h-13.5"
           disabled={loading}
           onPress={() => {
-            router.push("/passkeys");
+            router.navigate("/passkeys");
           }}
         >
           <Button.Label>{t("Create account")}</Button.Label>

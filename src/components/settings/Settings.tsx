@@ -102,7 +102,7 @@ export default function Settings() {
       title={t("Local currency")}
       value={currency ? currencyName(currency, language) : undefined}
       onPress={() => {
-        router.push("/currency");
+        router.navigate("/currency");
       }}
     />
   );
@@ -208,7 +208,7 @@ export default function Settings() {
           }
           trailing={<QrCode size={22} className="text-subtle" />}
           onPress={() => {
-            router.push("/add-funds/add-crypto");
+            router.navigate("/add-funds/add-crypto");
           }}
         />
         <Group title={t("Account")}>
@@ -216,14 +216,14 @@ export default function Settings() {
             icon={business ? Building2 : ShieldCheck}
             title={business ? t("Your business") : t("Identity verification")}
             onPress={() => {
-              router.push(business ? "/business" : "/identity");
+              router.navigate(business ? "/business" : "/identity");
             }}
           />
           <GroupRow
             icon={KeyRound}
             title={t("Passkey and access")}
             onPress={() => {
-              router.push("/access");
+              router.navigate("/access");
             }}
           />
           {card && (
@@ -231,7 +231,7 @@ export default function Settings() {
               icon={CreditCard}
               title={t("Card limits")}
               onPress={() => {
-                router.push("/card-limits");
+                router.navigate("/card-limits");
               }}
             />
           )}
@@ -239,7 +239,7 @@ export default function Settings() {
             icon={FileText}
             title={t("Statement and payments")}
             onPress={() => {
-              router.push("/pay-mode");
+              router.navigate("/pay-mode");
             }}
           />
         </Group>
@@ -262,7 +262,7 @@ export default function Settings() {
             icon={Gift}
             title={t("Benefits")}
             onPress={() => {
-              router.push("/benefits");
+              router.navigate("/benefits");
             }}
           />
           {!business && !isBase && !!businessOrigin && (
@@ -270,7 +270,7 @@ export default function Settings() {
               icon={Building2}
               title={t("Exa for business")}
               onPress={() => {
-                router.push("/companies");
+                router.navigate("/companies");
               }}
             />
           )}
@@ -280,7 +280,7 @@ export default function Settings() {
             icon={CircleHelp}
             title={t("Help center")}
             onPress={() => {
-              router.push("/help");
+              router.navigate("/help");
             }}
           />
           <GroupRow

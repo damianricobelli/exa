@@ -37,8 +37,8 @@ import useAllowlists from "../../utils/useAllowlists";
 import useBack from "../../utils/useBack";
 import useDeposits, { useNetworkMarkets } from "../../utils/useDeposits";
 import useInsets from "../../utils/useInsets";
-import usePortfolio, { valueOf } from "../../utils/usePortfolio";
 import useMarketOpen from "../../utils/useMarketOpen";
+import usePortfolio, { valueOf } from "../../utils/usePortfolio";
 import exaConfig from "../../utils/wagmi/exa";
 import { assetTitle } from "../home/AssetRow";
 import Action from "../shared/Action";
@@ -122,10 +122,10 @@ export function AssetDetail({
   const navigation = useNavigation();
   const { data: tokens } = useQuery(lifiTokensOptions);
   const allowlists = useAllowlists();
+  const open = useMarketOpen();
   const { data: deposits } = useDeposits();
   const { allAssets, markets, externalAssets, crossChainAssets, isExternal, isBalancesPending } = usePortfolio({
     deposits,
-  const open = useMarketOpen();
   });
   const { data: country } = useQuery<string>({ queryKey: ["user", "country"] });
   const { data: advanced } = useQuery<boolean>({ queryKey: ["settings", "advanced-mode"] });
@@ -200,7 +200,7 @@ export function AssetDetail({
         : { ...defaultSwap, [side]: { external: wallet, token: selected } },
     );
     if (navigation.getState()?.routes.some(({ name }) => name === "swaps/index")) router.dismissTo("/swaps");
-    else router.push("/swaps");
+    else router.navigate("/swaps");
   }
   const priced =
     protocol && symbol ? { address, chainId, symbol, priceUSD: formatUnits(protocol.usdPrice, 18) } : entry;
@@ -336,7 +336,7 @@ export function AssetDetail({
                     return;
                   }
                   guarded(() => {
-                    router.push({
+                    router.navigate({
                       pathname: "/send-funds",
                       params: { asset: protocol?.market ?? address, fromChain: String(chainId) },
                     });
@@ -444,7 +444,7 @@ export function AssetDetail({
                     fromToken: { external: true, token: from },
                     toToken: { external: false, token: to },
                   });
-                  router.push("/swaps");
+                  router.navigate("/swaps");
                 }}
               >
                 <Button.Label>{t("Move it to your card")}</Button.Label>

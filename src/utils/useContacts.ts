@@ -68,7 +68,7 @@ export default function useContacts(search = "") {
       value: destination,
       open: () => {
         queryClient.setQueryData(["offramp", "destination"], destination);
-        router.push({ pathname: "/send-funds/offramp-amount", params: { currency } });
+        router.navigate({ pathname: "/send-funds/offramp-amount", params: { currency } });
       },
       remove: () => {
         queryClient.setQueryData<Payee[]>(["contacts", "payees", exaAccount], (old) =>
@@ -80,7 +80,7 @@ export default function useContacts(search = "") {
       const { addressValid, currency, id, ownerName, verifiedName } = account;
       const method = isValidCurrency(currency) ? bridgeMethods[currency] : undefined;
       const edit = () => {
-        router.push({ pathname: "/send-funds/edit-recipient", params: { id, currency, provider: "bridge" } });
+        router.navigate({ pathname: "/send-funds/edit-recipient", params: { id, currency, provider: "bridge" } });
       };
       return {
         id,
@@ -96,7 +96,7 @@ export default function useContacts(search = "") {
         open: () => {
           if (addressValid === false) edit();
           else {
-            router.push({
+            router.navigate({
               pathname: "/send-funds/send-amount",
               params: { currency, provider: "bridge", contactId: id },
             });

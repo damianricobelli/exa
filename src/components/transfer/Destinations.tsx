@@ -118,7 +118,7 @@ export default function Destinations({ search }: { search: string }) {
 
   function choose(currency: OfframpCurrency) {
     queryClient.setQueryData(["offramp", "destination"], search);
-    router.push({ pathname: "/send-funds/offramp-amount", params: { currency } });
+    router.navigate({ pathname: "/send-funds/offramp-amount", params: { currency } });
   }
 
   return (
@@ -163,7 +163,7 @@ export default function Destinations({ search }: { search: string }) {
               title={code.ownerName}
               subtitle={t("PIX code")}
               onPress={() => {
-                router.push({ pathname: "/qr/pay", params: { qr: search } });
+                router.navigate({ pathname: "/qr/pay", params: { qr: search } });
               }}
             />
           )}
@@ -173,7 +173,7 @@ export default function Destinations({ search }: { search: string }) {
               title={form.value}
               subtitle={t(currencies[form.currency].name)}
               onPress={() => {
-                router.push({
+                router.navigate({
                   pathname: "/send-funds/new-recipient",
                   params: { currency: form.currency, provider: "bridge", account: form.value },
                 });
@@ -206,7 +206,7 @@ export default function Destinations({ search }: { search: string }) {
               icon={Landmark}
               title={t("Verify your identity to send to a bank")}
               onPress={() => {
-                router.push("/identity");
+                router.navigate("/identity");
               }}
             />
           )}

@@ -209,7 +209,7 @@ export default function SendAmount() {
         <Button
           disabled={!rate || fiat === 0n || insufficient || low || missing}
           onPress={() => {
-            router.push({ pathname: "/send-funds/review", params: { currency, provider, contactId, amount } });
+            router.navigate({ pathname: "/send-funds/review", params: { currency, provider, contactId, amount } });
           }}
         >
           <Button.Label>{t("Review transfer")}</Button.Label>

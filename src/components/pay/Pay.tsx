@@ -103,7 +103,7 @@ export default function Pay() {
               icon={FileText}
               title={t("Statement")}
               onPress={() => {
-                router.push({ pathname: "/statement", params: { maturity: String(statement) } });
+                router.navigate({ pathname: "/statement", params: { maturity: String(statement) } });
               }}
             />
           )}
@@ -112,7 +112,7 @@ export default function Pay() {
               icon={History}
               title={t("Past payments")}
               onPress={() => {
-                router.push("/payment-history");
+                router.navigate("/payment-history");
               }}
             />
           )}

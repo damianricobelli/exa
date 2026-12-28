@@ -18,7 +18,7 @@ export default function Money({ assets, pending }: { assets: PortfolioAsset[]; p
       title={t("Your money")}
       action={t("See all")}
       onPress={() => {
-        router.push("/portfolio");
+        router.navigate("/portfolio");
       }}
     >
       {pending
