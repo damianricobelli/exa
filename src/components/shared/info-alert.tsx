@@ -1,7 +1,7 @@
 import React from "react";
 import type { ComponentPropsWithoutRef, ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import { FadeIn, FadeOut } from "react-native-reanimated";
 
 import AnimatedView from "./animated-view";
@@ -35,37 +35,47 @@ export default function InfoAlert({
   const { t } = useTranslation();
   const { icon: variantIcon, text } = variants[variant];
   const Icon = icon ?? variantIcon;
+  const label = actionText ? `${title} ${actionText}` : title;
+  const content = (
+    <>
+      <Icon size={20} className={text} />
+      <Text footnote className={cn("flex-1", text)}>
+        {title}
+      </Text>
+      {onDismiss ? (
+        <Pressable role="button" aria-label={t("Dismiss")} className="-m-3.5 p-3.5" onPress={onDismiss}>
+          <X size={18} className="text-subtle" />
+        </Pressable>
+      ) : loading ? (
+        <Spinner className={text} />
+      ) : (
+        onPress && <ChevronRight size={18} className={variant === "info" ? "text-subtle" : text} />
+      )}
+    </>
+  );
   return (
     <AnimatedView entering={FadeIn} exiting={exiting ?? undefined}>
-      <Pressable
-        accessible={onDismiss && !onPress ? false : undefined}
-        role={onPress ? "button" : "alert"}
-        aria-label={actionText ? `${title} ${actionText}` : title}
-        aria-busy={loading}
-        disabled={!onPress || loading}
-        className={cn(
-          "min-h-14 flex-row items-center gap-3 rounded-2xl bg-surface px-4 py-3.5",
-          onPress && "active:bg-surface-secondary",
-        )}
-        onPress={onPress}
-      >
-        <Icon size={20} className={text} />
-        <Text footnote className={cn("flex-1", text)}>
-          {title}
-        </Text>
-        {onDismiss ? (
-          <Pressable role="button" aria-label={t("Dismiss")} hitSlop={14} onPress={onDismiss}>
-            <X size={18} className="text-subtle" />
-          </Pressable>
-        ) : loading ? (
-          <Spinner className={text} />
-        ) : (
-          onPress && <ChevronRight size={18} className={variant === "info" ? "text-subtle" : text} />
-        )}
-      </Pressable>
+      {onPress ? (
+        <Pressable
+          role="button"
+          aria-label={label}
+          aria-busy={loading}
+          disabled={loading}
+          className={cn(container, "active:bg-surface-secondary")}
+          onPress={onPress}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        <View accessible={!onDismiss} role="alert" aria-label={label} aria-busy={loading} className={container}>
+          {content}
+        </View>
+      )}
     </AnimatedView>
   );
 }
+
+const container = "min-h-14 flex-row items-center gap-3 rounded-2xl bg-surface px-4 py-3.5";
 
 const variants = {
   error: { icon: AlertTriangle, text: "text-danger" },
