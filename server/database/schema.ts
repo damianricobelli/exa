@@ -36,6 +36,7 @@ export const credentials = pgTable(
     bridgeId: text("bridge_id"),
     source: text("source"),
     salt: text("salt").notNull().default(zeroAddress),
+    mutedNotifications: text("muted_notifications").array().notNull().default([]),
   },
   ({ account, bridgeId, salt }) => [
     uniqueIndex("account_index").on(account),
