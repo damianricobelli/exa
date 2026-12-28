@@ -59,7 +59,7 @@ export default function StatusView({
         </View>
         {children}
       </ScrollView>
-      {!!footer && <Footer>{footer}</Footer>}
+      {!!footer && <Footer fade>{footer}</Footer>}
     </SafeView>
   );
 }
