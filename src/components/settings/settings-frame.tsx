@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { isBase } from "@exactly/common/generated/chain";
 
 import { Banknote } from "../../generated/icons/banknote";
+import { Bell } from "../../generated/icons/bell";
 import { Building2 } from "../../generated/icons/building-2";
 import { CreditCard } from "../../generated/icons/credit-card";
 import { Gift } from "../../generated/icons/gift";
@@ -31,7 +32,7 @@ export default function SettingsFrame({
   section,
 }: {
   children: React.ReactNode;
-  section: "access" | "benefits" | "business" | "currency" | "identity" | "limits" | "preferences";
+  section: "access" | "benefits" | "business" | "currency" | "identity" | "limits" | "notifications" | "preferences";
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -46,6 +47,7 @@ export default function SettingsFrame({
       : { key: "identity", href: "/identity", icon: ShieldCheck, title: t("Identity") },
     { key: "access", href: "/access", icon: KeyRound, title: t("Passkey and access") },
     { key: "limits", href: "/card-limits", icon: CreditCard, shown: !!card, title: t("Card limits") },
+    { key: "notifications", href: "/notifications", icon: Bell, title: t("Notifications") },
     { key: "currency", href: "/currency", icon: Banknote, title: t("Local currency") },
     { key: "benefits", href: "/benefits", icon: Gift, title: t("Benefits") },
     {

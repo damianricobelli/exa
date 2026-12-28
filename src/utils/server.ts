@@ -1018,6 +1018,22 @@ export async function getNotificationIdentity() {
   return response.json();
 }
 
+export async function getNotificationPreferences() {
+  await auth();
+  const response = await api.notifications.preferences.$get();
+  if (!response.ok) throw new APIError("GET", response);
+  return response.json();
+}
+
+export type NotificationPreferences = Awaited<ReturnType<typeof getNotificationPreferences>>;
+
+export async function updateNotificationPreferences(changes: Partial<NotificationPreferences>) {
+  await auth();
+  const response = await api.notifications.preferences.$patch({ json: changes });
+  if (!response.ok) throw new APIError("PATCH", response);
+  return response.json();
+}
+
 export async function getMovers() {
   await auth();
   const response = await api.movers.$get();
