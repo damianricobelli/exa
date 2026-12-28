@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable } from "react-native";
+import { Platform, Pressable } from "react-native";
 
 import Text from "./text";
 import cn from "../../utils/cn";
@@ -31,7 +31,8 @@ export default function Chip({
         onPress && "active:scale-[0.97]",
       )}
       role={onPress ? role : undefined}
-      aria-selected={role === "tab" ? selected : undefined}
+      aria-pressed={onPress && role === "button" ? selected : undefined}
+      aria-selected={role === "tab" || Platform.OS !== "web" ? selected : undefined}
       aria-label={label}
       disabled={disabled}
       onPress={onPress}

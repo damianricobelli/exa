@@ -62,6 +62,7 @@ export default function Term({
     <Pressable
       role={press ? "button" : undefined}
       aria-label={press ? `${label}, ${value}` : undefined}
+      accessible={onInfo && !press ? false : undefined}
       disabled={!press}
       className={cn(
         "-mx-3 min-h-12 flex-row items-center justify-between gap-4 rounded-2xl px-3 active:bg-surface web:desktop:my-px",
@@ -76,7 +77,7 @@ export default function Term({
           {label}
         </Text>
         {onInfo && (
-          <Pressable role="button" aria-label={info} hitSlop={12} className="active:opacity-70" onPress={onInfo}>
+          <Pressable role="button" aria-label={info} hitSlop={14} className="active:opacity-70" onPress={onInfo}>
             <Info size={16} className="text-subtle" />
           </Pressable>
         )}

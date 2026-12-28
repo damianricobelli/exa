@@ -38,6 +38,7 @@ export default function InfoAlert({
   return (
     <AnimatedView entering={FadeIn} exiting={exiting ?? undefined}>
       <Pressable
+        accessible={onDismiss && !onPress ? false : undefined}
         role={onPress ? "button" : "alert"}
         aria-label={actionText ? `${title} ${actionText}` : title}
         aria-busy={loading}
