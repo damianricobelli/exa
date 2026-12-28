@@ -248,7 +248,7 @@ export function AssetDetail({
     : protocol
       ? protocol.assetName === "Wrapped Ether"
         ? "Ether"
-        : protocol.assetName
+        : protocol.assetName.charAt(0).toUpperCase() + protocol.assetName.slice(1)
       : (entry?.name ?? "");
   function guarded(action: () => void) {
     return () => {

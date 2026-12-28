@@ -36,7 +36,7 @@ export default function ExaCard({
       <Pressable
         aria-label={t("Exa Card")}
         className={cn(
-          "aspect-[1.4375] web:desktop:aspect-[1.586] w-full overflow-hidden rounded-[20px] transition-transform active:scale-[0.99] web:desktop:dark:ring-1 web:desktop:dark:ring-border",
+          "aspect-[1.4375] web:desktop:aspect-[1.586] w-full overflow-hidden rounded-[20px] transition-transform active:scale-[0.99] web:dark:ring-1 web:dark:ring-border",
           product === PLATINUM_PRODUCT_ID
             ? "bg-black"
             : product === BASE_PRODUCT_ID
