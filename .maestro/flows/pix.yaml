@@ -30,7 +30,7 @@ env:
 - runFlow: ../subflows/unverified-pix.yaml
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Send } }
 - tapOn: New account
-- tapOn: Account in reais
+- tapOn: Account in reals
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Scan QR code } }
 - runFlow: { file: ../subflows/fill.yaml, env: { field: "Address", value: "123 Test St" } }
 - runFlow: { file: ../subflows/fill.yaml, env: { field: "Bank", value: "Test Bank" } }

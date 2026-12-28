@@ -3,7 +3,7 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow: { file: tap-aria.yaml, env: { aria: Home } }
 - runFlow: { file: tap-aria.yaml, env: { aria: Send } }
 - tapOn: New account
-- tapOn: Account in reais
+- tapOn: Account in reals
 - runFlow: { file: fill.yaml, env: { field: "Account holder", value: "Ana Lima" } }
 - runFlow: { file: fill.yaml, env: { field: "PIX key or BR Code", value: "ana@example.com" } }
 - runFlow: { file: fill.yaml, env: { field: "Bank", value: "Bank" } }
