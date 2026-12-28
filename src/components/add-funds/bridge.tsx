@@ -71,7 +71,7 @@ import useQuoteExpired from "../../utils/use-quote-expired";
 import useReserve from "../../utils/use-reserve";
 import useSingleMutation from "../../utils/use-single-mutation";
 import exaConfig from "../../utils/wagmi/exa";
-import ownerConfig from "../../utils/wagmi/owner";
+import ownerConfig, { walletName } from "../../utils/wagmi/owner";
 import useEstimateContractGas from "../../utils/wagmi/use-estimate-contract-gas";
 import MoneyField from "../desktop/money-field";
 import Page from "../desktop/page";
@@ -1051,11 +1051,8 @@ export default function Bridge() {
       router.dismissTo("/(main)/(tabs)");
     });
   }
-  const title = isExaSender
-    ? t("Deposit")
-    : connector
-      ? t("From {{wallet}}", { wallet: connector.name })
-      : t("From your wallet");
+  const wallet = walletName(connector);
+  const title = isExaSender ? t("Deposit") : wallet ? t("From {{wallet}}", { wallet }) : t("From your wallet");
   const nothing = (
     <Prompt
       icon={Wallet}

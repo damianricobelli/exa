@@ -25,7 +25,7 @@ import useDesktop from "../../utils/use-desktop";
 import useInsets from "../../utils/use-insets";
 import useIsBusiness from "../../utils/use-is-business";
 import useRampProviders from "../../utils/use-ramp-providers";
-import ownerConfig from "../../utils/wagmi/owner";
+import ownerConfig, { walletName } from "../../utils/wagmi/owner";
 import Transfers from "../business/transfers";
 import PaneContext from "../context/pane-context";
 import Page from "../desktop/page";
@@ -189,7 +189,7 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
         {method === "siwe" && (
           <Row
             icon={Wallet}
-            title={connector?.name ?? t("With connected wallet")}
+            title={walletName(connector) ?? t("With connected wallet")}
             subtitle={
               ownerAccount && t("Connected, {{address}}", { address: ensName ?? shortenHex(ownerAccount, 4, 4) })
             }

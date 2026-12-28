@@ -5,7 +5,7 @@ import { farcasterMiniApp as miniAppConnector } from "@farcaster/miniapp-wagmi-c
 import { getConnection, watchConnection } from "@wagmi/core";
 import { http } from "viem";
 import * as chains from "viem/chains";
-import { createConfig, createStorage, custom, injected } from "wagmi";
+import { createConfig, createStorage, custom, injected, type Connector } from "wagmi";
 
 import alchemyAPIKey from "@exactly/common/alchemy-api-key";
 import { dataSuffix } from "@exactly/common/attribution";
@@ -63,6 +63,12 @@ export async function isAvailable() {
   if (connector.id === "injected") await connector.isAuthorized();
   const provider = await connector.getProvider({ chainId: chain.id });
   return provider !== undefined;
+}
+
+export function walletName(connector?: Connector) {
+  if (connector?.id !== "injected") return connector?.name;
+  const announced = config.connectors.filter(({ id, type }) => type === "injected" && id !== "injected");
+  return announced.length === 1 ? announced[0]?.name : undefined;
 }
 
 export function walletChainId() {
