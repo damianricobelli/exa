@@ -72,7 +72,7 @@
     "hono-openapi": "^1.6.0",
     "i18n-iso-countries": "^7.14.0",
     "i18next": "catalog:",
-    "ioredis": "^5.11.1",
+    "ioredis": "^6.2.0",
     "ipaddr.js": "^2.5.0",
     "iuliia": "^0.8.2",
     "jose": "^6.3.1",
