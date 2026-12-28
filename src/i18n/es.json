@@ -1724,6 +1724,7 @@
   "{{count}} purchases_many": "{{count}} compras",
   "{{count}} purchases_other": "{{count}} compras",
   "Verification didn't open. Check your connection and try again.": "La verificación no se abrió. Revisa tu conexión y vuelve a intentar.",
+  "Couldn't check the current address of {{name}}.": "No pudimos comprobar la dirección actual de {{name}}.",
   "{{name}} now has a different address. Enter the name again to send to the new one.": "{{name}} ahora tiene otra dirección. Escribe el nombre otra vez para enviar a la nueva.",
   "This name comes from the QR code. The bank didn't confirm it.": "Este nombre viene del código QR. El banco no lo confirmó."
 }

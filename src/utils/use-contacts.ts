@@ -124,7 +124,7 @@ export default function useContacts(search = "") {
             : t("Crypto address"),
         name: ens || shortenHex(receiver, 4, 4),
         value: receiver,
-        open: () => {
+        open: function open() {
           if (!ens) {
             sendCrypto(receiver, chainType ?? ChainType.EVM);
             return;
@@ -133,7 +133,13 @@ export default function useContacts(search = "") {
             .query(ensOptions(ens, chain.id))
             .catch(() => undefined)
             .then((resolved) => {
-              if (resolved && resolved.toLowerCase() !== receiver.toLowerCase()) {
+              if (!resolved) {
+                toast.warning(t("Couldn't check the current address of {{name}}.", { name: ens }), {
+                  action: { label: t("Try again"), onPress: open },
+                });
+                return;
+              }
+              if (resolved.toLowerCase() !== receiver.toLowerCase()) {
                 toast.warning(
                   t("{{name}} now has a different address. Enter the name again to send to the new one.", {
                     name: ens,
