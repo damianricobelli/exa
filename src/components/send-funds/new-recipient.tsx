@@ -111,8 +111,8 @@ export default function NewRecipient() {
         router.dismissTo("/send-funds");
         return;
       }
-      toast.success(t("Contact saved successfully"));
       if (typeof contact === "string") {
+        toast.success(t("Contact saved successfully"));
         router.dismissTo({ pathname: "/send-funds/contact", params: { id: contact } });
         return;
       }
@@ -266,6 +266,7 @@ export default function NewRecipient() {
       <ScrollView
         className="flex-1"
         contentContainerClassName="gap-5 px-5 pt-6 pb-4"
+        contentInset={{ bottom: 12 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
