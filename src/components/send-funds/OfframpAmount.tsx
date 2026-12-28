@@ -28,6 +28,7 @@ import parseAmount from "../../utils/parseAmount";
 import plainAmount from "../../utils/plainAmount";
 import usd from "../../utils/usd";
 import useAsset from "../../utils/useAsset";
+import useBack from "../../utils/useBack";
 import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
 import useSettled from "../../utils/useSettled";
@@ -51,6 +52,7 @@ export default function OfframpAmount() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { currency: currencyParameter, amount: amountParameter } = useLocalSearchParams();
   const currency = offrampCurrency(currencyParameter);
   const restored = useDraft("send-funds/offramp-amount", (): AmountDraft => ({
@@ -162,8 +164,9 @@ export default function OfframpAmount() {
       <Header
         title={name ?? t("Send", { context: "home" })}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace({ pathname: "/send-funds/destination", params: { currency } });
+          back(() => {
+            router.replace({ pathname: "/send-funds/destination", params: { currency } });
+          });
         }}
       />
       <View className="flex-1 items-center justify-center gap-2 px-5">

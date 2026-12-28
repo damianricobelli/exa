@@ -41,6 +41,7 @@ import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { APIError, createExternalAccount, type ErrorCode } from "../../utils/server";
 import { toast } from "../../utils/toast";
+import useBack from "../../utils/useBack";
 import useContacts from "../../utils/useContacts";
 import useDraft from "../../utils/useDraft";
 import useIsBusiness from "../../utils/useIsBusiness";
@@ -60,6 +61,7 @@ export default function NewRecipient() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { account, contact, currency, provider, scan } = useLocalSearchParams();
   const business = useIsBusiness();
   const { link } = useContacts();
@@ -226,8 +228,9 @@ export default function NewRecipient() {
         hint={t("Point at a PIX QR code.")}
         error={invalid ? t("This QR code isn't a PIX code. Try another one.") : undefined}
         onClose={() => {
-          if (router.canGoBack()) router.back();
-          else router.setParams({ scan: undefined });
+          back(() => {
+            router.setParams({ scan: undefined });
+          });
         }}
         onPaste={read}
         onScan={read}
@@ -242,8 +245,9 @@ export default function NewRecipient() {
       <Header
         title={t("Account in {{country}}", { country: t(currencies[currency].country) })}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/send-funds");
+          back(() => {
+            router.replace("/send-funds");
+          });
         }}
         trailing={
           currency === "BRL" ? (

@@ -13,6 +13,7 @@ import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { APIError } from "../../utils/server";
 import useAccount from "../../utils/useAccount";
+import useBack from "../../utils/useBack";
 import useContacts, { payeeId } from "../../utils/useContacts";
 import useDraft from "../../utils/useDraft";
 import useSettled from "../../utils/useSettled";
@@ -29,6 +30,7 @@ import Text from "../shared/Text";
 export default function Destination() {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { contact, currency: currencyParameter, destination: destinationParameter } = useLocalSearchParams();
   const { link } = useContacts();
   const currency = offrampCurrency(currencyParameter);
@@ -97,8 +99,9 @@ export default function Destination() {
       <Header
         title={t("Send", { context: "home" })}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace({ pathname: "/send-funds", params: { type: "new" } });
+          back(() => {
+            router.replace({ pathname: "/send-funds", params: { type: "new" } });
+          });
         }}
       />
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 py-4">

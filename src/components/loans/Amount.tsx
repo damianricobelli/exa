@@ -20,6 +20,7 @@ import parseAmount from "../../utils/parseAmount";
 import usd, { dollar } from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
+import useBack from "../../utils/useBack";
 import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
 import useLoan from "../../utils/useLoan";
@@ -48,6 +49,7 @@ import type { Hex } from "@exactly/common/validation";
 export default function Amount() {
   const desktop = useDesktop();
   const router = useRouter();
+  const back = useBack();
   const { address } = useAccount();
   const {
     t,
@@ -256,8 +258,9 @@ export default function Amount() {
         title={t("Loan")}
         topic="loan"
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/loan");
+          back(() => {
+            router.replace("/loan");
+          });
         }}
       />
       <View className="flex-1 items-center justify-center gap-1 px-5">

@@ -63,6 +63,7 @@ import reportError, { classifyError } from "../../utils/reportError";
 import { toast } from "../../utils/toast";
 import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
+import useBack from "../../utils/useBack";
 import { bundleId, fail, track } from "../../utils/useBridges";
 import useCover from "../../utils/useCover";
 import useDestinations from "../../utils/useDestinations";
@@ -110,6 +111,7 @@ export default function Confirm({
   settling?: boolean;
 }) {
   const router = useRouter();
+  const back = useBack();
   const { address } = useAccount();
   const {
     t,
@@ -1032,8 +1034,9 @@ export default function Confirm({
             variant="danger-soft"
             className="self-center"
             onPress={() => {
-              if (router.canGoBack()) router.back();
-              else router.replace("/send-funds/asset");
+              back(() => {
+                router.replace("/send-funds/asset");
+              });
             }}
           >
             <Button.Label>{t("Go back")}</Button.Label>

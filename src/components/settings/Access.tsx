@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Fingerprint } from "../../generated/icons/Fingerprint";
 import { Wallet } from "../../generated/icons/Wallet";
+import useBack from "../../utils/useBack";
 import Group, { GroupRow } from "../shared/Group";
 import Header from "../shared/Header";
 import SafeView from "../shared/SafeView";
@@ -18,14 +19,16 @@ import type { AuthMethod } from "../../utils/queryClient";
 export default function Access() {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { data: method } = useQuery<AuthMethod>({ queryKey: ["method"] });
   return (
     <SafeView className="size-full bg-background pb-0">
       <Header
         title={t("Passkey and access")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/settings");
+          back(() => {
+            router.replace("/settings");
+          });
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="px-5 pt-4 pb-12" showsVerticalScrollIndicator={false}>

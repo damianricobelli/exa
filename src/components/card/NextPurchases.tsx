@@ -17,6 +17,7 @@ import { getPromoMonths, isPromoActive, isPromoted } from "../../utils/promo";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import formatUsd, { dollar } from "../../utils/usd";
+import useBack from "../../utils/useBack";
 import useCardMode from "../../utils/useCardMode";
 import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
@@ -39,6 +40,7 @@ import Text from "../shared/Text";
 export default function NextPurchases() {
   const desktop = useDesktop();
   const router = useRouter();
+  const back = useBack();
   const insets = useInsets();
   const {
     t,
@@ -108,8 +110,9 @@ export default function NextPurchases() {
         title={t("Next purchases")}
         topic="installments"
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/card");
+          back(() => {
+            router.dismissTo("/card");
+          });
         }}
       >
         <Split
@@ -221,8 +224,9 @@ export default function NextPurchases() {
         title={t("Next purchases")}
         topic="installments"
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(tabs)");
+          back(() => {
+            router.dismissTo("/(main)/(tabs)");
+          });
         }}
       />
       <ScrollView

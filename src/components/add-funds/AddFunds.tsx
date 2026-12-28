@@ -19,6 +19,7 @@ import { byCurrency, currencies } from "../../utils/currencies";
 import fundingExit from "../../utils/fundingExit";
 import { newMessage } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
+import useBack from "../../utils/useBack";
 import useBusiness from "../../utils/useBusiness";
 import useDesktop from "../../utils/useDesktop";
 import useInsets from "../../utils/useInsets";
@@ -48,6 +49,7 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
   const parameters = useLocalSearchParams();
   const { type } = parameters;
   const router = useRouter();
+  const back = useBack();
   const insets = useInsets();
   const { t } = useTranslation();
   const { data: credential } = useQuery<Credential>({ queryKey: ["credential"] });
@@ -193,8 +195,9 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
         title={t("Deposit")}
         topic="deposits"
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo(fundingExit("/transfer"));
+          back(() => {
+            router.dismissTo(fundingExit("/transfer"));
+          });
         }}
       >
         <View className="flex-row items-start web:split:gap-6">

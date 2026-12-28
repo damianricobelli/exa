@@ -17,6 +17,7 @@ import formatDate from "../../utils/formatDate";
 import reportError from "../../utils/reportError";
 import statement from "../../utils/statement";
 import usd from "../../utils/usd";
+import useBack from "../../utils/useBack";
 import useDebts from "../../utils/useDebts";
 import useStatement from "../../utils/useStatement";
 import useStatements from "../../utils/useStatements";
@@ -39,6 +40,7 @@ export default function Statement() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const parameter = useLocalSearchParams().maturity;
   const raw = Array.isArray(parameter) ? parameter[0] : parameter;
   const { debts } = useDebts();
@@ -85,8 +87,9 @@ export default function Statement() {
       <Header
         title={t("Statement")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/pay-mode");
+          back(() => {
+            router.dismissTo("/pay-mode");
+          });
         }}
         trailing={
           ready ? (

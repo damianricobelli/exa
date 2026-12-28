@@ -16,6 +16,7 @@ import { restrictedCountries } from "../../utils/lifi";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import { getRampProviders, origin } from "../../utils/server";
+import useBack from "../../utils/useBack";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useKYC from "../../utils/useKYC";
 import Header from "../shared/Header";
@@ -31,6 +32,7 @@ export default function Benefits() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const business = useIsBusiness();
   const { approved } = useKYC();
   const { data: country } = useQuery<string>({ queryKey: ["user", "country"] });
@@ -103,8 +105,9 @@ export default function Benefits() {
       <Header
         title={t("Benefits")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/settings");
+          back(() => {
+            router.replace("/settings");
+          });
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="pt-4 pb-12" showsVerticalScrollIndicator={false}>

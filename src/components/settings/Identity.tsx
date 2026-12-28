@@ -11,6 +11,7 @@ import { FileText } from "../../generated/icons/FileText";
 import errorToast from "../../utils/errorToast";
 import { newMessage, presentArticle } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
+import useBack from "../../utils/useBack";
 import useBeginKYC from "../../utils/useBeginKYC";
 import useKYC from "../../utils/useKYC";
 import Footer from "../shared/Footer";
@@ -26,6 +27,7 @@ import TextButton from "../shared/TextButton";
 export default function Identity() {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { isFetched, status } = useKYC();
   const { mutate: beginKYC, isPending } = useBeginKYC();
   return (
@@ -33,8 +35,9 @@ export default function Identity() {
       <Header
         title={t("Identity")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(tabs)");
+          back(() => {
+            router.dismissTo("/(main)/(tabs)");
+          });
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="px-5 pt-4 pb-6" showsVerticalScrollIndicator={false}>

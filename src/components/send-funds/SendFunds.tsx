@@ -12,6 +12,7 @@ import { Plus } from "../../generated/icons/Plus";
 import { QrCode } from "../../generated/icons/QrCode";
 import { Users } from "../../generated/icons/Users";
 import reportError from "../../utils/reportError";
+import useBack from "../../utils/useBack";
 import useContacts, { type Contact } from "../../utils/useContacts";
 import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
@@ -33,6 +34,7 @@ export default function SendFunds() {
   const desktop = useDesktop();
   const { receiver, type } = useLocalSearchParams();
   const router = useRouter();
+  const back = useBack();
   const insets = useInsets();
   const { t } = useTranslation();
   const { contacts, isPending } = useContacts();
@@ -69,8 +71,9 @@ export default function SendFunds() {
           />
         }
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(tabs)");
+          back(() => {
+            router.dismissTo("/(main)/(tabs)");
+          });
         }}
       />
       <ScrollView

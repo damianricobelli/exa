@@ -40,6 +40,7 @@ import { toast } from "../../utils/toast";
 import usd, { dollar } from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
+import useBack from "../../utils/useBack";
 import useCover from "../../utils/useCover";
 import useDraft from "../../utils/useDraft";
 import useNetwork from "../../utils/useNetwork";
@@ -87,6 +88,7 @@ export default function Repay({
   } = useTranslation();
   const { address: account } = useAccount();
   const router = useRouter();
+  const back = useBack();
   const routeChainId = useNetwork();
   const chainId = installment?.chainId ?? routeChainId;
   const { balancerVault, integrationPreviewer, marketUSDC, swapper } = network(chainId);
@@ -781,8 +783,9 @@ export default function Repay({
 
   if (!maturity) return <Redirect href="/(main)/(tabs)" />;
   const leaveScreen = () => {
-    if (router.canGoBack()) router.back();
-    else router.dismissTo("/(main)/(tabs)");
+    back(() => {
+      router.dismissTo("/(main)/(tabs)");
+    });
   };
   if (!isPending && !isSuccess && !writeError) {
     const debt = Number(positionValue) / 1e6;

@@ -14,6 +14,7 @@ import currencyName from "../../utils/currencyName";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import searchText from "../../utils/searchText";
+import useBack from "../../utils/useBack";
 import useDesktop from "../../utils/useDesktop";
 import useLocalCurrency, { localRatesOptions } from "../../utils/useLocalCurrency";
 import EmptyState from "../shared/EmptyState";
@@ -32,6 +33,7 @@ export default function Currency() {
   } = useTranslation();
   const desktop = useDesktop();
   const router = useRouter();
+  const back = useBack();
   const [search, setSearch] = useState("");
   const { currency: selected } = useLocalCurrency();
   const { data: rates, isPending } = useQuery(localRatesOptions);
@@ -52,8 +54,9 @@ export default function Currency() {
     [language, rates, selected],
   );
   function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/settings");
+    back(() => {
+      router.replace("/settings");
+    });
   }
   return (
     <SafeView className="size-full bg-background pb-0 web:desktop:h-[calc(100dvh-124px)]">

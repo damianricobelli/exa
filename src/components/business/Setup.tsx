@@ -19,6 +19,7 @@ import queryClient, { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { startApplication, startRampOnboarding } from "../../utils/server";
 import { toast } from "../../utils/toast";
+import useBack from "../../utils/useBack";
 import useBusiness, { kybLink } from "../../utils/useBusiness";
 import useDesktop from "../../utils/useDesktop";
 import RampWebView from "../add-funds/RampWebView";
@@ -36,6 +37,7 @@ import TextButton from "../shared/TextButton";
 export default function Setup() {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const [terms, setTerms] = useState<string>();
   const [handoff, setHandoff] = useState<string>();
   const [problem, setProblem] = useState<SetupStep>();
@@ -194,8 +196,9 @@ export default function Setup() {
       <Header
         title={t("Your business")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/(main)/(tabs)");
+          back(() => {
+            router.replace("/(main)/(tabs)");
+          });
         }}
       />
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerClassName="gap-8 pt-4 pb-8">

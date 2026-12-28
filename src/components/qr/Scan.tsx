@@ -7,12 +7,14 @@ import { useQuery } from "@tanstack/react-query";
 
 import { availabilityOptions } from "./RateSheet";
 import scannedReceiver from "../../utils/scannedReceiver";
+import useBack from "../../utils/useBack";
 import useDesktop from "../../utils/useDesktop";
 import useTimeZone from "../../utils/useTimeZone";
 import Scanner from "../send-funds/Scanner";
 
 export default function Scan() {
   const router = useRouter();
+  const back = useBack();
   const { t } = useTranslation();
   const desktop = useDesktop();
   const [invalid, setInvalid] = useState(false);
@@ -38,8 +40,9 @@ export default function Scan() {
       }
       error={invalid ? t("This QR code isn't supported yet. Try another one.") : undefined}
       onClose={() => {
-        if (router.canGoBack()) router.back();
-        else router.replace("/(main)/(tabs)");
+        back(() => {
+          router.replace("/(main)/(tabs)");
+        });
       }}
       onPaste={(receiver) => {
         router.dismissTo({ pathname: "/send-funds", params: { receiver } });

@@ -13,6 +13,7 @@ import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import { origin } from "../../utils/server";
 import useAuth from "../../utils/useAuth";
+import useBack from "../../utils/useBack";
 import useDesktop from "../../utils/useDesktop";
 import Footer from "../shared/Footer";
 import Header from "../shared/Header";
@@ -24,13 +25,15 @@ import TopicSheet from "../shared/TopicSheet";
 
 export default function Passkeys() {
   const router = useRouter();
+  const back = useBack();
   const { t } = useTranslation();
   const desktop = useDesktop();
   const { signIn, dialog, isPending } = useAuth();
   const [explaining, setExplaining] = useState(false);
   function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/(auth)");
+    back(() => {
+      router.replace("/(auth)");
+    });
   }
   const actions = (
     <>

@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import SpendingLimit from "./SpendingLimit";
+import useBack from "../../utils/useBack";
 import useCardLimit from "../../utils/useCardLimit";
 import Footer from "../shared/Footer";
 import Header from "../shared/Header";
@@ -20,6 +21,7 @@ import type { CardDetails } from "../../utils/server";
 export default function SpendingLimits() {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { data: card } = useQuery<CardDetails>({ queryKey: ["card", "details"] });
   const { increase, limit, pending, period, processing, spent } = useCardLimit(card, !!card);
   return (
@@ -27,8 +29,9 @@ export default function SpendingLimits() {
       <Header
         title={t("Card limits")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/card");
+          back(() => {
+            router.replace("/card");
+          });
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="gap-6 pt-4 pb-4">

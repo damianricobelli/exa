@@ -34,6 +34,7 @@ import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
+import useBack from "../../utils/useBack";
 import useColor from "../../utils/useColor";
 import useDesktop from "../../utils/useDesktop";
 import useIsBusiness from "../../utils/useIsBusiness";
@@ -57,6 +58,7 @@ export default function Settings() {
   } = useTranslation();
   const desktop = useDesktop();
   const router = useRouter();
+  const back = useBack();
   const background = useColor("background");
   const { address } = useAccount();
   const { currency } = useLocalCurrency();
@@ -182,8 +184,9 @@ export default function Settings() {
       <Header
         title={t("Settings")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(tabs)");
+          back(() => {
+            router.dismissTo("/(main)/(tabs)");
+          });
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="px-5 pb-12" showsVerticalScrollIndicator={false}>

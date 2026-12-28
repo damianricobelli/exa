@@ -23,6 +23,7 @@ import reportError from "../../utils/reportError";
 import { APIError, listExternalAccounts } from "../../utils/server";
 import usd from "../../utils/usd";
 import useAsset from "../../utils/useAsset";
+import useBack from "../../utils/useBack";
 import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
 import useSettled from "../../utils/useSettled";
@@ -47,6 +48,7 @@ export default function SendAmount() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { currency: currencyParameter, provider, contactId, amount: scanned } = useLocalSearchParams();
   const currency = isBridgeCurrency(currencyParameter) ? currencyParameter : undefined;
   const contact = typeof contactId === "string" ? contactId : "";
@@ -152,8 +154,9 @@ export default function SendAmount() {
       <Header
         title={name ?? t("Send", { context: "home" })}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/send-funds");
+          back(() => {
+            router.replace("/send-funds");
+          });
         }}
       />
       <View className="flex-1 items-center justify-center gap-2 px-5">

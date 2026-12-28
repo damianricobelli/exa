@@ -13,6 +13,7 @@ import TokenRow from "./TokenRow";
 import { Search } from "../../generated/icons/Search";
 import searchText from "../../utils/searchText";
 import usd from "../../utils/usd";
+import useBack from "../../utils/useBack";
 import { useNetworkMarkets } from "../../utils/useDeposits";
 import useDesktop from "../../utils/useDesktop";
 import useInsets from "../../utils/useInsets";
@@ -43,6 +44,7 @@ export default function Explore() {
   const { markets, rates } = useNetworkMarkets();
   const [count, setCount] = useState(page);
   const router = useRouter();
+  const back = useBack();
   const insets = useInsets();
   const { filter, selected } = useLocalSearchParams();
   const [search, setSearch] = useState("");
@@ -53,8 +55,9 @@ export default function Explore() {
     searchText(name, symbol, address).includes(query),
   );
   function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/portfolio");
+    back(() => {
+      router.replace("/portfolio");
+    });
   }
   const segments = !restricted && (
     <Segments

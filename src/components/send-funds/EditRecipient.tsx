@@ -23,6 +23,7 @@ import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { APIError, updateExternalAccount, type ErrorCode } from "../../utils/server";
 import { toast } from "../../utils/toast";
+import useBack from "../../utils/useBack";
 import useDraft from "../../utils/useDraft";
 import Footer from "../shared/Footer";
 import Header from "../shared/Header";
@@ -39,6 +40,7 @@ export default function EditRecipient() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { id, currency } = useLocalSearchParams();
 
   const [openSelect, setOpenSelect] = useState<string | undefined>();
@@ -84,8 +86,9 @@ export default function EditRecipient() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ramp", "external-accounts"] }).catch(reportError);
       toast.success(t("Contact updated"));
-      if (router.canGoBack()) router.back();
-      else router.replace("/send-funds");
+      back(() => {
+        router.replace("/send-funds");
+      });
     },
     meta: {
       toast: (error) => {
@@ -145,8 +148,9 @@ export default function EditRecipient() {
       <Header
         title={isUSD ? t("Update details") : t("Update address")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/send-funds");
+          back(() => {
+            router.replace("/send-funds");
+          });
         }}
       />
       <ScrollView

@@ -66,6 +66,7 @@ import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists, { chains as allowedChains } from "../../utils/useAllowlists";
+import useBack from "../../utils/useBack";
 import useBeginKYC from "../../utils/useBeginKYC";
 import { bundleId, fail, track } from "../../utils/useBridges";
 import useCover from "../../utils/useCover";
@@ -132,6 +133,7 @@ const liquidationRisk = (WAD * 105n) / 100n;
 const liquidationCaution = (WAD * 115n) / 100n;
 
 export default function Swaps() {
+  const back = useBack();
   const {
     t,
     i18n: { language },
@@ -1657,8 +1659,9 @@ export default function Swaps() {
         <Header
           title={t("Swap")}
           onBack={() => {
-            if (router.canGoBack()) router.back();
-            else router.dismissTo("/");
+            back(() => {
+              router.dismissTo("/");
+            });
           }}
         />
         {gate ?? (
@@ -1756,7 +1759,11 @@ export default function Swaps() {
         fromToken={paid}
         hash={executionHash ?? receipt?.transactionHash}
         network={crossChain ? networkName : undefined}
-        onClose={onClose}
+        onClose={() => {
+          back(() => {
+            router.dismissTo("/(main)/(tabs)");
+          });
+        }}
         state={
           isSwapping
             ? "signing"
@@ -1773,14 +1780,6 @@ export default function Swaps() {
         unlock={proposal?.unlock}
       />
     );
-  }
-}
-
-function onClose() {
-  if (router.canGoBack()) {
-    router.back();
-  } else {
-    router.dismissTo("/(main)/(tabs)");
   }
 }
 

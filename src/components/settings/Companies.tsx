@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import { Check } from "../../generated/icons/Check";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
+import useBack from "../../utils/useBack";
 import { businessOrigin } from "../auth/SignInDialog";
 import Footer from "../shared/Footer";
 import Group, { GroupRow } from "../shared/Group";
@@ -18,13 +19,15 @@ import Text from "../shared/Text";
 export default function Companies() {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   return (
     <SafeView className="size-full bg-background pb-0">
       <Header
         title={t("Exa for business")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/settings");
+          back(() => {
+            router.replace("/settings");
+          });
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="px-5 pt-4 pb-6" showsVerticalScrollIndicator={false}>

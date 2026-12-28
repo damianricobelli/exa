@@ -9,6 +9,7 @@ import { History as Clock } from "../../generated/icons/History";
 import formatDate from "../../utils/formatDate";
 import { refreshNetworks } from "../../utils/networkOptions";
 import queryClient from "../../utils/queryClient";
+import useBack from "../../utils/useBack";
 import useStatements from "../../utils/useStatements";
 import EmptyState from "../shared/EmptyState";
 import Header from "../shared/Header";
@@ -23,14 +24,16 @@ export default function History() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const past = useStatements();
   return (
     <SafeView className="size-full bg-background">
       <Header
         title={t("Past payments")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/pay-mode");
+          back(() => {
+            router.dismissTo("/pay-mode");
+          });
         }}
       />
       <ScrollView

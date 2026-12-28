@@ -28,6 +28,7 @@ import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
+import useBack from "../../utils/useBack";
 import useDeployments from "../../utils/useDeployments";
 import { useNetworkMarkets, useWithdrawableDeposits } from "../../utils/useDeposits";
 import useDestinations from "../../utils/useDestinations";
@@ -51,6 +52,7 @@ import UnsupportedSheet from "../shared/UnsupportedSheet";
 
 export default function AssetSelection() {
   const router = useRouter();
+  const back = useBack();
   const insets = useInsets();
   const {
     t,
@@ -305,8 +307,9 @@ export default function AssetSelection() {
       <Header
         title={t("What they'll receive")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace({ pathname: "/send-funds", params: { receiver, network } });
+          back(() => {
+            router.replace({ pathname: "/send-funds", params: { receiver, network } });
+          });
         }}
         trailing={
           <IconButton

@@ -24,6 +24,7 @@ import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
+import useBack from "../../utils/useBack";
 import useCover from "../../utils/useCover";
 import useLoan from "../../utils/useLoan";
 import useMarkets from "../../utils/useMarkets";
@@ -60,6 +61,7 @@ export default function Review({
   params?: { amount: bigint; installments: number; maturity: bigint };
 }) {
   const router = useRouter();
+  const back = useBack();
   const {
     t,
     i18n: { language },
@@ -300,8 +302,7 @@ export default function Review({
         <Header
           title={t("Review loan")}
           onBack={() => {
-            if (router.canGoBack()) router.back();
-            else
+            back(() => {
               router.replace({
                 pathname: "/loan/amount",
                 params: { market, amount: String(amount), installments: String(count), maturity: String(maturity) },
@@ -389,6 +390,9 @@ export default function Review({
     );
   }
   return (
+  function home() {
+    router.dismissTo("/(main)/(tabs)");
+  }
     <StatusView
       state={error ? "failed" : done ? "done" : "active"}
       title={
@@ -411,18 +415,17 @@ export default function Review({
       }
       onClose={() => {
         if (error && form) resetProposal();
-        else if (error && router.canGoBack()) router.back();
-        else router.dismissTo("/(main)/(tabs)");
+        else if (error) back(home);
+        else home();
       }}
       footer={
         !processing && (
           <Button
             onPress={() => {
-              if (done) router.dismissTo("/(main)/(tabs)");
+              if (done) home();
               else if (success && !error) router.navigate("/pending-proposals");
               else if (form) resetProposal();
-              else if (router.canGoBack()) router.back();
-              else router.dismissTo("/(main)/(tabs)");
+              else back(home);
             }}
           >
             <Button.Label>{done ? t("Done") : success && !error ? t("Follow the loan") : t("Try again")}</Button.Label>

@@ -13,6 +13,7 @@ import networkLogos from "../../utils/networkLogos";
 import reportError from "../../utils/reportError";
 import { getRampQuote } from "../../utils/server";
 import useAccount from "../../utils/useAccount";
+import useBack from "../../utils/useBack";
 import useInsets from "../../utils/useInsets";
 import useOpenRamp from "../../utils/useOpenRamp";
 import useReceiveAssets from "../../utils/useReceiveAssets";
@@ -34,6 +35,7 @@ import Warning from "../shared/Warning";
 export default function AddCrypto() {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const insets = useInsets();
   const { address: account } = useAccount();
   const parameters = useLocalSearchParams();
@@ -73,8 +75,9 @@ export default function AddCrypto() {
       <Header
         title={t("Receive crypto")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/add-funds");
+          back(() => {
+            router.replace("/add-funds");
+          });
         }}
       />
       <ScrollView

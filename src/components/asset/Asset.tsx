@@ -34,6 +34,7 @@ import reportError from "../../utils/reportError";
 import formatUsd, { dollar } from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
+import useBack from "../../utils/useBack";
 import useDeposits, { useNetworkMarkets } from "../../utils/useDeposits";
 import useInsets from "../../utils/useInsets";
 import usePortfolio, { valueOf } from "../../utils/usePortfolio";
@@ -61,6 +62,7 @@ import type { Token } from "@lifi/sdk";
 
 export default function Asset() {
   const router = useRouter();
+  const back = useBack();
   const params = safeParse(Search, useLocalSearchParams());
   const { t } = useTranslation();
   const { data: tokens } = useQuery(lifiTokensOptions);
@@ -88,8 +90,9 @@ export default function Asset() {
               : (token?.name ?? "")
         }
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(tabs)");
+          back(() => {
+            router.dismissTo("/(main)/(tabs)");
+          });
         }}
       />
       <ScrollView

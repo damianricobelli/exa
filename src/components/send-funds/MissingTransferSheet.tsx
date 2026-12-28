@@ -9,6 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { APIError, deleteExternalAccount } from "../../utils/server";
+import useBack from "../../utils/useBack";
 import InfoSheet from "../shared/InfoSheet";
 import Button from "../shared/StyledButton";
 import Text from "../shared/Text";
@@ -26,6 +27,7 @@ export default function MissingTransferSheet({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
 
   const remove = useMutation({
     mutationFn: deleteExternalAccount,
@@ -46,8 +48,9 @@ export default function MissingTransferSheet({
   });
 
   function cancel() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/send-funds");
+    back(() => {
+      router.replace("/send-funds");
+    });
   }
 
   return (

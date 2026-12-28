@@ -8,6 +8,7 @@ import { currencies, isValidCurrency } from "../../utils/currencies";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
+import useBack from "../../utils/useBack";
 import useRampOnboarding from "../../utils/useRampOnboarding";
 import RampWebView from "../add-funds/RampWebView";
 import Footer from "../shared/Footer";
@@ -23,6 +24,7 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const offramp = direction === "offramp";
   const parameters = useLocalSearchParams();
   const currency = typeof parameters.currency === "string" ? parameters.currency : "";
@@ -66,8 +68,9 @@ export default function RampOnboard({ direction }: { direction: "offramp" | "onr
       <Header
         title={name}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo(offramp ? "/send-funds" : "/add-funds");
+          back(() => {
+            router.dismissTo(offramp ? "/send-funds" : "/add-funds");
+          });
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-5 pb-4">

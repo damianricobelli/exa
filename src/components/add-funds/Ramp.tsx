@@ -24,6 +24,7 @@ import queryClient, { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { getBridgeLink, getRampProviders, getRampQuote, origin } from "../../utils/server";
 import { toast } from "../../utils/toast";
+import useBack from "../../utils/useBack";
 import useInsets from "../../utils/useInsets";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useOpenRamp from "../../utils/useOpenRamp";
@@ -46,6 +47,7 @@ export default function Ramp() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const insets = useInsets();
   const openRamp = useOpenRamp("onramp");
   const [detailed, setDetailed] = useState(false);
@@ -235,8 +237,9 @@ export default function Ramp() {
       <Header
         title={t(currencies[typedCurrency].shortName)}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/add-funds");
+          back(() => {
+            router.replace("/add-funds");
+          });
         }}
       />
       <ScrollView

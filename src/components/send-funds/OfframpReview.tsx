@@ -40,6 +40,7 @@ import { APIError, startOfframp } from "../../utils/server";
 import { isStuck } from "../../utils/settled";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
+import useBack from "../../utils/useBack";
 import useCover from "../../utils/useCover";
 import useDraft from "../../utils/useDraft";
 import useNow from "../../utils/useNow";
@@ -78,6 +79,7 @@ export default function OfframpReview({
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { currency: currencyParameter, amount: amountParameter } = useLocalSearchParams();
   const currency = offrampCurrency(currencyParameter);
   const amountString = typedAmount ?? (typeof amountParameter === "string" ? amountParameter : "0");
@@ -301,8 +303,9 @@ export default function OfframpReview({
     return <Redirect href="/send-funds" />;
 
   function changeAmount() {
-    if (router.canGoBack()) router.back();
-    else router.replace({ pathname: "/send-funds/offramp-amount", params: { currency, amount: amountString } });
+    back(() => {
+      router.replace({ pathname: "/send-funds/offramp-amount", params: { currency, amount: amountString } });
+    });
   }
 
   const startError = start.isError
@@ -540,8 +543,9 @@ export default function OfframpReview({
       <Header
         title={t("Review your transfer")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace({ pathname: "/send-funds/destination", params: { currency } });
+          back(() => {
+            router.replace({ pathname: "/send-funds/destination", params: { currency } });
+          });
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-4">

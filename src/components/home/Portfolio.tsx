@@ -32,6 +32,7 @@ import searchText from "../../utils/searchText";
 import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
+import useBack from "../../utils/useBack";
 import useDebts from "../../utils/useDebts";
 import useDeployments from "../../utils/useDeployments";
 import useDeposits, { useNetworkMarkets } from "../../utils/useDeposits";
@@ -76,6 +77,7 @@ export default function Portfolio() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const insets = useInsets();
   const { address } = useAccount();
   const { address: exaAccount } = useAccount({ config: exaConfig });
@@ -638,8 +640,9 @@ export default function Portfolio() {
       <Header
         title={t("Your money")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(tabs)");
+          back(() => {
+            router.dismissTo("/(main)/(tabs)");
+          });
         }}
         trailing={
           <IconButton

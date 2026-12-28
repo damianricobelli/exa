@@ -58,6 +58,7 @@ import { toast } from "../../utils/toast";
 import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
+import useBack from "../../utils/useBack";
 import { fail, track } from "../../utils/useBridges";
 import useCover from "../../utils/useCover";
 import useDeployments from "../../utils/useDeployments";
@@ -94,6 +95,7 @@ import type { Chain, Token } from "@lifi/sdk";
 export default function Bridge() {
   const desktop = useDesktop();
   const router = useRouter();
+  const back = useBack();
   const rawParameters = useLocalSearchParams();
   const params = {
     sender: Array.isArray(rawParameters.sender) ? rawParameters.sender[0] : rawParameters.sender,
@@ -1088,8 +1090,9 @@ export default function Bridge() {
       })
     : " ";
   function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.dismissTo("/(main)/(tabs)");
+    back(() => {
+      router.dismissTo("/(main)/(tabs)");
+    });
   }
   const title = isExaSender
     ? t("Deposit")

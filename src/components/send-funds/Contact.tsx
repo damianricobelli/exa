@@ -21,6 +21,7 @@ import { Trash2 } from "../../generated/icons/Trash2";
 import { UserX } from "../../generated/icons/UserX";
 import reportError from "../../utils/reportError";
 import { toast } from "../../utils/toast";
+import useBack from "../../utils/useBack";
 import useContacts, { type Contact as Person } from "../../utils/useContacts";
 import useDesktop from "../../utils/useDesktop";
 import useInsets from "../../utils/useInsets";
@@ -47,6 +48,7 @@ import type { ActivityItem as Item } from "../../utils/queryClient";
 export default function Contact() {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const desktop = useDesktop();
   const insets = useInsets();
   const { id } = useLocalSearchParams();
@@ -58,8 +60,9 @@ export default function Contact() {
   const [selected, setSelected] = useState<Person["accounts"][number]>();
   const [sheet, setSheet] = useState<"account" | "choose" | "delete" | "new">();
   function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/send-funds");
+    back(() => {
+      router.replace("/send-funds");
+    });
   }
   function close() {
     setSheet(undefined);

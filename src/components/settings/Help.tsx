@@ -11,6 +11,7 @@ import { present, presentCollection } from "../../utils/intercom";
 import openBrowser from "../../utils/openBrowser";
 import reportError from "../../utils/reportError";
 import searchText from "../../utils/searchText";
+import useBack from "../../utils/useBack";
 import useDesktop from "../../utils/useDesktop";
 import useIsBusiness from "../../utils/useIsBusiness";
 import PaneContext from "../context/PaneContext";
@@ -30,6 +31,7 @@ export default function Help() {
   const { t } = useTranslation();
   const desktop = useDesktop();
   const router = useRouter();
+  const back = useBack();
   const [search, setSearch] = useState("");
   const query = searchText(useDeferredValue(search));
   const [selected, setSelected] = useState<Topic>("networks");
@@ -125,8 +127,9 @@ export default function Help() {
       <Header
         title={t("Help")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/settings");
+          back(() => {
+            router.replace("/settings");
+          });
         }}
       />
       {searchField}

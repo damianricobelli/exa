@@ -12,6 +12,7 @@ import { refreshNetworks } from "../../utils/networkOptions";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
+import useBack from "../../utils/useBack";
 import useDebts from "../../utils/useDebts";
 import useStatements from "../../utils/useStatements";
 import EmptyState from "../shared/EmptyState";
@@ -29,6 +30,7 @@ export default function Pay() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { debts, complete } = useDebts({ refetchInterval: 30_000 });
   const statements = useStatements();
   const statement = debts[0] ? Number(debts[0].maturity) : statements?.[0];
@@ -37,8 +39,9 @@ export default function Pay() {
       <Header
         title={t("Statement and payments")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(tabs)");
+          back(() => {
+            router.dismissTo("/(main)/(tabs)");
+          });
         }}
       />
       <ScrollView

@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import { ArrowUpDown } from "../../generated/icons/ArrowUpDown";
+import useBack from "../../utils/useBack";
 import MoneyField from "../desktop/MoneyField";
 import Page from "../desktop/Page";
 import SendPage from "../desktop/SendPage";
@@ -139,12 +140,14 @@ export default function SwapPage({
 export function SwapGate({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   return (
     <Page
       title={t("Swap", { context: "home" })}
       onBack={() => {
-        if (router.canGoBack()) router.back();
-        else router.dismissTo("/");
+        back(() => {
+          router.dismissTo("/");
+        });
       }}
     >
       <View className="min-h-100 justify-center">{children}</View>

@@ -46,6 +46,7 @@ import queryClient from "../../utils/queryClient";
 import reportError, { classifyError } from "../../utils/reportError";
 import { APIError, getPayment, lockPayment } from "../../utils/server";
 import useAccount from "../../utils/useAccount";
+import useBack from "../../utils/useBack";
 import useBeginKYC from "../../utils/useBeginKYC";
 import useCover from "../../utils/useCover";
 import useDesktop from "../../utils/useDesktop";
@@ -80,6 +81,7 @@ export default function Pay() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { qr } = useLocalSearchParams();
   const desktop = useDesktop();
   const code = typeof qr === "string" ? qr : "";
@@ -912,8 +914,9 @@ export default function Pay() {
   }
 
   function leave() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/qr");
+    back(() => {
+      router.replace("/qr");
+    });
   }
 
   function change(value: string) {

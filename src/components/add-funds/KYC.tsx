@@ -16,6 +16,7 @@ import { currencies, isValidCurrency } from "../../utils/currencies";
 import { startAddressKYC, startMantecaKYC } from "../../utils/persona";
 import queryClient, { APIError } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import useBack from "../../utils/useBack";
 import Header from "../shared/Header";
 import Prompt from "../shared/Prompt";
 import SafeView from "../shared/SafeView";
@@ -24,6 +25,7 @@ import Button from "../shared/StyledButton";
 export default function KYC() {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { currency, network, provider, kycCode, direction } = useLocalSearchParams();
   const validCurrency = isValidCurrency(currency);
   const isCrypto = !!network;
@@ -165,8 +167,9 @@ export default function KYC() {
         onBack={() => {
           queryClient.removeQueries({ queryKey: ["ramp", "kyc-tokens", provider, directionKey] });
           queryClient.removeQueries({ queryKey: intentKey });
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(tabs)");
+          back(() => {
+            router.dismissTo("/(main)/(tabs)");
+          });
         }}
       />
       <ScrollView className="flex-1" contentContainerClassName="pb-6">

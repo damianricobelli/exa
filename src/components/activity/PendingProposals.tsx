@@ -12,6 +12,7 @@ import bridgeOperation from "../../utils/bridgeOperation";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import useAccount from "../../utils/useAccount";
+import useBack from "../../utils/useBack";
 import useBridges, { dismiss, useChainName } from "../../utils/useBridges";
 import usePendingOperations from "../../utils/usePendingOperations";
 import useProposalOperation, { type Operation } from "../../utils/useProposalOperation";
@@ -30,6 +31,7 @@ export default function PendingProposals() {
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { address } = useAccount();
   const name = useChainName();
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
@@ -45,8 +47,9 @@ export default function PendingProposals() {
       <Header
         title={t("In progress")}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.dismissTo("/(main)/(tabs)");
+          back(() => {
+            router.dismissTo("/(main)/(tabs)");
+          });
         }}
       />
       <ScrollView

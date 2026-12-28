@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import Page from "./Page";
 import Pane from "./Pane";
 import Split, { Sticky } from "./Split";
+import useBack from "../../utils/useBack";
 import PaneContext from "../context/PaneContext";
 
 import type { Topic } from "../shared/TopicSheet";
@@ -28,13 +29,15 @@ export default function SendPage({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   return (
     <Page
       title={title ?? t("Send", { context: "home" })}
       topic={topic}
       onBack={() => {
-        if (router.canGoBack()) router.back();
-        else router.replace("/send-funds");
+        back(() => {
+          router.replace("/send-funds");
+        });
       }}
     >
       <Split

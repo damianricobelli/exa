@@ -40,6 +40,7 @@ import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
 import useAccount from "../../utils/useAccount";
 import useAllowlists from "../../utils/useAllowlists";
+import useBack from "../../utils/useBack";
 import { useWithdrawableDeposits } from "../../utils/useDeposits";
 import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
@@ -63,6 +64,7 @@ import Text from "../shared/Text";
 export default function Amount() {
   const desktop = useDesktop();
   const router = useRouter();
+  const back = useBack();
   const {
     t,
     i18n: { language },
@@ -475,8 +477,9 @@ export default function Amount() {
       <Header
         title={recipient}
         onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace("/send-funds");
+          back(() => {
+            router.replace("/send-funds");
+          });
         }}
       />
       <View className="flex-1 items-center justify-center gap-2 px-5">

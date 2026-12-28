@@ -29,6 +29,7 @@ import { isStuck } from "../../utils/settled";
 import { toast } from "../../utils/toast";
 import useAccount from "../../utils/useAccount";
 import useAsset from "../../utils/useAsset";
+import useBack from "../../utils/useBack";
 import useCover from "../../utils/useCover";
 import useSchedule from "../../utils/useSchedule";
 import useSend from "../../utils/useSend";
@@ -69,6 +70,7 @@ export default function Review({
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const back = useBack();
   const { currency: currencyParameter, provider, contactId, amount: amountParameter } = useLocalSearchParams();
   const currency = isBridgeCurrency(currencyParameter) ? currencyParameter : undefined;
   const contact = typeof contactId === "string" ? contactId : "";
@@ -319,8 +321,9 @@ export default function Review({
           : undefined;
 
   function changeAmount() {
-    if (router.canGoBack()) router.back();
-    else router.replace({ pathname: "/send-funds/send-amount", params: { currency, provider, contactId, amount } });
+    back(() => {
+      router.replace({ pathname: "/send-funds/send-amount", params: { currency, provider, contactId, amount } });
+    });
   }
 
   const footer = (
