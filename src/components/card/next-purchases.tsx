@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View, type TextInput } from "react-native";
+import { Platform, Pressable, ScrollView, View, type TextInput } from "react-native";
 
 import { selectionAsync } from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -299,7 +299,10 @@ export default function NextPurchases() {
         </View>
         {promo && <View className="px-3 pt-4">{promo}</View>}
       </ScrollView>
-      <View className="px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 20) }}>
+      <View
+        className="px-5 pt-3"
+        style={{ paddingBottom: Platform.OS === "android" ? insets.bottom + 16 : Math.max(insets.bottom, 20) }}
+      >
         <View
           aria-hidden
           pointerEvents="none"
