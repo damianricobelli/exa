@@ -84,6 +84,31 @@ describe("schedule worker", () => {
     expect(captureException).not.toHaveBeenCalled();
   });
 
+  it("removes a waiting reminder and leaves the one being delivered", async () => {
+    const later = new Date(Date.now() + 60 * 60_000);
+    const id = await insert({ nextAt: later, startAt: later });
+    await schedule.enqueue(id, later);
+    await expect(schedule.remove(id, later)).resolves.toBe(1);
+    await expect(queue.getJob(`${id}-${later.getTime()}`)).resolves.toBeUndefined();
+
+    const at = new Date(Date.now() - 1000);
+    await database.update(schedules).set({ nextAt: at, startAt: at }).where(eq(schedules.id, id));
+    const delivering = Promise.withResolvers<undefined>();
+    const release = Promise.withResolvers<Record<string, never>>();
+    sendPushNotification.mockImplementationOnce(() => {
+      delivering.resolve(undefined); // eslint-disable-line unicorn/no-useless-undefined
+      return release.promise;
+    });
+    const done = finished(events, `${id}-${at.getTime()}`);
+    await schedule.enqueue(id, at);
+    await delivering.promise;
+    await expect(schedule.remove(id, at)).resolves.toBe(0);
+    release.resolve({});
+    await done;
+
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
   it("moves a repeating send to its next date and queues it", async () => {
     const at = new Date(Date.now() - 1000);
     const next = new Date(at.getTime() + 7 * 24 * 60 * 60_000);

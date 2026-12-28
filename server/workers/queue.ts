@@ -23,6 +23,7 @@ export default function queue<Job extends Trace>(
     close: () => instance.close(),
     ready: (): Promise<unknown> => instance.waitUntilReady(),
     getJob: (id: string) => instance.getJob(id),
+    remove: (id: string) => instance.remove(id),
     async promote(jobId: string) {
       const job = await instance.getJob(jobId);
       if (!job?.priority) return;

@@ -41,7 +41,12 @@ import("../api")
       },
       redis,
       sardine: createSardine("sardine", "https://api.sardine.ai"),
-      schedule: { close: () => Promise.resolve(), ready: () => Promise.resolve(), enqueue: () => Promise.resolve() },
+      schedule: {
+        close: () => Promise.resolve(),
+        ready: () => Promise.resolve(),
+        enqueue: () => Promise.resolve(),
+        remove: () => Promise.resolve(0),
+      },
       segment,
       subscribe: { close: () => Promise.resolve(), ready: () => Promise.resolve(), enqueue: () => Promise.resolve() },
       walletExtension: createWalletExtension(zeroHash),

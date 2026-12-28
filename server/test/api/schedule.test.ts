@@ -20,7 +20,8 @@ import authenticate from "../../middleware/auth";
 import type createQueue from "../../workers/schedule/queue";
 
 const enqueue = vi.fn<ReturnType<typeof createQueue>["enqueue"]>();
-const appClient = testClient(route({ auth: authenticate(""), database, schedule: { enqueue } }));
+const remove = vi.fn<ReturnType<typeof createQueue>["remove"]>();
+const appClient = testClient(route({ auth: authenticate(""), database, schedule: { enqueue, remove } }));
 const headers = { headers: { "test-credential-id": "schedule-api" } };
 const others = { headers: { "test-credential-id": "schedule-other" } };
 const nextAt = new Date(Date.now() + 24 * 60 * 60_000).toISOString();
@@ -53,6 +54,7 @@ describe("/schedule", () => {
   beforeEach(async () => {
     vi.mocked(captureException).mockClear();
     enqueue.mockReset().mockResolvedValue();
+    remove.mockReset().mockResolvedValue(1);
     await database.delete(schedules).where(eq(schedules.credentialId, "schedule-api"));
   });
 
@@ -157,6 +159,31 @@ describe("/schedule", () => {
       dueAt: null,
     });
     expect(enqueue).toHaveBeenLastCalledWith(id, new Date(later));
+    expect(remove).toHaveBeenCalledExactlyOnceWith(id, new Date(nextAt));
+  });
+
+  it("keeps the reminder of a send changed without moving its date", async () => {
+    const id = await create();
+
+    const response = await appClient[":id"].$put({ param: { id }, json: { ...send, amount: "10" } }, headers);
+
+    expect(response.status).toBe(200);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("changes and cancels a send when its old reminder can't be removed", async () => {
+    const id = await create();
+    const error = new Error("redis down");
+    remove.mockRejectedValue(error);
+    const later = new Date(Date.now() + 48 * 60 * 60_000).toISOString();
+
+    const changed = await appClient[":id"].$put({ param: { id }, json: { ...send, nextAt: later } }, headers);
+    const canceled = await appClient[":id"].$delete({ param: { id } }, headers);
+
+    expect([changed.status, canceled.status]).toStrictEqual([200, 200]);
+    await expect(list(headers)).resolves.toStrictEqual([]);
+    expect(captureException).toHaveBeenCalledTimes(2);
+    expect(captureException).toHaveBeenCalledWith(error, { level: "error" });
   });
 
   it("clears the pending occurrence of a send that repeats", async () => {
@@ -191,6 +218,7 @@ describe("/schedule", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({ code: "ok" });
     await expect(list(headers)).resolves.toStrictEqual([]);
+    expect(remove).toHaveBeenCalledExactlyOnceWith(id, new Date(nextAt));
   });
 
   it("rejects a malformed id", async () => {
@@ -216,6 +244,7 @@ describe("/schedule", () => {
       );
     }
     expect(enqueue).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
     await expect(list(headers)).resolves.toMatchObject([{ id, ...send }]);
   });
 });

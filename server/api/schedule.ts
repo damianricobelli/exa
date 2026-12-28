@@ -1,3 +1,4 @@
+import { captureException } from "@sentry/node";
 import { and, count, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { describeRoute, resolver } from "hono-openapi";
@@ -37,7 +38,7 @@ export default function route({
 }: {
   auth: Auth;
   database: NodePgDatabase<typeof schema>;
-  schedule: Pick<ReturnType<typeof createQueue>, "enqueue">;
+  schedule: Pick<ReturnType<typeof createQueue>, "enqueue" | "remove">;
 }) {
   return new Hono()
     .get(
@@ -131,16 +132,21 @@ export default function route({
       validator("json", Send, validatorHook()),
       async (c) => {
         const { nextAt, ...send } = c.req.valid("json");
-        const updated = await database.transaction(async (tx) => {
+        const where = owned(c.req.valid("param").id, c.req.valid("cookie").credentialId);
+        const changed = await database.transaction(async (tx) => {
+          const [previous] = await tx.select({ nextAt: schedules.nextAt }).from(schedules).where(where).for("update");
           const [row] = await tx
             .update(schedules)
             .set({ ...send, dueAt: null, nextAt, startAt: nextAt })
-            .where(owned(c.req.valid("param").id, c.req.valid("cookie").credentialId))
+            .where(where)
             .returning();
-          if (row) await schedule.enqueue(row.id, nextAt);
-          return row;
+          if (!previous || !row) return;
+          await schedule.enqueue(row.id, nextAt);
+          return { previous: previous.nextAt, row };
         });
-        if (!updated) return c.json({ code: "not found" as const }, 404);
+        if (!changed) return c.json({ code: "not found" as const }, 404);
+        const { previous, row: updated } = changed;
+        if (previous.getTime() !== nextAt.getTime()) await forget(updated.id, previous);
         return c.json(serialize(updated) satisfies InferOutput<typeof Schedule>, 200);
       },
     )
@@ -194,11 +200,16 @@ export default function route({
         const deleted = await database
           .delete(schedules)
           .where(owned(c.req.valid("param").id, c.req.valid("cookie").credentialId))
-          .returning({ id: schedules.id });
+          .returning({ id: schedules.id, nextAt: schedules.nextAt });
         if (deleted.length === 0) return c.json({ code: "not found" as const }, 404);
+        for (const { id, nextAt } of deleted) await forget(id, nextAt);
         return c.json({ code: "ok" as const }, 200);
       },
     );
+
+  function forget(id: string, at: Date) {
+    return schedule.remove(id, at).catch((error: unknown) => captureException(error, { level: "error" }));
+  }
 }
 
 const limit = 50;
