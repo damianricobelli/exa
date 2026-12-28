@@ -919,7 +919,12 @@ export default function manteca(key: string, url: string) {
     );
     return { ...locked, paymentAsset: localDollars.get(locked.paymentAsset) ?? locked.paymentAsset };
   }
-  async function onboarding(account: Address, credentialId: string, persona: ReturnType<typeof createPersona>) {
+  async function onboarding(
+    account: Address,
+    credentialId: string,
+    persona: ReturnType<typeof createPersona>,
+    screen?: () => Promise<void>,
+  ) {
     const externalId = account.replace("0x", "");
     if (supportedChains[chain.id] !== "OPTIMISM") throw new Error("not supported chain id");
 
@@ -950,6 +955,7 @@ export default function manteca(key: string, url: string) {
     }
 
     if (!mantecaUser) {
+      await screen?.();
       const { user } = await initiateOnboarding({
         email: personaAccount.attributes["email-address"],
         legalId: personaAccount.attributes.fields.tin.value,

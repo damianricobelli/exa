@@ -2009,7 +2009,29 @@ describe("ramp api", () => {
 
         expect(response.status).toBe(200);
         await expect(response.json()).resolves.toStrictEqual({ code: "ok" });
-        expect(manteca.onboarding).toHaveBeenCalledWith(account, "ramp-test", persona);
+        expect(manteca.onboarding).toHaveBeenCalledWith(account, "ramp-test", persona, expect.any(Function));
+      });
+
+      it("answers not available when sardine rates the manteca customer very high", async () => {
+        sardine.customer.mockResolvedValueOnce({ status: "Success", level: "very_high", sessionKey: "risk" });
+        vi.spyOn(manteca, "onboarding").mockImplementation((_account, _credentialId, _persona, screen) => {
+          if (!screen) throw new Error("no screen");
+          return screen();
+        });
+
+        const response = await appClient.index.$post(
+          { json: { provider: "manteca" } },
+          { headers: { "test-credential-id": "ramp-test" } },
+        );
+
+        expect(response.status).toBe(400);
+        await expect(response.json()).resolves.toStrictEqual({ code: "not available" });
+        expect(sardine.customer).toHaveBeenCalledExactlyOnceWith({
+          flow: { name: "manteca onboarding", type: "onboarding" },
+          checkpoints: ["onboarding"],
+          customer: { id: "ramp-test", type: "customer" },
+        });
+        expect(captureException).not.toHaveBeenCalled();
       });
 
       it("returns 400 when manteca refuses onboarding for an inactive user", async () => {
@@ -2023,7 +2045,7 @@ describe("ramp api", () => {
 
         expect(response.status).toBe(400);
         await expect(response.json()).resolves.toStrictEqual({ code: "not approved" });
-        expect(onboarding).toHaveBeenCalledExactlyOnceWith(account, "ramp-test", persona);
+        expect(onboarding).toHaveBeenCalledExactlyOnceWith(account, "ramp-test", persona, expect.any(Function));
         expect(inquiry).not.toHaveBeenCalled();
         expect(captureException).not.toHaveBeenCalled();
       });

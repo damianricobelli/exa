@@ -697,23 +697,45 @@ Returns \`pending\` while a verification is in review. When the provider needs m
 
         const accountType = parse(Address, credential.salt) === business ? "business" : "consumer";
         switch (onboarding.provider) {
+        const screen = async (name: string) => {
+          const headers = safeParse(clientIP({}), c.req.header());
+          const device = signals(c, headers.success ? headers.output.ip : undefined);
+          const sessionKey = await redis.get(session(credentialId)).catch((error: unknown) => {
+            captureException(error, { level: "error" });
+            return null;
+          });
+          const risk = await sardine.customer({
+            flow: { name, type: "onboarding" },
+            checkpoints: ["onboarding"],
+            ...(sessionKey && { sessionKey }),
+            customer: { id: credentialId, type: "customer" },
+            ...(device && { device }),
+          });
+          if (risk.status !== "Success") throw new Error("sardine timeout");
+          getActiveSpan()?.setAttributes({ "exa.risk": risk.level, "exa.score": risk.customer?.score });
+          if (risk.level === "very_high") throw new Error("not available");
+        };
           case "manteca":
             if (accountType === "business") return c.json({ code: "not supported" }, 400);
             try {
-              await manteca.onboarding(account, credentialId, persona);
+              await manteca.onboarding(account, credentialId, persona, () => screen("manteca onboarding"));
             } catch (error) {
               if (error instanceof Error && error.message === "manteca user inactive") {
                 return c.json({ code: "not approved" }, 400);
               }
               if (!(
                 error instanceof Error &&
-                is(picklist(["missing fields", "no document", "not supported chain id"]), error.message)
+                is(
+                  picklist(["missing fields", "no document", "not available", "not supported chain id"]),
+                  error.message,
+                )
               )) {
                 captureException(error, { level: "error", contexts: { credential } });
               }
               if (error instanceof Error) {
                 switch (error.message) {
                   case "not supported chain id":
+                  case "not available":
                     return c.json({ code: error.message }, 400);
                   case "missing fields": {
                     let template: Awaited<ReturnType<(typeof persona)["getPendingInquiryTemplate"]>>;
@@ -805,24 +827,7 @@ Returns \`pending\` while a verification is in review. When the provider needs m
                 },
                 database,
                 persona,
-                async () => {
-                  const headers = safeParse(clientIP({}), c.req.header());
-                  const device = signals(c, headers.success ? headers.output.ip : undefined);
-                  const sessionKey = await redis.get(session(credentialId)).catch((error: unknown) => {
-                    captureException(error, { level: "error" });
-                    return null;
-                  });
-                  const risk = await sardine.customer({
-                    flow: { name: "bridge onboarding", type: "onboarding" },
-                    checkpoints: ["onboarding"],
-                    ...(sessionKey && { sessionKey }),
-                    customer: { id: credentialId, type: "customer" },
-                    ...(device && { device }),
-                  });
-                  if (risk.status !== "Success") throw new Error("sardine timeout");
-                  getActiveSpan()?.setAttributes({ "exa.risk": risk.level, "exa.score": risk.customer?.score });
-                  if (risk.level === "very_high") throw new Error("not available");
-                },
+                () => screen("bridge onboarding"),
               );
               if (customer) {
                 segment.track({
@@ -2243,12 +2248,12 @@ Returns the synthetic of the payment once the server executed it, or \`FAILED\` 
                   }),
                 ),
               },
+                      "not available",
             },
           },
         },
       }),
       vValidator("json", ExternalAccountInput, validatorHook()),
-                      "not available",
       async (c) => {
         const { credentialId } = c.req.valid("cookie");
         const credential = await database.query.credentials.findFirst({
@@ -2268,12 +2273,12 @@ Returns the synthetic of the payment once the server executed it, or \`FAILED\` 
           const externalAccount = await bridge.createExternalAccount(bridgeUser, payload);
           await bridge
             .createOfframpTransfer(
+        if (await isBlocked(redis, credential.bridgeId)) return c.json({ code: "not available" }, 400);
               bridgeUser.id,
               credential.account,
               externalAccount.id,
               externalAccount.currency,
               payload.currency === "USD" ? payload.rail : undefined,
-        if (await isBlocked(redis, credential.bridgeId)) return c.json({ code: "not available" }, 400);
               payload.reference,
             )
             .catch(async (error: unknown) => {
