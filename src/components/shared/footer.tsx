@@ -1,8 +1,48 @@
-import React from "react";
-import { View, type ViewProps } from "react-native";
+import React, { use, useSyncExternalStore } from "react";
+import { Keyboard, Platform, View, type ViewProps } from "react-native";
 
 import cn from "../../utils/cn";
+import useInsets from "../../utils/use-insets";
+import BottomContext from "../context/bottom-context";
+import SheetContext from "../context/sheet-context";
 
-export default function Footer({ className, ...properties }: ViewProps & { className?: string }) {
-  return <View className={cn("page-footer gap-2 px-5 pt-3 pb-6 web:desktop:pt-6", className)} {...properties} />;
+export default function Footer({ className, style, ...properties }: ViewProps & { className?: string }) {
+  const { bottom } = useInsets();
+  const padded = use(BottomContext);
+  const sheet = use(SheetContext);
+  const typing = useSyncExternalStore(
+    subscribe,
+    () => keyboard,
+    () => false,
+  );
+  const inset = sheet ? 0 : bottom;
+  return (
+    <View
+      className={cn("page-footer gap-2 px-5 pt-3 web:desktop:pt-6", className)}
+      style={[
+        {
+          paddingBottom: typing ? 12 : Math.max(24, Platform.OS === "android" ? inset + 16 : inset) - padded,
+        },
+        style,
+      ]}
+      {...properties}
+    />
+  );
+}
+
+let keyboard = false;
+
+function subscribe(listener: () => void) {
+  if (Platform.OS === "web") return () => undefined;
+  keyboard = Keyboard.isVisible();
+  const update = (visible: boolean) => () => {
+    keyboard = visible;
+    listener();
+  };
+  const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", update(true));
+  const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", update(false));
+  return () => {
+    show.remove();
+    hide.remove();
+  };
 }

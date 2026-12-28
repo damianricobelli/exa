@@ -140,7 +140,7 @@ export default function Intro({
         {requirements}
         <View className="mt-5 flex-row">{documents}</View>
       </ScrollView>
-      <Footer className="pb-3">
+      <Footer>
         {actions}
         {logout}
       </Footer>

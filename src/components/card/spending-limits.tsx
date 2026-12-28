@@ -9,7 +9,6 @@ import { useQuery } from "@tanstack/react-query";
 import SpendingLimit from "./spending-limit";
 import useBack from "../../utils/use-back";
 import useCardLimit from "../../utils/use-card-limit";
-import Footer from "../shared/footer";
 import Header from "../shared/header";
 import InfoAlert from "../shared/info-alert";
 import SafeView from "../shared/safe-view";
@@ -37,25 +36,29 @@ export default function SpendingLimits() {
       />
       <ScrollView className="flex-1" contentContainerClassName="gap-6 pt-4 pb-4">
         <SpendingLimit title={period.title} limit={limit} spent={spent} />
-        <View className="px-5">
+        <View className="gap-4 px-5">
           {processing ? (
             <InfoAlert
               title={t("Your limit increase request is under review. We'll let you know once it's been processed.")}
             />
           ) : (
-            <Text footnote className="text-muted">
-              {t("If you need to spend more, ask for an increase. The support team reviews it.")}
-            </Text>
+            <>
+              <Text footnote className="text-muted">
+                {t("If you need to spend more, ask for an increase. The support team reviews it.")}
+              </Text>
+              <Button
+                variant="secondary"
+                className="web:desktop:self-start"
+                disabled={pending}
+                loading={pending}
+                onPress={increase}
+              >
+                <Button.Label>{t("Request an increase")}</Button.Label>
+              </Button>
+            </>
           )}
         </View>
       </ScrollView>
-      {!processing && (
-        <Footer className="web:desktop:items-start">
-          <Button disabled={pending} loading={pending} onPress={increase}>
-            <Button.Label>{t("Request an increase")}</Button.Label>
-          </Button>
-        </Footer>
-      )}
     </SafeView>
   );
 }

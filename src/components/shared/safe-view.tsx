@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import cn from "../../utils/cn";
 import useInsets from "../../utils/use-insets";
+import BottomContext from "../context/bottom-context";
 import PaneContext from "../context/pane-context";
 import SheetContext from "../context/sheet-context";
 
@@ -20,6 +21,7 @@ export default function SafeView({
   const pane = use(PaneContext);
   const page = pane === "page" && !sheet;
   const section = pane === "section" && !sheet;
+  const bottom = sheet || overrides(className, "pb") ? 0 : insets.bottom;
   return (
     <View
       className={cn(
@@ -31,12 +33,14 @@ export default function SafeView({
       )}
       style={[
         !overrides(className, "pt") && { paddingTop: insets.top },
-        !overrides(className, "pb") && { paddingBottom: sheet ? 0 : insets.bottom },
+        !overrides(className, "pb") && { paddingBottom: bottom },
         style,
       ]}
       {...properties}
     >
-      {keyboard ? <KeyboardAvoiding>{children}</KeyboardAvoiding> : children}
+      <BottomContext value={bottom}>
+        {keyboard ? <KeyboardAvoiding>{children}</KeyboardAvoiding> : children}
+      </BottomContext>
     </View>
   );
 }
