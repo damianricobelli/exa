@@ -8,6 +8,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { trimTrailingSlash } from "hono/trailing-slash";
 import { describeRoute } from "hono-openapi";
 import { createHash } from "node:crypto";
+import { parseJson, pipe, record, safeParse, string, unknown } from "valibot";
 import { base } from "viem/chains";
 
 import { bootScript } from "@exactly/common/boot";
@@ -132,8 +133,25 @@ export default function api({
     .route("/ramp", ramp({ auth, bridge, database, manteca, persona, pay, redis, sardine, segment }))
     .route("/schedule", schedules({ auth, database, schedule }))
     .route("/webhook", webhook({ betterAuth, database, org }))
+    .post("/auth/siwe/*", describeRoute({ hide: true }), async (c) => {
+      const headers = new Headers(c.req.raw.headers);
+      headers.delete("content-length");
+      return betterAuth.handler(
+        new Request(c.req.url, { method: "POST", headers, body: withoutWallet(await c.req.text()) }),
+      );
+    })
     .on(["POST", "GET"], "/auth/*", describeRoute({ hide: true }), (c) => betterAuth.handler(c.req.raw));
   return { app, ready: Promise.resolve() };
+}
+
+function withoutWallet(body: string) {
+  const parsed = safeParse(pipe(string(), parseJson(), record(string(), unknown())), body);
+  if (!parsed.success) return body;
+  return JSON.stringify(
+    Object.fromEntries(
+      Object.entries(parsed.output).filter(([key]) => !["address", "chainId", "walletAddress"].includes(key)),
+    ),
+  );
 }
 
 export function web(routes: Hono) {

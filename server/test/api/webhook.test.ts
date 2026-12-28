@@ -34,9 +34,7 @@ describe("webhook", () => {
   const memberHeaders = new Headers();
 
   beforeAll(async () => {
-    const adminNonceResult = await auth.api.getSiweNonce({
-      body: { walletAddress: owner.address, chainId: chain.id },
-    });
+    const adminNonceResult = await auth.api.getSiweNonce();
 
     const statement = "I accept Exa terms and conditions";
     const ownerMessage = createSiweMessage({
@@ -55,8 +53,6 @@ describe("webhook", () => {
       body: {
         message: ownerMessage,
         signature: await owner.signMessage({ message: ownerMessage }),
-        walletAddress: owner.address,
-        chainId: chain.id,
       },
       request: new Request(`https://${domain}`),
       asResponse: true,
@@ -64,9 +60,7 @@ describe("webhook", () => {
     const ownerHeaders = new Headers();
     ownerHeaders.set("cookie", `${adminResponse.headers.get("set-cookie")}`);
 
-    const integratorNonceResult = await auth.api.getSiweNonce({
-      body: { walletAddress: integratorAccount.address, chainId: chain.id },
-    });
+    const integratorNonceResult = await auth.api.getSiweNonce();
     const integratorMessage = createSiweMessage({
       statement,
       resources: ["https://exactly.github.io/exa"],
@@ -82,8 +76,6 @@ describe("webhook", () => {
       body: {
         message: integratorMessage,
         signature: await integratorAccount.signMessage({ message: integratorMessage }),
-        walletAddress: integratorAccount.address,
-        chainId: chain.id,
         email: "integrator@external.com",
       },
       request: new Request(`https://${domain}`),
@@ -93,9 +85,7 @@ describe("webhook", () => {
     const integrator = await auth.api.getSession({ headers: integratorHeaders });
     if (!integrator) throw new Error("integrator not found");
 
-    const memberNonceResult = await auth.api.getSiweNonce({
-      body: { walletAddress: memberAccount.address, chainId: chain.id },
-    });
+    const memberNonceResult = await auth.api.getSiweNonce();
     const memberMessage = createSiweMessage({
       statement,
       resources: ["https://exactly.github.io/exa"],
@@ -111,8 +101,6 @@ describe("webhook", () => {
       body: {
         message: memberMessage,
         signature: await memberAccount.signMessage({ message: memberMessage }),
-        walletAddress: memberAccount.address,
-        chainId: chain.id,
         email: "member@external.com",
       },
       request: new Request(`https://${domain}`),

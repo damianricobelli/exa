@@ -276,11 +276,44 @@ describe("api", () => {
         status: 401,
       });
       expect(client.verifyMessage).not.toHaveBeenCalled();
-      const user = await context.internalAdapter.createUser({
-        name: "origin",
-        email: `${crypto.randomUUID()}@example.com`,
-        emailVerified: true,
-      });
+      const wallet = { walletAddress: account.address, chainId: chain.id };
+      for (const extra of [wallet, {}]) {
+        const issued = await app.request(`${origin}/api/auth/siwe/nonce`, {
+          method: "POST",
+          headers: { origin, "content-type": "application/json" },
+          body: JSON.stringify(extra),
+        });
+        expect(issued.status).toBe(200);
+        const primaryMessage = createSiweMessage({
+          address: account.address,
+          chainId: chain.id,
+          domain: new URL(origin).host,
+          nonce: parse(object({ nonce: string() }), await issued.json()).nonce,
+          uri: origin,
+          version: "1",
+        });
+        vi.mocked(client.verifyMessage).mockResolvedValueOnce(true);
+        const primary = await app.request(`${origin}/api/auth/siwe/verify`, {
+          method: "POST",
+          headers: { origin, "content-type": "application/json" },
+          body: JSON.stringify({
+            ...extra,
+            message: primaryMessage,
+            signature: await account.signMessage({ message: primaryMessage }),
+          }),
+        });
+        expect(primary.status).toBe(200);
+        expect(primary.headers.get("set-cookie")).toContain(context.authCookies.sessionToken.name);
+        await expect(primary.json()).resolves.toMatchObject({ success: true, user: wallet });
+      }
+      const user = await context.internalAdapter.createUser(
+        {
+          name: "origin",
+          email: `${crypto.randomUUID()}@example.com`,
+          emailVerified: true,
+        },
+        { method: "siwe" },
+      );
       onTestFinished(async () => {
         await database.delete(users).where(eq(users.id, user.id));
       });

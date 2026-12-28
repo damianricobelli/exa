@@ -214,9 +214,7 @@ describe("organization invitations", () => {
   let organizationId = "";
 
   async function signIn(wallet: PrivateKeyAccount) {
-    const { nonce: siweNonce } = await auth.api.getSiweNonce({
-      body: { walletAddress: wallet.address, chainId: chain.id },
-    });
+    const { nonce: siweNonce } = await auth.api.getSiweNonce();
     const message = createSiweMessage({
       address: wallet.address,
       chainId: chain.id,
@@ -229,8 +227,6 @@ describe("organization invitations", () => {
       body: {
         message,
         signature: await wallet.signMessage({ message }),
-        walletAddress: wallet.address,
-        chainId: chain.id,
       },
       request: new Request(appOrigin),
       asResponse: true,

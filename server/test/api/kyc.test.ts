@@ -3597,9 +3597,7 @@ describe("authenticated", () => {
       let organizationId: string;
 
       beforeAll(async () => {
-        const adminNonceResult = await auth.api.getSiweNonce({
-          body: { walletAddress: owner.address, chainId: chain.id },
-        });
+        const adminNonceResult = await auth.api.getSiweNonce();
 
         const statement = "I accept Exa terms and conditions";
         const ownerMessage = createSiweMessage({
@@ -3618,8 +3616,6 @@ describe("authenticated", () => {
           body: {
             message: ownerMessage,
             signature: await owner.signMessage({ message: ownerMessage }),
-            walletAddress: owner.address,
-            chainId: chain.id,
           },
           request: new Request(`https://${domain}`),
           asResponse: true,
@@ -3637,9 +3633,7 @@ describe("authenticated", () => {
         organizationId = externalOrganization.id;
         await database.update(organizations).set({ role: "kyc" }).where(eq(organizations.id, organizationId));
 
-        const outsiderNonceResult = await auth.api.getSiweNonce({
-          body: { walletAddress: outsider.address, chainId: chain.id },
-        });
+        const outsiderNonceResult = await auth.api.getSiweNonce();
         const message = createSiweMessage({
           statement,
           resources: ["https://exactly.github.io/exa"],
@@ -3653,7 +3647,7 @@ describe("authenticated", () => {
         });
         const signature = await outsider.signMessage({ message });
         const response = await auth.api.verifySiweMessage({
-          body: { message, signature, walletAddress: outsider.address, chainId: chain.id },
+          body: { message, signature },
           request: new Request(`https://${domain}`),
           asResponse: true,
         });
