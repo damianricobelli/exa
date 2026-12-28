@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
 
 import { useRouter } from "expo-router";
 
@@ -9,8 +8,7 @@ import { Trash2 } from "../../generated/icons/trash-2";
 import { User } from "../../generated/icons/user";
 import useContacts, { type Contact } from "../../utils/use-contacts";
 import DeleteContactSheet from "../send-funds/delete-contact-sheet";
-import InfoSheet from "../shared/info-sheet";
-import Row from "../shared/row";
+import Options from "../shared/options";
 
 export default function ContactMenu({
   contact,
@@ -27,39 +25,39 @@ export default function ContactMenu({
   const [deleting, setDeleting] = useState(false);
   return (
     <>
-      <InfoSheet popover open={open} title={contact.name} onClose={onClose}>
-        <View className="-mx-5">
-          <Row
-            icon={User}
-            title={t("See contact")}
-            trailing={null}
-            onPress={() => {
-              onClose();
+      <Options
+        open={open}
+        title={contact.name}
+        items={[
+          {
+            icon: User,
+            key: "see",
+            label: t("See contact"),
+            onPress: () => {
               router.navigate({ pathname: "/send-funds/contact", params: { id: contact.id } });
-            }}
-          />
-          <Row
-            icon={Star}
-            title={contact.favorite ? t("Stop showing first") : t("Show first")}
-            trailing={null}
-            onPress={() => {
+            },
+          },
+          {
+            icon: Star,
+            key: "favorite",
+            label: contact.favorite ? t("Stop showing first") : t("Show first"),
+            onPress: () => {
               update(contact, { favorite: !contact.favorite });
-              onClose();
-            }}
-          />
-          <Row
-            icon={Trash2}
-            title={t("Delete contact")}
-            titleClassName="text-danger"
-            trailing={null}
-            onPress={() => {
-              onClose();
+            },
+          },
+          {
+            danger: true,
+            icon: Trash2,
+            key: "delete",
+            label: t("Delete contact"),
+            onPress: () => {
               if (contact.accounts.some(({ edit }) => edit)) setDeleting(true);
               else remove(contact);
-            }}
-          />
-        </View>
-      </InfoSheet>
+            },
+          },
+        ]}
+        onClose={onClose}
+      />
       <DeleteContactSheet
         contact={contact}
         open={deleting}

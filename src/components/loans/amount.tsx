@@ -12,7 +12,6 @@ import chain from "@exactly/common/generated/chain";
 import { MATURITY_INTERVAL, min } from "@exactly/lib";
 
 import Review from "./review";
-import { Check } from "../../generated/icons/check";
 import cn from "../../utils/cn";
 import formatDate from "../../utils/format-date";
 import Loan from "../../utils/loan";
@@ -37,7 +36,7 @@ import Header from "../shared/header";
 import InfoSheet from "../shared/info-sheet";
 import InstallmentSelector from "../shared/installment-selector";
 import Keypad from "../shared/keypad";
-import Row from "../shared/row";
+import Options from "../shared/options";
 import SafeView from "../shared/safe-view";
 import Skeleton from "../shared/skeleton";
 import Button from "../shared/styled-button";
@@ -107,38 +106,27 @@ export default function Amount() {
 
   if (!market || (markets && !asset)) return <Redirect href="/loan" />;
   const maturitySheet = (
-    <InfoSheet
-      popover
+    <Options
       open={sheet === "maturity"}
       title={t("First installment")}
+      value={String(maturity)}
+      items={Array.from({ length: maxInstallments }, (_, index) => {
+        const option = firstMaturity + index * MATURITY_INTERVAL;
+        const allowed = maxInstallments - index;
+        return {
+          detail: installments > allowed ? t("With {{count}} installments or fewer", { count: allowed }) : undefined,
+          disabled: installments > allowed,
+          key: String(option),
+          label: date(option),
+          onPress: () => {
+            setFirst(BigInt(option));
+          },
+        };
+      })}
       onClose={() => {
         setSheet(undefined);
       }}
-    >
-      <View role="radiogroup" className="-mx-5">
-        {Array.from({ length: maxInstallments }, (_, index) => {
-          const option = BigInt(firstMaturity + index * MATURITY_INTERVAL);
-          const allowed = maxInstallments - index;
-          return (
-            <Row
-              key={option}
-              role="radio"
-              aria-checked={option === maturity}
-              disabled={installments > allowed}
-              title={date(option)}
-              subtitle={
-                installments > allowed ? t("With {{count}} installments or fewer", { count: allowed }) : undefined
-              }
-              trailing={option === maturity ? <Check size={20} className="text-link" /> : null}
-              onPress={() => {
-                setFirst(option);
-                setSheet(undefined);
-              }}
-            />
-          );
-        })}
-      </View>
-    </InfoSheet>
+    />
   );
   const acknowledgement = warning && !insufficient && (
     <Pressable

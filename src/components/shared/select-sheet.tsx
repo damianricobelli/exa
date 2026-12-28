@@ -4,8 +4,8 @@ import { View } from "react-native";
 
 import { FlashList } from "@shopify/flash-list";
 
-import InfoSheet from "./info-sheet";
 import ModalSheet, { Inset } from "./modal-sheet";
+import Options from "./options";
 import Row from "./row";
 import SearchInput from "./search-input";
 import SheetHeader from "./sheet-header";
@@ -59,14 +59,21 @@ export default function SelectSheet({
   }
   if (!heightPercent) {
     return (
-      <InfoSheet popover open={open} title={title} onClose={onClose}>
-        <View className="-mx-5">{options.map((option) => renderOption(option))}</View>
-        {!!note && (
-          <Text footnote className="text-muted">
-            {note}
-          </Text>
-        )}
-      </InfoSheet>
+      <Options
+        open={open}
+        title={title}
+        note={note}
+        value={value}
+        items={options.map(({ icon, value: key, ...option }) => ({
+          ...option,
+          key,
+          leading: icon,
+          onPress: () => {
+            onChange(key);
+          },
+        }))}
+        onClose={onClose}
+      />
     );
   }
   return (

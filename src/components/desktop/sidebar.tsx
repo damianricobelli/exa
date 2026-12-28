@@ -26,10 +26,8 @@ import useOpenRoot from "../../utils/use-open-root";
 import usePendingOperations from "../../utils/use-pending-operations";
 import LogoutSheet from "../settings/logout-sheet";
 import AccountSheet from "../shared/account-sheet";
-import InfoSheet from "../shared/info-sheet";
-import Row from "../shared/row";
+import Options from "../shared/options";
 import Spinner from "../shared/spinner";
-import Text from "../shared/text";
 
 import type icon from "../shared/icon";
 
@@ -138,40 +136,42 @@ export default function Sidebar({ onSearch }: { onSearch: () => void }) {
         </span>
         <span className={label}>{business ? t("Your business") : t("Your Exa account")}</span>
       </button>
-      <InfoSheet popover open={sheet === "account"} title={t("Your account")} onClose={close}>
-        <Text footnote className="font-mono text-muted">
-          {address ? shortenHex(address, 6, 4) : ""}
-        </Text>
-        <div className="-mx-5">
-          <Row
-            icon={QrCode}
-            title={t("See address and QR")}
-            trailing={null}
-            onPress={() => {
+      <Options
+        open={sheet === "account"}
+        title={t("Your account")}
+        items={[
+          {
+            detail: address && shortenHex(address, 6, 4),
+            icon: QrCode,
+            key: "address",
+            label: t("See address and QR"),
+            onPress: () => {
               setSheet("address");
-            }}
-          />
-          {!business && (
-            <Row
-              icon={ShieldCheck}
-              title={t("Identity verification")}
-              trailing={null}
-              onPress={() => {
-                close();
-                router.navigate("/identity");
-              }}
-            />
-          )}
-          <Row
-            icon={LogOut}
-            title={t("Log out")}
-            trailing={null}
-            onPress={() => {
+            },
+          },
+          ...(business
+            ? []
+            : [
+                {
+                  icon: ShieldCheck,
+                  key: "identity",
+                  label: t("Identity verification"),
+                  onPress: () => {
+                    router.navigate("/identity");
+                  },
+                },
+              ]),
+          {
+            icon: LogOut,
+            key: "logout",
+            label: t("Log out"),
+            onPress: () => {
               setSheet("logout");
-            }}
-          />
-        </div>
-      </InfoSheet>
+            },
+          },
+        ]}
+        onClose={close}
+      />
       <AccountSheet open={sheet === "address"} onClose={close} />
       <LogoutSheet open={sheet === "logout"} onClose={close} />
     </div>
