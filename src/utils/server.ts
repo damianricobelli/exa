@@ -205,9 +205,13 @@ const api = hc<ExaAPI>(base, {
   },
 });
 
-export async function endSession() {
+export function hasSession() {
   const expires = queryClient.getQueryData<number>(["auth"]);
-  if (expires === undefined || expires <= Date.now()) return;
+  return expires !== undefined && expires > Date.now();
+}
+
+export async function endSession() {
+  if (!hasSession()) return;
   try {
     await api.auth.logout.$post(undefined, { init: { signal: deadline(undefined, 3000) } });
   } catch (error) {
@@ -1009,12 +1013,9 @@ export async function listSchedules() {
 }
 
 export async function getNotificationIdentity() {
-  const expires = queryClient.getQueryData<number>(["auth"]);
-  if (expires === undefined || expires <= Date.now()) return;
   const response = await api.notifications.identity.$get(undefined, { init: { signal: deadline(undefined, 5000) } });
   if (!response.ok) throw new APIError("GET", response);
-  const { token } = await response.json();
-  return token ?? undefined;
+  return response.json();
 }
 
 export async function getMovers() {

@@ -8,10 +8,16 @@ import appId from "@exactly/common/onesignal-app-id";
 
 import queryClient, { hydrated, persist } from "./query-client";
 import reportError from "./report-error";
-import { getNotificationIdentity } from "./server";
+import { getNotificationIdentity, hasSession } from "./server";
 import { cover } from "./update";
 
-const { enablePrompt, login, logout, manage } = (
+const {
+  enablePrompt,
+  logout: signOut,
+  manage,
+  signIn,
+  updateToken,
+} = (
   Platform.OS === "web"
     ? () => {
         const OneSignal = require("react-onesignal") as typeof OneSignalWeb; // eslint-disable-line unicorn/prefer-module
@@ -61,27 +67,11 @@ const { enablePrompt, login, logout, manage } = (
                 })
             : undefined;
         let displayPrompt: (() => void) | undefined;
-        let account: string | undefined;
-        const identify = () =>
-          getNotificationIdentity().catch((error: unknown) => {
-            reportError(error);
-            return undefined; // eslint-disable-line unicorn/no-useless-undefined
-          });
-        async function renew() {
-          const userId = account;
-          if (!userId || !(await init)) return;
-          const token = await identify();
-          if (token && account === userId) await OneSignal.updateUserJwt(userId, token);
-        }
         init
           ?.then((ready) => {
             if (!ready) return;
-            OneSignal.User.addEventListener("userJwtInvalidated", ({ externalId }) => {
-              if (externalId === account) renew().catch(reportError);
-            });
-            queryClient.getQueryCache().subscribe((event) => {
-              if (event.type !== "updated" || event.action.type !== "success") return;
-              if (event.query.queryHash === hashKey(["auth"])) renew().catch(reportError);
+            OneSignal.User.addEventListener("userJwtInvalidated", () => {
+              identify().catch(reportError);
             });
           })
           .catch(reportError);
@@ -89,21 +79,16 @@ const { enablePrompt, login, logout, manage } = (
           enablePrompt: () => {
             init?.then((ready) => (ready ? displayPrompt?.() : undefined)).catch(reportError);
           },
-          login: (userId: string) => {
-            account = userId;
-            init
-              ?.then(async (ready) => {
-                if (!ready) return;
-                const token = await identify();
-                if (account === userId) await OneSignal.login(userId, token);
-              })
-              .catch(reportError);
-          },
           logout: () => {
-            account = undefined;
             init?.then((ready) => (ready ? OneSignal.logout() : undefined)).catch(reportError);
           },
           manage: () => Promise.resolve(),
+          signIn: async (id: string, token?: string) => {
+            if (await init) await OneSignal.login(id, token);
+          },
+          updateToken: async (id: string, token: string) => {
+            if (await init) await OneSignal.updateUserJwt(id, token);
+          },
         };
       }
     : () => {
@@ -192,12 +177,6 @@ const { enablePrompt, login, logout, manage } = (
               },
             );
           },
-          login: (userId: string) => {
-            if (!appId) return;
-            if (process.env.EXPO_PUBLIC_ENV === "e2e") {
-              ready.then(() => OneSignal.login(Math.random().toString(36).slice(2))).catch(reportError);
-            } else OneSignal.login(userId);
-          },
           logout: () => {
             if (appId) OneSignal.logout();
           },
@@ -206,10 +185,52 @@ const { enablePrompt, login, logout, manage } = (
               ? OneSignal.Notifications.requestPermission(false)
               : Linking.openSettings());
           },
+          signIn: async (id: string) => {
+            if (!appId) return;
+            if (process.env.EXPO_PUBLIC_ENV === "e2e") await ready;
+            OneSignal.login(process.env.EXPO_PUBLIC_ENV === "e2e" ? Math.random().toString(36).slice(2) : id);
+          },
+          updateToken: () => Promise.resolve(),
         };
       }
 )();
 
-export { enablePrompt, login, logout, manage };
+export { enablePrompt, manage };
+
+let account: string | undefined;
+let current: string | undefined;
+
+queryClient.getQueryCache().subscribe((event) => {
+  if (event.type !== "updated" || event.action.type !== "success") return;
+  if (event.query.queryHash === hashKey(["auth"])) identify().catch(reportError);
+});
+
+export function login(userId: string) {
+  account = userId;
+  identify().catch(reportError);
+}
+
+export function logout() {
+  account = undefined;
+  current = undefined;
+  queryClient.removeQueries({ queryKey: ["onesignal", "identity"] });
+  signOut();
+}
+
+async function identify() {
+  const userId = account;
+  if (!appId || !userId) return;
+  await hydrated.catch(() => undefined);
+  const queryKey = ["onesignal", "identity", userId];
+  const identity = hasSession()
+    ? await queryClient.query({ queryKey, queryFn: getNotificationIdentity, gcTime: Infinity, staleTime: 0, retry: 2 })
+    : queryClient.getQueryData<Awaited<ReturnType<typeof getNotificationIdentity>>>(queryKey);
+  if (!identity || account !== userId) return;
+  const { id, token } = identity;
+  if (current !== id) {
+    await signIn(id, token ?? undefined);
+    current = id;
+  } else if (token) await updateToken(id, token);
+}
 
 export const DISMISS_EXPIRY = 30 * 24 * 60 * 60 * 1000;
