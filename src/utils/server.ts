@@ -474,6 +474,16 @@ queryClient.setQueryDefaults(["kyc", "cardLimit"], {
   gcTime: isServer ? Infinity : 60 * 60_000,
   queryFn: () => getKYCStatus("cardLimit").catch(kycFallback),
 });
+export async function getIdentity() {
+  await auth();
+  const response = await api.kyc.identity.$get();
+  if (!response.ok) {
+    const { code } = await response.json();
+    throw new APIError("GET", response, code);
+  }
+  return response.json();
+}
+
 export type KYCStatus = Awaited<ReturnType<typeof getKYCStatus>> | { code: InferOutput<typeof KYCCode> };
 
 function kycFallback(error: unknown) {

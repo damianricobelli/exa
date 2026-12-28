@@ -4,13 +4,17 @@ import { ScrollView, View } from "react-native";
 
 import { useRouter } from "expo-router";
 
+import { useQuery } from "@tanstack/react-query";
+
 import { BadgeCheck } from "../../generated/icons/badge-check";
 import { Check } from "../../generated/icons/check";
 import { CircleAlert } from "../../generated/icons/circle-alert";
 import { FileText } from "../../generated/icons/file-text";
+import countryName from "../../utils/countries";
 import errorToast from "../../utils/error-toast";
 import { newMessage, presentArticle } from "../../utils/intercom";
 import reportError from "../../utils/report-error";
+import { getIdentity } from "../../utils/server";
 import useBack from "../../utils/use-back";
 import useBeginKYC from "../../utils/use-begin-kyc";
 import useDesktop from "../../utils/use-desktop";
@@ -26,12 +30,20 @@ import Text from "../shared/text";
 import TextButton from "../shared/text-button";
 
 export default function Identity() {
-  const { t } = useTranslation();
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
   const router = useRouter();
   const back = useBack();
   const desktop = useDesktop();
   const { isFetched, status } = useKYC();
   const { mutate: beginKYC, isPending } = useBeginKYC();
+  const { data: identity, isLoading } = useQuery({
+    queryKey: ["kyc", "identity"],
+    queryFn: getIdentity,
+    enabled: status === "approved",
+  });
   return (
     <SafeView className="size-full bg-background pb-0">
       <Header
@@ -76,7 +88,31 @@ export default function Identity() {
                 title={t("Identity verified")}
                 description={t("You can use the card, send to banks and pay with QR.")}
               />
-              <Text footnote className="mb-3 text-center text-muted">
+              {(identity ?? isLoading) && (
+                <Group className="mt-0">
+                  {[
+                    { title: t("Name"), value: identity?.name },
+                    {
+                      title: t("Document"),
+                      value: identity?.document && t("Ends in {{lastFour}}", { lastFour: identity.document }),
+                    },
+                    {
+                      title: t("Country"),
+                      value: identity?.country && (countryName(identity.country, language) ?? identity.country),
+                    },
+                  ]
+                    .filter(({ value }) => isLoading || value)
+                    .map(({ title, value }) => (
+                      <GroupRow
+                        key={title}
+                        title={title}
+                        value={value}
+                        trailing={isLoading ? <Skeleton width={96} height={16} /> : undefined}
+                      />
+                    ))}
+                </Group>
+              )}
+              <Text footnote className="my-3 text-center text-muted">
                 {t("Did any of your details change? Write to us and we'll update them.")}
               </Text>
               <Support message={t("I want to update my personal details")} />
