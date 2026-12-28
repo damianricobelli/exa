@@ -94,7 +94,15 @@ export default function AddFunds({ children }: { children?: React.ReactNode }) {
       return [
         ...provider.on.currencies
           .filter((currency) => typeof currency === "string")
-          .map((currency) => ({ currency, key, status: provider.status, verification: undefined })),
+          .map((currency) => ({
+            currency,
+            key,
+            status: provider.status,
+            verification:
+              provider.status === "ONBOARDING" && "kycLink" in provider && provider.kycLink
+                ? ("needed" as const)
+                : undefined,
+          })),
         ...("kycCurrencies" in provider ? (provider.kycCurrencies?.on ?? []) : []).map((currency) => ({
           currency,
           key,
