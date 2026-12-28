@@ -6642,15 +6642,14 @@ describe("manteca hook", () => {
         });
       });
 
-      it.each(cases)("rethrows a non-error rejection of the %s conversion", async (kind, payload) => {
+      it.each(cases)("fails when the %s conversion rejects with a non-error", async (kind, payload) => {
         vi.spyOn(manteca, "convertBalanceToUsdc").mockRejectedValue("manteca down");
 
-        await expect(
-          appClient.index.$post({
-            header: { "md-webhook-signature": createSignature(payload) },
-            json: payload as never,
-          }),
-        ).rejects.toBe("manteca down");
+        const response = await appClient.index.$post({
+          header: { "md-webhook-signature": createSignature(payload) },
+          json: payload as never,
+        });
+        expect(response.status).toBe(500);
         expect(sendPushNotificationMock).not.toHaveBeenCalled();
         expect(captureEvent).not.toHaveBeenCalled();
         expect(vi.mocked(captureException).mock.calls).toStrictEqual(

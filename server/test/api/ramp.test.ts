@@ -904,12 +904,13 @@ describe("ramp api", () => {
         expect(captureException).not.toHaveBeenCalled();
       });
 
-      it("rethrows a non-error rejection when no live pay currency has a quote", async () => {
+      it("fails when no live pay currency has a quote because of a non-error rejection", async () => {
         vi.spyOn(manteca, "getPayCountries").mockResolvedValueOnce(["AR"]);
         vi.spyOn(manteca, "getQuote").mockRejectedValueOnce("unexpected");
         vi.spyOn(manteca, "getMinimum").mockResolvedValueOnce("0.1");
 
-        await expect(app.request("/quote")).rejects.toBe("unexpected");
+        const response = await app.request("/quote");
+        expect(response.status).toBe(500);
         expect(captureException).not.toHaveBeenCalled();
       });
 
@@ -1128,13 +1129,14 @@ describe("ramp api", () => {
         expect(captureException).not.toHaveBeenCalled();
       });
 
-      it("rethrows a pay quote rejection that isn't an error", async () => {
+      it("fails on a pay quote rejection that isn't an error", async () => {
         const getQuote = vi.spyOn(manteca, "getQuote").mockRejectedValueOnce("unexpected");
         vi.spyOn(manteca, "getMinimum").mockResolvedValueOnce("0.1");
 
-        await expect(
-          appClient.quote.$get({ query: { provider: "manteca", currency: "ARS", direction: "pay" } }),
-        ).rejects.toBe("unexpected");
+        const response = await appClient.quote.$get({
+          query: { provider: "manteca", currency: "ARS", direction: "pay" },
+        });
+        expect(response.status).toBe(500);
         expect(getQuote).toHaveBeenCalledExactlyOnceWith("USDC_ARS");
         expect(captureException).not.toHaveBeenCalled();
       });
@@ -2005,9 +2007,11 @@ describe("ramp api", () => {
       it("does not treat a non-error onboarding rejection as an expected refusal", async () => {
         vi.spyOn(manteca, "onboarding").mockRejectedValueOnce("manteca user inactive");
 
-        await expect(
-          appClient.index.$post({ json: { provider: "manteca" } }, { headers: { "test-credential-id": "ramp-test" } }),
-        ).rejects.toBe("manteca user inactive");
+        const response = await appClient.index.$post(
+          { json: { provider: "manteca" } },
+          { headers: { "test-credential-id": "ramp-test" } },
+        );
+        expect(response.status).toBe(500);
         expect(captureException).toHaveBeenCalledExactlyOnceWith("manteca user inactive", {
           level: "error",
           contexts: { credential: { account, bridgeId: null, salt: zeroAddress, source: null } },
@@ -2615,12 +2619,14 @@ describe("ramp api", () => {
         expect(createInquiry).not.toHaveBeenCalled();
       });
 
-      it("rethrows a non-error manteca rejection", async () => {
+      it("fails on a non-error manteca rejection", async () => {
         vi.spyOn(manteca, "onboarding").mockRejectedValue("unexpected manteca failure");
 
-        await expect(
-          appClient.index.$post({ json: { provider: "manteca" } }, { headers: { "test-credential-id": "ramp-test" } }),
-        ).rejects.toBe("unexpected manteca failure");
+        const response = await appClient.index.$post(
+          { json: { provider: "manteca" } },
+          { headers: { "test-credential-id": "ramp-test" } },
+        );
+        expect(response.status).toBe(500);
         expect(captureException).toHaveBeenCalledExactlyOnceWith("unexpected manteca failure", {
           level: "error",
           contexts: { credential: { account, bridgeId: null, salt: zeroAddress, source: null } },
@@ -2977,15 +2983,14 @@ describe("ramp api", () => {
         expect(persona.resumeInquiry).not.toHaveBeenCalled();
       });
 
-      it("rethrows a non-error bridge rejection", async () => {
+      it("fails on a non-error bridge rejection", async () => {
         vi.spyOn(bridge, "onboarding").mockRejectedValue("unexpected bridge failure");
 
-        await expect(
-          appClient.index.$post(
-            { json: { provider: "bridge", acceptedTermsId: "terms_123" } },
-            { headers: { "test-credential-id": "ramp-bridge" } },
-          ),
-        ).rejects.toBe("unexpected bridge failure");
+        const response = await appClient.index.$post(
+          { json: { provider: "bridge", acceptedTermsId: "terms_123" } },
+          { headers: { "test-credential-id": "ramp-bridge" } },
+        );
+        expect(response.status).toBe(500);
         expect(captureException).toHaveBeenCalledExactlyOnceWith("unexpected bridge failure", {
           level: "error",
           contexts: {

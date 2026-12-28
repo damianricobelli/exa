@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { serializeSigned } from "hono/utils/cookie";
 import { describeRoute, resolver } from "hono-openapi";
+import { createHmac } from "node:crypto";
 import { number, object, string } from "valibot";
 import { describe, expect, it } from "vitest";
 
@@ -67,6 +68,31 @@ describe("auth middleware", () => {
     expect(response.status).toBe(401);
   });
 
+  it("accepts cookie signed without its name", async () => {
+    const expires = Date.now() + 60_000;
+    const response = await unnamed(`credential.${expires}`, authSecret);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toStrictEqual({ credentialId: "credential", expires });
+  });
+
+  it("rejects cookie signed without its name by another secret", async () => {
+    const response = await unnamed(`credential.${Date.now() + 60_000}`, "another");
+    expect(response.status).toBe(401);
+  });
+
+  it("rejects tampered cookie signed without its name", async () => {
+    const expires = Date.now() + 60_000;
+    const signature = createHmac("sha256", authSecret).update(`credential.${expires}`).digest("base64");
+    const cookie = `credential_id=${encodeURIComponent(`another.${expires}.${signature}`)}`;
+    const response = await app.request("/", { headers: { cookie } });
+    expect(response.status).toBe(401);
+  });
+
+  it("rejects expired cookie signed without its name", async () => {
+    const response = await unnamed(`credential.${Date.now() - 1}`, authSecret);
+    expect(response.status).toBe(401);
+  });
+
   it("takes credential up to last separator", async () => {
     const expires = Date.now() + 60_000;
     const response = await request(`a.1.${expires}`);
@@ -87,4 +113,9 @@ describe("auth middleware", () => {
 
 async function request(value: string) {
   return app.request("/", { headers: { cookie: await serializeSigned("credential_id", value, authSecret) } });
+}
+
+async function unnamed(value: string, secret: string) {
+  const signature = createHmac("sha256", secret).update(value).digest("base64");
+  return app.request("/", { headers: { cookie: `credential_id=${encodeURIComponent(`${value}.${signature}`)}` } });
 }

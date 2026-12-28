@@ -69,7 +69,7 @@
     "debug": "^4.4.3",
     "drizzle-orm": "^0.45.4",
     "hono": "catalog:",
-    "hono-openapi": "^1.6.0",
+    "hono-openapi": "^1.7.0",
     "i18n-iso-countries": "^7.14.0",
     "i18next": "catalog:",
     "ioredis": "^6.2.0",

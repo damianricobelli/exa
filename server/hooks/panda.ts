@@ -189,8 +189,8 @@ export default function hook({
       getActiveSpan()?.setAttributes({ "panda.event": payload.id, "panda.transaction": payload.body.id });
       setTag("panda.resource", payload.resource);
       setTag("panda.action", payload.action);
-      const jsonBody = await c.req.json(); // eslint-disable-line @typescript-eslint/no-unsafe-assignment
-      setContext("panda", jsonBody); // eslint-disable-line @typescript-eslint/no-unsafe-argument
+      const jsonBody = await c.req.json<Record<string, unknown>>();
+      setContext("panda", jsonBody);
       getActiveSpan()?.setAttribute(SEMANTIC_ATTRIBUTE_SENTRY_OP, `panda.${payload.resource}.${payload.action}`);
 
       if (payload.resource !== "transaction") {

@@ -57,7 +57,7 @@ catalog:
   "@sentry/profiling-node": *sentry
   "@wagmi/core": ^3.6.10
   comlink: ^4.4.2
-  hono: ^4.13.26
+  hono: ^5.0.6
   i18next: ^27.2.17
   ioredis: ^6.2.0
   ox: ^0.14.67
@@ -175,7 +175,7 @@ patchedDependencies:
   "@pimlico/alto": patches/@pimlico__alto.patch
   embedded-postgres: patches/embedded-postgres.patch
   eslint-config-universe: patches/eslint-config-universe.patch
-  hono@4.13.26: patches/hono@4.13.26.patch
+  hono@5.0.6: patches/hono@5.0.6.patch
   nx: patches/nx.patch
   prool@0.2.17: patches/prool@0.2.17.patch
   react-native-passkeys: patches/react-native-passkeys.patch

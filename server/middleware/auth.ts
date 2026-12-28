@@ -1,5 +1,6 @@
-import { getSignedCookie } from "hono/cookie";
+import { getCookie, getSignedCookie } from "hono/cookie";
 import { describeRoute, resolver } from "hono-openapi";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { literal, object } from "valibot";
 
 import AUTH_EXPIRY from "@exactly/common/auth-expiry";
@@ -14,7 +15,8 @@ export default function auth(secret: string): Auth {
       next: Next,
     ) => {
       await documentation(c, async () => {
-        const cookie = await getSignedCookie(c, secret, "credential_id");
+        const signed = await getSignedCookie(c, secret, "credential_id");
+        const cookie = signed === false ? unnamed(getCookie(c, "credential_id"), secret) : signed; // TODO remove once sessions signed by hono 4 expire
         const [, credentialId, expires] = (cookie ? /^(.+)\.(\d+)$/.exec(cookie) : null) ?? [];
         const remaining = Number(expires) - Date.now();
         if (!credentialId || !(remaining > 0 && remaining <= AUTH_EXPIRY + 60_000)) {
@@ -28,6 +30,13 @@ export default function auth(secret: string): Auth {
     },
     documentation,
   );
+}
+
+function unnamed(cookie: string | undefined, secret: string) {
+  const [, value, signature] = (cookie ? /^(.+)\.([\d+/a-z]{43}=)$/i.exec(cookie) : null) ?? [];
+  if (!value || !signature) return;
+  const expected = createHmac("sha256", secret).update(value).digest();
+  return timingSafeEqual(Buffer.from(signature, "base64"), expected) ? value : undefined;
 }
 
 const documentation = describeRoute({
