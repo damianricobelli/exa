@@ -92,7 +92,7 @@ export default function OfframpAmount() {
 
   function spendAll() {
     setDollars(undefined);
-    setAmount(formatUnits(most / 10_000n, 2));
+    setAmount((Number(most / 10_000n) / 100).toFixed(2));
   }
   if (desktop) {
     const first = name?.split(" ")[0] ?? "";

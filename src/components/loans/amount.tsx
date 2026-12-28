@@ -145,7 +145,9 @@ export default function Amount() {
   );
   const portions = [5, 25, 50, 75].map((percent) => {
     const share = (borrowAvailable * BigInt(percent)) / 100n;
-    return { percent, portion: symbol === "USDC" ? share - (share % 10n ** BigInt(decimals - 2)) : share };
+    const portion = symbol === "USDC" ? share - (share % 10n ** BigInt(decimals - 2)) : share;
+    const value = formatUnits(portion, decimals);
+    return { percent, portion, value: symbol === "USDC" ? Number(value).toFixed(2) : value };
   });
   const message = insufficient
     ? t("Your assets back up to {{amount}}.", { amount: money(borrowAvailable) })
@@ -196,14 +198,14 @@ export default function Amount() {
                   <Skeleton width={140} height={18} />
                 )}
                 <View className="flex-row gap-1.5">
-                  {portions.map(({ percent, portion }) => (
+                  {portions.map(({ percent, portion, value }) => (
                     <Chip
                       key={percent}
                       label={`${percent}%`}
                       disabled={borrowAvailable === 0n}
                       selected={amount > 0n && amount === portion}
                       onPress={() => {
-                        change(formatUnits(portion, decimals));
+                        change(value);
                       }}
                     />
                   ))}
@@ -272,7 +274,7 @@ export default function Amount() {
         )}
       </View>
       <View className="flex-row gap-2 px-5">
-        {portions.map(({ percent, portion }) => {
+        {portions.map(({ percent, portion, value }) => {
           return (
             <Chip
               fill
@@ -281,7 +283,7 @@ export default function Amount() {
               disabled={borrowAvailable === 0n}
               selected={amount > 0n && amount === portion}
               onPress={() => {
-                change(formatUnits(portion, decimals));
+                change(value);
               }}
             />
           );

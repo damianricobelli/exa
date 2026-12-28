@@ -1041,7 +1041,7 @@ export default function Repay({
                       disabled={maxRepayInput === 0n}
                       selected={repayAssets > 0n && repayAssets === portion}
                       onPress={() => {
-                        setInput(formatUnits(portion, 6));
+                        setInput(percent === 100 ? formatUnits(portion, 6) : (Number(portion) / 1e6).toFixed(2));
                         setSelectedRepayAssets(percent === 100 ? undefined : portion);
                       }}
                     />
