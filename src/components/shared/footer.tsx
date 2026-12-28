@@ -1,7 +1,8 @@
-import React, { use, useSyncExternalStore } from "react";
+import React, { use, useEffect, useRef, useSyncExternalStore } from "react";
 import { Keyboard, Platform, View, type ViewProps } from "react-native";
 
 import cn from "../../utils/cn";
+import { avoid } from "../../utils/toast";
 import useInsets from "../../utils/use-insets";
 import BottomContext from "../context/bottom-context";
 import SheetContext from "../context/sheet-context";
@@ -22,8 +23,11 @@ export default function Footer({
     () => false,
   );
   const inset = sheet ? 0 : bottom;
+  const viewRef = useRef<React.ComponentRef<typeof View>>(null);
+  useEffect(() => (Platform.OS === "web" ? undefined : avoid(viewRef)), []);
   return (
     <View
+      ref={viewRef}
       className={cn("page-footer gap-2 px-5 pt-3 web:desktop:pt-6", className)}
       style={[
         {
