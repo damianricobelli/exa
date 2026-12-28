@@ -1,15 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import { useQuery } from "@tanstack/react-query";
-
+import useActivity from "../../utils/use-activity";
 import LatestActivity from "../shared/latest-activity";
-
-import type { ActivityItem } from "../../utils/query-client";
 
 export default function LatestTransfers({ limit }: { limit?: number }) {
   const { t } = useTranslation();
-  const { data: activity, isPending } = useQuery<ActivityItem[]>({ queryKey: ["activity"] });
+  const { data: activity, isPending } = useActivity();
   return (
     <LatestActivity
       limit={limit}
