@@ -54,7 +54,7 @@ export default function Keypad({
               aria-label={key === "Backspace" ? t("Delete") : key === "." ? t("Decimal separator") : key}
               className={cn(
                 "h-14 flex-1 items-center justify-center rounded-2xl transition-transform active:scale-[0.97] active:bg-surface web:hover:bg-surface",
-                height < 700 && "h-12",
+                height < 700 && "h-11",
               )}
               onPressIn={() => {
                 selectionAsync().catch(reportError);

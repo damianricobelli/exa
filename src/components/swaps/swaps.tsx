@@ -1726,7 +1726,7 @@ export default function Swaps() {
             </ScrollView>
             <View>
               {message && <View className="px-5 pb-3">{message}</View>}
-              <View className="mb-2 flex-row gap-2 px-5">
+              <View className="my-2 flex-row gap-2 px-5">
                 {[25, 50, 75, 100].map((percent) => (
                   <Chip
                     fill
