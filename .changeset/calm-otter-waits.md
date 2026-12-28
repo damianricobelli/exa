@@ -1,5 +1,5 @@
 ---
-"@exactly/mobile": patch
+"@exactly/server": patch
 ---
 
-🐛 app: explain transfers queued behind another operation
+🐛 keep queued proposals until the chain settles them

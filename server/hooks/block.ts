@@ -91,6 +91,7 @@ import {
   words,
 } from "../utils/ramps/manteca";
 import revertFingerprint from "../utils/revert-fingerprint";
+import shouldWait from "../utils/should-wait";
 import validatorHook from "../utils/validator-hook";
 import createWallet from "../utils/wallet";
 import { checkDelay, describe, getPayment, summarize } from "../workers/pay/job";
@@ -1462,18 +1463,27 @@ export default function hook({
               return redis.zrem("proposals", message);
             },
           ).catch(async (error: unknown) => {
-            switch (revertReason(error)) {
+            const reason = revertReason(error);
+            const waits = reason === "NotNext" || reason === "Timelocked";
+            const [pendingProposals, latest] = waits
+              ? await Promise.all([
+                  client.readContract({
+                    address: exaPreviewer,
+                    functionName: "pendingProposals",
+                    abi: exaPreviewerAbi,
+                    args: [account],
+                  }),
+                  client.getBlock().then(({ timestamp: now }) => now),
+                ])
+              : [[], 0n];
+            switch (
+              waits && !shouldWait(reason, { nonce, retryCount }, pendingProposals, latest) ? "unconfirmed" : reason
+            ) {
               case "NonceTooLow":
               case "NoProposal":
                 parent.setStatus({ code: SPAN_STATUS_OK, message: "aborted" });
                 return redis.zrem("proposals", message);
               case "NotNext": {
-                const pendingProposals = await client.readContract({
-                  address: exaPreviewer,
-                  functionName: "pendingProposals",
-                  abi: exaPreviewerAbi,
-                  args: [account],
-                });
                 const idleProposals = pendingProposals
                   .filter((idle) => idle.nonce <= nonce)
                   .map((idle) =>
@@ -1496,14 +1506,7 @@ export default function hook({
                 return redis.zrem("proposals", message);
               }
               case "Timelocked": {
-                const pendingProposals = await client.readContract({
-                  address: exaPreviewer,
-                  functionName: "pendingProposals",
-                  abi: exaPreviewerAbi,
-                  args: [account],
-                });
                 const pending = pendingProposals.find((queued) => queued.nonce === nonce);
-                const { timestamp: latest } = await client.getBlock();
                 const nextUnlock = pending && pending.unlock > latest ? pending.unlock : latest + 1n;
                 await scheduleProposal({ ...proposal, retryCount: retryCount + 1, unlock: nextUnlock });
                 parent.setStatus({ code: SPAN_STATUS_OK, message: "retrying" });
