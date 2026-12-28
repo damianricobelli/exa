@@ -22,6 +22,7 @@ import { present } from "../../utils/intercom";
 import { useProcessing } from "../../utils/is-processing";
 import openBrowser from "../../utils/open-browser";
 import overcharge from "../../utils/overcharge";
+import payoutNote from "../../utils/payout-note";
 import queryClient, { type ActivityItem } from "../../utils/query-client";
 import reportError from "../../utils/report-error";
 import { listExternalAccounts } from "../../utils/server";
@@ -72,7 +73,7 @@ export default function ActivitySheet({ fallback }: { fallback?: string }) {
           {item.type === "convert" && <Converted item={item} />}
           {item.type === "pay" && <QRPayment item={item} />}
           {item.type === "received" && <Received activity={activity} item={item} />}
-          {(item.type === "sent" || item.type === "repay") && <Transfer item={item} />}
+          {(item.type === "sent" || item.type === "repay") && <Transfer activity={activity} item={item} />}
           <Note key={item.id} id={item.id} />
           {item.type === "panda" && item.status === "declined" && item.reason === "insufficient funds" && (
             <Button
@@ -319,7 +320,13 @@ function Received({
   );
 }
 
-function Transfer({ item }: { item: Extract<ActivityItem, { type: "repay" | "sent" }> }) {
+function Transfer({
+  activity,
+  item,
+}: {
+  activity?: ActivityItem[];
+  item: Extract<ActivityItem, { type: "repay" | "sent" }>;
+}) {
   const {
     t,
     i18n: { language },
@@ -337,7 +344,7 @@ function Transfer({ item }: { item: Extract<ActivityItem, { type: "repay" | "sen
     <>
       <Hero
         amount={usd(item.usdAmount, language)}
-        note={returned ? t("The bank couldn't be paid. Your money is coming back to your account.") : undefined}
+        note={item.type === "sent" && returned ? payoutNote(t, item, activity) : undefined}
       />
       <View>
         <Token

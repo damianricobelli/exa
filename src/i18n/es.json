@@ -823,7 +823,6 @@
   "Your balance": "Tu saldo",
   "Use all": "Usar todo",
   "{{name}} received {{amount}}": "{{name}} recibió {{amount}}",
-  "The bank couldn't be paid. Your money is coming back to your account.": "No se pudo pagar al banco. Tu dinero está volviendo a tu cuenta.",
   "Back to home": "Volver al inicio",
   "{{name}} receives": "{{name}} recibe",
   "Cost": "Costo",
@@ -1622,5 +1621,11 @@
   "It finishes on its own. You can close the app.": "Termina sola. Puedes cerrar la app.",
   "{{amount}}, not deposited": "{{amount}}, sin depositar",
   "{{amount}} on {{network}}": "{{amount}} en {{network}}",
-  "{{symbol}} in your account": "{{symbol}} en tu cuenta"
+  "{{symbol}} in your account": "{{symbol}} en tu cuenta",
+  "Sending to other people isn't available yet. Use an account in your name.": "Aún no puedes enviar a otras personas. Usa una cuenta a tu nombre.",
+  "You reached your limit for sending to other people. Try a smaller amount.": "Alcanzaste tu límite para enviar a otras personas. Prueba con un monto menor.",
+  "The bank couldn't be paid.": "No se pudo pagar al banco.",
+  "Contact support to get your money back.": "Escribe a soporte para recuperar tu dinero.",
+  "Your money is back in your account.": "Tu dinero ya volvió a tu cuenta.",
+  "Your money is coming back to your account.": "Tu dinero está volviendo a tu cuenta."
 }

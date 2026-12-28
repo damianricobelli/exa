@@ -361,5 +361,8 @@
   "It appears here as soon as it's ready.": "Aparece acá en cuanto esté lista.",
   "This can take a few seconds. You can close the app.": "Puede tardar unos segundos. Podés cerrar la app.",
   "The account holder changed. Go back and check who you're sending to.": "Cambió el titular de la cuenta. Volvé atrás y revisá a quién le enviás.",
-  "It finishes on its own. You can close the app.": "Termina sola. Podés cerrar la app."
+  "It finishes on its own. You can close the app.": "Termina sola. Podés cerrar la app.",
+  "Sending to other people isn't available yet. Use an account in your name.": "Todavía no podés enviar a otras personas. Usá una cuenta a tu nombre.",
+  "You reached your limit for sending to other people. Try a smaller amount.": "Alcanzaste tu límite para enviar a otras personas. Probá con un monto menor.",
+  "Contact support to get your money back.": "Escribí a soporte para recuperar tu dinero."
 }

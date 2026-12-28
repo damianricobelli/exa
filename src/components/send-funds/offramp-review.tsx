@@ -34,6 +34,7 @@ import {
   type Payee,
 } from "../../utils/offramp";
 import parseAmount from "../../utils/parse-amount";
+import payoutNote from "../../utils/payout-note";
 import queryClient, { type ActivityItem } from "../../utils/query-client";
 import reportError from "../../utils/report-error";
 import { APIError, startOfframp } from "../../utils/server";
@@ -287,7 +288,7 @@ export default function OfframpReview({
   const payout = hash && activity?.find((item) => item.type === "sent" && item.transactionHash === hash);
   const payoutStatus = payout?.type === "sent" ? payout.offramp?.status : undefined;
   const paid = payoutStatus === "COMPLETED";
-  const returned = payoutStatus === "CANCELLED";
+  const returned = payout?.type === "sent" && payoutStatus === "CANCELLED";
   const focused = useIsFocused();
   useCover(focused && (sending || accepted || !!submitted));
   const now = useNow(accepted && !paid && !returned, 5000);
@@ -364,7 +365,7 @@ export default function OfframpReview({
           paid
             ? t("{{name}} received {{amount}}", { name: nameString, amount: sum })
             : returned
-              ? t("The bank couldn't be paid. Your money is coming back to your account.")
+              ? payoutNote(t, payout, activity)
               : t("{{name}} receives {{amount}}", { name: nameString, amount: sum })
         }
         onClose={() => {
