@@ -652,16 +652,17 @@ export default function Pay() {
       lockError.text === "payer rejected" &&
       currency === "BRL" &&
       "asset" in lockError;
+    const unidentified =
+      lockError instanceof APIError && (lockError.text === "no persona account" || lockError.text === "no document");
     const nowhere = lockError instanceof APIError && lockError.text === "not available" && !("asset" in lockError);
     return (
       <SafeView className="size-full bg-background">
         <Header title={t("Pay with QR")} onBack={close} />
         <Prompt
           icon={CircleAlert}
-          title={t("We couldn't process this QR code")}
+          title={unidentified ? t("Some details are missing") : t("We couldn't process this QR code")}
           description={
-            lockError instanceof APIError &&
-            (lockError.text === "no persona account" || lockError.text === "no document")
+            unidentified
               ? lockError.text === "no document" && pay?.step === "cuit" && currency === "ARS" && device === "AR"
                 ? t("Add your CUIT or CUIL to pay with QR")
                 : currency === "BRL" && device === "BR"
