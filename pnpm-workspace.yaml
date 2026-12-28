@@ -171,6 +171,7 @@ packages:
   - server
   - .maestro
 patchedDependencies:
+  "@expo/metro-config": patches/@expo__metro-config.patch
   "@lifi/sdk": patches/@lifi__sdk.patch
   "@pimlico/alto": patches/@pimlico__alto.patch
   embedded-postgres: patches/embedded-postgres.patch

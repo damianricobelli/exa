@@ -1,0 +1,16 @@
+diff --git a/build/serializer/treeShakeSerializerPlugin.js b/build/serializer/treeShakeSerializerPlugin.js
+index 11cf60e102b7bfb9bd8379c55ffe4f2bf806a730..241dc272f0dce8863c4fae975698d691d246a36a 100644
+--- a/build/serializer/treeShakeSerializerPlugin.js
++++ b/build/serializer/treeShakeSerializerPlugin.js
+@@ -488,6 +488,11 @@ async function treeShakeSerializer(entryPoint, preModules, graph, options) {
+                         declaration.declarations = declaration.declarations.filter((decl)=>{
+                             if (decl.id.type === 'Identifier') {
+                                 if (possibleUnusedExports.includes(decl.id.name) && !isExportUsed(decl.id.name)) {
++                                    const pure = !decl.init || path.scope.isPure(decl.init, true) || decl.init.leadingComments?.some(({ value: comment })=>/[@#]__PURE__/.test(comment));
++                                    // Keep bindings that are assigned later and initializers that may have side effects.
++                                    if (path.scope.getBinding(decl.id.name)?.constantViolations.length || !pure && (0, _sideEffects.hasSideEffectWithDebugTrace)(options, graph, value)[0] !== false) {
++                                        return true;
++                                    }
+                                     // TODO: Update source maps
+                                     // Account for variables, and classes which may contain references to other exports.
+                                     shouldRecurseUnusedExports = true;

@@ -323,6 +323,7 @@ overrides:
   solidity-coverage: npm:@favware/skip-dependency@1.2.2
 
 patchedDependencies:
+  '@expo/metro-config': 9506b4a7846461c3e5207a5907c49de6250c1a2581c6419c43861a55fc77d357
   '@lifi/sdk': ee16233f297d9a6c8a8320b5dc2b4bf47b7be8b481d79e3d54108cd77775b45b
   '@pimlico/alto': d35b5e3bbd38e85c4061af41c6ffc1d3e075e7404e0dc9c4c08543af3c40c276
   embedded-postgres: cb5e37525b1810f2af136570b38d5e0cec4cc2455408896ed1943d27f3f61b38
@@ -621,7 +622,7 @@ importers:
         version: 4.3.2
       uniwind:
         specifier: ^1.14.1
-        version: 1.14.1(@expo/metro-config@58.0.29(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10))(metro-cache@0.88.2)(metro-transform-worker@0.88.2(bufferutil@4.1.0)(utf-8-validate@5.0.10))(metro@0.88.2(bufferutil@4.1.0)(utf-8-validate@5.0.10))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(tailwindcss@4.3.5)
+        version: 1.14.1(@expo/metro-config@58.0.29(patch_hash=9506b4a7846461c3e5207a5907c49de6250c1a2581c6419c43861a55fc77d357)(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10))(metro-cache@0.88.2)(metro-transform-worker@0.88.2(bufferutil@4.1.0)(utf-8-validate@5.0.10))(metro@0.88.2(bufferutil@4.1.0)(utf-8-validate@5.0.10))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(tailwindcss@4.3.5)
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@5.9.3)
@@ -18168,7 +18169,7 @@ snapshots:
       '@expo/log-box': 58.0.16(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
       '@expo/log-box-utils': 58.0.2
       '@expo/metro': 58.1.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
-      '@expo/metro-config': 58.0.29(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10)
+      '@expo/metro-config': 58.0.29(patch_hash=9506b4a7846461c3e5207a5907c49de6250c1a2581c6419c43861a55fc77d357)(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10)
       '@expo/metro-file-map': 58.0.10(typescript@5.9.3)
       '@expo/osascript': 2.8.1
       '@expo/package-manager': 1.14.2
@@ -18357,7 +18358,7 @@ snapshots:
     optionalDependencies:
       expo: 58.1.5(@babel/core@7.29.0)(@expo/metro-runtime@58.0.19)(bufferutil@4.1.0)(expo-router@58.1.2)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.0)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
 
-  '@expo/metro-config@58.0.29(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10)':
+  '@expo/metro-config@58.0.29(patch_hash=9506b4a7846461c3e5207a5907c49de6250c1a2581c6419c43861a55fc77d357)(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10)':
     dependencies:
       2g: 1.0.1(typescript@5.9.3)
       '@babel/code-frame': 7.29.7
@@ -25816,7 +25817,7 @@ snapshots:
       '@expo/log-box': 58.0.16(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
       '@expo/log-box-utils': 58.0.2
       '@expo/metro': 58.1.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
-      '@expo/metro-config': 58.0.29(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10)
+      '@expo/metro-config': 58.0.29(patch_hash=9506b4a7846461c3e5207a5907c49de6250c1a2581c6419c43861a55fc77d357)(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10)
       '@ungap/structured-clone': 1.3.0
       babel-preset-expo: 58.0.32(@babel/core@7.29.0)(@babel/runtime@7.29.2)(expo@58.1.5)(react-refresh@0.14.2)
       expo-asset: 58.0.21(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(typescript@5.9.3)
@@ -31253,7 +31254,7 @@ snapshots:
 
   universalify@0.1.2: {}
 
-  uniwind@1.14.1(@expo/metro-config@58.0.29(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10))(metro-cache@0.88.2)(metro-transform-worker@0.88.2(bufferutil@4.1.0)(utf-8-validate@5.0.10))(metro@0.88.2(bufferutil@4.1.0)(utf-8-validate@5.0.10))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(tailwindcss@4.3.5):
+  uniwind@1.14.1(@expo/metro-config@58.0.29(patch_hash=9506b4a7846461c3e5207a5907c49de6250c1a2581c6419c43861a55fc77d357)(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10))(metro-cache@0.88.2)(metro-transform-worker@0.88.2(bufferutil@4.1.0)(utf-8-validate@5.0.10))(metro@0.88.2(bufferutil@4.1.0)(utf-8-validate@5.0.10))(react-native@0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(tailwindcss@4.3.5):
     dependencies:
       '@tailwindcss/node': 4.3.3
       '@tailwindcss/oxide': 4.3.3
@@ -31265,7 +31266,7 @@ snapshots:
       react-native: 0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)
       tailwindcss: 4.3.5
     optionalDependencies:
-      '@expo/metro-config': 58.0.29(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10)
+      '@expo/metro-config': 58.0.29(patch_hash=9506b4a7846461c3e5207a5907c49de6250c1a2581c6419c43861a55fc77d357)(bufferutil@4.1.0)(expo@58.1.5)(typescript@5.9.3)(utf-8-validate@5.0.10)
       metro-transform-worker: 0.88.2(bufferutil@4.1.0)(utf-8-validate@5.0.10)
 
   unpipe@1.0.0: {}
