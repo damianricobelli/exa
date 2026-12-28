@@ -1016,6 +1016,27 @@ export default function hook({
               );
             }
           };
+          const buyBack = async (settled: Awaited<ReturnType<typeof settle>>, owed: ReadonlyMap<string, bigint>) =>
+            settled?.reclaimed ??
+            (settled?.credentialId
+              ? await release(
+                  database,
+                  manteca,
+                  settled.credentialId,
+                  synthetic.userNumberId,
+                  waiting,
+                  refused,
+                  new Set(owed.keys()),
+                  onesignal,
+                  externalId,
+                ).catch((error: unknown) => {
+                  captureException(error, {
+                    level: "error",
+                    ...(waiting.length > 0 && { contexts: { waiting: { deposits: waiting } } }),
+                  });
+                  return false;
+                })
+              : false);
           const unconfirmed = () =>
             paid.success
               ? notify(t("Withdraw completed"), t("Your funds are on the way to your bank"))
@@ -1042,7 +1063,8 @@ export default function hook({
               } else unconfirmed();
               return c.json({ code: "ok" }, 200);
             }
-            await settle(details.status);
+            const internal = internalRefunds(stages);
+            const settled = await settle(details.status, internal.reclaimable);
             const assets = safeParse(object({ assets: pipe(string(), regex(/^\d+$/)) }), quoted.payload);
             const { currency } = quoted.payload;
             const report = async (reason: string, error?: unknown) => {
@@ -1081,6 +1103,12 @@ export default function hook({
               return c.json({ code: "ok" }, 200);
             };
             if ("support" in quoted.payload) return c.json({ code: "ok" }, 200);
+            if (internal.untold) return await report("internal refund without amount");
+            if (internal.owed.size > 0) {
+              if ((await buyBack(settled, internal.owed)) === false) return await report("internal refund");
+              captureEvent({ message: "MantecaOfframpRefund", level: "info", contexts: { details } });
+              return c.json({ code: "ok" }, 200);
+            }
             if (!account.success || !assets.success) return await report("no refund address");
             const amount = BigInt(assets.output.assets);
             const refund = await refundOfframp(manteca, externalId, account.output, amount, currency);
@@ -1201,46 +1229,8 @@ export default function hook({
               (total, { amountToRefund }) => total + parseUnits(amountToRefund ?? "0", 18),
               0n,
             );
-            const owed = new Map<string, bigint>();
-            for (const { assetToRefund, amountToRefund, internalRefund } of refunds) {
-              if (internalRefund !== true || !is(Offramp.entries.against, assetToRefund)) continue;
-              const told = safeParse(Refunded, amountToRefund);
-              if (!told.success) continue;
-              const refunded = parseUnits(told.output, 18);
-              if (refunded > 0n) owed.set(assetToRefund, (owed.get(assetToRefund) ?? 0n) + refunded);
-            }
-            const untold = refunds.some(
-              ({ assetToRefund, amountToRefund, internalRefund }) =>
-                internalRefund === true && is(Offramp.entries.against, assetToRefund) && !is(Refunded, amountToRefund),
-            );
-            const reclaimable = owed.size > 0;
-            const settled = await settle(
-              details.status,
-              reclaimable
-                ? Object.fromEntries([...owed].map(([asset, total]) => [asset, formatUnits(total, 18)]))
-                : undefined,
-            );
-            const buyBack = async () =>
-              settled?.reclaimed ??
-              (settled?.credentialId
-                ? await release(
-                    database,
-                    manteca,
-                    settled.credentialId,
-                    synthetic.userNumberId,
-                    waiting,
-                    refused,
-                    new Set(owed.keys()),
-                    onesignal,
-                    externalId,
-                  ).catch((error: unknown) => {
-                    captureException(error, {
-                      level: "error",
-                      ...(waiting.length > 0 && { contexts: { waiting: { deposits: waiting } } }),
-                    });
-                    return false;
-                  })
-                : false);
+            const { owed, reclaimable, untold } = internalRefunds(stages);
+            const settled = await settle(details.status, reclaimable);
             if (refunds.length === 0) {
               const detected = stages.filter(
                 ({ stageType, depositIds }) => stageType === "DEPOSIT" && depositIds?.length,
@@ -1266,11 +1256,11 @@ export default function hook({
                 refunded("error");
                 notify(t("Withdraw canceled"), t("Contact support to recover your funds."), "support");
               };
-              if (reclaimable && (await buyBack()) !== false && !lost) refunded("info");
+              if (reclaimable && (await buyBack(settled, owed)) !== false && !lost) refunded("info");
               else support();
               return c.json({ code: "ok" }, 200);
             }
-            const bought = !reclaimable || (await buyBack()) !== false;
+            const bought = !reclaimable || (await buyBack(settled, owed)) !== false;
             const kept = lost || !bought;
             refunded(kept ? "error" : "info");
             outcome = kept
@@ -1940,6 +1930,29 @@ async function wait(database: NodePgDatabase<typeof schema>, synthetic: string, 
 }
 
 const Refunded = pipe(string(), regex(/^(?:\d+|\d*\.\d+)$/));
+
+function internalRefunds(
+  stages: { amountToRefund?: unknown; assetToRefund?: unknown; internalRefund?: unknown; stageType?: unknown }[],
+) {
+  const refunds = stages.flatMap(({ amountToRefund, assetToRefund, internalRefund, stageType }) =>
+    stageType === "REFUND" && internalRefund === true && is(Offramp.entries.against, assetToRefund)
+      ? [{ asset: assetToRefund, amount: safeParse(Refunded, amountToRefund) }]
+      : [],
+  );
+  const owed = new Map<string, bigint>();
+  for (const { asset, amount } of refunds) {
+    const refunded = amount.success ? parseUnits(amount.output, 18) : 0n;
+    if (refunded > 0n) owed.set(asset, (owed.get(asset) ?? 0n) + refunded);
+  }
+  return {
+    owed,
+    reclaimable:
+      owed.size > 0
+        ? Object.fromEntries([...owed].map(([asset, total]) => [asset, formatUnits(total, 18)]))
+        : undefined,
+    untold: refunds.some(({ amount }) => !amount.success),
+  };
+}
 
 function cents(amount: string, price: string) {
   try {

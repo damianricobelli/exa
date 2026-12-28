@@ -2008,6 +2008,70 @@ describe("manteca hook", () => {
       },
     );
 
+    it("leaves the company refund out when a canceled quoted offramp was refunded in its user balance", async () => {
+      spies({
+        stages: {
+          "1": offrampSynthetic.stages["2"],
+          "2": { stageType: "REFUND", assetToRefund: "ARS", amountToRefund: "100", internalRefund: true },
+        },
+      });
+      const refund = vi.spyOn(manteca, "refundPayment");
+      const topUp = vi.spyOn(manteca, "topUp");
+      const convertFiat = vi.spyOn(manteca, "convertFiat").mockResolvedValue(true);
+      onTestFinished(async () => {
+        await database.delete(transactions).where(eq(transactions.id, "offramp-quoted"));
+      });
+      await database
+        .insert(transactions)
+        .values({ id: "offramp-quoted", credentialId: "manteca-test", hashes: [zeroHash], payload: quoted });
+
+      const response = await postSynthetic({ externalId: "offramp-quoted" });
+      const repeated = await postSynthetic({ externalId: "offramp-quoted" });
+
+      expect([response.status, repeated.status]).toStrictEqual([200, 200]);
+      expect(refund).not.toHaveBeenCalled();
+      expect(topUp).not.toHaveBeenCalled();
+      expect(convertFiat).toHaveBeenCalledOnce();
+      await expect(
+        database.query.transactions.findFirst({
+          columns: { payload: true },
+          where: eq(transactions.id, "offramp-quoted"),
+        }),
+      ).resolves.toStrictEqual({
+        payload: { ...quoted, status: "CANCELLED", reclaimable: { ARS: "100" }, reclaimed: true },
+      });
+    });
+
+    it.each([
+      ["can't be bought back", "100", "internal refund"],
+      ["has no amount", undefined, "internal refund without amount"],
+    ])("sends a canceled quoted offramp to support when its balance refund %s", async (_, amountToRefund, support) => {
+      spies({
+        stages: {
+          "1": { stageType: "REFUND", assetToRefund: "ARS", amountToRefund, internalRefund: true },
+        },
+      });
+      const refund = vi.spyOn(manteca, "refundPayment");
+      vi.spyOn(manteca, "convertFiat").mockResolvedValue(false);
+      onTestFinished(async () => {
+        await database.delete(transactions).where(eq(transactions.id, "offramp-quoted"));
+      });
+      await database
+        .insert(transactions)
+        .values({ id: "offramp-quoted", credentialId: "manteca-test", hashes: [zeroHash], payload: quoted });
+
+      const response = await postSynthetic({ externalId: "offramp-quoted" });
+
+      expect(response.status).toBe(200);
+      expect(refund).not.toHaveBeenCalled();
+      await expect(
+        database.query.transactions.findFirst({
+          columns: { payload: true },
+          where: eq(transactions.id, "offramp-quoted"),
+        }),
+      ).resolves.toMatchObject({ payload: { status: "CANCELLED", support } });
+    });
+
     it("keeps a canceled offramp an overlapping delivery refunded out of support", async () => {
       spies();
       const refund = vi.spyOn(manteca, "refundPayment").mockImplementationOnce(async () => {
