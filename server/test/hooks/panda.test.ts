@@ -2778,6 +2778,7 @@ describe("card operations", () => {
             merchantName: authorization.json.body.spend.merchantName,
           }),
           idempotencyKey: v5(`https://exact.ly/card-purchase/${authorization.json.id}`, v5.URL),
+          path: `/activity-details?id=${cardId}`,
           topic: `card-purchase/${cardId}`,
         });
       });
@@ -2849,6 +2850,7 @@ describe("card operations", () => {
           headings,
           contents,
           idempotencyKey: v5(`https://exact.ly/card-purchase/${authorization.json.id}`, v5.URL),
+          path: `/activity-details?id=${cardId}`,
           topic: `card-purchase/${cardId}`,
         });
         expect(sendPushNotificationMock.mock.calls[0]?.[0].headings.en).toBe(heading);
@@ -2987,6 +2989,7 @@ describe("card operations", () => {
               merchantName: authorization.json.body.spend.merchantName,
             }),
             idempotencyKey: expect.any(String) as string,
+            path: `/activity-details?id=${cardId}`,
             topic: `card-purchase/${cardId}`,
           });
           expect(feedback).toHaveBeenNthCalledWith(call, {
@@ -5064,6 +5067,7 @@ describe("card operations", () => {
             merchantName: spend.merchantName,
           }),
           idempotencyKey: v5(`https://exact.ly/card-purchase/${authorization.json.id}`, v5.URL),
+          path: `/activity-details?id=${cardId}`,
           topic: `card-purchase/${cardId}`,
         });
 
@@ -5117,6 +5121,7 @@ describe("card operations", () => {
             merchantName: spend.merchantName,
           }),
           idempotencyKey: v5(`https://exact.ly/card-purchase/${authorization.json.id}`, v5.URL),
+          path: `/activity-details?id=${cardId}`,
           topic: `card-purchase/${cardId}`,
         });
 

@@ -1102,6 +1102,7 @@ export default function hook({
                       },
                     ),
                     idempotencyKey: v5(`https://exact.ly/card-purchase/${payload.id}`, v5.URL),
+                    path: `/activity-details?id=${payload.body.id}`,
                     topic: `card-purchase/${payload.body.id}`,
                   })
                   .catch((error: unknown) => captureException(error, { level: "error" }));
