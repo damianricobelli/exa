@@ -118,6 +118,9 @@ export default function auth(database: NodePgDatabase<typeof schema>, secret: st
               throw new APIError("FORBIDDEN", { message: "inviter can no longer invite" });
             }
           },
+          afterDeleteOrganization: async ({ organization: { id } }) => {
+            await database.delete(schema.sources).where(eq(schema.sources.id, id));
+          },
           beforeDeleteOrganization: async ({ organization: { id } }) => {
             const applicant = await database.query.credentials.findFirst({
               columns: { id: true },

@@ -11,7 +11,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import domain from "@exactly/common/domain";
 import chain from "@exactly/common/generated/chain";
 
-import database, { credentials } from "../../database";
+import database, { credentials, sources } from "../../database";
 import appOrigin from "../../utils/app-origin";
 import createAuth from "../../utils/auth";
 import authSecret from "../../utils/auth-secret";
@@ -361,6 +361,8 @@ describe("organization invitations", () => {
 
     await expect(remove()).rejects.toThrow("organization has applicants");
     await database.delete(credentials).where(eq(credentials.id, id));
+    await database.insert(sources).values({ id: created.id, config: { type: "integrator", webhooks: {} } });
     await expect(remove()).resolves.toMatchObject({ id: created.id });
+    await expect(database.query.sources.findFirst({ where: eq(sources.id, created.id) })).resolves.toBeUndefined();
   });
 });
