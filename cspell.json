@@ -7,6 +7,7 @@
   "ignorePaths": [
     "*.svg",
     "*.local.yaml",
+    ".agents/skills/!(commit)/**",
     ".github/matcher.json",
     "common/alchemy.json",
     "cspell.json",
