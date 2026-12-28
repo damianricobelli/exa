@@ -6,6 +6,7 @@
   "Couldn't confirm this transfer yet.": "Todavía no pudimos confirmar esta transferencia.",
   "Couldn't load the account holder.": "No se pudo cargar el titular de la cuenta.",
   "Couldn't load the exchange rate.": "No se pudo cargar el tipo de cambio.",
+  "Couldn't load your bank contacts.": "No se pudieron cargar tus contactos bancarios.",
   "Change amount": "Cambiar monto",
   "Couldn't start the transfer. Please try again.": "No se pudo iniciar la transferencia. Inténtalo de nuevo.",
   "Enter a 22-digit CBU/CVU or an alias of 6 to 20 characters.": "Ingresa un CBU/CVU de 22 dígitos o un alias de 6 a 20 caracteres.",

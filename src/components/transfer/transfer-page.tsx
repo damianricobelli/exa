@@ -24,6 +24,7 @@ import Page from "../desktop/page";
 import Split from "../desktop/split";
 import ContactSheet from "../send-funds/contact-sheet";
 import NewAccountSheet from "../send-funds/new-account-sheet";
+import Retry from "../send-funds/retry";
 import EmptyState from "../shared/empty-state";
 import RowSkeleton from "../shared/row-skeleton";
 import SearchInput from "../shared/search-input";
@@ -38,7 +39,7 @@ export default function TransferPage() {
   const router = useRouter();
   const resultsRef = useRef<HTMLDivElement>(null);
   const { receiver, scheduled, type } = useLocalSearchParams();
-  const { contacts, isPending } = useContacts();
+  const { contacts, failed, isPending, retry } = useContacts();
   const restored = useDraft("send-funds", (): string => value);
   const [value, setValue] = useState(restored ?? (typeof receiver === "string" ? receiver : ""));
   const [scanned, setScanned] = useState(receiver);
@@ -121,7 +122,7 @@ export default function TransferPage() {
               <div ref={resultsRef} className="contents">
                 <Destinations search={search} />
               </div>
-            ) : contacts.length > 0 || isPending ? (
+            ) : contacts.length > 0 || isPending || failed ? (
               <Section
                 className="mt-4"
                 title={t("Contacts")}
@@ -131,6 +132,11 @@ export default function TransferPage() {
                   setSheet("new");
                 }}
               >
+                {failed && (
+                  <View className="px-5">
+                    <Retry message={t("Couldn't load your bank contacts.")} onRetry={retry} />
+                  </View>
+                )}
                 {isPending &&
                   contacts.length === 0 &&
                   Array.from({ length: 4 }, (_, index) => <RowSkeleton key={index} trailing={false} />)}

@@ -23,6 +23,7 @@ import useTabPress from "../../utils/use-tab-press";
 import TabBarContext from "../context/tab-bar-context";
 import ContactSheet from "../send-funds/contact-sheet";
 import NewAccountSheet from "../send-funds/new-account-sheet";
+import Retry from "../send-funds/retry";
 import Avatar from "../shared/avatar";
 import RefreshControl from "../shared/refresh-control";
 import SafeView from "../shared/safe-view";
@@ -36,7 +37,7 @@ export default function Transfer() {
   const router = useRouter();
   const hint = useIsBusiness() ? t("Name, IBAN or 0x") : t("Name, alias, CVU, IBAN, PIX or 0x");
   const desktop = useDesktop();
-  const { contacts } = useContacts();
+  const { contacts, failed, retry } = useContacts();
   const [chosen, setChosen] = useState<Contact>();
   const [sheet, setSheet] = useState<"account" | "new">();
   function close() {
@@ -136,6 +137,11 @@ export default function Transfer() {
                     </Pressable>
                   </ScrollView>
                 </Section>
+              )}
+              {!fresh && failed && (
+                <View className="px-5">
+                  <Retry message={t("Couldn't load your bank contacts.")} onRetry={retry} />
+                </View>
               )}
               <Scheduled />
               <Receive fresh={fresh} />

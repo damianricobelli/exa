@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { getStringAsync } from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import ContactSheet from "./contact-sheet";
 import NewAccountSheet from "./new-account-sheet";
+import Retry from "./retry";
 import { ClipboardPaste } from "../../generated/icons/clipboard-paste";
 import { Plus } from "../../generated/icons/plus";
 import { QrCode } from "../../generated/icons/qr-code";
@@ -37,7 +38,7 @@ export default function SendFunds() {
   const back = useBack();
   const insets = useInsets();
   const { t } = useTranslation();
-  const { contacts, isPending } = useContacts();
+  const { contacts, failed, isPending, retry } = useContacts();
   const restored = useDraft("send-funds", (): string => value);
   const [value, setValue] = useState(restored ?? (typeof receiver === "string" ? receiver : ""));
   const [scanned, setScanned] = useState(receiver);
@@ -117,6 +118,11 @@ export default function SendFunds() {
                 setSheet("new");
               }}
             />
+            {failed && (
+              <View className="px-5">
+                <Retry message={t("Couldn't load your bank contacts.")} onRetry={retry} />
+              </View>
+            )}
             {contacts.length > 0 ? (
               <Section title={t("Contacts")} className="-mt-2">
                 {contacts.slice(0, limit).map((contact) => (
@@ -147,7 +153,7 @@ export default function SendFunds() {
                 <RowSkeleton trailing={false} />
                 <RowSkeleton trailing={false} />
               </>
-            ) : (
+            ) : failed ? undefined : (
               <EmptyState
                 icon={Users}
                 title={t("You don't have contacts yet")}

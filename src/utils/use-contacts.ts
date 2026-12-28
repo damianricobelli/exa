@@ -34,7 +34,12 @@ export default function useContacts(search = "") {
   const { data: saved } = useQuery<CryptoContact[] | undefined>({ queryKey: ["contacts", "saved", address] });
   const { data: recent } = useQuery<CryptoContact[] | undefined>({ queryKey: ["contacts", "recent", address] });
   const { data: payees } = useQuery<Payee[] | undefined>({ queryKey: ["contacts", "payees", exaAccount] });
-  const { data: external, isLoading: loading } = useQuery({
+  const {
+    data: external,
+    isError,
+    isLoading: loading,
+    refetch,
+  } = useQuery({
     queryKey: ["ramp", "external-accounts"],
     queryFn: listExternalAccounts,
     enabled: providers?.bridge.status === "ACTIVE",
@@ -161,7 +166,11 @@ export default function useContacts(search = "") {
           ).includes(query),
         )
       : contacts,
+    failed: isError && !external,
     isPending: loading,
+    retry: () => {
+      refetch().catch(reportError);
+    },
     remove: ({ accounts: owned }: Pick<Contact, "accounts">) => {
       const lists = [
         ["contacts", "payees", exaAccount],
