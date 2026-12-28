@@ -17,7 +17,6 @@ export default function Empty() {
       description={t("Your purchases, sends and deposits will show up here.")}
     >
       <Button
-        className="mt-1 min-w-50"
         onPress={() => {
           router.navigate("/add-funds");
         }}

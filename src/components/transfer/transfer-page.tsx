@@ -63,15 +63,17 @@ export default function TransferPage() {
     <Page
       title={t("Transfer")}
       trailing={
-        <Button
-          variant="secondary"
-          onPress={() => {
-            router.navigate("/send-funds/qr");
-          }}
-        >
-          <QrCode size={20} />
-          <Button.Label>{business ? t("Scan QR code") : t("Pay with QR")}</Button.Label>
-        </Button>
+        !fresh && (
+          <Button
+            variant="secondary"
+            onPress={() => {
+              router.navigate("/send-funds/qr");
+            }}
+          >
+            <QrCode size={20} />
+            <Button.Label>{business ? t("Scan QR code") : t("Pay with QR")}</Button.Label>
+          </Button>
+        )
       }
     >
       <Split

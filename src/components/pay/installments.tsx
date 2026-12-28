@@ -4,8 +4,8 @@ import { Pressable, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import chain, { alchemyChains } from "@exactly/common/generated/chain";
-import { MATURITY_INTERVAL } from "@exactly/lib";
+import chain, { alchemyChains, marketUSDCAddress } from "@exactly/common/generated/chain";
+import { borrowLimit, MATURITY_INTERVAL } from "@exactly/lib";
 
 import Repay from "./repay";
 import { CalendarCheck } from "../../generated/icons/calendar-check";
@@ -20,6 +20,7 @@ import statement from "../../utils/statement";
 import usd from "../../utils/usd";
 import useAsset from "../../utils/use-asset";
 import useDebts from "../../utils/use-debts";
+import useMarkets from "../../utils/use-markets";
 import usePendingOperations from "../../utils/use-pending-operations";
 import useRolloverCheck from "../../utils/use-rollover-check";
 import useStatement from "../../utils/use-statement";
@@ -49,6 +50,7 @@ export default function Installments() {
   const { chainId: chainParameter, maturity: maturityParameter } = useLocalSearchParams();
   const { debts, complete, penalty } = useDebts({ refetchInterval: 30_000 });
   const past = useStatements();
+  const { markets } = useMarkets();
   const { isProcessing } = usePendingOperations();
   const [paying, setPaying] = useState<(typeof debts)[number]>();
   const debt =
@@ -77,7 +79,7 @@ export default function Installments() {
   const money = (value: bigint, decimals: number) => Number(value) / 10 ** decimals;
   const trailing = (
     <View className="flex-row items-center gap-1">
-      <SensitiveButton />
+      {(!!debt || !!past?.length) && <SensitiveButton />}
       {summary.cards.length > 0 && (
         <IconButton
           icon={Share}
@@ -87,16 +89,18 @@ export default function Installments() {
           }}
         />
       )}
-      <Button
-        className="ml-2"
-        variant="secondary"
-        onPress={() => {
-          router.navigate("/loan");
-        }}
-      >
-        <HandCoins size={20} />
-        <Button.Label>{t("Get a loan")}</Button.Label>
-      </Button>
+      {!!markets && borrowLimit(markets, marketUSDCAddress) > 0n && (
+        <Button
+          className="ml-2"
+          variant="secondary"
+          onPress={() => {
+            router.navigate("/loan");
+          }}
+        >
+          <HandCoins size={20} />
+          <Button.Label>{t("Get a loan")}</Button.Label>
+        </Button>
+      )}
     </View>
   );
   const previous = !!past?.length && (

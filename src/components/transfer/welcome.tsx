@@ -18,7 +18,7 @@ export default function Welcome({ kyc }: { kyc: KYCState }) {
   const approved = kyc === "approved";
   const review = kyc === "review";
   return (
-    <View className="mx-5 items-center gap-2 rounded-2xl bg-surface px-4 py-8 web:desktop:rounded-[22px] web:desktop:py-14">
+    <View className="mx-5 items-center gap-2 rounded-2xl bg-surface px-4 py-8 web:desktop:rounded-[22px] web:desktop:py-12">
       <View className="mb-2 flex-row">
         {(business ? ["USD", "EUR", "USDC"] : ["ARS", "USD", "EUR", "BRL"]).map((currency, index) => (
           <View key={currency} className="rounded-full bg-surface p-0.75" style={index > 0 && { marginLeft: -16 }}>
@@ -48,7 +48,7 @@ export default function Welcome({ kyc }: { kyc: KYCState }) {
       )}
       {!review && (
         <Button
-          className="mt-3 self-stretch"
+          className="mt-3 self-stretch web:desktop:mt-4 web:desktop:self-center"
           onPress={() => {
             router.navigate(approved ? "/add-funds" : "/identity");
           }}

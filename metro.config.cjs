@@ -99,6 +99,9 @@ module.exports.transform = function transform(args) {
       const themed = args.src.replaceAll(' data-themed=""', "").replaceAll(themeable, '$1="var(--s$2,#$2)"');
       return rawTransformer.transform({ ...args, src: `module.exports = ${JSON.stringify(themed)};` });
     }
+    if (args.options.platform === "web" && args.src.includes("url(#")) {
+      return rawTransformer.transform({ ...args, src: picture(args.src) });
+    }
     return reactNativeSvgTransformer.transform(args);
   }
   if (args.filename.replaceAll("\\", "/").endsWith(scrollView)) {
@@ -112,3 +115,19 @@ module.exports.transform = function transform(args) {
   }
   return require("@sentry/react-native/dist/js/tools/sentryBabelTransformer").transform(args);
 };
+
+/** @param {string} source */
+function picture(source) {
+  const uri = `data:image/svg+xml,${encodeURIComponent(source)}`;
+  return `const { createElement } = require("react");
+module.exports = function Picture({ className, height, preserveAspectRatio, width }) {
+  return createElement("img", {
+    alt: "",
+    className,
+    decoding: "sync",
+    draggable: false,
+    src: ${JSON.stringify(uri)},
+    style: { height, objectFit: "contain", objectPosition: preserveAspectRatio === "xMaxYMid" ? "right" : "center", width },
+  });
+};`;
+}

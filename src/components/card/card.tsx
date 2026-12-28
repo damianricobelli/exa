@@ -24,6 +24,7 @@ import { CreditCard } from "../../generated/icons/credit-card";
 import { EyeOff } from "../../generated/icons/eye-off";
 import { Hash } from "../../generated/icons/hash";
 import { Snowflake } from "../../generated/icons/snowflake";
+import cn from "../../utils/cn";
 import errorToast from "../../utils/error-toast";
 import { newMessage } from "../../utils/intercom";
 import { refreshNetworks } from "../../utils/network-options";
@@ -458,6 +459,57 @@ export default function Card() {
         : undefined;
   const displayStatus = isSettingCardStatus ? optimisticCardStatus : cardDetails?.status;
   const eye = !!cardDetails && <SensitiveButton />;
+  const aside = desktop && !!pendingCard;
+  const intro = (
+    <View className={cn("items-center gap-4 pt-1", aside && "items-start gap-6 pt-0")}>
+      {pendingCard && (
+        <View className={cn("items-center gap-2", aside && "items-start gap-3")}>
+          <Text
+            headline={!aside}
+            title2={aside}
+            emphasized
+            className={cn("max-w-60 text-center", aside && "max-w-90 text-left")}
+          >
+            {pendingCard.title}
+          </Text>
+          <Text
+            footnote={!aside}
+            callout={aside}
+            className={cn("text-center text-muted", aside && "max-w-90 text-left")}
+          >
+            {pendingCard.description}
+          </Text>
+        </View>
+      )}
+      {offboarded ? (
+        <Button
+          className={aside ? undefined : "self-stretch"}
+          onPress={() => {
+            newMessage(t("Hi! My Exa Card is unavailable. Could you tell me more?")).catch(reportError);
+          }}
+        >
+          <Button.Label>{t("Talk to support")}</Button.Label>
+        </Button>
+      ) : (
+        (!pendingCard || pendingCard.action) && (
+          <Button
+            className={aside ? undefined : "self-stretch"}
+            loading={isRevealing || isGeneratingCard}
+            onPress={() => {
+              if (pendingCard?.href) {
+                router.navigate(pendingCard.href);
+                return;
+              }
+              if (isRevealBusy()) return;
+              revealCard().catch(reportError);
+            }}
+          >
+            <Button.Label>{pendingCard?.action ?? t("Activate card")}</Button.Label>
+          </Button>
+        )
+      )}
+    </View>
+  );
   const panel = (
     <View className="gap-4 px-5">
       <PluginUpgrade />
@@ -497,47 +549,7 @@ export default function Card() {
           {revealError.message}
         </Text>
       )}
-      {!cardDetails && !isCardPending && (
-        <View className="items-center gap-4 pt-1">
-          {pendingCard && (
-            <View className="items-center gap-2">
-              <Text headline emphasized className="max-w-60 text-center">
-                {pendingCard.title}
-              </Text>
-              <Text footnote className="text-center text-muted">
-                {pendingCard.description}
-              </Text>
-            </View>
-          )}
-          {offboarded ? (
-            <Button
-              className="self-stretch"
-              onPress={() => {
-                newMessage(t("Hi! My Exa Card is unavailable. Could you tell me more?")).catch(reportError);
-              }}
-            >
-              <Button.Label>{t("Talk to support")}</Button.Label>
-            </Button>
-          ) : (
-            (!pendingCard || pendingCard.action) && (
-              <Button
-                className="self-stretch"
-                loading={isRevealing || isGeneratingCard}
-                onPress={() => {
-                  if (pendingCard?.href) {
-                    router.navigate(pendingCard.href);
-                    return;
-                  }
-                  if (isRevealBusy()) return;
-                  revealCard().catch(reportError);
-                }}
-              >
-                <Button.Label>{pendingCard?.action ?? t("Activate card")}</Button.Label>
-              </Button>
-            )
-          )}
-        </View>
-      )}
+      {!cardDetails && !isCardPending && intro}
       {cardDetails && (displayStatus === "FROZEN" || cardDetailsOpen) && (
         <Text footnote className="-my-1 text-muted">
           {displayStatus === "FROZEN"
@@ -726,29 +738,41 @@ export default function Card() {
   if (desktop) {
     return (
       <Page ref={scrollRef} title={t("Card")} trailing={eye}>
-        <Split
-          asideFirst
-          layout="flow"
-          aside={
-            <View className="gap-6">
-              {panel}
-              {(!!limit || isCardPending) && (
-                <CardLimits
-                  limit={limit}
-                  period={period.title}
-                  processing={processing}
-                  spent={spent}
-                  onIncrease={increase}
-                />
-              )}
-            </View>
-          }
-        >
+        {aside && !cardDetails && !isCardPending ? (
           <View className="gap-9">
-            {!!cardDetails && <NextPurchasesRow />}
+            <View className="mx-5 flex-row items-center gap-10 rounded-[22px] bg-surface p-10 web:wide:gap-16 web:wide:p-14">
+              <View className="min-w-0 flex-1">{intro}</View>
+              <View className="w-80 shrink-0 web:wide:w-100" pointerEvents="none">
+                <ExaCard className="aspect-[1.586]" frozen={false} revealing={false} />
+              </View>
+            </View>
             {latest}
           </View>
-        </Split>
+        ) : (
+          <Split
+            asideFirst
+            layout="flow"
+            aside={
+              <View className="gap-6">
+                {panel}
+                {(!!limit || isCardPending) && (
+                  <CardLimits
+                    limit={limit}
+                    period={period.title}
+                    processing={processing}
+                    spent={spent}
+                    onIncrease={increase}
+                  />
+                )}
+              </View>
+            }
+          >
+            <View className="gap-9">
+              {!!cardDetails && <NextPurchasesRow />}
+              {latest}
+            </View>
+          </Split>
+        )}
         <View className="mt-12">{legal}</View>
         {dialogs}
       </Page>

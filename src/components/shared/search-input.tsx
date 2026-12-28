@@ -11,12 +11,14 @@ import SheetContext from "../context/sheet-context";
 
 export default function SearchInput({
   className,
+  compact = false,
   icon = true,
   onChangeText,
   trailing,
   value,
   ...properties
 }: Omit<ComponentProps<typeof Input>, "onChangeText" | "value"> & {
+  compact?: boolean;
   icon?: boolean;
   onChangeText: (value: string) => void;
   trailing?: React.ReactNode;
@@ -34,14 +36,18 @@ export default function SearchInput({
         autoComplete="off"
         autoCapitalize="none"
         autoCorrect={false}
-        className={cn(icon && "pl-11", (!!value || !!trailing) && "pr-14")}
+        className={cn(
+          icon && "pl-11",
+          (!!value || !!trailing) && "pr-14",
+          compact && "h-10.5 rounded-[14px] pl-10 text-[1rem] web:desktop:h-10.5",
+        )}
         {...properties}
         value={value}
         onChangeText={onChangeText}
       />
       {icon && (
-        <View className="absolute inset-y-0 left-4 justify-center" pointerEvents="none">
-          <Search size={20} className="text-muted" />
+        <View className={cn("absolute inset-y-0 left-4 justify-center", compact && "left-3.5")} pointerEvents="none">
+          <Search size={compact ? 18 : 20} className="text-muted" />
         </View>
       )}
       {value ? (

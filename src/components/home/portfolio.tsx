@@ -47,6 +47,7 @@ import AssetTableHeader from "../desktop/asset-table";
 import Page from "../desktop/page";
 import Pane from "../desktop/pane";
 import Split, { Sticky } from "../desktop/split";
+import Toolbar from "../desktop/toolbar";
 import ChainLogo from "../shared/chain-logo";
 import EmptyState from "../shared/empty-state";
 import Header from "../shared/header";
@@ -172,6 +173,7 @@ export default function Portfolio() {
   const dust = query ? [] : visible.filter(({ asset }) => valueOf(asset) < 1);
   const adjusted = sort !== "value" || network !== undefined;
   const loading = isPending || deposits.isPending;
+  const listed = loading || holdings.length > 0 || tab !== "all";
   const amount = usd(total, language);
   const percent = (rate: bigint) =>
     (Number(rate) / 1e18).toLocaleString(language, { style: "percent", maximumFractionDigits: 2 });
@@ -312,7 +314,7 @@ export default function Portfolio() {
   };
 
   const balance = (
-    <View className="web:desktop:flex-row web:desktop:items-baseline web:desktop:gap-3">
+    <View className="web:desktop:flex-row web:desktop:items-center web:desktop:gap-3">
       {loading ? (
         <View className="h-13 justify-center">
           <Skeleton height={46} width={220} radius={12} />
@@ -330,6 +332,7 @@ export default function Portfolio() {
           {amount}
         </Text>
       )}
+      {desktop && holdings.length > 0 && <SensitiveButton />}
       {averageRate !== undefined && tab !== "stocks" && network === undefined && (
         <View className="flex-row items-center gap-1.5">
           <TextButton
@@ -363,6 +366,7 @@ export default function Portfolio() {
   );
   const field = (
     <SearchInput
+      compact={desktop}
       className="flex-1"
       aria-label={t("Search assets")}
       placeholder={t("Search")}
@@ -412,8 +416,6 @@ export default function Portfolio() {
             </TextButton>
           ) : network === undefined ? (
             <Button
-              variant="secondary"
-              className="mt-1 min-w-50"
               onPress={() => {
                 router.navigate("/add-funds");
               }}
@@ -527,8 +529,7 @@ export default function Portfolio() {
       <Page
         title={t("Your money")}
         trailing={
-          <>
-            <SensitiveButton />
+          holdings.length > 0 && (
             <Button
               variant="secondary"
               onPress={() => {
@@ -538,10 +539,10 @@ export default function Portfolio() {
               <Repeat size={20} />
               <Button.Label>{t("Swap", { context: "home" })}</Button.Label>
             </Button>
-          </>
+          )
         }
       >
-        <View className="-mt-2 mb-5 px-5">{balance}</View>
+        <View className="-mt-2 mb-7 px-5">{balance}</View>
         <Split
           aside={
             split &&
@@ -554,21 +555,30 @@ export default function Portfolio() {
             )
           }
         >
-          <View className="flex-row items-center gap-2.5 px-5">
-            {segments}
-            {field}
-            <IconButton
-              icon={SlidersHorizontal}
-              aria-label={t("Filter by network")}
-              className={cn(
-                "rounded-[14px] web:desktop:size-11.5 web:desktop:bg-surface",
-                network !== undefined && "text-link",
-              )}
-              onPress={() => {
-                setSortOpen(true);
-              }}
-            />
-          </View>
+          {listed && (
+            <Toolbar
+              trailing={
+                <>
+                  {field}
+                  {names.size > 1 && (
+                    <IconButton
+                      icon={SlidersHorizontal}
+                      aria-label={t("Filter by network")}
+                      className={cn(
+                        "rounded-[14px] web:desktop:size-10.5 web:desktop:bg-surface",
+                        network !== undefined && "text-link",
+                      )}
+                      onPress={() => {
+                        setSortOpen(true);
+                      }}
+                    />
+                  )}
+                </>
+              }
+            >
+              {segments}
+            </Toolbar>
+          )}
           {network !== undefined && (
             <View className="flex-row items-center gap-2 px-5 pt-3">
               <Text footnote className="text-muted">
@@ -598,16 +608,18 @@ export default function Portfolio() {
               />
             </View>
           )}
-          <AssetTableHeader<Sort>
-            sort={sort}
-            onSort={setSort}
-            labels={[
-              { key: "name", label: t("Asset") },
-              { key: "change", label: t("Price") },
-              { key: "yield", label: t("Earns") },
-              { key: "value", label: t("Value") },
-            ]}
-          />
+          {listed && (loading || visible.length > 0) && (
+            <AssetTableHeader<Sort>
+              sort={sort}
+              onSort={setSort}
+              labels={[
+                { key: "name", label: t("Asset") },
+                { key: "change", label: t("Price") },
+                { key: "yield", label: t("Earns") },
+                { key: "value", label: t("Value") },
+              ]}
+            />
+          )}
           {rows}
           {market}
         </Split>

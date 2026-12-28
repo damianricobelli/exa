@@ -231,9 +231,11 @@ export default function Home() {
     return (
       <Page ref={scrollRef}>
         {notice}
-        <View className="mb-10 flex-row flex-wrap items-end justify-between gap-y-5">
+        <View className="mb-10 flex-row flex-wrap items-start justify-between gap-y-5">
           <Balance averageRate={averageRate} pending={isPending || deposits.isPending} total={totalBalanceUSD} />
-          <HomeActions deployed={!!bytecode} funded={funded} />
+          <View className="pt-4">
+            <HomeActions deployed={!!bytecode} funded={funded} />
+          </View>
         </View>
         <Split
           aside={

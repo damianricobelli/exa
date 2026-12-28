@@ -31,6 +31,7 @@ import SwapPage, { SwapGate } from "./swap-page";
 import SwapStatus from "./swap-status";
 import { ChevronRight } from "../../generated/icons/chevron-right";
 import { IdCard } from "../../generated/icons/id-card";
+import { Repeat } from "../../generated/icons/repeat";
 import { TriangleAlert } from "../../generated/icons/triangle-alert";
 import { estimateCalls } from "../../utils/account-client";
 import decodeProposal from "../../utils/decode-proposal";
@@ -85,6 +86,7 @@ import exaConfig from "../../utils/wagmi/exa";
 import useEstimateContractGas from "../../utils/wagmi/use-estimate-contract-gas";
 import Checkbox from "../shared/checkbox";
 import Chip from "../shared/chip";
+import EmptyState from "../shared/empty-state";
 import Footer from "../shared/footer";
 import Header from "../shared/header";
 import InfoSheet from "../shared/info-sheet";
@@ -1280,15 +1282,15 @@ export default function Swaps() {
           </Button>
         </View>
       ) : empty ? (
-        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-          <TriangleAlert size={48} className="text-muted" />
-          <Text emphasized className="text-center" headline>
-            {t("Nothing to swap yet")}
-          </Text>
-          <Text className="text-muted text-center" footnote>
-            {t("Deposit assets to start swapping.")}
-          </Text>
-        </View>
+        <EmptyState icon={Repeat} title={t("Nothing to swap yet")} description={t("Deposit assets to start swapping.")}>
+          <Button
+            onPress={() => {
+              router.navigate("/add-funds");
+            }}
+          >
+            <Button.Label>{t("Deposit")}</Button.Label>
+          </Button>
+        </EmptyState>
       ) : null;
     const value =
       whole && fromToken ? formatUnits(trim(fromAmount, fromToken.token.decimals), fromToken.token.decimals) : input;

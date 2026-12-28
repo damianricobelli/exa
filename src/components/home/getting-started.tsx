@@ -51,28 +51,32 @@ export default function GettingStarted({ funded, kyc }: { funded: boolean; kyc: 
     },
   ];
   return (
-    <Section title={t("Start using Exa")}>
-      {steps.map(({ done, enabled, onPress, subtitle, title }, index) => (
-        <Row
-          key={title}
-          disabled={!enabled}
-          leading={
-            <View className={cn("size-10 items-center justify-center rounded-full", done ? "bg-accent" : "bg-surface")}>
-              {done ? (
-                <Check size={20} className="text-accent-foreground" />
-              ) : (
-                <Text subHeadline className="tabular-nums">
-                  {index + 1}
-                </Text>
-              )}
-            </View>
-          }
-          title={title}
-          subtitle={enabled ? subtitle : undefined}
-          trailing={enabled ? undefined : null}
-          onPress={onPress}
-        />
-      ))}
-    </Section>
+    <View className="web:desktop:mx-5 web:desktop:rounded-[22px] web:desktop:bg-surface">
+      <Section title={t("Start using Exa")} className="web:desktop:pane-scope web:desktop:pt-5.5 web:desktop:pb-4">
+        {steps.map(({ done, enabled, onPress, subtitle, title }, index) => (
+          <Row
+            key={title}
+            disabled={!enabled}
+            leading={
+              <View
+                className={cn("size-10 items-center justify-center rounded-full", done ? "bg-accent" : "bg-surface")}
+              >
+                {done ? (
+                  <Check size={20} className="text-accent-foreground" />
+                ) : (
+                  <Text subHeadline className="tabular-nums">
+                    {index + 1}
+                  </Text>
+                )}
+              </View>
+            }
+            title={title}
+            subtitle={enabled ? subtitle : undefined}
+            trailing={enabled ? undefined : null}
+            onPress={onPress}
+          />
+        ))}
+      </Section>
+    </View>
   );
 }

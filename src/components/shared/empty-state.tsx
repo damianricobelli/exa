@@ -17,7 +17,7 @@ export default function EmptyState({
   title: string;
 }) {
   return (
-    <View className="flex-1 items-center justify-center gap-2 px-8 py-10" role="status">
+    <View className="flex-1 items-center justify-center gap-2 px-8 py-10 web:desktop:py-16" role="status">
       <View className="size-14 items-center justify-center rounded-full bg-surface">
         <Icon size={24} className="text-muted" />
       </View>
@@ -29,7 +29,7 @@ export default function EmptyState({
           {description}
         </Text>
       )}
-      <View className="mt-3 items-center empty:hidden">{children}</View>
+      <View className="mt-4 items-center empty:hidden">{children}</View>
     </View>
   );
 }

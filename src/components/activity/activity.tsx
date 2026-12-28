@@ -112,7 +112,7 @@ export default function Activity() {
     return (
       <Page
         title={t("Activity")}
-        trailing={<SensitiveButton />}
+        trailing={!empty && <SensitiveButton />}
         onEndReached={() => {
           setLimit((current) => (matches && current < matches.length ? current + page : current));
         }}

@@ -24,6 +24,7 @@ import AssetTableHeader from "../desktop/asset-table";
 import Page from "../desktop/page";
 import Pane from "../desktop/pane";
 import Split, { Sticky } from "../desktop/split";
+import Toolbar from "../desktop/toolbar";
 import EmptyState from "../shared/empty-state";
 import Header from "../shared/header";
 import RowSkeleton from "../shared/row-skeleton";
@@ -73,6 +74,7 @@ export default function Explore() {
   );
   const field = (
     <SearchInput
+      compact={desktop}
       className={desktop ? "flex-1" : undefined}
       aria-label={segment === "stocks" ? t("Company or symbol") : t("Name, symbol or address")}
       placeholder={segment === "stocks" ? t("Company or symbol") : t("Name, symbol or address")}
@@ -126,15 +128,14 @@ export default function Explore() {
             )
           }
         >
-          <View className="flex-row items-center gap-2.5 px-5">
-            {segments}
-            {field}
-          </View>
-          <AssetTableHeader
-            labels={[t("Asset"), t("Price"), segment === "crypto" ? t("Earns") : "", t("You have")].map((label) => ({
-              label,
-            }))}
-          />
+          <Toolbar trailing={field}>{segments}</Toolbar>
+          {(isPending || listed.length > 0) && (
+            <AssetTableHeader
+              labels={[t("Asset"), t("Price"), segment === "crypto" ? t("Earns") : "", t("You have")].map((label) => ({
+                label,
+              }))}
+            />
+          )}
           {listed.slice(0, count).map((item) => {
             const held = allAssets
               .filter(
