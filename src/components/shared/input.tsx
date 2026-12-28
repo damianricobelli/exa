@@ -8,7 +8,7 @@ export default function Input({ className, ...properties }: ComponentProps<typeo
   return (
     <HeroInput
       className={cn(
-        "h-14 rounded-2xl border-0 bg-surface px-4 font-normal text-subheadline text-foreground shadow-none",
+        "h-14 rounded-2xl border-0 bg-surface px-4 text-[1.0625rem] font-normal text-foreground shadow-none",
         className,
       )}
       placeholderColorClassName="text-subtle"
