@@ -69,11 +69,17 @@ export default function SendAmount() {
   const insufficient = usdc > available;
   const low = usdc > 0n && usdc < minimumWithdraw;
 
+  const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
+
   if (!currency || !contact || provider !== "bridge") return <Redirect href="/send-funds" />;
 
   const name = recipient?.verifiedName ?? recipient?.ownerName;
   const problem = insufficient
-    ? t("You don't have enough USDC for this amount.")
+    ? hidden
+      ? t("You don't have enough USDC for this amount.")
+      : t("You need {{amount}} more in USDC for this amount.", {
+          amount: usd(Math.ceil(Number(usdc - available) / 10_000) / 100, language),
+        })
     : t("Minimum amount is {{minimum}}.", { minimum: usd(Number(formatUnits(minimumWithdraw, 6)), language) });
   function spendAll() {
     setDollars(undefined);

@@ -605,6 +605,7 @@
   "with": "con",
   "With connected wallet": "Con billetera conectada",
   "You don't have enough USDC for this amount.": "No tienes suficiente USDC para este monto.",
+  "You need {{amount}} more in USDC for this amount.": "Te faltan {{amount}} en USDC para este monto.",
   "You have an overdue payment. Pay now to avoid additional interest.": "Tienes una cuota vencida. Págala para frenar el recargo.",
   "You need ~{{amount}} {{symbol}} on {{network}} for network fees.": "Necesitas ~{{amount}} {{symbol}} en {{network}} para comisiones de red.",
   "You pay": "Pagas",

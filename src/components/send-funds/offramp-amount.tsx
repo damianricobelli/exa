@@ -4,6 +4,7 @@ import { View } from "react-native";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
+import { useQuery } from "@tanstack/react-query";
 import { formatUnits } from "viem";
 
 import { marketUSDCAddress } from "@exactly/common/generated/chain";
@@ -78,13 +79,19 @@ export default function OfframpAmount() {
   const insufficient = usdc > available;
   const hasError = insufficient || (usdc > 0n && minimum !== undefined && usdc < minimum);
 
+  const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
+
   if (!currency || !isDestination(destination, currency) || refused) {
     return <Redirect href="/send-funds" />;
   }
 
   const entered = fiat > 0n;
   const problem = insufficient
-    ? t("You don't have enough USDC for this amount.")
+    ? hidden
+      ? t("You don't have enough USDC for this amount.")
+      : t("You need {{amount}} more in USDC for this amount.", {
+          amount: usd(Math.ceil(Number(usdc - available) / 10_000) / 100, language),
+        })
     : t("Minimum amount is {{minimum}}.", {
         minimum: minimumFiat === undefined ? "—" : formatFiat(minimumFiat, language, currency),
       });
