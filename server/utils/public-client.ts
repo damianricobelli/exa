@@ -3,10 +3,10 @@ import { inspect } from "node:util";
 import { array, object, optional, parse, string, unknown, type InferOutput } from "valibot";
 import { createPublicClient, http, type Chain, type HttpTransportConfig, type PublicClient } from "viem";
 
-import alchemyAPIKey from "@exactly/common/alchemy-api-key";
 import chain, { alchemyChains, chains } from "@exactly/common/generated/chain";
 import multicall3 from "@exactly/common/multicall3";
 
+import alchemyAPIKey from "./alchemy-api-key";
 const publicClient = alchemyClient(chain);
 export default publicClient;
 

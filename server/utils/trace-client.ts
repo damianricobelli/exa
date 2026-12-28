@@ -27,9 +27,9 @@ import {
   type Transport,
 } from "viem";
 
-import alchemyAPIKey from "@exactly/common/alchemy-api-key";
 import chain from "@exactly/common/generated/chain";
 
+import alchemyAPIKey from "./alchemy-api-key";
 import { captureRequests, Request } from "./public-client";
 
 if (!chain.rpcUrls.alchemy.http[0]) throw new Error("missing alchemy rpc url");

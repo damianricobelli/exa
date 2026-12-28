@@ -37,7 +37,6 @@ import { privateKeyToAccount } from "viem/accounts";
 import { estimateFeesPerGas } from "viem/actions";
 import { hashAuthorization } from "viem/utils";
 
-import alchemyAPIKey from "@exactly/common/alchemy-api-key";
 import { dataSuffix } from "@exactly/common/attribution";
 import chain from "@exactly/common/generated/chain";
 import multicall3 from "@exactly/common/multicall3";
@@ -45,6 +44,7 @@ import revertReason from "@exactly/common/revert-reason";
 import stack from "@exactly/common/stack";
 import { Address, type Hash } from "@exactly/common/validation";
 
+import alchemyAPIKey from "./alchemy-api-key";
 import exceptionType from "./exception-type";
 import nonceManager from "./nonce-manager";
 import defaultPublicClient, { captureRequests, Request, Requests } from "./public-client";
