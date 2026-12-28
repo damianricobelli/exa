@@ -1,17 +1,13 @@
 import React from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Modal, ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import ExaCard from "./exa-card/exa-card";
 import { presentArticle } from "../../utils/intercom";
 import openBrowser from "../../utils/open-browser";
 import reportError from "../../utils/report-error";
 import useCover from "../../utils/use-cover";
-import useDesktop from "../../utils/use-desktop";
-import Footer from "../shared/footer";
-import Header from "../shared/header";
 import InfoSheet from "../shared/info-sheet";
-import SafeView from "../shared/safe-view";
 import Button from "../shared/styled-button";
 import Text from "../shared/text";
 
@@ -25,7 +21,6 @@ export default function CardActivation({
   open: boolean;
 }) {
   const { t } = useTranslation();
-  const desktop = useDesktop();
   useCover(open);
   const content = (
     <>
@@ -71,28 +66,12 @@ export default function CardActivation({
       </Text>
     </>
   );
-  const accept = (
-    <Button onPress={onAccept}>
-      <Button.Label>{t("Accept and activate card")}</Button.Label>
-    </Button>
-  );
-  if (desktop) {
-    return (
-      <InfoSheet open={open} title={t("Your card")} onClose={onClose}>
-        <View>{content}</View>
-        {accept}
-      </InfoSheet>
-    );
-  }
   return (
-    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
-      <SafeView className="size-full bg-background pb-0">
-        <Header title={t("Your card")} onBack={onClose} />
-        <ScrollView className="flex-1" contentContainerClassName="px-5 pt-4 pb-6" showsVerticalScrollIndicator={false}>
-          {content}
-        </ScrollView>
-        <Footer fade>{accept}</Footer>
-      </SafeView>
-    </Modal>
+    <InfoSheet open={open} title={t("Your card")} onClose={onClose}>
+      <View>{content}</View>
+      <Button onPress={onAccept}>
+        <Button.Label>{t("Accept and activate card")}</Button.Label>
+      </Button>
+    </InfoSheet>
   );
 }
