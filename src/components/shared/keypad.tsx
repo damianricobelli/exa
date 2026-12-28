@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent } from "react";
+import React, { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, useWindowDimensions, View } from "react-native";
 
@@ -26,9 +26,16 @@ export default function Keypad({
   } = useTranslation();
   const focused = useIsFocused();
   const { height } = useWindowDimensions();
+  const latestRef = useRef({ time: 0, value });
+  function change(next: string) {
+    latestRef.current = { time: Date.now(), value: next };
+    onChange(next);
+  }
   function press(key: string) {
-    const next = typed(value, key, decimals);
-    if (next !== value) onChange(next);
+    // fast taps can arrive before the previous digit renders
+    const current = Date.now() - latestRef.current.time < 500 ? latestRef.current.value : value;
+    const next = typed(current, key, decimals);
+    if (next !== current) change(next);
   }
   const type = useEffectEvent((event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -48,27 +55,20 @@ export default function Keypad({
       {rows.map((row) => (
         <View key={row.join("")} className="flex-row">
           {row.map((key) => (
-            <Pressable
+            <Key
               key={key}
-              role="button"
-              aria-label={key === "Backspace" ? t("Delete") : key === "." ? t("Decimal separator") : key}
-              className={cn(
-                "h-14 flex-1 items-center justify-center rounded-2xl transition-transform active:scale-[0.97] active:bg-surface web:hover:bg-surface",
-                height < 700 && "h-11",
-              )}
-              onPressIn={() => {
-                selectionAsync().catch(reportError);
-              }}
-              onPress={() => {
-                press(key);
-              }}
+              label={key === "Backspace" ? t("Delete") : key === "." ? t("Decimal separator") : key}
+              short={height < 700}
               onLongPress={
                 key === "Backspace"
                   ? () => {
-                      onChange("");
+                      change("");
                     }
                   : undefined
               }
+              onType={() => {
+                press(key);
+              }}
             >
               {key === "Backspace" ? (
                 <Delete size={24} />
@@ -77,11 +77,58 @@ export default function Keypad({
                   {key === "." ? separatorOf(language) : key}
                 </Text>
               )}
-            </Pressable>
+            </Key>
           ))}
         </View>
       ))}
     </View>
+  );
+}
+
+function Key({
+  children,
+  label,
+  onLongPress,
+  onType,
+  short,
+}: {
+  children: ReactNode;
+  label: string;
+  onLongPress?: () => void;
+  onType: () => void;
+  short: boolean;
+}) {
+  const touchesRef = useRef(0);
+  function start() {
+    touchesRef.current += 1;
+    selectionAsync().catch(reportError);
+    onType();
+  }
+  function end() {
+    setTimeout(() => {
+      touchesRef.current -= 1;
+    }, 500);
+  }
+  return (
+    <Pressable
+      role="button"
+      aria-label={label}
+      className={cn(
+        "h-14 flex-1 items-center justify-center rounded-2xl transition-transform active:scale-[0.97] active:bg-surface web:hover:bg-surface",
+        short && "h-11",
+      )}
+      // touch events reach every finger, press events only the first one
+      {...(Platform.OS === "web"
+        ? { delayPressIn: 0, onPressIn: start, onPressOut: end }
+        : { onTouchStart: start, onTouchEnd: end, onTouchCancel: end })}
+      // screen readers press without touching
+      onPress={() => {
+        if (touchesRef.current === 0) onType();
+      }}
+      onLongPress={onLongPress}
+    >
+      {children}
+    </Pressable>
   );
 }
 
