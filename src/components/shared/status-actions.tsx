@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import ShareButton from "./share-button";
 import Button from "./styled-button";
-import formatDate from "../../utils/format-date";
+import formatMoment from "../../utils/format-moment";
 
 export default function StatusActions({ onClose, receipt }: { onClose: () => void; receipt?: string }) {
   const {
@@ -16,11 +16,7 @@ export default function StatusActions({ onClose, receipt }: { onClose: () => voi
       {!!receipt && (
         <ShareButton
           label={t("Share receipt")}
-          message={[
-            t("Exa receipt"),
-            receipt,
-            formatDate(now, language, { dateStyle: "long", timeStyle: "short" }),
-          ].join("\n")}
+          message={[t("Exa receipt"), receipt, formatMoment(now, language, "numeric")].join("\n")}
         />
       )}
       <Button variant={receipt ? "primary" : "secondary"} onPress={onClose}>

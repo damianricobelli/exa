@@ -8,6 +8,7 @@ import { useRouter } from "expo-router";
 import { Clock } from "../../generated/icons/clock";
 import { Info } from "../../generated/icons/info";
 import { getTokenLogoURI } from "../../utils/asset-logos";
+import formatTokenAmount from "../../utils/format-token-amount";
 import reportError from "../../utils/report-error";
 import usd from "../../utils/usd";
 import { useChainName } from "../../utils/use-bridges";
@@ -51,16 +52,10 @@ export default function AssetRow({
   const { chainId, decimals, symbol } = asset;
   const usdValue = valueOf(asset);
   const external = asset.type === "external";
-  const amount = Number(external ? (asset.amount ?? 0n) : asset.floatingDepositAssets) / 10 ** decimals;
   const title = assetTitle(asset, t("Dollars (USDC)"));
   const held =
     shares === undefined
-      ? `${amount.toLocaleString(
-          language,
-          symbol === "USDC"
-            ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-            : { maximumFractionDigits: usdValue && amount / usdValue < 0.1 ? 6 : 2 },
-        )} ${symbol}`
+      ? `${formatTokenAmount(external ? (asset.amount ?? 0n) : asset.floatingDepositAssets, decimals, language, symbol)} ${symbol}`
       : t("{{amount}} shares", {
           count: shares,
           amount: shares.toLocaleString(language, { maximumFractionDigits: 4 }),

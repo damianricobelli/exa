@@ -181,7 +181,11 @@ export default function Portfolio() {
   const loading = isPending || deposits.isPending;
   const amount = usd(total, language);
   const percent = (rate: bigint) =>
-    (Number(rate) / 1e18).toLocaleString(language, { style: "percent", maximumFractionDigits: 2 });
+    (Number(rate) / 1e18).toLocaleString(language, {
+      style: "percent",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
 
   const held = new Set(holdings.flatMap(({ asset, collateral }) => (collateral ? [asset.symbol] : [])));
   const suggestions = [...networkMarkets].flatMap(([chainId, list = []]) =>

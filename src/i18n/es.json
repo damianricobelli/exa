@@ -350,7 +350,7 @@
   "Non-supported token": "Token no compatible",
   "Nothing to swap yet": "Aún no hay nada para convertir",
   "Now": "Ahora",
-  "Onchain price: {{price}}": "Precio onchain: {{price}}",
+  "Price on the network: {{price}}": "Precio en la red: {{price}}",
   "Onchain stats": "Estadísticas onchain",
   "One-time charge": "Cobro de un solo uso",
   "Open in browser": "Abrir en el navegador",

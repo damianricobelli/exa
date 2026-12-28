@@ -156,7 +156,11 @@ export default function Explore() {
                 token={item}
                 rate={
                   rate
-                    ? (Number(rate) / 1e18).toLocaleString(language, { style: "percent", maximumFractionDigits: 2 })
+                    ? (Number(rate) / 1e18).toLocaleString(language, {
+                        style: "percent",
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })
                     : undefined
                 }
                 value={held > 0 ? usd(held, language) : undefined}

@@ -104,7 +104,7 @@ export default function Balance({
                 {t("Earns {{rate}} yearly", {
                   rate: (Number(averageRate) / 1e18).toLocaleString(language, {
                     style: "percent",
-                    minimumFractionDigits: 0,
+                    minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   }),
                 })}

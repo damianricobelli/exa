@@ -214,7 +214,7 @@ export function AssetDetail({
     rate &&
     (Number(rate) / 1e18).toLocaleString(language, {
       style: "percent",
-      minimumFractionDigits: 0,
+      minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
   const places = allAssets.filter((asset) => asset.symbol === symbol && valueOf(asset) > 0);
@@ -231,7 +231,7 @@ export function AssetDetail({
           count: shares,
           amount: shares.toLocaleString(language, { maximumFractionDigits: 4 }),
         })
-      : `${formatTokenAmount(amount, decimals, language)} ${symbol}`;
+      : `${formatTokenAmount(amount, decimals, language, symbol)} ${symbol}`;
   const waiting = !!remote && (checking || (deployed === false && stakeFetching && !stakeChecked));
   const logo = (
     <AssetLogo

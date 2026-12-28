@@ -17,6 +17,7 @@ import TextButton from "./text-button";
 import { ChartLine } from "../../generated/icons/chart-line";
 import date from "../../i18n/date";
 import cn from "../../utils/cn";
+import formatMoment from "../../utils/format-moment";
 import { isStock, statsOptions } from "../../utils/lifi";
 import { useFeed, useHistory } from "../../utils/prices";
 import reportError from "../../utils/report-error";
@@ -50,13 +51,6 @@ export default function PriceChart({
   const range = picked ?? "1W";
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState(-1);
-  const formats = useMemo(
-    () => ({
-      day: new Intl.DateTimeFormat(language, { weekday: "short", day: "numeric", month: "short" }),
-      time: new Intl.DateTimeFormat(language, { timeStyle: "short" }),
-    }),
-    [language],
-  );
   const [flipped, setFlipped] = useState(true);
   const invertible = !!useFeed(token, true);
   const inverse = invertible && flipped;
@@ -120,7 +114,7 @@ export default function PriceChart({
       {closed && onchain !== undefined && last && (
         <View className="flex-row flex-wrap items-center gap-1">
           <Text caption className="text-muted">
-            {t("Onchain price: {{price}}", { price: usd(onchain, language) })}
+            {t("Price on the network: {{price}}", { price: usd(onchain, language) })}
           </Text>
           <Change from={last.value} to={onchain} label={t("vs. last close")} />
         </View>
@@ -146,7 +140,7 @@ export default function PriceChart({
               style={{ left: Math.min(Math.max(x - 80, 0), width - 160) }}
               numberOfLines={1}
             >
-              {`${formats.day.format(point.timestamp)} - ${formats.time.format(point.timestamp)}`}
+              {formatMoment(point.timestamp, language)}
             </Text>
           )}
         </View>

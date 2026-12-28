@@ -24,6 +24,7 @@ import queryClient, { APIError } from "../../utils/query-client";
 import reportError from "../../utils/report-error";
 import { getBridgeLink, getRampProviders, getRampQuote, origin } from "../../utils/server";
 import { toast } from "../../utils/toast";
+import usd from "../../utils/usd";
 import useBack from "../../utils/use-back";
 import useInsets from "../../utils/use-insets";
 import useIsBusiness from "../../utils/use-is-business";
@@ -333,7 +334,7 @@ export default function Ramp() {
                 <Term
                   label={t("Exchange rate")}
                   loading={isPending}
-                  value={Number.isFinite(rate) && rate > 0 ? `US$ 1 = ${fiat(rate)}` : "—"}
+                  value={Number.isFinite(rate) && rate > 0 ? `${usd(1, language, 0)} = ${fiat(rate)}` : "—"}
                 />
               )}
               {!!minimum && <Term label={t("Minimum")} value={fiat(Number(minimum), 0)} />}
@@ -354,7 +355,7 @@ export default function Ramp() {
                     ? typedCurrency === "USD"
                       ? t(
                           "You can receive from your company's account or from another company. From individuals, up to {{amount}} at a time.",
-                          { amount: `US$ ${(4000).toLocaleString(language)}` },
+                          { amount: usd(4000, language, 0) },
                         )
                       : t(
                           "You can receive from your company's account or from another company. Money from individuals is returned.",
@@ -362,7 +363,7 @@ export default function Ramp() {
                     : typedCurrency === "USD"
                       ? t(
                           "You can receive from your own account, a relative with your last name or a company. From other people, up to {{amount}} at a time.",
-                          { amount: `US$ ${(4000).toLocaleString(language)}` },
+                          { amount: usd(4000, language, 0) },
                         )
                       : typedCurrency === "EUR"
                         ? t(
