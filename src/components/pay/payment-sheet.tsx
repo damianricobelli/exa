@@ -58,7 +58,7 @@ export default function PaymentSheet() {
   const owed = debt ? Number(debt.position) / 10 ** debt.decimals : 0;
   const total = debt ? Number(debt.previewValue) / 10 ** debt.decimals : 0;
   const processing = !!debt && isProcessing(debt.maturity, debt.chainId);
-  const difference = Math.abs(owed - total);
+  const difference = Math.abs(Math.round(owed * 100) - Math.round(total * 100)) / 100;
   return (
     <InfoSheet
       open={!!maturity}
@@ -89,7 +89,7 @@ export default function PaymentSheet() {
         <>
           <View>
             <Term label={t("Installment")} sensitive value={usd(owed, language)} />
-            {difference >= 0.005 && (
+            {!processing && difference >= 0.005 && (
               <Term
                 label={
                   debt.overdue
@@ -102,7 +102,7 @@ export default function PaymentSheet() {
                 value={debt.overdue ? usd(difference, language) : `− ${usd(difference, language)}`}
               />
             )}
-            <Term emphasized label={t("You pay today")} sensitive value={usd(total, language)} />
+            {!processing && <Term emphasized label={t("You pay today")} sensitive value={usd(total, language)} />}
             {debt.chainId !== chain.id && (
               <Term label={t("Network")} value={alchemyChains.get(debt.chainId)?.name ?? ""} />
             )}

@@ -3,6 +3,9 @@ import { waitForCallsStatus } from "@wagmi/core/actions";
 import { hexToNumber, isHex, size, sliceHex, trim } from "viem";
 import { waitForCallsStatus as waitForTransactions } from "viem/actions";
 
+import queryClient from "./query-client";
+import reportError from "./report-error";
+
 import type { Config } from "@wagmi/core";
 
 export default async function waitForCalls(config: Config, id: string) {
@@ -10,7 +13,9 @@ export default async function waitForCalls(config: Config, id: string) {
   function wait(timeout?: number) {
     return client ? waitForTransactions(client, { id, timeout }) : waitForCallsStatus(config, { id, timeout });
   }
-  return wait().catch(() => wait(10_000));
+  const result = await wait().catch(() => wait(10_000));
+  queryClient.invalidateQueries({ queryKey: ["proposals"] }).catch(reportError);
+  return result;
 }
 
 export function publicClient(config: Config, id: string) {

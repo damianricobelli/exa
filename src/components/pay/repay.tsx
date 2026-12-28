@@ -782,7 +782,7 @@ export default function Repay({
   };
   if (!isPending && !isSuccess && !writeError) {
     const debt = Number(positionValue) / 1e6;
-    const difference = Number(positionAssets - repayAssets) / 1e6;
+    const difference = (Math.round(Number(positionAssets) / 1e4) - Math.round(Number(repayAssets) / 1e4)) / 100;
     const full = !!repayAssetsForFullDebt && repayAssets >= repayAssetsForFullDebt;
     const payable = Number(repayAssetsForFullDebt ?? 0n) / 1e6;
     const exceeds = !!maxRepayInput && !!selectedRepayAssets && selectedRepayAssets > maxRepayInput;
@@ -994,7 +994,8 @@ export default function Repay({
             <Pressable
               className="flex-1 items-center justify-center gap-1 px-5"
               role="button"
-              aria-label={t("Repay amount")}
+              accessible={!partial}
+              aria-label={partial ? undefined : t("Repay amount")}
               disabled={partial}
               onPress={() => {
                 setPartial(true);

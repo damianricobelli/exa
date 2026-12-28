@@ -50,6 +50,7 @@ import useDesktop from "../../utils/use-desktop";
 import useExaPlugin from "../../utils/use-exa-plugin";
 import useIsBusiness from "../../utils/use-is-business";
 import useKYC from "../../utils/use-kyc";
+import usePendingOperations from "../../utils/use-pending-operations";
 import useScrolled from "../../utils/use-scrolled";
 import useTabPress from "../../utils/use-tab-press";
 import TabBarContext from "../context/tab-bar-context";
@@ -150,6 +151,7 @@ export default function Card() {
   useFocusEffect(useCallback(() => hideDetails, []));
 
   const { debts } = useDebts();
+  const { isProcessing } = usePendingOperations();
   const { onScroll, scrolled } = useScrolled();
   const beginKYC = useBeginKYC();
 
@@ -818,6 +820,7 @@ export default function Card() {
                 <InstallmentRow
                   key={`${debt.chainId}:${debt.maturity}`}
                   debt={debt}
+                  processing={isProcessing(debt.maturity, debt.chainId)}
                   onPress={() => {
                     router.navigate({
                       pathname: "/pay-mode",

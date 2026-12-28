@@ -12,10 +12,12 @@ export default function InstallmentRow({
   debt: { decimals, maturity, overdue, owed },
   named = false,
   onPress,
+  processing = false,
 }: {
   debt: ReturnType<typeof useDebts>["debts"][number];
   named?: boolean;
   onPress: () => void;
+  processing?: boolean;
 }) {
   const {
     t,
@@ -34,6 +36,7 @@ export default function InstallmentRow({
             ? t("Installment due {{date}}", { date })
             : date
       }
+      subtitle={processing ? t("Payment on its way") : undefined}
       sensitive
       value={usd(Number(owed) / 10 ** decimals, language)}
       onPress={onPress}

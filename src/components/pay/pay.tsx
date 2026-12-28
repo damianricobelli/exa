@@ -14,6 +14,7 @@ import reportError from "../../utils/report-error";
 import usd from "../../utils/usd";
 import useBack from "../../utils/use-back";
 import useDebts from "../../utils/use-debts";
+import usePendingOperations from "../../utils/use-pending-operations";
 import useStatements from "../../utils/use-statements";
 import EmptyState from "../shared/empty-state";
 import Header from "../shared/header";
@@ -32,6 +33,7 @@ export default function Pay() {
   const router = useRouter();
   const back = useBack();
   const { debts, complete } = useDebts({ refetchInterval: 30_000 });
+  const { isProcessing } = usePendingOperations();
   const statements = useStatements();
   const statement = debts[0] ? Number(debts[0].maturity) : statements?.[0];
   return (
@@ -75,6 +77,7 @@ export default function Pay() {
                 <InstallmentRow
                   key={`${debt.chainId}:${debt.maturity}`}
                   debt={debt}
+                  processing={isProcessing(debt.maturity, debt.chainId)}
                   onPress={() => {
                     router.setParams({ maturity: String(debt.maturity), chainId: String(debt.chainId) });
                   }}
