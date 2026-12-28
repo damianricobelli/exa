@@ -26,22 +26,25 @@ function show(failed: boolean) {
   };
 }
 
-const footers: RefObject<ComponentRef<typeof View> | null>[] = [];
+const bars: { keypad: boolean; view: RefObject<ComponentRef<typeof View> | null> }[] = [];
 
-export function avoid(footer: RefObject<ComponentRef<typeof View> | null>) {
-  footers.push(footer);
+export function avoid(view: RefObject<ComponentRef<typeof View> | null>, keypad = false) {
+  const bar = { keypad, view };
+  bars.push(bar);
   return () => {
-    footers.splice(footers.indexOf(footer), 1);
+    bars.splice(bars.indexOf(bar), 1);
   };
 }
 
 export function clear(place: (top: number) => void) {
-  const footer = footers.at(-1)?.current;
-  if (!footer) {
+  const last = bars.at(-1);
+  const previous = bars.at(-2);
+  const view = (last && !last.keypad && previous?.keypad ? previous : last)?.view.current;
+  if (!view) {
     place(Infinity);
     return;
   }
-  footer.measureInWindow((_x, y, _width, height) => {
+  view.measureInWindow((_x, y, _width, height) => {
     place(height > 0 ? y : Infinity);
   });
 }

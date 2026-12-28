@@ -10,6 +10,7 @@ import { Delete } from "../../generated/icons/delete";
 import cn from "../../utils/cn";
 import reportError from "../../utils/report-error";
 import separatorOf from "../../utils/separator-of";
+import { avoid } from "../../utils/toast";
 
 export default function Keypad({
   decimals,
@@ -50,8 +51,10 @@ export default function Keypad({
     document.addEventListener("keydown", type);
     return () => document.removeEventListener("keydown", type);
   }, [focused]);
+  const viewRef = useRef<React.ComponentRef<typeof View>>(null);
+  useEffect(() => (Platform.OS === "web" ? undefined : avoid(viewRef, true)), []);
   return (
-    <View>
+    <View ref={viewRef} className="page-keypad">
       {rows.map((row) => (
         <View key={row.join("")} className="flex-row">
           {row.map((key) => (

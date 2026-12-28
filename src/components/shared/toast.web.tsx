@@ -37,7 +37,7 @@ export default function Toaster() {
       {({ toast: item }) => (
         <Toast
           toast={item}
-          className="mx-auto flex min-h-11 w-max max-w-[min(var(--toast-width),calc(100vw-2rem))] items-center gap-2 rounded-full bg-foreground px-4.5 py-2.5 shadow-none"
+          className="pointer-events-none mx-auto flex min-h-11 w-max max-w-[min(var(--toast-width),calc(100vw-2rem))] items-center gap-2 rounded-full bg-foreground px-4.5 py-2.5 shadow-none desktop:pointer-events-auto"
         >
           {item.content.indicator}
           <Toast.Content>
@@ -46,7 +46,7 @@ export default function Toaster() {
           {item.content.actionProps && (
             <Toast.ActionButton
               {...item.content.actionProps}
-              className="h-auto min-h-0 bg-transparent p-0 px-1.5 text-footnote font-semibold text-toast-action"
+              className="pointer-events-auto h-auto min-h-0 bg-transparent p-0 px-1.5 text-footnote font-semibold text-toast-action"
             />
           )}
         </Toast>
@@ -59,9 +59,9 @@ const gap = 112;
 
 function clearance() {
   let bottom = gap;
-  for (const footer of Object.values(document.querySelectorAll<HTMLElement>(".page-footer"))) {
-    if (!footer.checkVisibility()) continue;
-    const { top } = footer.getBoundingClientRect();
+  for (const bar of Object.values(document.querySelectorAll<HTMLElement>(".page-footer, .page-keypad"))) {
+    if (!bar.checkVisibility()) continue;
+    const { top } = bar.getBoundingClientRect();
     if (top > 0 && top < window.innerHeight) bottom = Math.max(gap, window.innerHeight - top + 8);
   }
   return bottom;
