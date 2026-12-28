@@ -1008,6 +1008,15 @@ export async function listSchedules() {
   return response.json();
 }
 
+export async function getNotificationIdentity() {
+  const expires = queryClient.getQueryData<number>(["auth"]);
+  if (expires === undefined || expires <= Date.now()) return;
+  const response = await api.notifications.identity.$get(undefined, { init: { signal: deadline(undefined, 5000) } });
+  if (!response.ok) throw new APIError("GET", response);
+  const { token } = await response.json();
+  return token ?? undefined;
+}
+
 export async function getMovers() {
   await auth();
   const response = await api.movers.$get();

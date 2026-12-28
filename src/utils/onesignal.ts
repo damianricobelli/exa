@@ -2,10 +2,13 @@ import { AppState, Linking, Platform } from "react-native";
 import type * as OneSignalNative from "react-native-onesignal";
 import type OneSignalWeb from "react-onesignal";
 
+import { hashKey } from "@tanstack/react-query";
+
 import appId from "@exactly/common/onesignal-app-id";
 
 import queryClient, { hydrated, persist } from "./query-client";
 import reportError from "./report-error";
+import { getNotificationIdentity } from "./server";
 import { cover } from "./update";
 
 const { enablePrompt, login, logout, manage } = (
@@ -58,14 +61,46 @@ const { enablePrompt, login, logout, manage } = (
                 })
             : undefined;
         let displayPrompt: (() => void) | undefined;
+        let account: string | undefined;
+        const identify = () =>
+          getNotificationIdentity().catch((error: unknown) => {
+            reportError(error);
+            return undefined; // eslint-disable-line unicorn/no-useless-undefined
+          });
+        async function renew() {
+          const userId = account;
+          if (!userId || !(await init)) return;
+          const token = await identify();
+          if (token && account === userId) await OneSignal.updateUserJwt(userId, token);
+        }
+        init
+          ?.then((ready) => {
+            if (!ready) return;
+            OneSignal.User.addEventListener("userJwtInvalidated", ({ externalId }) => {
+              if (externalId === account) renew().catch(reportError);
+            });
+            queryClient.getQueryCache().subscribe((event) => {
+              if (event.type !== "updated" || event.action.type !== "success") return;
+              if (event.query.queryHash === hashKey(["auth"])) renew().catch(reportError);
+            });
+          })
+          .catch(reportError);
         return {
           enablePrompt: () => {
             init?.then((ready) => (ready ? displayPrompt?.() : undefined)).catch(reportError);
           },
           login: (userId: string) => {
-            init?.then((ready) => (ready ? OneSignal.login(userId) : undefined)).catch(reportError);
+            account = userId;
+            init
+              ?.then(async (ready) => {
+                if (!ready) return;
+                const token = await identify();
+                if (account === userId) await OneSignal.login(userId, token);
+              })
+              .catch(reportError);
           },
           logout: () => {
+            account = undefined;
             init?.then((ready) => (ready ? OneSignal.logout() : undefined)).catch(reportError);
           },
           manage: () => Promise.resolve(),
