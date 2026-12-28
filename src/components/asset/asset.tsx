@@ -199,7 +199,7 @@ export function AssetDetail({
         ? old
         : { ...defaultSwap, [side]: { external: wallet, token: selected } },
     );
-    if (navigation.getState()?.routes.some(({ name }) => name === "swaps/index")) router.dismissTo("/swaps");
+    if (navigation.getState()?.routes.some(({ name }) => name === "(assets)/swaps")) router.dismissTo("/swaps");
     else router.navigate("/swaps");
   }
   const priced =
