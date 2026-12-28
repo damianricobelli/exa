@@ -21,7 +21,11 @@ export default function AmountInput({
   const endRef = useRef(value.length);
   return (
     <Input
-      className={cn("h-auto min-h-0 bg-transparent px-0 focus-visible:ring-0", className)}
+      className={cn(
+        "h-auto min-h-0 bg-transparent px-0 focus-visible:ring-0",
+        Platform.OS !== "web" && "text-[1rem]",
+        className,
+      )}
       {...properties}
       autoComplete="off"
       inputMode="decimal"

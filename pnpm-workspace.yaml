@@ -175,6 +175,7 @@ patchedDependencies:
   "@pimlico/alto": patches/@pimlico__alto.patch
   embedded-postgres: patches/embedded-postgres.patch
   eslint-config-universe: patches/eslint-config-universe.patch
+  heroui-native: patches/heroui-native.patch
   hono@5.0.6: patches/hono@5.0.6.patch
   nx: patches/nx.patch
   prool@0.2.17: patches/prool@0.2.17.patch

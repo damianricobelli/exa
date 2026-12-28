@@ -1,0 +1,56 @@
+diff --git a/lib/module/helpers/external/utils/cn.js b/lib/module/helpers/external/utils/cn.js
+index ab5026d708d498277bb2bbfd6d410465d04160d3..0fba45fa05f39f5499b90185d1817b6b6a000d0f 100644
+--- a/lib/module/helpers/external/utils/cn.js
++++ b/lib/module/helpers/external/utils/cn.js
+@@ -30,8 +30,23 @@ export const twMergeConfig = {
+  */
+ const twMerge = extendTailwindMerge({
+   extend: {
+-    classGroups: twMergeConfig.classGroups
+-  }
++    classGroups: twMergeConfig.classGroups,
++    theme: {
++      radius: ['item', 'control', 'inner', 'panel', 'dialog'],
++      text: [
++        'large-title',
++        'title',
++        'title2',
++        'title3',
++        'headline',
++        'callout',
++        'subheadline',
++        'footnote',
++        'caption',
++        'caption2',
++      ],
++    },
++  },
+ });
+ 
+ /**
+diff --git a/src/helpers/external/utils/cn.ts b/src/helpers/external/utils/cn.ts
+index 054d2869ce5941bed3d3177457a69720f32714f7..86d1cf556128aa027e29764c626a4b95cf966e21 100644
+--- a/src/helpers/external/utils/cn.ts
++++ b/src/helpers/external/utils/cn.ts
+@@ -31,6 +31,21 @@ export const twMergeConfig: TWMergeConfig = {
+ const twMerge = extendTailwindMerge({
+   extend: {
+     classGroups: twMergeConfig.classGroups,
++    theme: {
++      radius: ['item', 'control', 'inner', 'panel', 'dialog'],
++      text: [
++        'large-title',
++        'title',
++        'title2',
++        'title3',
++        'headline',
++        'callout',
++        'subheadline',
++        'footnote',
++        'caption',
++        'caption2',
++      ],
++    },
+   },
+ });
+ 

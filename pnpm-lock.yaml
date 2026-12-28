@@ -327,6 +327,7 @@ patchedDependencies:
   '@pimlico/alto': d35b5e3bbd38e85c4061af41c6ffc1d3e075e7404e0dc9c4c08543af3c40c276
   embedded-postgres: cb5e37525b1810f2af136570b38d5e0cec4cc2455408896ed1943d27f3f61b38
   eslint-config-universe: cfe35ddf48bd80b3df25a30d7d8878394712a39321d2855dcb90a64df2ccc280
+  heroui-native: 5d26717a0596641d9491a168499994c81e7f9d8b2cecb25be51caa204ad70dcb
   hono@5.0.6: 9aeff7a48f036ccb8af0c7c989864801f4967bedb535878c7afa1a3f9bcf79a6
   nx: c172c800349b5ff79a768314f5b352739f68bb2d5a5199160e72e7f5fc90cb6c
   prool@0.2.17: c8576988b7c6649c8f0fa61ec9eef3064a03c2697e3c4ce9f214f76aa8fb565f
@@ -521,7 +522,7 @@ importers:
         version: 1.0.6
       heroui-native:
         specifier: ^1.1.2
-        version: 1.1.2(2c822653e793804452d940a50ff548e0)
+        version: 1.1.2(patch_hash=5d26717a0596641d9491a168499994c81e7f9d8b2cecb25be51caa204ad70dcb)(2c822653e793804452d940a50ff548e0)
       hono:
         specifier: 'catalog:'
         version: 5.0.6(patch_hash=9aeff7a48f036ccb8af0c7c989864801f4967bedb535878c7afa1a3f9bcf79a6)
@@ -26600,7 +26601,7 @@ snapshots:
     dependencies:
       hermes-estree: 0.25.1
 
-  heroui-native@1.1.2(2c822653e793804452d940a50ff548e0):
+  heroui-native@1.1.2(patch_hash=5d26717a0596641d9491a168499994c81e7f9d8b2cecb25be51caa204ad70dcb)(2c822653e793804452d940a50ff548e0):
     dependencies:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.0)(@types/react@19.3.4)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)
