@@ -73,6 +73,7 @@ const TabBar = memo(function TabBar({ focused, onHeight }: { focused: number; on
   const { data: pay } = useQuery({ ...availabilityOptions(useTimeZone()), enabled: !business });
   const insets = useInsets();
   const reduced = useReducedMotion();
+  const margin = Platform.OS === "android" ? 16 : Math.max(insets.bottom - 13, 12);
   const [width, setWidth] = useState(0);
   const position = useSharedValue(focused);
   useEffect(() => {
@@ -85,18 +86,22 @@ const TabBar = memo(function TabBar({ focused, onHeight }: { focused: number; on
   return (
     <View
       className="absolute inset-x-0 bottom-0"
-      style={{ paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: insets.bottom + 20 }}
+      style={{
+        paddingLeft: insets.left + margin,
+        paddingRight: insets.right + margin,
+        paddingBottom: Platform.OS === "android" ? insets.bottom + 8 : margin,
+      }}
       pointerEvents="box-none"
       onLayout={({ nativeEvent }) => {
-        if (nativeEvent.layout.height > 0) onHeight(nativeEvent.layout.height);
+        if (nativeEvent.layout.height > 0) onHeight(nativeEvent.layout.height + 12);
       }}
     >
       <View
-        className="absolute inset-x-0 bottom-0 h-30 bg-linear-to-t from-background from-45% to-background/0"
+        className="absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-background from-45% to-background/0"
         pointerEvents="none"
       />
-      <View className="mx-3 flex-row items-center gap-2" pointerEvents="box-none">
-        <View className="h-16 flex-1 rounded-full border border-rim bg-bar p-[3px] shadow-bar">
+      <View className="flex-row items-center gap-2" pointerEvents="box-none">
+        <View className="h-15.5 flex-1 rounded-full border border-rim bg-bar p-[3px] shadow-bar">
           <View
             role="tablist"
             className="flex-1 flex-row"
@@ -147,7 +152,7 @@ const TabBar = memo(function TabBar({ focused, onHeight }: { focused: number; on
         {!business && (pay?.available === true || pay?.step !== undefined) && (
           <Pressable
             role="button"
-            className="size-16 items-center justify-center rounded-full bg-accent transition-transform active:scale-[0.97]"
+            className="size-15.5 items-center justify-center rounded-full bg-accent transition-transform active:scale-[0.97]"
             aria-label={t("Pay with QR")}
             onPress={() => {
               selectionAsync().catch(reportError);
