@@ -23,6 +23,7 @@ import { business } from "@exactly/common/tenants";
 import database, { credentials, transactions } from "../../database";
 import createBridgeHook from "../../hooks/bridge";
 import t, { f } from "../../i18n";
+import { isBlocked } from "../../utils/bridge-block";
 import createOnesignal from "../../utils/onesignal";
 import createPersona from "../../utils/persona";
 import createBridge from "../../utils/ramps/bridge";
@@ -464,6 +465,23 @@ describe("bridge hook", () => {
       "exa.aml": "very_high",
       "exa.reasons": ["AV0", "DV1"],
     });
+  });
+
+  it("remembers a very high customer even when bridge fails to deactivate", async () => {
+    onTestFinished(async () => {
+      await redis.del("bridge:blocked:bridgeCustomerId");
+    });
+    await redis.del("bridge:blocked:bridgeCustomerId");
+    vi.spyOn(segment, "track").mockReturnValue();
+    sardineCustomer.mockResolvedValueOnce({ status: "Success", level: "very_high", sessionKey: "risk" });
+    vi.spyOn(bridge, "deactivateVirtualAccounts").mockRejectedValueOnce(new Error("bridge down"));
+
+    await appClient.index.$post({
+      header: { "x-webhook-signature": createSignature(paymentProcessed) },
+      json: paymentProcessed as never,
+    });
+
+    await expect(isBlocked(redis, "bridgeCustomerId")).resolves.toBe(true);
   });
 
   it("reports a redelivered very high onramp as blocked", async () => {

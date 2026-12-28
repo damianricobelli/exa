@@ -62,6 +62,7 @@ import { Address, Hash, Hex } from "@exactly/common/validation";
 
 import { canRetry } from "./kyc";
 import { credentials, transactions } from "../database/schema";
+import { isBlocked } from "../utils/bridge-block";
 import clientIP from "../utils/client-ip";
 import { inPayTrace, linked } from "../utils/pay-trace";
 import {
@@ -363,6 +364,10 @@ export default function route({
             },
           },
           503: {
+          429: {
+            description: "Too many quotes",
+            content: { "application/json": { schema: resolver(object({ code: literal("too many requests") })) } },
+          },
             description: "Quote unavailable",
             content: { "application/json": { schema: resolver(object({ code: literal("no quote") })) } },
           },
@@ -499,6 +504,17 @@ export default function route({
             if (!bridgeUser) return c.json({ code: "not started" }, 400);
             if (bridgeUser.status !== "active") return c.json({ code: "not approved" }, 400);
             const price = (await bridge.getQuote("USD", query.currency)) satisfies QuoteResponse;
+            if (await isBlocked(redis, credential.bridgeId)) return c.json({ code: "not available" }, 400);
+            if (
+              (query.direction === "offramp" || query.direction === "off") &&
+              "network" in query &&
+              !(await withinLimits(redis, `ramp:transfer:${credentialId}`, [
+                [240, 3600],
+                [1000, 86_400],
+              ]))
+            ) {
+              return c.json({ code: "too many requests" }, 429);
+            }
             const quote = query.direction === "on" || query.direction === "off" ? price : rates(price);
 
             if (query.direction === "offramp" || query.direction === "off") {
@@ -2232,6 +2248,7 @@ Returns the synthetic of the payment once the server executed it, or \`FAILED\` 
         },
       }),
       vValidator("json", ExternalAccountInput, validatorHook()),
+                      "not available",
       async (c) => {
         const { credentialId } = c.req.valid("cookie");
         const credential = await database.query.credentials.findFirst({
@@ -2256,6 +2273,7 @@ Returns the synthetic of the payment once the server executed it, or \`FAILED\` 
               externalAccount.id,
               externalAccount.currency,
               payload.currency === "USD" ? payload.rail : undefined,
+        if (await isBlocked(redis, credential.bridgeId)) return c.json({ code: "not available" }, 400);
               payload.reference,
             )
             .catch(async (error: unknown) => {

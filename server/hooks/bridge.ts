@@ -39,6 +39,7 @@ import { Address, Hash } from "@exactly/common/validation";
 import { credentials, transactions } from "../database/schema";
 import t, { f } from "../i18n";
 import bodyLimit from "../middleware/body-limit";
+import { block } from "../utils/bridge-block";
 import { emit } from "../utils/events";
 import { bridgeCurrencies, publicKey } from "../utils/ramps/bridge";
 import { Amount } from "../utils/ramps/manteca";
@@ -87,6 +88,7 @@ export default function hook({
       "exa.reasons": customer?.reasonCodes,
     });
     if (level !== "very_high") return;
+    await block(redis, bridgeId);
     const virtualAccounts = await bridge.deactivateVirtualAccounts(bridgeId);
     const blocked =
       virtualAccounts.length > 0 && virtualAccounts.every((virtualAccount) => virtualAccount.status === "deactivated");

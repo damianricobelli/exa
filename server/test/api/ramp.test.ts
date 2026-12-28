@@ -62,6 +62,7 @@ import { Address, type Hex } from "@exactly/common/validation";
 import route from "../../api/ramp";
 import database, { credentials, transactions } from "../../database";
 import authenticate from "../../middleware/auth";
+import { block } from "../../utils/bridge-block";
 import createPersona, {
   ADDRESS_TEMPLATE,
   MANTECA_TEMPLATE_EXTRA_FIELDS,
@@ -1657,6 +1658,29 @@ describe("ramp api", () => {
 
       describe("offramp", () => {
         it("returns 400 when bridgeId is missing", async () => {
+      it.each([{}, { direction: "off" as const, externalAccountId: "ext-acc-1" }])(
+        "answers not available to a blocked customer with %o",
+        async (query) => {
+          await block(redis, "bridge-customer-123");
+          onTestFinished(async () => {
+            await redis.del("bridge:blocked:bridge-customer-123");
+          });
+          vi.spyOn(bridge, "getCustomer").mockResolvedValue(bridgeCustomer);
+          const getDepositDetails = vi.spyOn(bridge, "getDepositDetails");
+          const getOfframpDepositDetails = vi.spyOn(bridge, "getOfframpDepositDetails");
+
+          const response = await appClient.quote.$get(
+            { query: { provider: "bridge", currency: "USD", ...query } },
+            { headers: { "test-credential-id": "ramp-bridge" } },
+          );
+
+          expect(response.status).toBe(400);
+          await expect(response.json()).resolves.toStrictEqual({ code: "not available" });
+          expect(getDepositDetails).not.toHaveBeenCalled();
+          expect(getOfframpDepositDetails).not.toHaveBeenCalled();
+        },
+      );
+
           const response = await appClient.quote.$get(
             {
               query: {
@@ -9281,6 +9305,24 @@ describe("ramp api", () => {
 
     it("forwards the wire rail and reference to the offramp transfer", async () => {
       vi.spyOn(bridge, "getCustomer").mockResolvedValue(bridgeCustomer);
+    it("answers not available to a blocked customer", async () => {
+      await block(redis, "bridge-customer-123");
+      onTestFinished(async () => {
+        await redis.del("bridge:blocked:bridge-customer-123");
+      });
+      vi.spyOn(bridge, "getCustomer").mockResolvedValue(bridgeCustomer);
+      const createSpy = vi.spyOn(bridge, "createExternalAccount");
+
+      const response = await appClient["external-account"].$post(
+        { json: input },
+        { headers: { "test-credential-id": "ramp-bridge" } },
+      );
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toStrictEqual({ code: "not available" });
+      expect(createSpy).not.toHaveBeenCalled();
+    });
+
       vi.spyOn(bridge, "createExternalAccount").mockResolvedValue(externalAccount);
       const transferSpy = vi.spyOn(bridge, "createOfframpTransfer").mockResolvedValue(undefined as never);
 
