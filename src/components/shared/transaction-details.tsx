@@ -16,11 +16,13 @@ import reportError from "../../utils/report-error";
 export default function TransactionDetails({
   chainId = chain.id,
   children,
+  destination,
   fee,
   hash,
 }: {
   chainId?: number;
   children?: React.ReactNode;
+  destination?: string;
   fee?: string;
   hash?: string;
 }) {
@@ -31,13 +33,17 @@ export default function TransactionDetails({
   const [now] = useState(Date.now);
   const { data: chains } = useQuery(lifiChainsOptions);
   const found = chains?.find((item) => item.id === chainId);
+  const network = chainId === chain.id ? chain.name : (found?.name ?? String(chainId));
   const explorer =
     chainId === chain.id ? chain.blockExplorers?.default.url : found?.metamask.blockExplorerUrls[0]?.replace(/\/$/, "");
   return (
     <View>
       {children}
       <Term label={t("Network fee")} value={fee ?? t("Free")} />
-      <Term label={t("Network")} value={chainId === chain.id ? chain.name : (found?.name ?? String(chainId))} />
+      <Term
+        label={t("Network")}
+        value={destination ? t("{{from}} to {{to}}", { from: network, to: destination }) : network}
+      />
       <Term label={t("Date")} value={formatMoment(now, language)} />
       {hash && (
         <Term

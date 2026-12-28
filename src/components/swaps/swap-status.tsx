@@ -116,7 +116,7 @@ export default function SwapStatus({
           delivery={{ state: "todo", title: t("{{amount}} in your account", { amount: to }) }}
         />
       )}
-      {state === "done" && <TransactionDetails chainId={chainId} fee={fee} hash={hash} />}
+      {state === "done" && <TransactionDetails chainId={chainId} destination={network} fee={fee} hash={hash} />}
     </StatusView>
   );
 }

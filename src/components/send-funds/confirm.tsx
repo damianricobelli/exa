@@ -1727,6 +1727,7 @@ export default function Confirm({
         <TransactionDetails
           hash={execution?.hash ?? hash}
           chainId={payChain}
+          destination={destinationChain === payChain ? undefined : networkName}
           fee={
             ownerSent
               ? t("Paid by your wallet")
