@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { useRouter } from "expo-router";
 
+import { byCurrency } from "../../utils/currencies";
 import useBusiness from "../../utils/use-business";
 import useIsBusiness from "../../utils/use-is-business";
 import useRampProviders from "../../utils/use-ramp-providers";
@@ -18,13 +19,14 @@ export default function Receive({ fresh = false }: { fresh?: boolean }) {
   const business = useIsBusiness();
   const { transfers } = useBusiness();
   const setup = business && transfers !== "completed";
-  const banks = (["manteca", "bridge"] as const)
+  const banks = (["bridge", "manteca"] as const)
     .flatMap((provider) =>
       (providers?.[provider].on.currencies ?? []).flatMap((currency) =>
         typeof currency === "string" ? [{ currency, provider, status: providers?.[provider].status }] : [],
       ),
     )
     .filter(({ currency }, index, all) => all.findIndex((other) => other.currency === currency) === index)
+    .sort((a, b) => byCurrency(a.currency, b.currency))
     .slice(0, 3);
 
   return (
