@@ -1,50 +1,17 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
 - runFlow: { file: tap-aria.yaml, env: { aria: Home } }
-- assertVisible: Hi, Test
-- runFlow:
-    when: { true: "${maestro.platform != 'web'}" }
-    commands: [{ assertVisible: Settings }]
-- runFlow:
-    when: { platform: web }
-    commands: [{ assertVisible: { id: Settings } }]
+- assertVisible: 'Up to \$[\d,.]+'
 - runFlow: { file: tap-aria.yaml, env: { aria: Hide sensitive } }
-- assertVisible: Good (morning|afternoon|evening)!
-- runFlow:
-    when: { true: "${maestro.platform != 'web'}" }
-    commands:
-      - assertNotVisible:
-          text: \$[\s\d,.\xa0]+
-          below: Portfolio
-- runFlow:
-    when: { platform: web }
-    commands:
-      - assertNotVisible:
-          id: \$[\s\d,.\xa0]+
+- assertNotVisible: '\$[\d,.]+'
 - runFlow: { file: tap-aria.yaml, env: { aria: Show sensitive } }
-- assertVisible: Hi, Test
-- runFlow:
-    when: { true: "${maestro.platform != 'web'}" }
-    commands:
-      - assertVisible:
-          text: \$[\s\d,.\xa0]+
-          below: Portfolio
-- runFlow:
-    when: { platform: web }
-    commands:
-      - assertVisible:
-          id: \$[\s\d,.\xa0]+
 - runFlow: read-portfolio.yaml
 - assertTrue: ${output.portfolio > 0}
-- assertVisible: Deposit
 - assertVisible: Send
+- assertVisible: Deposit
 - assertVisible: Swap
 - assertVisible: Borrow
-- runFlow: { file: scroll-to.yaml, env: { element: Upcoming payments } }
-- runFlow: { file: scroll-to.yaml, env: { element: Latest activity, offset: 1 } }
-- assertNotVisible: No activity yet
+- runFlow: { file: scroll-to.yaml, env: { element: View all, center: true } }
 - tapOn: View all
+- assertVisible: Received
 - runFlow: { file: tap-aria.yaml, env: { aria: Home } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
-- waitForAnimationToEnd
-- assertVisible: Portfolio

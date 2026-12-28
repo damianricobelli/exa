@@ -1,12 +1,8 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
-- tapOn: Borrow
-- tapOn: Choose an amount
-- runFlow: { file: tap-aria.yaml, env: { aria: Amount } }
-- inputText: "0.000001"
-- pressKey: enter
-- tapOn: Continue
-- assertVisible: { text: Amount too small, rightOf: "2 installments of", below: "1 installment of" }
-- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Borrow } }
+- runFlow: { file: enter-amount.yaml, env: { amount: "0.01" } }
+- tapOn: You repay
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }

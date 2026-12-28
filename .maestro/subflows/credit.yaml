@@ -1,10 +1,7 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
-- runFlow:
-    file: borrow.yaml
-    env: { amount: "69", installments: "4", requests: "true" }
+- runFlow: { file: borrow.yaml, env: { amount: "69", installments: "4", requests: "true" } }
 - runFlow: rollover.yaml
-- runFlow: { file: tap-aria.yaml, env: { aria: Payments } }
-- runFlow: { file: repay.yaml, env: { amount: "13", sheet: "true", queued: ETH } }
+- runFlow: { file: repay.yaml, env: { amount: "13" } }
 - runFlow: { file: repay.yaml, env: { market: ETH } }
 - runFlow: assert-payments.yaml

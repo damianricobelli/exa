@@ -1,21 +1,18 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
-- tapOn: { text: Send, enabled: true }
-- tapOn: { text: Bank transfers, enabled: true }
-- tapOn: Pesos
-- tapOn: CBU, CVU or alias
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Send } }
+- tapOn: New account
+- tapOn: Account in pesos
+- runFlow: { file: tap-aria.yaml, env: { aria: "CBU, CVU or alias" } }
 - inputText: test.exa
-- hideKeyboard
 - runFlow: { file: tap-aria.yaml, env: { aria: USER TEST } }
-- tapOn: { text: "4", index: 0 }
-- tapOn: { text: "2", index: 0 }
-- repeat:
-    times: 2
-    commands: [{ tapOn: { text: "0", index: 0 } }]
+- runFlow: { file: enter-amount.yaml, env: { amount: "4200" } }
 - tapOn: { text: Review transfer, enabled: true }
-- tapOn: { text: Send ARS, enabled: true }
-- assertVisible: On its way
-- runScript:
-    file: ../dist/hook-proposals.js
-    env: { account: "${output.account}", amount: "3", manteca: "true" }
-- tapOn: Close
+- assertVisible: USER TEST receives
+- assertVisible: "0070123430000056781234"
+- tapOn: Send ARS.4,200
+- runFlow: sign.yaml
+- extendedWaitUntil: { visible: USER TEST received ARS.*, timeout: 30000 }
+- assertVisible: Paid to the bank
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }

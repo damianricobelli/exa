@@ -1,9 +1,11 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
+- runFlow: { file: scroll-to.yaml, env: { element: Swap, center: true } }
 - runFlow: { file: tap-aria.yaml, env: { aria: Swap } }
 - tapOn: { id: Select token, index: 0 }
-- assertVisible: { text: USDC, below: Search by token name or address }
-- tapOn: Search by token name or address
+- assertVisible: Choose what you pay
+- assertVisible: { text: USDC, below: Choose what you pay }
+- runFlow: { file: tap-aria.yaml, env: { aria: "Name, symbol or address" } }
 - inputText: weth
 - assertVisible: No tokens found
 - runFlow: { file: tap-aria.yaml, env: { aria: Close } }

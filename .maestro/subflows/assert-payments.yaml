@@ -1,39 +1,19 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
-- assertVisible: Total outstanding
-- assertVisible:
-    text: \$[\s\d,.\xa0]+
-    below: Total outstanding
-- assertVisible: in \d+ payments?
-- runFlow: { file: tap-aria.yaml, env: { aria: Hide sensitive } }
-- assertNotVisible:
-    text: \$[\s\d,.\xa0]+
-    below: Total outstanding
-- runFlow: { file: tap-aria.yaml, env: { aria: Show sensitive } }
-- assertVisible:
-    text: \$[\s\d,.\xa0]+
-    below: Total outstanding
-- assertVisible: { text: Pay, leftOf: Rollover }
-- assertVisible: Rollover
-- assertVisible: View statement
-- runFlow: { file: tap-aria.yaml, env: { aria: Total outstanding info } }
-- assertVisible: This total includes all your purchases, loans, interest, and any applicable late fees.
-- tapOn: Got it!
-- runFlow: { file: tap-aria.yaml, env: { aria: Payment info } }
-- assertVisible: You can repay early and save on interest. The final amount updates automatically before you confirm.
-- tapOn: Close
-- tapOn: View statement
-- tapOn: Export
+- runFlow: open-payments.yaml
+- assertVisible: { text: '\$[\d,.]+', above: Total of .* }
+- assertVisible: You pay them yourself before each date\. There's no automatic debit\.
+- tapOn: Statement
+- runFlow: { file: tap-aria.yaml, env: { aria: Export } }
 - tapOn: Copy as plain text
-- tapOn: Export
+- runFlow: { file: tap-aria.yaml, env: { aria: Export } }
 - tapOn: Copy as a table
 - runFlow:
     when: { platform: web }
     commands:
-      - tapOn: Export
+      - runFlow: { file: tap-aria.yaml, env: { aria: Export } }
       - evalScript: ${output.downloadStart = Date.now()}
       - tapOn: Download PDF
       - assertTrue: '${http.get("http://localhost:3000/e2e/download?since=" + output.downloadStart).ok}'
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
-- waitForAnimationToEnd
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }

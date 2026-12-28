@@ -1,6 +1,9 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
 - runFlow:
-    file: copy-aria.yaml
-    env: { aria: "^(US)?\\$[\\s\\d,.\\xa0]+$" }
+    when: { true: "${maestro.platform != 'web'}" }
+    commands: [{ copyTextFrom: "Your money, .*" }]
+- runFlow:
+    when: { platform: web }
+    commands: [{ copyTextFrom: { text: '\$[\d,.]+', childOf: { id: "Your money, .*" } } }]
 - evalScript: ${output.portfolio = Number(maestro.copiedText.replace(/\D/g, "")) / 100}

@@ -1,38 +1,29 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
-- tapOn: Manage portfolio
-- assertVisible: Collateral assets
+- runFlow: { file: scroll-to.yaml, env: { element: See all, center: true } }
+- runFlow: { file: tap-aria.yaml, env: { aria: "Your money, See all" } }
 - tapOn: Collateral
-- assertVisible: USDC
-- assertNotVisible: Collateral assets
+- assertVisible: They also work as collateral
 - tapOn: Stocks
-- assertVisible: You don't hold any tokenized stocks yet.
-- assertNotVisible: USDC
+- assertVisible: You don't have assets here yet
+- assertNotVisible: Dollars \(USDC\)
 - tapOn: All
-- assertVisible: Collateral assets
-- tapOn: USDC
-- runFlow: { file: scroll-to.yaml, env: { element: Sell } }
-- assertVisible: Buy
-- runFlow: { file: tap-aria.yaml, env: { aria: Sell } }
-- assertVisible: Swaps
+- runFlow: { file: scroll-to.yaml, env: { element: 'Dollars \(USDC\)', center: true } }
+- tapOn: Dollars \(USDC\)
+- assertVisible: It's your card's currency and backs your installments\.
+- runFlow: { file: tap-aria.yaml, env: { aria: Swap } }
+- assertVisible: You pay
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
-- assertVisible: Sell
 - runFlow: { file: tap-aria.yaml, env: { aria: Send } }
-- runFlow:
-    when: { true: "${!output.sendSpotlight}" }
-    commands:
-      - runFlow: { file: tap-aria.yaml, env: { aria: Dismiss } }
-      - evalScript: ${output.sendSpotlight = true}
-- assertVisible: Send to
+- assertVisible: New account
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
-- runFlow: { file: scroll-to.yaml, env: { element: Balance } }
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
-- runFlow: { file: scroll-to.yaml, env: { element: ETH } }
-- tapOn: ETH
-- assertVisible: "\\+\\$100\\.00 \\(\\+4\\.17%\\)"
-- runFlow: { file: scroll-to.yaml, env: { element: 1M } }
-- tapOn: 1M
-- assertVisible: "\\+\\$200\\.00 \\(\\+8\\.70%\\)"
+- runFlow: { file: scroll-to.yaml, env: { element: Ether, center: true } }
+- tapOn: Ether
+- runFlow: { file: scroll-to.yaml, env: { element: 1 day, center: true } }
+- tapOn: 1 day
+- assertVisible: .*\+4\.17%
+- tapOn: 1 month
+- assertVisible: .*\+8\.70%
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
-- assertVisible: Collateral assets
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }

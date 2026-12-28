@@ -1,0 +1,6 @@
+appId: ${APP_ID ?? "app.exactly"}
+---
+- assertTrue: ${field && value}
+- runFlow: { file: scroll-to.yaml, env: { element: "${field}", center: true } }
+- runFlow: { file: tap-aria.yaml, env: { aria: "^${field}$" } }
+- inputText: "${value}"

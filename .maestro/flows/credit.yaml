@@ -11,21 +11,10 @@ env:
     env: { asset: ETH, to: "${output.account}", amount: "0.1" }
 - runFlow: ../subflows/verify-identity.yaml
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Card } }
-- tapOn: Card details
-- assertVisible: Activate your new Exa Card
-- waitForAnimationToEnd
-- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Accept and enable card } }
-- tapOn: Accept and enable card
-- assertVisible: Manually add your card to Apple Pay & Google Pay to make contactless payments.
-- tapOn: Close
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
-- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Later in 1, center: true } }
-- tapOn: Later in 1
-- tapOn: { text: Close, below: How installment repayment works }
-- assertVisible: Credit limit
-- tapOn: Later in 1
-- tapOn: { text: "3", below: Set installments }
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
+- tapOn: Activate card
+- tapOn: Accept and activate card
+- assertVisible: Add these details to Apple Pay or Google Pay to pay with your phone.
+- runFlow: { file: ../subflows/pay-in-installments.yaml, env: { installments: "3" } }
 - runScript:
     file: ../dist/purchase.js
     env: { merchant: Coffee Shop, amount: "90", installments: "3", credentialId: "${output.credential}" }

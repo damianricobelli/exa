@@ -16,7 +16,7 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow: hide-devtools.yaml
 - runFlow: sign-in.yaml
 - runFlow: dismiss-notifications.yaml
-- assertVisible: ${landing ?? "Good (morning|afternoon|evening)!"}
+- assertVisible: ${landing ?? "Deposit"}
 - runFlow: { when: { true: "${!landing}" }, file: get-account.yaml }
 - runFlow:
     when: { true: "${!!ref && maestro.platform == 'web'}" }

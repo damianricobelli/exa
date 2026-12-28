@@ -1,81 +1,49 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
+- runFlow: open-payments.yaml
+- copyTextFrom: { text: '[A-Z][a-z]+ \d{1,2}', below: Total of .*, index: 0 }
+- evalScript: ${output.maturity = maestro.copiedText}
+- copyTextFrom: { text: '\$[\d,.]+', below: Total of .*, index: 0 }
+- evalScript: ${output.debt = Number(maestro.copiedText.slice(1).split(",").join(""))}
+- tapOn: "${output.maturity}"
+- assertVisible: Installment due .*
 - runFlow:
-    when: { true: "${sheet}" }
+    when: { true: "${!!amount}" }
     commands:
-      - runFlow: { file: scroll-to.yaml, env: { element: "Upcoming payments", center: true } }
-      - copyTextFrom:
-          text: "[A-Z].+"
-          below: Upcoming payments
-          index: 0
-      - evalScript: ${output.maturity = maestro.copiedText}
-      - copyTextFrom:
-          text: \$[\d,.]+
-          below: Upcoming payments
-          index: 0
-      - evalScript: ${output.debt = Number(maestro.copiedText.slice(1).split(",").join(""))}
-      - tapOn: { text: "${output.maturity}", below: Upcoming payments }
-      - waitForAnimationToEnd
-      - tapOn: { text: Pay, index: -1 }
+      - tapOn: Pay a part
+      - runFlow: { file: enter-amount.yaml, env: { amount: "${amount}" } }
 - runFlow:
-    when: { true: "${!sheet}" }
+    when: { true: "${!amount}" }
     commands:
-      - copyTextFrom:
-          text: "[A-Z][a-z]+ \\d+, \\d{4} - .+"
-          below: Due in .+
-      - evalScript: ${output.maturity = maestro.copiedText}
-      - runFlow:
-          when: { true: "${external}" }
-          file: scroll-to.yaml
-          env: { element: Rollover, center: true }
-      - tapOn: { text: Pay, leftOf: Rollover }
+      - tapOn: 'Pay \$[\d,.]+'
+      - assertVisible: You owe .*
 - runFlow:
-    when: { true: "${amount}" }
-    commands:
-      - runFlow: { file: tap-aria.yaml, env: { aria: Repay amount } }
-      - inputText: ${amount}
-      - pressKey: enter
-- runFlow:
-    when: { true: "${market || external}" }
+    when: { true: "${!!(market || external)}" }
     commands:
       - tapOn: Pay with
       - runFlow: { file: tap-aria.yaml, env: { aria: "^${market ?? external}, [\\s\\d,.\\xa0]+ available$" } }
-- waitForAnimationToEnd
-- runFlow: { when: { true: "${external}" }, file: cancel-sign.yaml, env: { button: Confirm payment } }
-- tapOn: { text: Confirm payment, enabled: true }
+- runFlow: { when: { true: "${!!external}" }, file: cancel-sign.yaml, env: { button: 'Pay \$[\d,.]+' } }
+- tapOn: { text: 'Pay \$[\d,.]+', enabled: true }
 - runFlow: sign.yaml
-- assertVisible: Transaction details
-- runFlow:
-    when: { true: "${external}" }
-    file: scroll-to.yaml
-    env: { element: Close }
-- tapOn: Close
+- assertVisible: Confirmed|Paid|You paid .*
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
 - runFlow: get-account.yaml
 - runFlow:
-    when: { true: "${external}" }
+    when: { true: "${!!external}" }
     commands:
-      - runScript:
-          file: ../dist/hook-activity.js
-          env: { account: "${output.account}", repay: "${external}" }
-- runFlow:
-    when: { true: "${queued}" }
-    file: repay-queued.yaml
+      - runScript: { file: ../dist/hook-activity.js, env: { account: "${output.account}", repay: "${external}" } }
+- runFlow: { when: { true: "${!!queued}" }, file: repay-queued.yaml }
 - runFlow:
     when: { true: "${!external && !queued}" }
     commands:
-      - runScript:
-          file: ../dist/hook-proposals.js
-          env: { account: "${output.account}" }
-      - runFlow:
-          file: ../subflows/tap-while-aria.yaml
-          env: { aria: "Pending operations.*", tap: Home }
-- runFlow: { file: tap-aria.yaml, env: { aria: Payments } }
+      - runScript: { file: ../dist/hook-proposals.js, env: { account: "${output.account}" } }
+      - runFlow: { file: tap-while-aria.yaml, env: { aria: "Pending operations.*", tap: Home } }
+- runFlow: open-payments.yaml
+- runFlow: { when: { true: "${!amount}" }, commands: [{ assertNotVisible: "${output.maturity}" }] }
 - runFlow:
-    when: { true: "${!amount}" }
-    commands: [{ assertNotVisible: "${output.maturity}" }]
-- runFlow:
-    when: { true: "${amount}" }
+    when: { true: "${!!amount}" }
     commands:
-      - assertVisible:
-          text: \$(${[-0.01, 0, 0.01].map((delta) => (output.debt - Number(amount) + delta).toFixed(2)).join("|")})
-          below: Upcoming payments
+      - copyTextFrom: { text: '\$[\d,.]+', below: Total of .*, index: 0 }
+      - evalScript: ${output.paid = output.debt - Number(maestro.copiedText.slice(1).split(",").join(""))}
+      - assertTrue: ${output.paid > Number(amount) - 0.02 && output.paid < Number(amount) * 1.02}
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }

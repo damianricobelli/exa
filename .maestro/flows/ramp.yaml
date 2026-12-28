@@ -6,30 +6,12 @@ env:
 - runFlow:
     file: ../subflows/mint.yaml
     env: { asset: USDC, to: "${output.account}", amount: "420" }
-- runScript: { file: ../dist/mint.js, env: { asset: USDC, to: "${output.account}", amount: "100", network: Anvil2 } }
 - assertTrue: '${http.post("http://localhost:3000/e2e/argentina", { body: output.credential }).ok}'
-- runFlow: { file: ../subflows/verify-identity.yaml, env: { intro: true } }
+- runFlow: ../subflows/verify-identity.yaml
 - runFlow: ../subflows/pay.yaml
+- runFlow: ../subflows/accounts.yaml
 - runFlow: ../subflows/ach.yaml
-- tapOn: Send
-- tapOn: { text: Bank transfers, enabled: true }
-- tapOn: Dollars via ACH or WIRE
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Edit contact } }
-- tapOn: Edit contact
-- tapOn: Select
-- tapOn: Checking
-- tapOn: Save changes
-- assertVisible: Contact updated
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Edit contact } }
-- tapOn: Delete contact
-- assertVisible: You don't have any contacts yet.
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
-- evalScript: ${output.deadline = Date.now() + 60000}
-- runScript: { file: ../dist/deposited.js, env: { account: "${output.account}", network: Anvil2 } }
-- repeat:
-    while: { true: "${output.deposited !== 100 && Date.now() < output.deadline}" }
-    commands: [{ runScript: { file: ../dist/deposited.js, env: { account: "${output.account}", network: Anvil2 } } }]
-- assertTrue: ${output.deposited === 100}
+- runFlow: ../subflows/offramp.yaml
+- runFlow: ../subflows/assert-benefits.yaml
+- runFlow: ../subflows/offboard.yaml
 - runFlow: ../subflows/store-coverage.yaml

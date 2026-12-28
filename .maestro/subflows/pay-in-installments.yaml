@@ -1,0 +1,15 @@
+appId: ${APP_ID ?? "app.exactly"}
+---
+- assertTrue: ${installments}
+- runFlow: { file: tap-aria.yaml, env: { aria: Card } }
+- tapOn: Next purchases
+- assertVisible: Example with a purchase of
+- tapOn: "${installments} installments of .*"
+- runFlow:
+    when: { true: "${!output.reminded}" }
+    commands:
+      - tapOn: I understand, pay in installments
+      - evalScript: ${output.reminded = true}
+- assertVisible: First due .*
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- assertVisible: In ${installments} installments

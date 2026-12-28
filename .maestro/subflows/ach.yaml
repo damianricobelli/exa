@@ -1,65 +1,37 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
 - runFlow: { file: tap-aria.yaml, env: { aria: Home } }
-- tapOn: { text: Send, enabled: true }
-- tapOn: { text: Bank transfers, enabled: true }
-- tapOn: Dollars via ACH or WIRE
+- runFlow: { file: tap-aria.yaml, env: { aria: Send } }
+- tapOn: New account
+- tapOn: Account in dollars
+- runFlow: { when: { visible: Accept and open account }, commands: [{ tapOn: Accept and open account }] }
 - runFlow:
     when: { true: "${!output.bridge}" }
     commands:
-      - assertVisible: Send USD using your USDC
-      - tapOn: Continue
-      - tapOn: { text: Accept and continue, enabled: true }
-      - tapOn: Continue
+      - extendedWaitUntil: { visible: Complete details, timeout: 30000 }
+      - tapOn: Complete details
       - tapOn: Submit
-- tapOn: Transfer to a new beneficiary
-- runFlow: { file: tap-aria.yaml, env: { aria: More info } }
-- assertVisible: How your money is sent\. .+
-- tapOn: Got it!
-- tapOn: ACH
-- tapOn: Continue
-- tapOn: Enter beneficiary's full name
-- inputText: Ann
-- pressKey: enter
-- tapOn: Enter address
-- inputText: 1 Elm
-- pressKey: enter
-- tapOn: Enter city
-- inputText: Rye
-- pressKey: enter
-- swipe: { from: City, direction: UP }
-- tapOn: Select country
-- tapOn: Search
-- inputText: of am
-- pressKey: enter
-- tapOn: United States of America
-- tapOn: Select state
-- tapOn: Search
+- runFlow: { file: fill.yaml, env: { field: "Account holder", value: "Ann" } }
+- runFlow: { file: fill.yaml, env: { field: "Routing number", value: "021000021" } }
+- runFlow: { file: fill.yaml, env: { field: "Account number", value: "1234" } }
+- runFlow: { file: fill.yaml, env: { field: "Bank", value: "Bank" } }
+- runFlow: { file: fill.yaml, env: { field: "Address", value: "1 Elm" } }
+- runFlow: { file: fill.yaml, env: { field: "City", value: "Rye" } }
+- runFlow: { file: scroll-to.yaml, env: { element: State, center: true } }
+- runFlow: { file: tap-aria.yaml, env: { aria: State } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Search } }
 - inputText: yo
-- pressKey: enter
 - tapOn: New York
-- tapOn: Enter zip code
-- inputText: "10580"
-- tapOn: Continue
-- tapOn: Enter beneficiary's account number
-- inputText: "1234"
-- pressKey: enter
-- tapOn: Enter beneficiary's routing number
-- inputText: "021000021"
-- pressKey: enter
-- tapOn: Enter bank name
-- inputText: Bank
-- pressKey: enter
-- tapOn: Continue
-- assertVisible: How much do you want to send?
-- tapOn: "0.00"
-- inputText: "69"
-- pressKey: enter
-- tapOn: { text: Continue, enabled: true }
-- assertVisible: Review and confirm
-- tapOn: { text: Confirm and send, enabled: true }
+- runFlow: { file: fill.yaml, env: { field: "Postal code", value: "10580" } }
+- tapOn: { text: Save account, enabled: true }
+- assertVisible: "Arrives: 1-2 business days"
+- runFlow: { file: enter-amount.yaml, env: { amount: "69" } }
+- tapOn: { text: Review transfer, enabled: true }
+- assertVisible: Ann receives
+- assertVisible: "021000021"
+- tapOn: Send \$69
 - runFlow: sign.yaml
-- assertVisible: Sent to .*
+- assertVisible: Sending|On its way to the bank
 - runFlow: get-account.yaml
 - runScript:
     file: ../dist/hook-proposals.js
@@ -68,6 +40,8 @@ appId: ${APP_ID ?? "app.exactly"}
       amount: "69"
       beneficiary: >-
         { "currency": "USD", "accountOwnerName": "Ann", "accountNumber": "1234", "routingNumber": "021000021",
+        "checkingOrSavings": "checking",
         "bankName": "Bank", "address": { "streetLine1": "1 Elm", "city": "Rye", "state": "NY",
         "postalCode": "10580", "country": "USA" }, "rail": "ach" }
-- tapOn: Close
+- extendedWaitUntil: { visible: On its way to the bank, timeout: 30000 }
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }

@@ -7,63 +7,34 @@ appId: ${APP_ID ?? "app.exactly"}
 - runScript: { file: ../dist/downgrade-plugin.js, env: { account: "${output.account}" } }
 - runScript: { file: ../dist/install-plugin.js, env: { account: "${output.account}" } }
 - runFlow: { file: tap-aria.yaml, env: { aria: Card } }
-- assertVisible: My Exa Card
-- assertVisible: Upgrade account now
+- assertVisible: An account upgrade is required.*
 - runFlow: { file: tap-aria.yaml, env: { aria: Home } }
 - runFlow:
     file: send.yaml
-    env:
-      { asset: USDC, network: Anvil, to: "0x000000000000000000000000000000000000dEaD", amount: "${max ? 'max' : '69'}" }
+    env: { to: "0x000000000000000000000000000000000000dEaD", amount: "${max ? 'max' : '69'}" }
 - runFlow: { file: tap-aria.yaml, env: { aria: Card } }
-- assertVisible: My Exa Card
-- tapOn: Upgrade account now
+- tapOn: An account upgrade is required.*
 - runFlow: sign.yaml
 - runScript: { file: ../dist/await-upgrade.js, env: { account: "${output.account}" } }
+- assertNotVisible: An account upgrade is required.*
 - runFlow: { file: tap-aria.yaml, env: { aria: Home } }
 - runFlow:
     when: { true: "${!!max}" }
     commands: [{ runFlow: { file: mint.yaml, env: { asset: USDC, to: "${output.account}", amount: "420" } } }]
-- tapOn: Send
-- tapOn: Digital assets
-- assertVisible: Send to
-- tapOn: Enter ENS or wallet address
+- runFlow: { file: tap-aria.yaml, env: { aria: Send } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Recipient } }
 - inputText: dead.test
-- hideKeyboard
-- tapOn: { text: Continue, enabled: true }
-- runFlow: { file: tap-aria.yaml, env: { aria: Select network } }
-- tapOn: { text: Anvil, below: All networks }
-- tapOn: Search assets
-- inputText: USDC
-- runFlow: { file: tap-aria.yaml, env: { aria: "^USDC, [\\s\\d,.\\xa0]+ available$" } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Amount } }
-- runFlow:
-    when: { true: "${!!max}" }
-    commands: [{ tapOn: MAX }]
-- runFlow:
-    when: { true: "${!max}" }
-    commands: [{ inputText: "69" }]
-- tapOn: "^Send .+ on .+$"
-- tapOn: Review
-- assertVisible: You recently sent this amount to this address. Check your activity before sending it again.
+- tapOn: 0x0000.*dEaD
+- runFlow: { when: { true: "${!!max}" }, commands: [{ tapOn: Use all }] }
+- runFlow: { when: { true: "${!max}" }, file: enter-amount.yaml, env: { amount: "69" } }
+- tapOn: { text: Review transfer, enabled: true }
+- assertVisible: You recently sent this amount to this address\. Check your activity before sending it again\.
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
-- assertVisible: Send to
-- runFlow: { file: tap-aria.yaml, env: { aria: Clear } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Edit contact } }
-- assertVisible: Delete contact
-- runFlow: { file: tap-aria.yaml, env: { aria: Delete contact } }
-- assertNotVisible: Contacts
-- runFlow: { file: tap-aria.yaml, env: { aria: Send settings } }
-- tapOn: Advanced mode
-- tapOn: Close
-- evalScript: ${output.advanced = true}
-- runFlow: { file: tap-aria.yaml, env: { aria: "0x000000000000000000000000000000000000dEaD" } }
-- assertVisible: Select asset to send
-- runFlow: { file: tap-aria.yaml, env: { aria: "^EXA on .+$" } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
-- assertVisible: Select asset to send
-- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
-- assertVisible: Send to
-- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Clear search } }
+- runFlow: { file: tap-aria.yaml, env: { aria: See 0x0000.* } }
+- assertVisible: Crypto on Anvil
+- tapOn: Delete contact
+- assertVisible: Contact deleted
+- assertVisible: You don't have contacts yet
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }

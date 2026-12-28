@@ -12,6 +12,8 @@ env:
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
 - tapOn: Switch now
 - tapOn: Switch to Signature
-- tapOn: Activate new Exa Card
+- tapOn: Activate card
+- tapOn: Accept and activate card
+- assertVisible: 4\d{3}( \d{4}){3}
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
 - runFlow: ../subflows/store-coverage.yaml

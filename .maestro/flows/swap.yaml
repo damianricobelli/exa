@@ -6,24 +6,23 @@ env:
 - openLink: ${APP_ID}/missing
 - tapOn: Go home
 - assertTrue: '${http.post("http://localhost:3000/e2e/expiry", { body: output.credential }).ok}'
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Settings } }
-- tapOn: Logout
-- swipe: { start: "40%,30%", end: "10%,30%" }
-- tapOn: Create new account
-- tapOn: Learn more about passkeys
-- tapOn: Close
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
-- runFlow: { file: ../subflows/cancel-sign.yaml, env: { button: I already have an account } }
-- tapOn: I already have an account
-- assertVisible: Good (morning|afternoon|evening)!
+- runFlow: ../subflows/logout.yaml
+- tapOn: Create account
+- tapOn: How it works
+- assertVisible: How your passkey works
+- tapOn: Got it
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/cancel-sign.yaml, env: { button: Sign in with passkey } }
+- extendedWaitUntil: { notVisible: Authentication cancelled, timeout: 10000 }
+- tapOn: Sign in with passkey
+- assertVisible: Start using Exa
 - assertTrue: '${http.post("http://localhost:3000/e2e/hold", { body: output.credential }).ok}'
 - runFlow:
     file: ../subflows/poll.yaml
     env: { until: 'http.get("http://localhost:3000/e2e/hold?credential=" + encodeURIComponent(output.credential)).ok' }
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Settings } }
-- tapOn: Logout
+- runFlow: ../subflows/logout.yaml
 - runFlow: ../subflows/sign-in.yaml
-- assertVisible: Good (morning|afternoon|evening)!
+- assertVisible: Start using Exa
 - assertTrue: '${http.post("http://localhost:3000/e2e/release", { body: output.credential }).ok}'
 - evalScript: ${output.previous = output.credential; output.account = undefined}
 - runFlow: ../subflows/get-account.yaml
@@ -32,31 +31,24 @@ env:
 - openLink: ${APP_ID}/e2e/session
 - assertVisible: .*"${output.credential}".*
 - openLink: ${APP_ID}
-- runFlow:
-    file: ../subflows/mint.yaml
+- runScript:
+    file: ../dist/mint.js
     env: { asset: USDC.e, to: "${output.account}", amount: "4.004", network: Anvil2 }
 - runScript:
     file: ../dist/await-deployment.js
     env: { account: "${output.account}", network: Anvil2 }
 - assertTrue: '${JSON.parse(http.post("http://localhost:8545", { headers: { "content-type": "application/json" }, body: JSON.stringify({ method: "eth_getCode", params: [output.account, "latest"], jsonrpc: "2.0", id: 0 }) }).body).result === "0x"}'
-- assertVisible: USDC.e on Anvil2
-- runFlow: ../subflows/dismiss-sheet.yaml
-- evalScript: ${output.dismissed = "USDC.e on Anvil2"}
-- tapOn: Swap
-- tapOn: { id: Select token, index: 0 }
-- tapOn: USDC.e
-- tapOn: { id: Select token, index: 1 }
-- tapOn: { text: USDC, index: 0 }
-- tapOn: MAX
-- assertVisible: { text: "4.004", above: You receive }
-- tapOn: { text: Swap USDC.e for USDC, enabled: true }
+- extendedWaitUntil: { visible: USDC.e on Anvil2, timeout: 60000 }
+- tapOn: Convert and move to the card
+- tapOn: Max
+- assertVisible: { text: "4", below: You receive }
+- tapOn: { text: Swap 4 USDC\.e, enabled: true }
 - runScript:
     file: ../dist/bridge.js
     env: { network: Anvil2, to: "${output.account}", amount: "4.004" }
-- assertVisible: completed
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
+- extendedWaitUntil: { visible: You converted 4 USDC\.e, timeout: 60000 }
+- tapOn: Done
 - runFlow: { file: ../subflows/wait-aria-gone.yaml, env: { aria: "Pending operations.*" } }
-- extendedWaitUntil: { notVisible: ".+ arrived on Anvil", timeout: 15000 }
 - runScript: { file: ../dist/await-deployment.js, env: { account: "${output.account}" } }
 - runFlow: ../subflows/swap.yaml
 - runFlow: ../subflows/assert-onboarding.yaml

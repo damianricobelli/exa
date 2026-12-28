@@ -2,17 +2,15 @@ appId: ${APP_ID ?? "app.exactly"}
 ---
 - evalScript: ${output.first = output.account}
 - evalScript: ${output.firstPasskey = output.passkey}
-- runFlow: { file: tap-aria.yaml, env: { aria: Settings } }
-- tapOn: Logout
+- runFlow: logout.yaml
 - runFlow: { file: sign-in.yaml, env: { backup: "true" } }
 - runFlow: dismiss-notifications.yaml
-- evalScript: ${output.account = output.sendSpotlight = output.advanced = output.swapSheet = undefined}
+- evalScript: ${output.account = undefined}
 - runFlow: get-account.yaml
 - assertTrue: ${output.account !== output.first}
-- runFlow: { file: tap-aria.yaml, env: { aria: Settings } }
-- tapOn: Logout
+- runFlow: logout.yaml
 - runFlow: { file: sign-in.yaml, env: { passkey: "${output.firstPasskey}" } }
 - runFlow: dismiss-notifications.yaml
-- evalScript: ${output.account = output.sendSpotlight = output.advanced = output.swapSheet = undefined}
+- evalScript: ${output.account = undefined}
 - runFlow: get-account.yaml
 - assertTrue: ${output.account === output.first}

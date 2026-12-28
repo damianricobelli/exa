@@ -2,34 +2,36 @@ appId: ${APP_ID ?? "app.exactly"}
 ---
 - assertTrue: ${amount && !Number.isNaN(Number(amount))}
 - assertTrue: ${installments && !Number.isNaN(Number(installments))}
-- tapOn: Borrow
-- tapOn: Choose an amount
-- runFlow: { file: tap-aria.yaml, env: { aria: Amount } }
-- inputText: ${amount}
-- pressKey: enter
-- tapOn: Continue
-- tapOn: { text: "${installments + ' installment' + (installments > 1 ? 's' : '') + ' of'}", enabled: true }
-- tapOn: Continue
-- tapOn: "^[A-Z][a-z]+ \\d+, \\d{4}$"
-- tapOn: Continue
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Borrow } }
+- runFlow: { file: enter-amount.yaml, env: { amount: "${amount}" } }
+- runFlow:
+    when: { true: "${installments > 1}" }
+    commands:
+      - tapOn: You repay
+      - tapOn: "${installments} installments of .*"
+- tapOn: First installment
+- tapOn: { text: "[A-Z][a-z]+ \\d+", index: 1, enabled: true }
+- tapOn: { text: Review loan, enabled: true }
 - runFlow:
     when: { true: "${!!receiver}" }
     commands:
-      - tapOn: External address on Anvil
-      - tapOn: Enter receiver address
+      - tapOn: Receive in
+      - runFlow: { file: tap-aria.yaml, env: { aria: Another address on .+ } }
       - inputText: ${receiver}
       - hideKeyboard
-- tapOn: Review loan terms
-- tapOn: { text: "Confirm and ${receiver ? 'borrow' : 'receive'} USDC", enabled: true }
+      - tapOn: { text: Use this address, enabled: true }
+- tapOn: { text: "Borrow \\$[\\d,.]+", enabled: true }
 - runFlow: sign.yaml
-- extendedWaitUntil: { visible: Funding request sent, timeout: 180000 }
-- runFlow: get-account.yaml
+- extendedWaitUntil: { visible: Follow the loan, timeout: 180000 }
 - runFlow:
     when: { true: "${!!requests}" }
     commands:
-      - tapOn: Go to Requests
-      - assertVisible: { text: Protocol borrow, index: "${installments - 1}" }
+      - tapOn: Follow the loan
+      - assertVisible: { text: Loan, index: "${installments - 1}" }
       - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
+- runFlow: get-account.yaml
 - runScript:
     file: ../dist/hook-proposals.js
     env:
@@ -37,7 +39,6 @@ appId: ${APP_ID ?? "app.exactly"}
       count: "${installments}"
       amount: "${amount}"
       receiver: "${receiver ?? output.account}"
-- tapOn: { text: Close, below: Funding request sent }
 - runFlow:
-    file: ../subflows/tap-while-aria.yaml
+    file: tap-while-aria.yaml
     env: { aria: "Pending operations.*", tap: Home }

@@ -1,28 +1,19 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
-- waitForAnimationToEnd
-- runFlow: { file: scroll-to.yaml, env: { element: "Upcoming payments", center: true } }
-- copyTextFrom:
-    text: "[A-Z].+"
-    below: Upcoming payments
-    index: 0
+- runFlow: open-payments.yaml
+- copyTextFrom: { text: '[A-Z][a-z]+ \d{1,2}', below: Total of .*, index: 0 }
 - evalScript: ${output.maturity = maestro.copiedText}
-- tapOn: { text: "${output.maturity}", below: Upcoming payments }
-- waitForAnimationToEnd
-- tapOn: Rollover
-- tapOn: Review refinance details
-- tapOn: { text: Confirm rollover, enabled: true }
+- tapOn: "${output.maturity}"
+- tapOn: Move to the next date
+- assertVisible: New total
+- tapOn: { text: Move installment, enabled: true }
 - runFlow: sign.yaml
-- runFlow: { file: tap-aria.yaml, env: { aria: Payments } }
-- assertVisible: Processing
+- assertVisible: Moving your installment
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - runFlow: get-account.yaml
-- runScript:
-    file: ../dist/hook-proposals.js
-    env: { account: "${output.account}" }
-- runFlow:
-    file: ../subflows/tap-while-aria.yaml
-    env: { aria: "Pending operations.*", tap: Home }
-- waitForAnimationToEnd
-- runFlow: { file: scroll-to.yaml, env: { element: "Upcoming payments", center: true } }
+- runScript: { file: ../dist/hook-proposals.js, env: { account: "${output.account}" } }
+- runFlow: { file: tap-while-aria.yaml, env: { aria: "Pending operations.*", tap: Home } }
+- runFlow: open-payments.yaml
 - assertNotVisible: "${output.maturity}"
-- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }

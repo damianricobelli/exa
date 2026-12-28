@@ -8,52 +8,38 @@ env:
     env: { asset: USDC, to: "${output.account}", amount: "420" }
 - runFlow: ../subflows/verify-identity.yaml
 - runFlow: ../subflows/accounts.yaml
-- tapOn: View accounts
-- tapOn: Euros via SEPA
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Deposit } }
+- tapOn: Euros
 - assertVisible: DE89370400440532013000
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
-- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Pounds via Faster Payments } }
-- tapOn: Pounds via Faster Payments
+- tapOn: Pounds
 - assertVisible: "040004"
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
-- tapOn: Pesos via SPEI
+- tapOn: Mexican pesos
 - assertVisible: "032180000118359719"
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
-- tapOn: Reals via PIX
-- assertVisible: Bridge needs a few more details to enable BRL.
-- tapOn: Continue
+- tapOn: Reals
+- assertVisible: Bridge needs a few more details to enable BRL\.
+- tapOn: Complete details
 - assertVisible: Bridge verification 3
 - tapOn: Submit
-- assertVisible: .*BRL account details
-- assertVisible: BR Code
-- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Copy all } }
-- tapOn: Copy all
+- extendedWaitUntil: { visible: BR Code, timeout: 30000 }
+- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Share details } }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
-- tapOn: { text: Send, enabled: true }
-- tapOn: { text: Bank transfers, enabled: true }
-- tapOn: Reals via PIX
 - runFlow: ../subflows/unverified-pix.yaml
-- tapOn: Scan QR code
-- tapOn: Enter address
-- inputText: 123 Test St
-- hideKeyboard
-- tapOn: Continue
-- tapOn: Enter bank name
-- inputText: Test Bank
-- hideKeyboard
-- tapOn: Continue
-- assertVisible: "270.00"
-- tapOn: { text: Continue, enabled: true }
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: More info } }
-- assertVisible: The reference is saved with this contact\. .+
-- tapOn: { point: "50%,40%" }
-- assertVisible: Saved as Test <&> Co
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Send } }
+- tapOn: New account
+- tapOn: Account in reais
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Scan QR code } }
+- runFlow: { file: ../subflows/fill.yaml, env: { field: "Address", value: "123 Test St" } }
+- runFlow: { file: ../subflows/fill.yaml, env: { field: "Bank", value: "Test Bank" } }
+- tapOn: { text: Save account, enabled: true }
+- assertVisible: .*270\.00
+- tapOn: { text: Review transfer, enabled: true }
 - assertVisible: Verified Bank
-- tapOn: { text: Confirm and send, enabled: true }
-- assertVisible: Sent to .*
-- assertVisible: .*TEST COMPANY
-- runFlow: ../subflows/get-account.yaml
+- tapOn: Send R\$.*
+- runFlow: ../subflows/sign.yaml
 - runScript:
     file: ../dist/hook-proposals.js
     env:
@@ -64,29 +50,7 @@ env:
         "postalCode": "01310100", "country": "BRA" }, "accountOwnerName": "Test <&> Co",
         "account": { "pixKey": "52998224725", "documentNumber": "52998224725" }, "bankName": "Test Bank",
         "reference": "exa" }
-- tapOn: Close
-- tapOn: { text: Send, enabled: true }
-- tapOn: { text: Bank transfers, enabled: true }
-- tapOn: Reals via PIX
-- tapOn: TEST COMPANY
-- tapOn: "0.00"
-- inputText: "108"
-- tapOn: { text: Continue, enabled: true }
-- tapOn: { text: Confirm and send, enabled: true }
-- assertVisible: Sent to .*
-- runScript:
-    file: ../dist/hook-proposals.js
-    env:
-      account: "${output.account}"
-      amount: "20"
-      beneficiary: >-
-        { "currency": "BRL", "address": { "streetLine1": "123 Test St", "city": "SAO PAULO",
-        "postalCode": "01310100", "country": "BRA" }, "accountOwnerName": "Test <&> Co",
-        "account": { "pixKey": "52998224725", "documentNumber": "52998224725" }, "bankName": "Test Bank",
-        "reference": "exa" }
-- tapOn: Close
+- extendedWaitUntil: { visible: On its way to the bank, timeout: 30000 }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
 - runFlow: ../subflows/offramp.yaml
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
-- runFlow: ../subflows/assert-benefits.yaml
-- runFlow: ../subflows/offboard.yaml
 - runFlow: ../subflows/store-coverage.yaml

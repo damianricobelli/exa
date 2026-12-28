@@ -3,11 +3,11 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow:
     when: { true: "${method === 'webauthn' && !passkey}" }
     commands:
-      - tapOn: Create new account
+      - tapOn: Create account
       - enrollBiometrics
       - evalScript: ${output.passkey = Math.floor(Date.now() / 60000)}
       - runFlow: { when: { true: "${!!backup}" }, file: backup.yaml }
-      - tapOn: Set passkey and create account
+      - tapOn: Create passkey and account
       - runFlow: save-passkey.yaml
       - runFlow:
           when: { true: "${maestro.platform != 'web' || !!output.backup}" }
@@ -26,7 +26,7 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow:
     when: { true: "${method === 'webauthn' && !!passkey}" }
     commands:
-      - tapOn: I already have an account
+      - tapOn: Sign in with passkey
       - runFlow:
           when: { true: "${maestro.platform != 'web'}" }
           commands:
@@ -52,8 +52,7 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow:
     when: { true: "${method === 'metamask'}" }
     commands:
-      - tapOn: I already have an account
-      - tapOn: Log in with browser wallet
+      - tapOn: Sign in with another wallet
       - tapOn: Connect
       - assertVisible: Add Anvil
       - tapOn: Confirm
@@ -61,8 +60,7 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow:
     when: { true: "${method === 'brave'}" }
     commands:
-      - tapOn: Create new account
-      - tapOn: Sign up with browser wallet
+      - tapOn: Sign in with another wallet
       - tapOn: Account 1.*
       - tapOn: Next
       - tapOn: Connect

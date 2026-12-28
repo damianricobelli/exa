@@ -4,14 +4,15 @@ env:
 ---
 - runFlow: ../subflows/launch.yaml
 - runFlow: { file: ../subflows/transfer.yaml, env: { max: "true" } }
-- tapOn: { text: Send, enabled: true }
-- tapOn: Digital assets
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Send } }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Scan QR code } }
-- assertVisible: { id: "0x000000000000000000000000000000000000bEEF" }
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
+- extendedWaitUntil: { visible: Crypto address, timeout: 30000 }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - assertTrue: '${http.post("http://localhost:3000/e2e/pay", { body: output.credential }).ok}'
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
-- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: "ARS 14,000.00", center: true } }
+- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Exa Coffee, center: true } }
+- tapOn: Exa Coffee
+- assertVisible: ARS.14,000.*
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
 - runFlow: ../subflows/store-coverage.yaml

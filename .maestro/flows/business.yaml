@@ -2,9 +2,9 @@ appId: ${APP_ID ?? "app.exactly"}
 env:
   method: ${method ?? "webauthn"}
 ---
-- runFlow: { file: ../subflows/launch.yaml, env: { landing: Add your business details } }
-- assertVisible: Help center
-- tapOn: Continue
+- runFlow: { file: ../subflows/launch.yaml, env: { landing: Tell us about your company } }
+- assertVisible: Which documents do I need\?
+- tapOn: Verify my business
 - tapOn: { id: Close }
 - tapOn: Primary contact email
 - inputText: a@e2e.exa
@@ -23,12 +23,14 @@ env:
 - inputText: "Rua 1\t\tCentro\tNatal\tRN\t59000000\ta@e2e.exa\t\t+5584987654321"
 - pressKey: Enter
 - tapOn: { text: Done, below: Congratulations.* }
-- assertVisible: { text: In review, above: Business profile }
+- assertVisible: Set up your business account
+- assertVisible: Review takes 3 to 5 business days\.
 - assertTrue: '${http.post("http://localhost:3000/e2e/review", { body: "persona" }).ok}'
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Card } }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
-- tapOn: Get a business Exa Card
-- assertVisible: { text: Complete, rightOf: Business profile }
-- tapOn: { text: Start verification, below: Get an Exa Card for your business }
+- extendedWaitUntil: { visible: Business verified, timeout: 30000 }
+- tapOn: Get the company card
+- tapOn: Request the card|Accept the card terms
 - tapOn: { id: Close }
 - tapOn: { text: "I accept the ", point: "10%,50%" }
 - tapOn: "I accept the, and the "
@@ -40,9 +42,10 @@ env:
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - runFlow: ../subflows/store-coverage.yaml
 - launchApp: { clearState: true }
-- tapOn: I already have an account
-- tapOn: Get a business Exa Card
-- tapOn: { text: Add card user, below: Get an Exa Card for your business }
+- tapOn: Sign in with passkey
+- assertVisible: Add the details of the person who will use the card\.
+- tapOn: Get the company card
+- tapOn: Add card user
 - tapOn: { id: Close }
 - tapOn: Complete the form
 - tapOn: First name
@@ -50,27 +53,24 @@ env:
 - tapOn: { text: "I accept the ", point: "10%,50%" }
 - tapOn: Continue
 - tapOn: { text: Done, below: Congratulations.* }
-- assertVisible: { text: In review, rightOf: Exa Card for your business }
+- assertVisible: We’re reviewing the card user\..*
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - assertTrue: '${http.post("http://localhost:3000/e2e/review", { body: "persona" }).ok}'
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
-- runFlow: ../subflows/store-coverage.yaml
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
-- tapOn: Deposit
-- tapOn: Enable USD and EUR bank transfers
-- assertVisible: { text: Complete, rightOf: Exa Card for your business }
-- tapOn: { text: Start verification, below: Enable USD and EUR transfers }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Card } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
+- extendedWaitUntil: { visible: Company card, timeout: 30000 }
+- tapOn: Open USD and EUR accounts
+- tapOn: Open accounts
 - tapOn: We need some information.*
 - inputText: "\tLLC\t123456789"
 - pressKey: Enter
 - tapOn: Done
-- assertVisible: { text: In review, rightOf: USD and EUR transfers }
+- assertVisible: Review takes 3 to 5 business days\.
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - assertTrue: '${http.post("http://localhost:3000/e2e/review", { body: "bridge" }).ok}'
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
-- tapOn: Deposit
-- tapOn: Bank transfers
-- tapOn: Euros via SEPA
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Deposit } }
+- tapOn: Euros
 - assertVisible: DE89370400440532013000
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - runFlow: ../subflows/store-coverage.yaml

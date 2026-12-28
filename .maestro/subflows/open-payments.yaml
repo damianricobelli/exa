@@ -1,0 +1,6 @@
+appId: ${APP_ID ?? "app.exactly"}
+---
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Card } }
+- tapOn: View statement
+- assertVisible: Total of .*|You have nothing to pay

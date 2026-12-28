@@ -1,0 +1,11 @@
+appId: ${APP_ID ?? "app.exactly"}
+---
+- assertTrue: ${amount}
+- evalScript: ${output.typed = 0}
+- repeat:
+    while: { true: "${output.typed < amount.length}" }
+    commands:
+      - runFlow:
+          file: tap-aria.yaml
+          env: { aria: "${amount[output.typed] === '.' ? 'Decimal separator' : amount[output.typed]}" }
+      - evalScript: ${output.typed = output.typed + 1}

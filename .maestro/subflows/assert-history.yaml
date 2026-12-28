@@ -1,13 +1,9 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
-- runFlow: { file: tap-aria.yaml, env: { aria: Payments } }
-- runFlow: { file: scroll-to.yaml, env: { element: See all, center: true } }
-- tapOn: See all
-- assertVisible: Payment history
-- tapOn: { text: '[A-Z][a-z]+ \d{1,2}, \d{4}', below: Payment history, index: 0 }
-- assertVisible: { text: '[A-Z][a-z]+ \d{1,2}, \d{4}', childOf: { text: 'Due\s*' } }
-- tapOn: View statement
-- assertVisible: Installment \d of 3
+- runFlow: open-payments.yaml
+- tapOn: Past payments
+- assertVisible: Paid on time
+- assertVisible: { text: '\$[\d,.]+', rightOf: Installment due .* }
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - runFlow: { file: tap-aria.yaml, env: { aria: Home } }

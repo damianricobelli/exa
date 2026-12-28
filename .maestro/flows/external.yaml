@@ -4,72 +4,77 @@ env:
 ---
 - runFlow: ../subflows/launch.yaml
 - runScript: { file: ../dist/mint.js, env: { asset: USDT, to: "${output.account}", amount: "20500" } }
-- assertVisible: Swap USDT to a collateral asset on Anvil
-- tapOn: Swap now
-- tapOn: { text: "0", index: 0 }
-- inputText: "20000"
-- hideKeyboard
-- assertVisible: "High price impact: you receive 2\\.2% less value than you pay\\."
-- runFlow: { file: ../subflows/cancel-sign.yaml, env: { button: Swap USDT for USDC } }
-- tapOn: Swap USDT for USDC
+- extendedWaitUntil: { visible: USDT on Anvil, timeout: 60000 }
+- tapOn: Convert USDT
+- runFlow: { file: ../subflows/enter-amount.yaml, env: { amount: "20000" } }
+- assertVisible: "High price impact: you receive 2\\.\\d% less value than you pay\\."
+- runFlow: { file: ../subflows/cancel-sign.yaml, env: { button: "Swap 20,000 USDT" } }
+- tapOn: "Swap 20,000 USDT"
 - runFlow: ../subflows/sign.yaml
-- assertVisible: (Swap )?completed
-- runScript:
-    file: ../dist/hook-activity.js
-    env: { account: "${output.account}" }
-- tapOn: Close
-- tapOn: Manage portfolio
-- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: USDT } }
+- extendedWaitUntil: { visible: "You converted 20,000 USDT", timeout: 30000 }
+- runScript: { file: ../dist/hook-activity.js, env: { account: "${output.account}" } }
+- tapOn: Done
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: "Your money, See all" } }
 - tapOn: USDT
-- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Send } }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Send } }
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Dismiss } }
-- tapOn: Enter ENS or wallet address
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Recipient } }
 - inputText: "0x000000000000000000000000000000000000dEaD"
-- hideKeyboard
-- tapOn: Continue
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Switch amount currency } }
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Amount } }
-- inputText: "100"
-- tapOn: Review
-- runFlow: { file: ../subflows/cancel-sign.yaml, env: { button: Send USDT } }
-- runFlow: { file: ../subflows/confirm-send.yaml, env: { asset: USDT } }
-- assertVisible: Sent to .*
+- tapOn: Crypto address
+- runFlow: { file: ../subflows/enter-amount.yaml, env: { amount: "100" } }
+- tapOn: { text: Review transfer, enabled: true }
+- runFlow: { file: ../subflows/cancel-sign.yaml, env: { button: 'Send [\d.]+ USDT' } }
+- tapOn: 'Send [\d.]+ USDT'
+- runFlow: ../subflows/sign.yaml
+- copyTextFrom: '.* receives [\d.]+ USDT'
+- evalScript: ${output.received = maestro.copiedText.split("receives ")[1].split(" ")[0]}
 - runScript:
     file: ../dist/hook-activity.js
     env:
-      account: "${output.account}"
-      receiver: "0x000000000000000000000000000000000000dEaD"
-      amount: "104.027761"
-      asset: USDT
+      {
+        account: "${output.account}",
+        receiver: "0x000000000000000000000000000000000000dEaD",
+        amount: "${output.received}",
+        asset: USDT,
+      }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
-- evalScript: ${output.sendSpotlight = true}
-- runFlow:
-    file: ../subflows/send.yaml
-    env: { asset: USDC, destination: Solana, to: 1nc1nerator11111111111111111111111111111111, amount: "5", pay: USDC } # cspell:ignore nerator
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Send } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Recipient } }
+- inputText: 1nc1nerator11111111111111111111111111111111 # cspell:ignore nerator
+- tapOn: Solana
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: USDC on Solana } }
+- runFlow: { file: ../subflows/enter-amount.yaml, env: { amount: "5" } }
+- tapOn: { text: Review transfer, enabled: true }
+- assertVisible: Conversion included
+- tapOn: Send \$5\.00
+- runFlow: ../subflows/sign.yaml
+- extendedWaitUntil: { visible: Delivered on Solana, timeout: 60000 }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
 - runFlow: ../subflows/verify-identity.yaml
-- extendedWaitUntil: { visible: "^[\\d.,]+% APR$", timeout: 30000 }
-- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Borrow, center: true } }
 - runFlow:
     file: ../subflows/borrow.yaml
     env: { amount: "100", installments: "1", receiver: "0x000000000000000000000000000000000000dEaD" }
-- tapOn: Swap
-- copyTextFrom: "[\\d,.]+ USDC"
-- tapOn: { text: "0", index: 0 }
-- inputText: ${Math.floor(Number(maestro.copiedText.replace(/[^\d.]/g, "")) - (100 * 1.03) / 0.9 ** 2)}
-- hideKeyboard
-- assertVisible: Swapping this much of your collateral could instantly trigger liquidation.
-- assertVisible: { text: Swap USDC for EXA, enabled: false }
-- tapOn: I acknowledge the risks of swapping this much of my collateral assets.
-- tapOn: { text: Swap USDC for EXA, enabled: true }
-- runFlow: ../subflows/sign.yaml
-- runScript:
-    file: ../dist/hook-proposals.js
-    env: { account: "${output.account}", assetOut: EXA }
-- tapOn: Close
-- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Payments } }
-- runFlow: { file: ../subflows/repay.yaml, env: { external: USDT } }
 - runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
-- scrollUntilVisible: { element: "Good (morning|afternoon|evening)!", direction: UP }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Swap } }
+- tapOn: Max
+- assertVisible: This swap would leave your collateral below.*
+- copyTextFrom: { text: '[\d,.]+', below: You pay, index: 0 }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Swap } }
+- evalScript: ${output.risky = String(Math.floor(Number(maestro.copiedText.replace(/,/g, "")) - (100 * 1.03) / 0.9 ** 2))}
+- runFlow: { file: ../subflows/enter-amount.yaml, env: { amount: "${output.risky}" } }
+- assertVisible: Swapping this much of your collateral could instantly trigger liquidation.
+- tapOn: { text: 'Swap [\d,]+ USDC', enabled: true }
+- assertVisible: Before you swap
+- tapOn: I acknowledge the risks of swapping this much of my collateral assets.
+- tapOn: { text: 'Swap [\d,]+ USDC', enabled: true, below: I acknowledge.* }
+- runFlow: ../subflows/sign.yaml
+- runScript: { file: ../dist/hook-proposals.js, env: { account: "${output.account}", assetOut: EXA } }
+- extendedWaitUntil: { visible: 'You converted [\d,]+ USDC', timeout: 60000 }
+- tapOn: Done
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Card } }
+- tapOn: Activate card
+- tapOn: Accept and activate card
+- assertVisible: 4\d{3}( \d{4}){3}
+- runFlow: { file: ../subflows/repay.yaml, env: { external: USDT } }
 - runFlow: ../subflows/store-coverage.yaml

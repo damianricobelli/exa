@@ -1,12 +1,15 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
-- swipe: { from: Send and receive USD and EUR, direction: LEFT }
-- tapOn: Financial tools for your company
-- assertVisible: Visa Corporate cards for your team
-- runFlow: { file: scroll-to.yaml, env: { element: Create business account } }
-- runFlow: dismiss-sheet.yaml
-- swipe: { from: Financial tools for your company, direction: RIGHT }
-- swipe: { from: Send and receive USD and EUR, direction: RIGHT }
-- tapOn: Visa Signature benefits
+- runFlow: { file: tap-aria.yaml, env: { aria: Settings } }
+- runFlow: { file: scroll-to.yaml, env: { element: Benefits, center: true } }
+- tapOn: Benefits
+- assertVisible: Travel insurance
+- tapOn: Visa Signature
 - assertVisible: Go to Visa
-- runFlow: dismiss-sheet.yaml
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: scroll-to.yaml, env: { element: Exa for business, center: true } }
+- tapOn: Exa for business
+- assertVisible: A dollar account and cards for your team
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }

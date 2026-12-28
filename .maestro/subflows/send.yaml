@@ -1,193 +1,34 @@
 appId: ${APP_ID ?? "app.exactly"}
-onFlowComplete:
-  - runFlow:
-      when: { true: "${!!outage}" }
-      commands: [{ assertTrue: '${http.post("http://localhost:3000/e2e/lifi/outage", { body: "off" }).ok}' }]
 ---
-- assertTrue: ${asset && to && amount && (amount === "max" || !Number.isNaN(Number(amount)))}
-- evalScript: ${output.evm = to.startsWith("0x") && to.length === 42}
-- runFlow: ../subflows/read-portfolio.yaml
-- evalScript: ${output.portfolioBefore = output.portfolio}
-- runFlow: { file: scroll-to.yaml, env: { element: Send, center: true } }
-- tapOn: { text: Send, enabled: true }
-- tapOn: Digital assets
-- runFlow:
-    when: { true: "${!output.sendSpotlight}" }
-    commands:
-      - runFlow: { file: tap-aria.yaml, env: { aria: Dismiss } }
-      - evalScript: ${output.sendSpotlight = true}
-- assertVisible: Send to
-- runFlow:
-    when: { true: "${!!pay && !output.advanced && output.evm}" }
-    commands:
-      - runFlow: { file: tap-aria.yaml, env: { aria: Send settings } }
-      - tapOn: Advanced mode
-      - tapOn: Close
-      - assertVisible: Advanced mode on.
-      - evalScript: ${output.advanced = true}
-- runFlow:
-    when: { true: "${!pay && !!output.advanced}" }
-    commands:
-      - tapOn: Turn off
-      - assertNotVisible: Advanced mode on.
-      - evalScript: ${output.advanced = false}
-- runFlow:
-    when: { true: "${!!destination && to === output.account}" }
-    file: assert-destinations.yaml
-    env: { network: "${destination}" }
-- tapOn: Enter ENS or wallet address
-- runFlow:
-    when: { true: "${!pay}" }
-    commands:
-      - inputText: x.eth
-      - extendedWaitUntil: { visible: No address found.*, timeout: 15000 }
-      - eraseText: 5
-      - inputText: "0xdead"
-      - eraseText: 6
-      - inputText: ${to}
-      - runFlow: { file: tap-aria.yaml, env: { aria: Save contact } }
-      - assertNotVisible: Save contact
-      - runFlow: { file: tap-aria.yaml, env: { aria: Clear } }
-      - assertVisible: Contacts
-      - runFlow: { file: tap-aria.yaml, env: { aria: "${to}" } }
-- runFlow:
-    when: { true: "${!!pay}" }
-    commands:
-      - inputText: ${to}
-      - runFlow:
-          when: { true: "${!output.evm && !output.advanced}" }
-          commands:
-            - assertVisible: This is a ${destination} address.*
-            - tapOn: Turn it on
-            - evalScript: ${output.advanced = true}
-      - hideKeyboard
-      - tapOn: Continue
-- assertVisible: Select asset to send
-- runFlow:
-    when: { true: "${!!outage}" }
-    commands: [{ assertTrue: '${http.post("http://localhost:3000/e2e/lifi/outage", { body: "on" }).ok}' }]
-- runFlow:
-    when: { true: "${!!network}" }
-    commands:
-      - runFlow: { file: tap-aria.yaml, env: { aria: Select network } }
-      - tapOn: { text: "${network}", below: All networks }
-- runFlow:
-    when: { true: "${output.evm}" }
-    commands: [{ tapOn: Search assets }, { inputText: "${asset}" }]
-- runFlow:
-    when: { true: "${!pay}" }
-    commands:
-      - runFlow: { file: tap-aria.yaml, env: { aria: "^${asset}, [\\s\\d,.\\xa0]+ available$" } }
-- runFlow:
-    when: { true: "${!!pay}" }
-    commands:
-      - runFlow: { file: tap-aria.yaml, env: { aria: "^${asset} on .+$" } }
-- runFlow:
-    when: { true: "${!!usd}" }
-    commands: [{ runFlow: { file: tap-aria.yaml, env: { aria: Switch amount currency } } }]
-- runFlow: { file: tap-aria.yaml, env: { aria: Amount } }
-- runFlow:
-    when: { true: "${!pay}" }
-    commands:
-      - assertVisible: "\\$0\\.00"
-      - inputText: "009999"
-      - assertVisible: "9999"
-      - assertVisible: Insufficient balance. Try a different amount.
-      - eraseText: 4
-- runFlow:
-    when: { true: "${amount === 'max'}" }
-    commands: [{ tapOn: MAX }, { inputText: ".5" }, { assertVisible: "0.5" }, { tapOn: MAX }]
-- runFlow:
-    when: { true: "${amount !== 'max'}" }
-    commands: [{ inputText: "${amount}" }]
-- tapOn: "^Send .+ on .+$"
-- runFlow:
-    when: { true: "${!pay}" }
-    commands:
-      - runFlow: { file: tap-aria.yaml, env: { aria: Switch amount currency } }
-      - runFlow: { file: tap-aria.yaml, env: { aria: Switch amount currency } }
-- runFlow:
-    when: { true: "${pay === asset}" }
-    commands: [{ assertVisible: { text: "${pay}", below: Pay with } }]
-- runFlow:
-    when: { true: "${!!pay && pay !== asset}" }
-    commands:
-      - runFlow: { file: tap-aria.yaml, env: { aria: Select an asset } }
-      - tapOn: Search assets
-      - inputText: ${pay}
-      - runFlow: { file: tap-aria.yaml, env: { aria: "^${pay}, [\\s\\d,.\\xa0]+ available$" } }
-      - assertNotVisible: Search assets
-- runFlow:
-    when: { true: "${!!outage}" }
-    commands:
-      - assertVisible: Couldn't load asset details. Please try again.
-      - assertTrue: '${http.post("http://localhost:3000/e2e/lifi/outage", { body: "off" }).ok}'
-      - extendedWaitUntil: { visible: { text: Review, enabled: true }, timeout: 30000 }
-- tapOn: { text: Review, enabled: true }
-- runFlow:
-    when: { true: "${!!pay && (pay !== asset || !!destination) && !output.swapSheet}" }
-    commands:
-      - assertVisible: "${destination ? 'Swap across networks' : 'Swap assets'}"
-      - tapOn: Continue
-      - assertNotVisible: "${destination ? 'Swap across networks' : 'Swap assets'}"
-      - evalScript: ${output.swapSheet = true}
-- runFlow:
-    when: { true: "${maestro.platform != 'web'}" }
-    commands: [{ assertVisible: "Copy address ${to}" }]
-- runFlow:
-    when: { platform: web }
-    commands: [{ tapOn: { id: "Copy address ${to}" } }]
-- runFlow:
-    when: { true: "${!!destination}" }
-    commands: [{ runFlow: { file: scroll-to.yaml, env: { element: "~\\d+ min" } } }]
-- runFlow: confirm-send.yaml
-- assertVisible: (Processing send|Sent) to .*
-- runFlow: get-account.yaml
-- runFlow:
-    when: { true: "${!!pay && amount !== 'max'}" }
-    commands: [{ runScript: { file: ../dist/hook-proposals.js, env: { account: "${output.account}" } } }]
-- runFlow:
-    when: { true: "${!pay && amount !== 'max'}" }
-    commands:
-      - runScript:
-          file: ../dist/hook-proposals.js
-          env: { account: "${output.account}", amount: "${amount}", receiver: "${to}" }
-- runFlow:
-    when: { true: "${amount === 'max'}" }
-    commands:
-      - runScript:
-          file: ../dist/hook-proposals.js
-          env: { account: "${output.account}", max: "true", receiver: "${to}" }
-- runFlow:
-    when: { true: "${!pay}" }
-    commands:
-      - assertVisible: Sent to .*
-      - extendedWaitUntil: { visible: "${output.sent}", timeout: 15000 }
-- runFlow:
-    when: { true: "${!!destination}" }
-    commands:
-      - runScript:
-          file: ../dist/bridge.js
-          env: { account: "${output.account}", destination: "${destination}", to: "${to}", amount: "${amount}" }
-      - assertVisible: Funds delivered on ${destination}
-- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
+- assertTrue: ${to && amount && (amount === "max" || !Number.isNaN(Number(amount)))}
 - runFlow: { file: tap-aria.yaml, env: { aria: Home } }
+- runFlow: read-portfolio.yaml
+- evalScript: ${output.portfolioBefore = output.portfolio}
+- runFlow: { file: tap-aria.yaml, env: { aria: Send } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Recipient } }
+- inputText: x.eth
+- extendedWaitUntil: { visible: No address found.*, timeout: 15000 }
+- eraseText: 5
+- inputText: "${to}"
+- tapOn: Crypto address
+- runFlow: { when: { true: "${amount === 'max'}" }, commands: [{ tapOn: Use all }] }
+- runFlow: { when: { true: "${amount !== 'max'}" }, file: enter-amount.yaml, env: { amount: "${amount}" } }
+- tapOn: { text: Review transfer, enabled: true }
+- assertVisible: Review your transfer
+- tapOn: { text: 'Send \$.*', enabled: true }
+- runFlow: sign.yaml
+- assertVisible: Sending|Sent
+- runScript:
+    when: { true: "${amount === 'max'}" }
+    file: ../dist/hook-proposals.js
+    env: { account: "${output.account}", max: "true", receiver: "${to}" }
+- runScript:
+    when: { true: "${amount !== 'max'}" }
+    file: ../dist/hook-proposals.js
+    env: { account: "${output.account}", amount: "${amount}", receiver: "${to}" }
+- extendedWaitUntil: { visible: Share receipt, timeout: 30000 }
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
 - runFlow:
-    when: { true: "${!!destination && to === output.account && output.dismissed !== asset + ' on ' + destination}" }
-    commands:
-      - assertVisible: ${asset} on ${destination}
-      - runFlow: dismiss-sheet.yaml
-- runFlow:
-    file: ../subflows/tap-while-aria.yaml
-    env: { aria: "Pending operations.*", tap: Home }
-- runFlow:
-    when: { true: "${!!destination}" }
-    commands: [{ extendedWaitUntil: { notVisible: ".+ arrived on .+", timeout: 15000 } }]
-- evalScript: ${output.deadline = Date.now() + 15000; output.settled = false}
-- repeat:
-    while: { true: "${!output.settled && Date.now() < output.deadline}" }
-    commands:
-      - runFlow: ../subflows/read-portfolio.yaml
-      - evalScript: ${output.cents = Math.round((output.portfolioBefore - output.portfolio) * 100)}
-      - evalScript: ${output.settled = !!destination || amount === "max" || output.cents === Math.round(Number(amount) * 100) || (!!pay && pay !== asset && output.cents > Math.round(Number(amount) * 100))}
-- assertTrue: ${output.settled}
+    file: poll.yaml
+    env:
+      until: "amount === 'max' || Math.abs(output.portfolioBefore - output.portfolio - Number(amount)) < 0.02"

@@ -1,6 +1,8 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
 - runFlow: { file: tap-aria.yaml, env: { aria: Settings } }
+- runFlow: { file: scroll-to.yaml, env: { element: Submit coverage } }
 - tapOn: Submit coverage
 - runFlow:
     when: { platform: android }
@@ -10,4 +12,4 @@ appId: ${APP_ID ?? "app.exactly"}
     commands: [{ assertVisible: "Submit coverage, Finished" }]
 - runFlow:
     when: { platform: web }
-    commands: [{ assertVisible: { id: Finished } }]
+    commands: [{ assertVisible: Finished }]

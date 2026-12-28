@@ -3,13 +3,11 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow:
     when: { true: "${!output.account}" }
     commands:
-      - runFlow: { file: tap-aria.yaml, env: { aria: "Good (morning|afternoon|evening)!" } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Settings } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Your address } }
       - runFlow: { file: scroll-to.yaml, env: { element: "0x[\\da-fA-F]{40}" } }
       - copyTextFrom: 0x[\da-fA-F]{40}
       - evalScript: ${output.account = maestro.copiedText}
-      - runFlow:
-          when: { platform: android }
-          commands: [{ assertVisible: Clipboard }, { tapOn: Address copied }]
-      - runFlow: { file: scroll-to.yaml, env: { element: Close } }
-      - tapOn: Close
+      - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
       - evalScript: ${output.credential = JSON.parse(http.get("http://localhost:3000/e2e/credential?account=" + output.account).body).id}

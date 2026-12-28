@@ -6,10 +6,8 @@ env:
 - evalScript: ${output.settled = output.balance}
 - assertTrue: '${http.post("http://localhost:3000/e2e/document?class=dl", { body: output.credential }).ok}'
 - runFlow: { file: tap-aria.yaml, env: { aria: Pay with QR } }
-- assertVisible: Add CUIT or CUIL
-- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Pay with QR } }
-- scrollUntilVisible: { element: { id: CUIT or CUIL } }
+- assertVisible: Add your CUIT or CUIL to pay with QR
+- tapOn: Add CUIT or CUIL
 - runFlow: { file: tap-aria.yaml, env: { aria: CUIT or CUIL } }
 - inputText: "20-12345678-9"
 - tapOn: { text: Continue, enabled: true }
@@ -18,21 +16,20 @@ env:
 - eraseText: 1
 - inputText: "6"
 - tapOn: { text: Continue, enabled: true }
-- assertVisible: Pay Exa Coffee
-- runFlow: { file: tap-aria.yaml, env: { aria: Amount } }
-- inputText: "1000"
-- assertVisible: "The minimum payment is .*\\. Try a higher amount\\."
-- assertVisible: { text: Pay, enabled: false }
-- eraseText
-- inputText: "14000"
-- runFlow: { file: cancel-sign.yaml, env: { button: Pay } }
-- tapOn: { text: Pay, enabled: true }
+- assertVisible: Exa Coffee
+- runFlow: { file: enter-amount.yaml, env: { amount: "1000" } }
+- assertVisible: Minimum amount is ARS.2,900\.
+- assertVisible: { text: Review payment, enabled: false }
+- repeat: { times: 4, commands: [{ runFlow: { file: tap-aria.yaml, env: { aria: Delete } } }] }
+- runFlow: { file: enter-amount.yaml, env: { amount: "14000" } }
+- tapOn: { text: Review payment, enabled: true }
+- runFlow: { file: cancel-sign.yaml, env: { button: "Pay ARS.14,000.*" } }
+- tapOn: { text: "Pay ARS.14,000.*", enabled: true }
 - runFlow: sign.yaml
-- assertVisible: Paid to.*
+- assertVisible: You paid.*|Paid
 - runScript: { file: ../dist/get-balance.js, env: { asset: USDC, account: "${settlement}" } }
 - assertTrue: ${Math.round((output.balance - output.settled) * 100) === 966}
-- runFlow: { file: scroll-to.yaml, env: { element: Close } }
-- tapOn: Close
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
 - runScript: { file: ../dist/get-balance.js, env: { asset: USDC, account: "${output.account}" } }
 - evalScript: ${output.held = output.balance}
 - assertTrue: '${http.post("http://localhost:3000/e2e/document?class=pp", { body: output.credential }).ok}'
@@ -46,11 +43,11 @@ env:
 - tapOn: { text: Done, below: Congratulations.* }
 - assertVisible: We’re verifying your document
 - assertTrue: '${http.post("http://localhost:3000/e2e/review", { body: "persona" }).ok}'
-- runFlow: { file: tap-aria.yaml, env: { aria: Amount } }
-- inputText: "6660"
-- tapOn: { text: Pay, enabled: true }
+- runFlow: { file: enter-amount.yaml, env: { amount: "6660" } }
+- tapOn: { text: Review payment, enabled: true }
+- tapOn: { text: "Pay ARS.6,660.*", enabled: true }
 - runFlow: sign.yaml
-- assertVisible: "The merchant didn't receive the payment\\. We returned your USDC to your account\\."
+- assertVisible: .*We returned your USDC to your account\.
 - runScript: { file: ../dist/get-balance.js, env: { asset: USDC, account: "${output.account}" } }
 - assertTrue: ${Math.round((output.balance - output.held) * 100) === 459}
 - evalScript: ${output.deadline = Date.now() + 10000}
@@ -59,5 +56,4 @@ env:
     while: { true: "${!output.refunded && Date.now() < output.deadline}" }
     commands: [{ evalScript: '${output.refunded = http.get("http://localhost:3000/e2e/refunds").ok}' }]
 - assertTrue: ${output.refunded}
-- runFlow: { file: scroll-to.yaml, env: { element: Close } }
-- tapOn: Close
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
