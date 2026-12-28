@@ -157,11 +157,11 @@ jobs:
           - { flow: eth, method: brave, screen: 760x946 }
           - { flow: external, method: webauthn, screen: 600x608 }
           - { flow: onboarding, method: webauthn, screen: 500x1200 }
-          - { flow: pix, method: webauthn, screen: 500x857 }
-          - { flow: portfolio, method: webauthn, screen: 720x500 }
-          - { flow: ramp, method: webauthn, screen: 500x780 }
+          - { flow: pix, method: webauthn, screen: 500x963 }
+          - { flow: portfolio, method: webauthn, screen: 720x963 }
+          - { flow: ramp, method: webauthn, screen: 500x963 }
           - { flow: swap, method: webauthn, screen: 740x880 }
-          - { flow: transfer, method: webauthn, screen: 760x600 }
+          - { flow: transfer, method: webauthn, screen: 740x963 }
     env:
       ANDROID_HOME: ""
       ANDROID_SDK_ROOT: ""
