@@ -49,8 +49,8 @@ export default function OfflineBanner({ children }: { children: ReactNode }) {
     else queryClient.setQueryData(["banner"], 0);
   }, [shown, text]);
   const offset = useSharedValue(0);
-  const floating = useDesktop() && update;
-  const target = shown && !floating ? height : 0;
+  const desktop = useDesktop();
+  const target = shown && !desktop ? height : 0;
   useEffect(() => {
     offset.value = withTiming(target);
   }, [offset, target]);
@@ -66,10 +66,8 @@ export default function OfflineBanner({ children }: { children: ReactNode }) {
           entering={FadeIn}
           exiting={FadeOut}
           className={cn(
-            "absolute inset-x-0 top-0",
-            update
-              ? "bg-accent-soft web:desktop:inset-x-auto web:desktop:top-auto web:desktop:bottom-5 web:desktop:left-[calc(50%+36px)] web:desktop:z-30 web:desktop:w-110 web:desktop:-translate-x-1/2 web:desktop:rounded-2xl web:desktop:shadow-popover web:wide:left-[calc(50%+118px)]"
-              : "bg-surface",
+            "absolute inset-x-0 top-0 web:desktop:inset-x-auto web:desktop:top-auto web:desktop:bottom-5 web:desktop:left-[calc(50%+36px)] web:desktop:z-30 web:desktop:-translate-x-1/2 web:desktop:rounded-2xl web:desktop:shadow-popover web:wide:left-[calc(50%+118px)]",
+            update ? "bg-accent-soft web:desktop:w-110" : "bg-surface web:desktop:w-72",
           )}
           style={{ paddingTop: top }}
           onLayout={({ nativeEvent }) => {
