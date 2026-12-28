@@ -1,6 +1,7 @@
 import "../mocks/sentry";
 
 import { captureException } from "@sentry/core";
+import { eq } from "drizzle-orm";
 import assert from "node:assert";
 import { padHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -10,7 +11,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import domain from "@exactly/common/domain";
 import chain from "@exactly/common/generated/chain";
 
-import database from "../../database";
+import database, { credentials } from "../../database";
 import appOrigin from "../../utils/app-origin";
 import createAuth from "../../utils/auth";
 import authSecret from "../../utils/auth-secret";
@@ -317,5 +318,49 @@ describe("organization invitations", () => {
     });
 
     expect(accepted.member.role).toBe("admin,owner");
+  });
+
+  it("ignores the invitations of a removed admin", async () => {
+    const leaving = await signIn(privateKeyToAccount(padHex("0x0a94")));
+    const joining = await signIn(privateKeyToAccount(padHex("0x0a95")));
+    const { id } = await auth.api.createInvitation({
+      headers: organizer.headers,
+      body: { email: leaving.email, role: "admin", organizationId },
+    });
+    await auth.api.acceptInvitation({ headers: leaving.headers, body: { invitationId: id } });
+    const invitation = await auth.api.createInvitation({
+      headers: leaving.headers,
+      body: { email: joining.email, role: "admin", organizationId },
+    });
+    await auth.api.removeMember({
+      headers: organizer.headers,
+      body: { memberIdOrEmail: leaving.email, organizationId },
+    });
+
+    await expect(
+      auth.api.acceptInvitation({ headers: joining.headers, body: { invitationId: invitation.id } }),
+    ).rejects.toThrow("inviter can no longer invite");
+  });
+
+  it("keeps an organization that has applicants", async () => {
+    const id = "organization-applicant";
+    const created = await auth.api.createOrganization({
+      headers: organizer.headers,
+      body: { name: "Applicants", slug: "applicants" },
+    });
+    await database.insert(credentials).values({
+      id,
+      publicKey: new Uint8Array(),
+      account: padHex("0x0a96", { size: 20 }),
+      factory: padHex("0x1", { size: 20 }),
+      pandaId: id,
+      source: created.id,
+    });
+    const remove = () =>
+      auth.api.deleteOrganization({ headers: organizer.headers, body: { organizationId: created.id } });
+
+    await expect(remove()).rejects.toThrow("organization has applicants");
+    await database.delete(credentials).where(eq(credentials.id, id));
+    await expect(remove()).resolves.toMatchObject({ id: created.id });
   });
 });

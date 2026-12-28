@@ -1,10 +1,11 @@
 import { captureException } from "@sentry/core";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { organization, siwe } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
 import { adminAc, defaultStatements, memberAc, ownerAc } from "better-auth/plugins/organization/access";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { array, object, safeParse, string, union } from "valibot";
 import { parseSiweMessage } from "viem/siwe";
@@ -103,6 +104,28 @@ export default function auth(database: NodePgDatabase<typeof schema>, secret: st
           role: { type: "string", required: false, input: false },
         },
         allowUserToCreateOrganization: () => true,
+        organizationHooks: {
+          beforeAcceptInvitation: async ({ invitation }) => {
+            const inviter = await database.query.members.findFirst({
+              columns: { role: true },
+              where: and(
+                eq(schema.members.userId, invitation.inviterId),
+                eq(schema.members.organizationId, invitation.organizationId),
+              ),
+            });
+            const roles = inviter?.role.split(",") ?? [];
+            if (!roles.includes("owner") && !roles.includes("admin")) {
+              throw new APIError("FORBIDDEN", { message: "inviter can no longer invite" });
+            }
+          },
+          beforeDeleteOrganization: async ({ organization: { id } }) => {
+            const applicant = await database.query.credentials.findFirst({
+              columns: { id: true },
+              where: and(eq(schema.credentials.source, id), isNotNull(schema.credentials.pandaId)),
+            });
+            if (applicant) throw new APIError("FORBIDDEN", { message: "organization has applicants" });
+          },
+        },
       }),
     ],
   });
