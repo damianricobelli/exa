@@ -108,14 +108,15 @@ export default function Sidebar({ onSearch }: { onSearch: () => void }) {
       {pending > 0 && (
         <button
           type="button"
-          title={t("In progress")}
+          aria-label={t("{{count}} operations in progress", { count: pending })}
           className={cn(item, "mb-2 hover:bg-surface-secondary/60")}
           onClick={() => {
             openRoot("/pending-proposals");
           }}
         >
           <Spinner size="sm" className="text-link" />
-          <span className={label}>{t("{{count}} operations in progress", { count: pending })}</span>
+          <span className={label}>{t("In progress")}</span>
+          <span className="hidden text-muted tabular-nums wide:block">{pending}</span>
         </button>
       )}
       <nav aria-label={t("Account")} className="flex flex-col gap-0.5">

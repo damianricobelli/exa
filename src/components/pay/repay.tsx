@@ -809,7 +809,11 @@ export default function Repay({
     const actions = (
       <>
         {(!!shortfall || queued || (!!simulationError && repayAssets > 0n)) && (
-          <Text role="alert" footnote className={cn("text-center", queued ? "text-muted" : "text-danger")}>
+          <Text
+            role="alert"
+            footnote
+            className={cn(!installment && "text-center", queued ? "text-muted" : "text-danger")}
+          >
             {queued
               ? t("You have another operation in progress. You can pay when it finishes.")
               : (shortfall ?? t("You can't pay with this asset right now. Try another one."))}

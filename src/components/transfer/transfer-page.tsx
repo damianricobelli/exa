@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View, type TextInput } from "react-native";
 
@@ -36,6 +36,7 @@ export default function TransferPage() {
   const { t } = useTranslation();
   const business = useIsBusiness();
   const router = useRouter();
+  const resultsRef = useRef<HTMLDivElement>(null);
   const { receiver, scheduled, type } = useLocalSearchParams();
   const { contacts, isPending } = useContacts();
   const restored = useDraft("send-funds", (): string => value);
@@ -96,6 +97,9 @@ export default function TransferPage() {
               placeholder={business ? t("Name, IBAN or 0x") : t("Name, alias, CVU, IBAN, PIX or 0x")}
               value={value}
               onChangeText={setValue}
+              onSubmitEditing={() => {
+                resultsRef.current?.querySelector("button")?.click();
+              }}
               trailing={
                 <Pressable
                   role="button"
@@ -114,7 +118,9 @@ export default function TransferPage() {
               }
             />
             {search ? (
-              <Destinations search={search} />
+              <div ref={resultsRef} className="contents">
+                <Destinations search={search} />
+              </div>
             ) : contacts.length > 0 || isPending ? (
               <Section
                 className="mt-4"

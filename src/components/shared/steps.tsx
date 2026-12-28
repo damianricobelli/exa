@@ -5,6 +5,7 @@ import Spinner from "./spinner";
 import Text from "./text";
 import { Check } from "../../generated/icons/check";
 import { X } from "../../generated/icons/x";
+import cn from "../../utils/cn";
 
 export default function Steps({
   steps,
@@ -27,23 +28,28 @@ export default function Steps({
             {state === "todo" && <View className="size-2 rounded-full bg-surface-secondary" />}
           </View>
           <View className="flex-1">
-            <Text
-              subHeadline
-              className={state === "todo" ? "text-subtle" : state === "failed" ? "text-danger" : "text-foreground"}
-            >
-              {title}
-            </Text>
+            <View className="flex-row gap-3">
+              <Text
+                subHeadline
+                className={cn(
+                  "flex-1",
+                  state === "todo" ? "text-subtle" : state === "failed" ? "text-danger" : "text-foreground",
+                )}
+              >
+                {title}
+              </Text>
+              {!!value && (
+                <Text subHeadline role="timer" className="text-muted tabular-nums">
+                  {value}
+                </Text>
+              )}
+            </View>
             {!!detail && (
               <Text footnote className="text-muted">
                 {detail}
               </Text>
             )}
           </View>
-          {!!value && (
-            <Text subHeadline role="timer" className="text-muted tabular-nums">
-              {value}
-            </Text>
-          )}
         </View>
       ))}
     </View>
