@@ -49,7 +49,7 @@ export default function SendAmount() {
   } = useTranslation();
   const router = useRouter();
   const back = useBack();
-  const { currency: currencyParameter, provider, contactId, amount: scanned } = useLocalSearchParams();
+  const { currency: currencyParameter, provider, contactId, amount: scanned, transferId } = useLocalSearchParams();
   const currency = isBridgeCurrency(currencyParameter) ? currencyParameter : undefined;
   const contact = typeof contactId === "string" ? contactId : "";
   const { available } = useAsset(marketUSDCAddress);
@@ -215,7 +215,10 @@ export default function SendAmount() {
         <Button
           disabled={!rate || fiat === 0n || insufficient || low || missing}
           onPress={() => {
-            router.navigate({ pathname: "/send-funds/review", params: { currency, provider, contactId, amount } });
+            router.navigate({
+              pathname: "/send-funds/review",
+              params: { currency, provider, contactId, amount, transferId },
+            });
           }}
         >
           <Button.Label>{t("Review transfer")}</Button.Label>

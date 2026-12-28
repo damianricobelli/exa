@@ -4,7 +4,7 @@ import { ScrollView, View } from "react-native";
 
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { safeParse } from "valibot";
 import { encodeFunctionData, formatUnits, isAddressEqual } from "viem";
 
@@ -14,6 +14,7 @@ import { Address } from "@exactly/common/validation";
 import { WAD } from "@exactly/lib";
 
 import BankDetails from "./bank-details";
+import ReferenceSheet, { referenceError } from "./reference-sheet";
 import Retry from "./retry";
 import WhenTerm from "./when-term";
 import { externalDetails } from "../../utils/bank-details";
@@ -24,7 +25,7 @@ import parseAmount from "../../utils/parse-amount";
 import queryClient, { type ActivityItem } from "../../utils/query-client";
 import reportError from "../../utils/report-error";
 import sameName from "../../utils/same-name";
-import { APIError, listExternalAccounts } from "../../utils/server";
+import { APIError, listExternalAccounts, prepareTransfer } from "../../utils/server";
 import { isStuck } from "../../utils/settled";
 import { toast } from "../../utils/toast";
 import useAccount from "../../utils/use-account";
@@ -42,10 +43,10 @@ import AmountDisplay from "../shared/amount-display";
 import Avatar from "../shared/avatar";
 import Footer from "../shared/footer";
 import Header from "../shared/header";
-import InfoSheet from "../shared/info-sheet";
 import PendingNotice from "../shared/pending-notice";
 import ReviewHero from "../shared/review-hero";
 import SafeView from "../shared/safe-view";
+import SelectSheet from "../shared/select-sheet";
 import StatusActions from "../shared/status-actions";
 import StatusView from "../shared/status-view";
 import Steps from "../shared/steps";
@@ -72,12 +73,20 @@ export default function Review({
   } = useTranslation();
   const router = useRouter();
   const back = useBack();
-  const { currency: currencyParameter, provider, contactId, amount: amountParameter } = useLocalSearchParams();
+  const {
+    currency: currencyParameter,
+    provider,
+    contactId,
+    amount: amountParameter,
+    transferId,
+  } = useLocalSearchParams();
+  const variant = typeof transferId === "string" ? transferId : undefined;
   const currency = isBridgeCurrency(currencyParameter) ? currencyParameter : undefined;
   const contact = typeof contactId === "string" ? contactId : "";
   const amount = typedAmount ?? (typeof amountParameter === "string" ? amountParameter : "");
   const fiat = parseAmount(amount);
-  const [referring, setReferring] = useState(false);
+  const [referring, setReferring] = useState<{ rail?: "ach" | "wire" }>();
+  const [choosing, setChoosing] = useState(false);
   const { complete, editing, save, saving, setWhen, when } = useSchedule();
 
   const { data: recipients } = useQuery({ queryKey: ["ramp", "external-accounts"], queryFn: listExternalAccounts });
@@ -87,7 +96,7 @@ export default function Review({
     error: quoteError,
     isRefetching: isRefetchingQuote,
     refetch: refetchQuote,
-  } = useQuery(withdrawQuoteOptions(currency, contact));
+  } = useQuery(withdrawQuoteOptions(currency, contact, variant));
   const rate = quote?.quote?.buy ? parseAmount(quote.quote.buy, 18) : undefined;
   const usdc = rate ? (fiat * WAD + rate - 1n) / rate : undefined;
   const deposit = quote?.depositInfo[0];
@@ -116,7 +125,7 @@ export default function Review({
   });
 
   const { sendCalls, submitted, status, queryKey } = useSend(chain.id, {
-    key: ["withdraw", account, currency ?? "", contact, String(fiat)],
+    key: ["withdraw", account, currency ?? "", contact, String(fiat), ...(variant ? [variant] : [])],
   });
   const transfer = useSingleMutation({
     mutationFn: async () => {
@@ -155,6 +164,28 @@ export default function Review({
     },
   });
 
+  const prepare = useMutation({
+    mutationFn: (change: { rail?: "ach" | "wire"; reference: string }) => {
+      if (!currency) throw new Error("no currency");
+      const text = change.reference || undefined;
+      return prepareTransfer(
+        contact,
+        currency === "USD" ? { currency, rail: change.rail ?? "ach", reference: text } : { currency, reference: text },
+      );
+    },
+    onSuccess: ({ depositInfo, transferId: id }) => {
+      queryClient.setQueryData(withdrawQuoteOptions(currency, contact, id).queryKey, {
+        quote: quote?.quote,
+        depositInfo,
+      });
+      router.setParams({ transferId: id });
+      setReferring(undefined);
+    },
+    onError: (error) => {
+      reportError(error);
+    },
+    meta: { toast: () => [t("We couldn't change the transfer details. Please try again.")] },
+  });
   const { reset } = transfer;
   useEffect(() => {
     if (typedAmount !== undefined) reset();
@@ -195,12 +226,12 @@ export default function Review({
   const details = <BankDetails details={recipient ? externalDetails(recipient, t) : []} />;
   const options = (
     <>
-      {!!reference && (
+      {!!deposit && (
         <Term
           label={t("Reference")}
-          value={reference}
+          value={reference ?? t("Add")}
           onPress={() => {
-            setReferring(true);
+            setReferring({ rail });
           }}
         />
       )}
@@ -226,7 +257,16 @@ export default function Review({
         />
       )}
       <Term label={t("Cost")} value={t("Free")} />
-      {rail && <Term label={t("Transfer type")} value={bridgeRails[rail].label} />}
+      {rail && (
+        <Term
+          label={t("Transfer type")}
+          loading={prepare.isPending}
+          value={bridgeRails[rail].label}
+          onPress={() => {
+            setChoosing(true);
+          }}
+        />
+      )}
       <Term
         label={t("Arrives")}
         value={
@@ -327,7 +367,10 @@ export default function Review({
 
   function changeAmount() {
     back(() => {
-      router.replace({ pathname: "/send-funds/send-amount", params: { currency, provider, contactId, amount } });
+      router.replace({
+        pathname: "/send-funds/send-amount",
+        params: { currency, provider, contactId, amount, transferId: variant },
+      });
     });
   }
 
@@ -351,7 +394,7 @@ export default function Review({
               amount: total,
               currency,
               kind: "bank",
-              params: { amount: total, contactId: contact, currency, provider },
+              params: { amount: total, contactId: contact, currency, provider, transferId: variant },
               recipient: name,
             });
           }}
@@ -409,19 +452,44 @@ export default function Review({
       {problem && <Warning danger>{problem}</Warning>}
     </>
   );
-  const reason = (
-    <InfoSheet
-      open={referring}
-      title={t("Reference")}
-      onClose={() => {
-        setReferring(false);
-      }}
-    >
-      <Text subHeadline>{reference}</Text>
-      <Text footnote className="text-muted">
-        {t("The reference is saved with this contact. To use a different one, delete the contact and add it again.")}
-      </Text>
-    </InfoSheet>
+  const sheets = (
+    <>
+      <ReferenceSheet
+        currency={currency}
+        open={!!referring}
+        rail={referring?.rail}
+        reference={reference}
+        saving={prepare.isPending}
+        onClose={() => {
+          setReferring(undefined);
+        }}
+        onSave={(text) => {
+          prepare.mutate({ rail: referring?.rail, reference: text });
+        }}
+      />
+      {rail && (
+        <SelectSheet
+          open={choosing}
+          title={t("Transfer type")}
+          options={(["ach", "wire"] as const).map((value) => ({
+            detail: t(bridgeRails[value].time),
+            label: bridgeRails[value].label,
+            value,
+          }))}
+          value={rail}
+          onChange={(value) => {
+            const next = value === "wire" ? "wire" : "ach";
+            if (next === rail) return;
+            const text = reference ?? "";
+            if ((text || next === "wire") && referenceError(text, currency, next)) setReferring({ rail: next });
+            else prepare.mutate({ rail: next, reference: text });
+          }}
+          onClose={() => {
+            setChoosing(false);
+          }}
+        />
+      )}
+    </>
   );
   if (form) {
     return (
@@ -442,7 +510,7 @@ export default function Review({
           {terms}
           {!empty && !settling && warnings}
         </SendPage>
-        {reason}
+        {sheets}
       </>
     );
   }
@@ -469,7 +537,7 @@ export default function Review({
         {warnings}
       </ScrollView>
       <Footer fade>{footer}</Footer>
-      {reason}
+      {sheets}
     </SafeView>
   );
 }

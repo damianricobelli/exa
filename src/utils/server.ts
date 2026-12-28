@@ -862,6 +862,19 @@ export async function getRampQuote(
   return { ...rest, quote: price };
 }
 
+export async function prepareTransfer(
+  id: string,
+  transfer: InferRequestType<(typeof api.ramp)["external-account"][":id"]["transfer"]["$post"]>["json"],
+) {
+  await auth();
+  const response = await api.ramp["external-account"][":id"].transfer.$post({ param: { id }, json: transfer });
+  if (!response.ok) {
+    const { code } = await response.json();
+    throw new APIError("POST", response, code);
+  }
+  return response.json();
+}
+
 export async function lockPayment(pay: string, amount?: string, parent?: Span) {
   await auth();
   const response = await traceRequest(parent, `POST ${api.ramp.pay.$url().href}`, "http.client", (headers) =>

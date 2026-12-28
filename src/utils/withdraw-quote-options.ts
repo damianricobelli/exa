@@ -3,12 +3,16 @@ import { queryOptions, skipToken } from "@tanstack/react-query";
 import { bridgeFiatCurrencies } from "./currencies";
 import { getRampQuote } from "./server";
 
-export default function withdrawQuoteOptions(currency: BridgeCurrency | undefined, externalAccountId: string) {
+export default function withdrawQuoteOptions(
+  currency: BridgeCurrency | undefined,
+  externalAccountId: string,
+  transferId?: string,
+) {
   return queryOptions({
-    queryKey: ["ramp", "quote", "offramp", { currency, externalAccountId }],
+    queryKey: ["ramp", "quote", "offramp", { currency, externalAccountId, transferId }],
     queryFn:
       currency && externalAccountId
-        ? () => getRampQuote({ provider: "bridge", direction: "off", currency, externalAccountId })
+        ? () => getRampQuote({ provider: "bridge", direction: "off", currency, externalAccountId, transferId })
         : skipToken,
   });
 }
