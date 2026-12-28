@@ -33,7 +33,7 @@ export default function Text({ sensitive, ...properties }: TextProperties) {
 
 function SensitiveText({ children, ...properties }: Omit<TextProperties, "sensitive">) {
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
-  return <PlainText {...properties}>{hidden ? "***" : children}</PlainText>;
+  return <PlainText {...properties}>{hidden ? "•••" : children}</PlainText>;
 }
 
 function PlainText({

@@ -123,7 +123,7 @@ export default function useBridges() {
         state === "done" || state === "partial" || state === "refunded" ? receivedOf(statuses.get(id)) : undefined;
       const values = {
         amount: hidden
-          ? "***"
+          ? "•••"
           : formatAmount(
               received ? { amount: received.amount, toToken: received.token } : { amount, toToken },
               i18n.language,

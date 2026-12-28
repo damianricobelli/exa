@@ -18,7 +18,7 @@ export default function bridgeOperation(
   }: { hidden?: boolean; language: string; name: (id: number) => string; now: number; t: TFunction },
 ): Operation {
   const to = name(bridge.toChain);
-  const amount = bridge.quoted ? "" : `${hidden ? "***" : formatAmount(bridge, language)} ${bridge.toToken.symbol}`;
+  const amount = bridge.quoted ? "" : `${hidden ? "•••" : formatAmount(bridge, language)} ${bridge.toToken.symbol}`;
   const recipient = bridge.receiver && shortenHex(bridge.receiver, 4, 4);
   const minutes = Math.max(1, Math.ceil((bridge.timestamp + (bridge.duration ?? 0) * 1000 - now) / 60_000));
   const { arrival, detail, state } = ((): { arrival: string; detail: string; state: Operation["state"] } => {

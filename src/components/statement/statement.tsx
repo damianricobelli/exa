@@ -168,9 +168,11 @@ export default function Statement() {
                 icon={ShoppingBag}
                 title={row.merchant}
                 subtitle={
-                  row.total > 1
-                    ? t("Installment {{current}} of {{total}}", { current: row.current, total: row.total })
-                    : undefined
+                  row.total > 1 && (
+                    <Text footnote className="text-muted">
+                      {t("Installment {{current}} of {{total}}", { current: row.current, total: row.total })}
+                    </Text>
+                  )
                 }
                 sensitive
                 value={usd(row.amount, language)}
@@ -188,7 +190,11 @@ export default function Statement() {
             key={payment.id}
             icon={Check}
             title={t("Payment")}
-            subtitle={short(payment.timestamp)}
+            subtitle={
+              <Text footnote className="text-muted">
+                {short(payment.timestamp)}
+              </Text>
+            }
             sensitive
             value={`− ${usd(payment.positionAmount, language)}`}
             detail={

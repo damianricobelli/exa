@@ -54,7 +54,7 @@ export default function useProposalOperation({
   const units = market ? Number(formatUnits(assets, market.decimals)) : 0;
   const worth = market ? Number(formatUnits((assets * market.usdPrice) / 10n ** BigInt(market.decimals), 18)) : 0;
   const amount = hidden
-    ? "***"
+    ? "•••"
     : (payee?.amount ??
       (token === "USDC"
         ? usd(units, language)

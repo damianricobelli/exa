@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 
 import Row from "./row";
+import Text from "./text";
 import { CalendarCheck } from "../../generated/icons/calendar-check";
 import formatDate from "../../utils/format-date";
 import usd from "../../utils/usd";
@@ -36,7 +37,13 @@ export default function InstallmentRow({
             ? t("Installment due {{date}}", { date })
             : date
       }
-      subtitle={processing ? t("Payment on its way") : undefined}
+      subtitle={
+        processing && (
+          <Text footnote className="text-muted">
+            {t("Payment on its way")}
+          </Text>
+        )
+      }
       sensitive
       value={usd(Number(owed) / 10 ** decimals, language)}
       onPress={onPress}

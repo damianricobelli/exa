@@ -63,7 +63,11 @@ export default function Scheduled() {
                 key={schedule.id}
                 leading={<Avatar name={schedule.recipient} currency={schedule.currency} />}
                 title={schedule.recipient}
-                subtitle={detailOf(schedule)}
+                subtitle={
+                  <Text footnote className="text-muted" numberOfLines={2}>
+                    {detailOf(schedule)}
+                  </Text>
+                }
                 value={amountOf(schedule)}
                 sensitive
                 trailing={null}

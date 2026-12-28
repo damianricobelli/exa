@@ -221,7 +221,7 @@ function Results({ onClose }: { onClose: () => void }) {
                 ),
                 title,
                 detail: asset.symbol,
-                value: hidden ? "***" : usd(valueOf(asset), language),
+                value: hidden ? "•••" : usd(valueOf(asset), language),
                 open: () => {
                   router.navigate({
                     pathname: "/asset",
@@ -249,7 +249,7 @@ function Results({ onClose }: { onClose: () => void }) {
               icon: <ActivityIcon item={item} variant="row" />,
               title: activityTitle(item, t, recipients(item)?.name),
               detail: formatDay(item.timestamp, language, t),
-              value: hidden ? "***" : usd(Math.abs(item.usdAmount), language),
+              value: hidden ? "•••" : usd(Math.abs(item.usdAmount), language),
               open: () => {
                 openRoot(`/activity?activity=${encodeURIComponent(item.id)}`);
               },
