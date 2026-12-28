@@ -11,11 +11,10 @@ import useAccount from "./useAccount";
 import useMarkets from "./useMarkets";
 
 import type { ActivityItem } from "./queryClient";
-import type { Activity } from "./server";
 
 export default function useSender(
   { amount, currency, id }: Extract<ActivityItem, { type: "received" }>,
-  activity?: Activity,
+  activity?: ActivityItem[],
 ) {
   const { address: account } = useAccount();
   const { markets } = useMarkets();

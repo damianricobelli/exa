@@ -29,6 +29,7 @@ import reportError, { classifyError, requestSpans } from "./reportError";
 import { isAvailable as isOwnerAvailable } from "./wagmi/owner";
 import release from "../generated/release";
 
+import type { Conversion } from "./lifi";
 import type { Activity } from "./server";
 import type { toast } from "./toast";
 import type { EventData, EventKind, ErrorCode as ServerErrorCode } from "@exactly/server/api"; // eslint-disable-line @nx/enforce-module-boundaries
@@ -503,7 +504,7 @@ queryClient.setQueryDefaults<EmbeddingContext>(["embedding-context"], {
 });
 export type AuthMethod = "siwe" | "webauthn";
 export type EmbeddingContext = "base" | "farcaster" | "farcaster-web" | "metamask" | "phantom" | "unknown" | null;
-export type ActivityItem = Activity[number];
+export type ActivityItem = Activity[number] | Conversion;
 
 export default queryClient;
 

@@ -16,9 +16,10 @@ export default function activityFilter(
   };
 }
 
-export type Filter = "all" | "payments" | "purchases" | "received" | "sent";
+export type Filter = "all" | "conversions" | "payments" | "purchases" | "received" | "sent";
 
 const types: Record<Exclude<Filter, "all">, readonly ActivityItem["type"][]> = {
+  conversions: ["convert"],
   payments: ["pay", "repay"],
   purchases: ["card", "panda"],
   received: ["received"],
@@ -31,6 +32,7 @@ function textOf(item: ActivityItem, recipient = "") {
     ...("merchant" in item && item.merchant
       ? Object.values(item.merchant).filter((value) => typeof value === "string")
       : []),
+    ...(item.type === "convert" ? [item.from.symbol, item.to.symbol] : []),
     "currency" in item ? item.currency : "",
     "usdAmount" in item ? String(item.usdAmount) : "",
     "amount" in item ? String(item.amount) : "",

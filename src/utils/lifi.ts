@@ -11,6 +11,7 @@ import {
   getToken,
   getTokens,
   getTools,
+  getTransactionHistory,
   type ChainId,
   type Estimate,
   type ExtendedChain,
@@ -301,6 +302,65 @@ export function statusOptions(
 export function receiverSchema(chainType: ChainType) {
   return receivers[chainType] ?? AddressSchema;
 }
+
+export function conversionsOptions(account: string | undefined) {
+  return queryOptions({
+    queryKey: ["conversions", account],
+    staleTime: 60_000,
+    meta: { events: ["activity", "proposal"], warnError: () => true },
+    queryFn:
+      account && trackable
+        ? async (): Promise<Conversion[]> => {
+            ensureConfig();
+            const now = Math.floor(Date.now() / 1000);
+            const { transfers } = await getTransactionHistory({
+              wallet: account,
+              status: "DONE",
+              fromTimestamp: now - 365 * 86_400,
+              toTimestamp: now,
+            });
+            return transfers.flatMap((transfer) => {
+              if (!("toAddress" in transfer) || transfer.substatus === "REFUNDED") return []; // cspell:ignore substatus
+              const { sending, receiving, toAddress } = transfer;
+              if (toAddress.toLowerCase() !== account.toLowerCase()) return [];
+              if (!("txHash" in receiving) || !sending.token || !receiving.token || !sending.timestamp) return [];
+              if (sending.token.symbol === receiving.token.symbol) return [];
+              return [
+                {
+                  id: `convert:${sending.txHash}`,
+                  type: "convert" as const,
+                  chainId: sending.chainId,
+                  transactionHash: sending.txHash,
+                  received: receiving.txHash,
+                  timestamp: new Date(sending.timestamp * 1000).toISOString(),
+                  usdAmount: Number(sending.amountUSD ?? 0),
+                  from: {
+                    amount: Number(formatUnits(BigInt(sending.amount ?? 0), sending.token.decimals)),
+                    symbol: sending.token.symbol,
+                  },
+                  to: {
+                    amount: Number(formatUnits(BigInt(receiving.amount ?? 0), receiving.token.decimals)),
+                    symbol: receiving.token.symbol,
+                  },
+                },
+              ];
+            });
+          }
+        : skipToken,
+  });
+}
+
+export type Conversion = {
+  chainId: number;
+  from: { amount: number; symbol: string };
+  id: string;
+  received: string;
+  timestamp: string;
+  to: { amount: number; symbol: string };
+  transactionHash: string;
+  type: "convert";
+  usdAmount: number;
+};
 
 export function chainTypeOf(receiver: string) {
   return chainTypes.find((type) => safeParse(receiverSchema(type), receiver).success);

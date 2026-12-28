@@ -42,6 +42,7 @@ export default function Filters({
             { key: "purchases", label: t("Purchases") },
             { key: "sent", label: t("Sent", { context: "filter" }) },
             { key: "received", label: t("Received", { context: "filter" }) },
+            { key: "conversions", label: t("Conversions") },
             { key: "payments", label: t("Payments") },
           ] satisfies { key: Filter; label: string }[]
         ).map(({ key, label }) => (

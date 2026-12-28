@@ -883,6 +883,7 @@
   "You receive about {{amount}}": "Você recebe cerca de {{amount}}",
   "Follow the conversion": "Acompanhar a conversão",
   "Conversion": "Conversão",
+  "Conversions": "Conversões",
   "Arrives on {{network}} in about {{minutes}} min": "Chega em {{network}} em cerca de {{minutes}} min",
   "Arrives on {{network}} in a few minutes": "Chega em {{network}} em alguns minutos",
   "{{amount}} in your account": "{{amount}} na sua conta",

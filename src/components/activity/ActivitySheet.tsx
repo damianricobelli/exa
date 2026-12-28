@@ -26,6 +26,8 @@ import queryClient, { type ActivityItem } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { listExternalAccounts } from "../../utils/server";
 import usd from "../../utils/usd";
+import useActivity from "../../utils/useActivity";
+import { useChainName } from "../../utils/useBridges";
 import useRecipients from "../../utils/useRecipients";
 import useSender from "../../utils/useSender";
 import LocalCurrencySheet from "../home/LocalCurrencySheet";
@@ -51,8 +53,7 @@ export default function ActivitySheet({ fallback }: { fallback?: string }) {
     isError,
     isFetching,
     refetch,
-  } = useQuery<Activity>({
-    queryKey: ["activity"],
+  } = useActivity({
     enabled: !!id,
     placeholderData: () => queryClient.getQueryData<Activity>(["activity", "card"]),
   });
@@ -68,6 +69,7 @@ export default function ActivitySheet({ fallback }: { fallback?: string }) {
       {item ? (
         <>
           {(item.type === "card" || item.type === "panda") && <Purchase item={item} />}
+          {item.type === "convert" && <Converted item={item} />}
           {item.type === "pay" && <QRPayment item={item} />}
           {item.type === "received" && <Received activity={activity} item={item} />}
           {(item.type === "sent" || item.type === "repay") && <Transfer item={item} />}
@@ -284,7 +286,13 @@ function QRPayment({ item }: { item: Extract<ActivityItem, { type: "pay" }> }) {
   );
 }
 
-function Received({ activity, item }: { activity?: Activity; item: Extract<ActivityItem, { type: "received" }> }) {
+function Received({
+  activity,
+  item,
+}: {
+  activity?: ActivityItem[];
+  item: Extract<ActivityItem, { type: "received" }>;
+}) {
   const {
     t,
     i18n: { language },
@@ -359,6 +367,27 @@ function Transfer({ item }: { item: Extract<ActivityItem, { type: "repay" | "sen
         <Moment timestamp={item.timestamp} />
         <Term label={t("Network")} value={chain.name} />
         <Receipt chainId={chain.id} hash={item.transactionHash} />
+      </View>
+    </>
+  );
+}
+
+function Converted({ item }: { item: Extract<ActivityItem, { type: "convert" }> }) {
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
+  const name = useChainName();
+  const { chainId, from, timestamp, to, transactionHash, usdAmount } = item;
+  return (
+    <>
+      <Hero amount={usd(usdAmount, language)} />
+      <View>
+        <Token amount={from.amount} currency={from.symbol} label={t("You paid")} />
+        <Token amount={to.amount} currency={to.symbol} label={t("You received")} />
+        <Moment timestamp={timestamp} />
+        <Term label={t("Network")} value={name(chainId)} />
+        <Receipt chainId={chainId} hash={transactionHash} />
       </View>
     </>
   );
@@ -442,6 +471,8 @@ export function activityTitle(item: ActivityItem, t: ReturnType<typeof useTransl
     case "card":
     case "panda":
       return item.merchant.name;
+    case "convert":
+      return t("{{from}} to {{to}}", { from: item.from.symbol, to: item.to.symbol });
     case "pay":
       return item.merchant?.name ?? t("Payment");
     case "received":

@@ -158,6 +158,8 @@ function activityKind(item: Item, refund: boolean, t: ReturnType<typeof useTrans
   if (refund) return t("Refund");
   switch (item.type) {
     case "pay":
+    case "convert":
+      return t("Conversion");
       return t("QR payment");
     case "received":
       return t("Deposit", { context: "kind" });

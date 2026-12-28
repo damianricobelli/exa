@@ -6,7 +6,6 @@ import { selectionAsync } from "expo-haptics";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
-import { useQuery } from "@tanstack/react-query";
 
 import ActivityItem from "./ActivityItem";
 import ActivitySheet from "./ActivitySheet";
@@ -19,6 +18,7 @@ import formatDay from "../../utils/formatDay";
 import { refreshNetworks } from "../../utils/networkOptions";
 import queryClient, { type ActivityItem as ActivityEvent } from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
+import useActivity from "../../utils/useActivity";
 import useDesktop from "../../utils/useDesktop";
 import useRecipients from "../../utils/useRecipients";
 import useScrolled from "../../utils/useScrolled";
@@ -38,7 +38,7 @@ import TextButton from "../shared/TextButton";
 import TitleBar, { LargeTitle } from "../shared/TitleBar";
 
 export default function Activity() {
-  const { data: activity, isPending } = useQuery<ActivityEvent[]>({ queryKey: ["activity"] });
+  const { data: activity, isPending } = useActivity();
   const desktop = useDesktop();
   const split = useDesktop("split");
   const { activity: selected } = useLocalSearchParams();
@@ -256,7 +256,10 @@ HeaderRow.displayName = "HeaderRow";
 
 function refresh() {
   refreshNetworks().catch(reportError);
-  return queryClient.invalidateQueries({ queryKey: ["activity"], exact: true });
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["activity"], exact: true }),
+    queryClient.invalidateQueries({ queryKey: ["conversions"] }),
+  ]);
 }
 
 function renderItem({ item }: { item: ActivityItemType }) {

@@ -1034,6 +1034,7 @@ export default function Swaps() {
     for (const id of new Set([fromChain, toChain])) {
       queryClient.invalidateQueries({ queryKey: networkOptions(account, id).queryKey }).catch(reportError);
     }
+    queryClient.invalidateQueries({ queryKey: ["conversions"] }).catch(reportError);
   }, [executionHash, routeStatus?.status]); // eslint-disable-line @eslint-react/exhaustive-deps -- query key changes every render
   useEffect(() => {
     if (isSwapping || isSwapSuccess || !traceRef.current?.isRecording()) return;

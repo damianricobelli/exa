@@ -25,6 +25,7 @@ import { present } from "../../utils/intercom";
 import reportError from "../../utils/reportError";
 import searchText from "../../utils/searchText";
 import usd from "../../utils/usd";
+import useActivity from "../../utils/useActivity";
 import useContacts from "../../utils/useContacts";
 import useIsBusiness from "../../utils/useIsBusiness";
 import useOpenRoot from "../../utils/useOpenRoot";
@@ -38,7 +39,6 @@ import AssetLogo from "../shared/AssetLogo";
 import Avatar from "../shared/Avatar";
 import EmptyState from "../shared/EmptyState";
 
-import type { ActivityItem } from "../../utils/queryClient";
 import type icon from "../shared/icon";
 
 export default function Palette({ onClose, open }: { onClose: () => void; open: boolean }) {
@@ -74,7 +74,7 @@ function Results({ onClose }: { onClose: () => void }) {
   const business = useIsBusiness();
   const openRoot = useOpenRoot();
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
-  const { data: activity } = useQuery<ActivityItem[]>({ queryKey: ["activity"] });
+  const { data: activity } = useActivity();
   const recipients = useRecipients();
   const { contacts } = useContacts();
   const { allAssets } = usePortfolio();

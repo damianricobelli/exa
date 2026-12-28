@@ -8,6 +8,7 @@ import { ArrowUpRight } from "../../generated/icons/ArrowUpRight";
 import { CircleDollarSign } from "../../generated/icons/CircleDollarSign";
 import { ClockAlert } from "../../generated/icons/ClockAlert";
 import { Import } from "../../generated/icons/Import";
+import { Repeat } from "../../generated/icons/Repeat";
 import { ShoppingCart } from "../../generated/icons/ShoppingCart";
 import { SquareDashed } from "../../generated/icons/SquareDashed";
 import cn from "../../utils/cn";
@@ -60,6 +61,8 @@ export default function ActivityIcon({
         <ArrowDownToLine {...size.icon} />
       ) : item.type === "sent" ? (
         <ArrowUpRight {...size.icon} />
+      ) : item.type === "convert" ? (
+        <Repeat {...size.icon} />
       ) : item.type === "repay" ? (
         <CircleDollarSign {...size.icon} />
       ) : (

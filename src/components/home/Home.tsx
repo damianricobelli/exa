@@ -35,6 +35,7 @@ import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import { check } from "../../utils/update";
 import useAccount from "../../utils/useAccount";
+import useActivity from "../../utils/useActivity";
 import useBusiness from "../../utils/useBusiness";
 import useCardLimit from "../../utils/useCardLimit";
 import useDebts from "../../utils/useDebts";
@@ -67,7 +68,6 @@ import RefreshControl from "../shared/RefreshControl";
 import SafeView from "../shared/SafeView";
 import Section from "../shared/Section";
 
-import type { ActivityItem } from "../../utils/queryClient";
 import type { CardDetails } from "../../utils/server";
 
 const HEALTH_FACTOR_THRESHOLD = (WAD * 11n) / 10n;
@@ -112,7 +112,7 @@ export default function Home() {
         (!pendingChains.has(chainId) && !isUnsupported(chainId, deployedChains))),
   );
 
-  const { data: activity, isPending: activityPending } = useQuery<ActivityItem[]>({ queryKey: ["activity"] });
+  const { data: activity, isPending: activityPending } = useActivity();
   const {
     isProcessing,
     pending: pendingOperations,
