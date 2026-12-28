@@ -215,6 +215,18 @@ const Crypto = object({
   }),
 });
 
+const CustomerId = pipe(
+  string(),
+  transform((id) => (id.length > 100 ? crypto.createHash("sha256").update(id).digest("hex") : id)),
+);
+
+function text(size: number) {
+  return pipe(
+    string(),
+    transform((value) => value.slice(0, size)),
+  );
+}
+
 const CustomerRequest = object({
   flow: object({
     id: optional(string(), () => crypto.randomUUID()),
@@ -243,7 +255,7 @@ const CustomerRequest = object({
   config: optional(object({ device: boolean() }), { device: false }),
   customer: optional(
     object({
-      id: pipe(string(), maxLength(100)),
+      id: CustomerId,
       type: optional(
         picklist([
           "customer",
@@ -270,22 +282,22 @@ const CustomerRequest = object({
         ]),
       ),
       createdAtMillis: optional(number()), //cspell:ignore createdAtMillis
-      firstName: optional(pipe(string(), maxLength(100))),
-      middleName: optional(pipe(string(), maxLength(100))),
-      lastName: optional(pipe(string(), maxLength(100))),
-      businessName: optional(pipe(string(), maxLength(100))),
+      firstName: optional(text(100)),
+      middleName: optional(text(100)),
+      lastName: optional(text(100)),
+      businessName: optional(text(100)),
       address: optional(
         object({
-          street1: pipe(string(), maxLength(100)),
-          street2: optional(pipe(string(), maxLength(100))),
-          city: pipe(string(), maxLength(100)),
-          regionCode: optional(pipe(string(), maxLength(50))),
-          postalCode: pipe(string(), maxLength(20)),
+          street1: text(100),
+          street2: optional(text(100)),
+          city: text(100),
+          regionCode: optional(text(50)),
+          postalCode: text(20),
           countryCode: pipe(string(), length(2)),
         }),
       ),
-      phone: optional(pipe(string(), maxLength(20))),
-      emailAddress: optional(pipe(string(), maxLength(100))),
+      phone: optional(text(20)),
+      emailAddress: optional(text(100)),
       isEmailVerified: optional(boolean()),
       isPhoneVerified: optional(boolean()),
       dateOfBirth: optional(string()),

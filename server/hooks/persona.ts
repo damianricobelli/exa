@@ -769,16 +769,15 @@ export default function hook({
             kycIPs: new Set(included.map(({ attributes: { IPAddress } }) => IPAddress)).size,
           },
         })
-        .catch((error: unknown) => {
-          captureException(error, { level: "error" });
+        .then((result) => {
+          if (result.status !== "Success") throw new Error("sardine timeout");
+          return result;
         });
 
-      if (risk) {
-        getActiveSpan()?.setAttributes({ "exa.risk": risk.level, "exa.score": risk.customer?.score });
-        if (risk.level === "very_high") {
-          if (account.success) emit(redis, account.output, "kyc");
-          return c.json({ code: "very high risk" }, 200);
-        }
+      getActiveSpan()?.setAttributes({ "exa.risk": risk.level, "exa.score": risk.customer?.score });
+      if (risk.level === "very_high") {
+        if (account.success) emit(redis, account.output, "kyc");
+        return c.json({ code: "very high risk" }, 200);
       }
 
       await enqueueAllow(credential);

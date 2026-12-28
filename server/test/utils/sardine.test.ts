@@ -19,6 +19,32 @@ describe("sardine", () => {
 
   afterEach(() => vi.restoreAllMocks());
 
+  it("fits long customer values to the provider limits", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({ sessionKey: "session", level: "low", status: "Success" }),
+    );
+    const id = "a".repeat(101);
+
+    await sardine.customer({
+      flow: { name: "signup", type: "signup" },
+      customer: {
+        id,
+        firstName: "b".repeat(101),
+        phone: "1".repeat(21),
+        address: { street1: "c".repeat(200), city: "city", postalCode: "1", countryCode: "AR" },
+      },
+    });
+
+    expect(sent().body).toMatchObject({
+      customer: {
+        id: crypto.createHash("sha256").update(id).digest("hex"),
+        firstName: "b".repeat(100),
+        phone: "1".repeat(20),
+        address: { street1: "c".repeat(100) },
+      },
+    });
+  });
+
   it("sends a customer without unverified flags or stamps and ignores checkpoints and rules", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       Response.json({

@@ -949,6 +949,19 @@ describe("persona hook", () => {
     await vi.waitFor(() => expect(events).toHaveBeenCalledExactlyOnceWith("kyc"));
   });
 
+  it.each([
+    ["fails", () => Promise.reject(new Error("sardine down"))],
+    ["times out", () => Promise.resolve({ sessionKey: "test", status: "Timeout" as const, level: "low" as const })],
+  ])("asks persona to retry when the risk check %s", async (_, check) => {
+    vi.mocked(sardine.customer).mockReset().mockImplementationOnce(check);
+
+    const response = await postInquiry();
+
+    expect(response.status).toBe(500);
+    expect(allow.enqueue).not.toHaveBeenCalled();
+    expect(panda.createUser).not.toHaveBeenCalled();
+  });
+
   it("skips allow for invalid credential accounts", async () => {
     await database.update(credentials).set({ account: "invalid" }).where(eq(credentials.id, "persona-ref"));
 
