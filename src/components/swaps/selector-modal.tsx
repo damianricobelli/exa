@@ -9,12 +9,13 @@ import chain from "@exactly/common/generated/chain";
 import { ChartNoAxesCombined } from "../../generated/icons/chart-no-axes-combined";
 import { Check } from "../../generated/icons/check";
 import { Ellipsis } from "../../generated/icons/ellipsis";
+import { ShieldCheck } from "../../generated/icons/shield-check";
 import { isStock } from "../../utils/lifi";
 import usd from "../../utils/usd";
 import useAllowlists from "../../utils/use-allowlists";
 import useDeposits from "../../utils/use-deposits";
 import useMarkets from "../../utils/use-markets";
-import usePortfolio, { type PortfolioAsset } from "../../utils/use-portfolio";
+import usePortfolio, { valueOf, type PortfolioAsset } from "../../utils/use-portfolio";
 import AssetLogo from "../shared/asset-logo";
 import ChainLogo from "../shared/chain-logo";
 import Chip from "../shared/chip";
@@ -43,12 +44,7 @@ function TokenListItem({
   onPress: () => void;
   token: Token;
 }) {
-  const held = matchingAsset
-    ? matchingAsset.type === "protocol"
-      ? Number((matchingAsset.floatingDepositAssets * matchingAsset.usdPrice) / BigInt(10 ** matchingAsset.decimals)) /
-        1e18
-      : matchingAsset.usdValue
-    : 0;
+  const held = matchingAsset ? valueOf(matchingAsset) : 0;
   return (
     <Row
       aria-selected={isSelected}
@@ -109,7 +105,7 @@ export default function TokenSelectModal({
   withBalanceOnly?: boolean;
 }) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selection, setSelection] = useState<"stocks" | number>();
+  const [selection, setSelection] = useState<"collateral" | "stocks" | number>();
   const [picking, setPicking] = useState(false);
   const { data: deposits } = useDeposits();
   const { allAssets, isExternal } = usePortfolio({ deposits });
@@ -135,7 +131,17 @@ export default function TokenSelectModal({
     () => !!onStocks || new Set(tokens.map((token) => isStock(allowlists, token))).size > 1,
     [allowlists, onStocks, tokens],
   );
-  const filter = (selection === "stocks" ? hasStocks : networks.some(({ id }) => id === selection))
+  const hasCollateral = useMemo(
+    () => new Set(tokens.map(({ address, chainId }) => marketAssets.has(`${chainId}:${address}`))).size > 1,
+    [marketAssets, tokens],
+  );
+  const filter = (
+    selection === "stocks"
+      ? hasStocks
+      : selection === "collateral"
+        ? hasCollateral
+        : networks.some(({ id }) => id === selection)
+  )
     ? selection
     : undefined;
 
@@ -144,7 +150,10 @@ export default function TokenSelectModal({
     [filter, networks],
   );
 
-  const chips = useMemo(() => (hasStocks ? ["stocks" as const, ...pills] : pills), [hasStocks, pills]);
+  const chips = useMemo(
+    () => [...(hasStocks ? ["stocks" as const] : []), ...(hasCollateral ? ["collateral" as const] : []), ...pills],
+    [hasCollateral, hasStocks, pills],
+  );
 
   const deferred = useDeferredValue(searchQuery);
   const filteredTokens = useMemo(() => {
@@ -155,6 +164,7 @@ export default function TokenSelectModal({
       if (filter === "stocks" && !isStock(allowlists, token)) return [];
       if (typeof filter === "number" && (token.chainId as number) !== filter) return [];
       const key = `${token.chainId}:${token.address}`;
+      if (filter === "collateral" && !marketAssets.has(key)) return [];
       const assets = holdings.get(key) ?? [];
       if (!withBalanceOnly)
         return matchesQuery(token.symbol, token.name, token.address)
@@ -176,6 +186,21 @@ export default function TokenSelectModal({
         .map((asset) => ({ token, asset, external: asset.type === "external" }));
     });
   }, [deferred, tokens, allowlists, filter, withBalanceOnly, holdings, marketAssets, isExternal]);
+
+  const items = useMemo(() => {
+    if (withBalanceOnly) return filteredTokens;
+    const groups = { held: [], crypto: [], stocks: [] } as Record<"crypto" | "held" | "stocks", typeof filteredTokens>;
+    for (const item of filteredTokens) {
+      groups[
+        item.asset && valueOf(item.asset) > 0 ? "held" : isStock(allowlists, item.token) ? "stocks" : "crypto"
+      ].push(item);
+    }
+    return [
+      { title: t("You have"), tokens: groups.held },
+      { title: t("Crypto"), tokens: groups.crypto },
+      { title: t("Stocks"), tokens: groups.stocks },
+    ].flatMap(({ title: heading, tokens: group }) => (group.length > 0 ? [heading, ...group] : []));
+  }, [allowlists, filteredTokens, t, withBalanceOnly]);
 
   function close() {
     setSearchQuery("");
@@ -218,6 +243,16 @@ export default function TokenSelectModal({
                             onStocks();
                           }}
                         />
+                      ) : item === "collateral" ? (
+                        <Chip
+                          key={item}
+                          icon={<ShieldCheck size={16} className="text-foreground" />}
+                          label={t("Collateral")}
+                          selected={filter === "collateral"}
+                          onPress={() => {
+                            setSelection(filter === "collateral" ? undefined : "collateral");
+                          }}
+                        />
                       ) : (
                         <Chip
                           key={item.id}
@@ -249,25 +284,34 @@ export default function TokenSelectModal({
                 <SkeletonItems />
               ) : (
                 <FlashList
-                  data={filteredTokens}
+                  data={items}
                   maintainVisibleContentPosition={{ disabled: true }}
-                  renderItem={({ item }) => (
-                    <TokenListItem
-                      token={item.token}
-                      isSelected={
-                        selected?.token.address === item.token.address &&
-                        selected.token.chainId === item.token.chainId &&
-                        (item.external === undefined || item.external === selected.external)
-                      }
-                      onPress={() => {
-                        onSelect(item.token, item.external);
-                        setSearchQuery("");
-                      }}
-                      language={language}
-                      matchingAsset={item.asset}
-                    />
-                  )}
-                  keyExtractor={({ token, external }) => `${token.chainId}:${token.address}:${external}`}
+                  getItemType={(item) => (typeof item === "string" ? "heading" : "token")}
+                  renderItem={({ item }) =>
+                    typeof item === "string" ? (
+                      <Text headline emphasized role="heading" className="px-5 pt-4 pb-2">
+                        {item}
+                      </Text>
+                    ) : (
+                      <TokenListItem
+                        token={item.token}
+                        isSelected={
+                          selected?.token.address === item.token.address &&
+                          selected.token.chainId === item.token.chainId &&
+                          (item.external === undefined || item.external === selected.external)
+                        }
+                        onPress={() => {
+                          onSelect(item.token, item.external);
+                          setSearchQuery("");
+                        }}
+                        language={language}
+                        matchingAsset={item.asset}
+                      />
+                    )
+                  }
+                  keyExtractor={(item) =>
+                    typeof item === "string" ? item : `${item.token.chainId}:${item.token.address}:${item.external}`
+                  }
                   showsVerticalScrollIndicator={false}
                   keyboardDismissMode="on-drag"
                   keyboardShouldPersistTaps="handled"
