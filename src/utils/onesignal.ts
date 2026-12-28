@@ -1,4 +1,4 @@
-import { AppState, Platform } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 import type * as OneSignalNative from "react-native-onesignal";
 import type OneSignalWeb from "react-onesignal";
 
@@ -8,7 +8,7 @@ import queryClient, { hydrated, persist } from "./query-client";
 import reportError from "./report-error";
 import { cover } from "./update";
 
-const { enablePrompt, login, logout } = (
+const { enablePrompt, login, logout, manage } = (
   Platform.OS === "web"
     ? () => {
         const OneSignal = require("react-onesignal") as typeof OneSignalWeb; // eslint-disable-line unicorn/prefer-module
@@ -68,6 +68,7 @@ const { enablePrompt, login, logout } = (
           logout: () => {
             init?.then((ready) => (ready ? OneSignal.logout() : undefined)).catch(reportError);
           },
+          manage: () => Promise.resolve(),
         };
       }
     : () => {
@@ -165,10 +166,15 @@ const { enablePrompt, login, logout } = (
           logout: () => {
             if (appId) OneSignal.logout();
           },
+          manage: async () => {
+            await (appId && (await OneSignal.Notifications.canRequestPermission())
+              ? OneSignal.Notifications.requestPermission(false)
+              : Linking.openSettings());
+          },
         };
       }
 )();
 
-export { enablePrompt, login, logout };
+export { enablePrompt, login, logout, manage };
 
 export const DISMISS_EXPIRY = 30 * 24 * 60 * 60 * 1000;

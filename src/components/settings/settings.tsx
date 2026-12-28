@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 import { useRouter } from "expo-router";
@@ -30,6 +30,7 @@ import release from "../../generated/release";
 import currencyName from "../../utils/currency-name";
 import { useSubmitCoverage } from "../../utils/e2e";
 import { present } from "../../utils/intercom";
+import { manage } from "../../utils/onesignal";
 import queryClient from "../../utils/query-client";
 import reportError from "../../utils/report-error";
 import { toast } from "../../utils/toast";
@@ -250,7 +251,7 @@ export default function Settings() {
               icon={Bell}
               title={t("Notifications")}
               onPress={() => {
-                Linking.openSettings().catch(reportError);
+                manage().catch(reportError);
               }}
             />
           )}
