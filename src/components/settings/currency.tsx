@@ -59,7 +59,7 @@ export default function Currency() {
     });
   }
   return (
-    <SafeView className="size-full bg-background pb-0 web:desktop:h-[calc(100dvh-124px)]">
+    <SafeView className="size-full bg-background pb-0 web:desktop:h-[calc(100dvh-128px)]">
       <Header title={t("Local currency")} onBack={goBack} />
       <SearchInput
         className="mx-5 mt-4 web:desktop:mt-0"
