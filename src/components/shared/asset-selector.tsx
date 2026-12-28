@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { parse } from "valibot";
 
@@ -8,10 +8,11 @@ import { Address } from "@exactly/common/validation";
 import { withdrawLimit } from "@exactly/lib";
 
 import AssetLogo from "./asset-logo";
+import Row from "./row";
 import Skeleton from "./skeleton";
-import cn from "../../utils/cn";
 import usd from "../../utils/usd";
 import usePortfolio from "../../utils/use-portfolio";
+import { assetTitle } from "../home/asset-row";
 import Text from "../shared/text";
 
 export default function AssetSelector({
@@ -33,7 +34,7 @@ export default function AssetSelector({
   if (assets.length === 0) {
     if (isPending || isBalancesPending || !markets) {
       return (
-        <View className="p-2">
+        <View className="-mx-5 py-2">
           <AssetSkeleton />
         </View>
       );
@@ -46,7 +47,7 @@ export default function AssetSelector({
   }
 
   return (
-    <View role="radiogroup">
+    <View role="radiogroup" className="-mx-5">
       {assets.map((asset) => {
         const availableBalance =
           asset.type === "external"
@@ -63,43 +64,25 @@ export default function AssetSelector({
         });
 
         const symbol = asset.symbol;
-        const name =
-          asset.type === "external" ? asset.name : asset.assetName === "Wrapped Ether" ? "Ether" : asset.assetName;
         const address = parse(Address, asset.type === "external" ? asset.address : asset.market);
         const isSelected = selectedMarket === address;
         return (
-          <Pressable
+          <Row
             key={address}
             role="radio"
             aria-checked={isSelected}
             aria-label={t("{{symbol}}, {{balance}} available", { symbol, balance })}
-            className={cn(
-              "min-h-15 flex-row items-center justify-between rounded-2xl px-4 py-2 active:bg-surface",
-              isSelected && "bg-accent-soft",
-            )}
+            leading={<AssetLogo chainId={asset.chainId} symbol={symbol} width={40} height={40} />}
+            title={assetTitle(asset, t("Dollars (USDC)"))}
+            subtitle={`${balance} ${symbol}`}
+            value={usd(asset.usdValue, language)}
+            sensitive
+            trailing={null}
             onPress={() => {
               setSelectedMarket(address);
               onSubmit(address, asset.type === "external");
             }}
-          >
-            <View className="flex-row gap-3 items-center max-w-[50%]">
-              <AssetLogo chainId={asset.chainId} symbol={symbol} width={32} height={32} />
-              <View className="gap-1 items-start shrink">
-                <Text className="text-[15px] font-semibold" numberOfLines={1}>
-                  {symbol}
-                </Text>
-                <Text className="text-[12px] text-muted" numberOfLines={1}>
-                  {name}
-                </Text>
-              </View>
-            </View>
-            <View className="gap-1 flex-1">
-              <View className="flex-row items-center justify-end">
-                <Text className="text-[15px] font-semibold text-right">{usd(asset.usdValue, language)}</Text>
-              </View>
-              <Text className="text-[12px] text-muted text-right">{`${balance} ${symbol}`}</Text>
-            </View>
-          </Pressable>
+          />
         );
       })}
       {isBalancesPending ? <AssetSkeleton /> : null}
@@ -109,7 +92,7 @@ export default function AssetSelector({
 
 function AssetSkeleton() {
   return (
-    <View className="flex-row items-center w-full">
+    <View className="flex-row items-center w-full px-5">
       <Skeleton height={50} width="100%" />
     </View>
   );

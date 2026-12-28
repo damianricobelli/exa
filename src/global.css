@@ -114,6 +114,13 @@
   }
 }
 
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 @utility sheet-scope {
   @variant dark {
     --background: #1c1f1e;
@@ -157,6 +164,15 @@
     --fill-hover: #373b39;
     --segment: #454b48;
     --accent-soft: #0f3a35;
+  }
+}
+
+@layer base {
+  @supports selector(div > div) {
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
   }
 }
 

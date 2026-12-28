@@ -38,6 +38,7 @@ export default function RampButton({
   const method = currency in bridgeMethods ? bridgeMethods[currency as keyof typeof bridgeMethods] : undefined;
   return (
     <Row
+      className={offramp ? "web:desktop:min-h-12 web:desktop:py-1" : undefined}
       selected={selected}
       trailing={selected === undefined ? undefined : null}
       leading={<CurrencyLogo currency={currency} />}

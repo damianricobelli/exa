@@ -29,7 +29,7 @@ export default function Options({ items, note, onClose, open, title, value }: Co
       >
         <Popover.Content
           triggerRef={anchorRef}
-          placement="bottom start"
+          placement={value === undefined ? "bottom start" : "bottom end"}
           offset={6}
           containerPadding={12}
           className="sheet-scope flex w-max max-w-80 min-w-52 flex-col overflow-hidden rounded-2xl bg-background font-normal shadow-popover"

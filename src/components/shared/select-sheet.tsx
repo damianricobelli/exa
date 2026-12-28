@@ -12,6 +12,7 @@ import SheetHeader from "./sheet-header";
 import Text from "./text";
 import { Check } from "../../generated/icons/check";
 import searchText from "../../utils/search-text";
+import useDesktop from "../../utils/use-desktop";
 
 export default function SelectSheet({
   heightPercent,
@@ -35,6 +36,7 @@ export default function SelectSheet({
   value: string;
 }) {
   const { t } = useTranslation();
+  const desktop = useDesktop();
   const [query, setQuery] = useState("");
   const search = searchText(useDeferredValue(query));
   if (!open && query) setQuery("");
@@ -57,7 +59,7 @@ export default function SelectSheet({
       />
     );
   }
-  if (!heightPercent) {
+  if (!heightPercent || (desktop && options.length <= 7)) {
     return (
       <Options
         open={open}

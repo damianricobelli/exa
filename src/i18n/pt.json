@@ -1660,5 +1660,8 @@
   "You see the cost first": "Você vê o custo antes",
   "The rate, the fee and what you receive, before you confirm.": "A cotação, a taxa e o que você recebe, antes de confirmar.",
   "The Exa App is a self-custody smart wallet. All lending and credit features are decentralized and powered by Exactly Protocol.": "O Exa App é uma carteira inteligente de autocustódia. Todas as funcionalidades de empréstimo e crédito são descentralizadas e impulsionadas pelo Exactly Protocol.",
-  "Terms and conditions": "Termos e condições"
+  "Terms and conditions": "Termos e condições",
+  "{{count}} purchases_one": "{{count}} compra",
+  "{{count}} purchases_many": "{{count}} compras",
+  "{{count}} purchases_other": "{{count}} compras"
 }

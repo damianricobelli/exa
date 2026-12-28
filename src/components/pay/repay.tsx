@@ -846,6 +846,7 @@ export default function Repay({
     );
     const selector = (
       <InfoSheet
+        popover
         open={assetSelectionOpen}
         title={t("Pay with")}
         onClose={() => {

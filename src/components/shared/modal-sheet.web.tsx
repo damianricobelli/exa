@@ -71,7 +71,7 @@ export default function ModalSheet({
         className="bg-black/45"
         onOpenChange={onOpenChange}
       >
-        <Modal.Container placement="center" className="sm:p-8">
+        <Modal.Container placement="center" className="data-[entering=true]:[animation-name:rise]! sm:p-8">
           <Modal.Dialog
             aria-label={t("Details")}
             className={cn(

@@ -81,7 +81,7 @@ export default function Term({
           </Pressable>
         )}
       </View>
-      <View className="shrink flex-row items-center gap-2">
+      <View className={cn("flex-row items-center gap-2", copy ? "shrink-0" : "shrink")}>
         {loading ? (
           <Skeleton width={96} height={18} />
         ) : (
@@ -91,6 +91,7 @@ export default function Term({
               subHeadline
               emphasized={emphasized}
               sensitive={sensitive}
+              numberOfLines={copy ? 1 : undefined}
               className={cn("shrink text-right tabular-nums", dimmed && "text-subtle")}
             >
               {value}

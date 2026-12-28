@@ -35,7 +35,7 @@ export default function AssetTableHeader<T extends string>({
             <Pressable
               role="button"
               aria-pressed={active}
-              className="h-8 flex-row items-center gap-0.5 rounded-lg"
+              className="-mx-1.5 h-8 flex-row items-center gap-0.5 rounded-item px-1.5"
               onPress={() => {
                 onSort(key);
               }}

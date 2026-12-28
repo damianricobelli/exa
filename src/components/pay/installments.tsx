@@ -352,18 +352,22 @@ function Due({
 }) {
   const { t } = useTranslation();
   const { data } = useStatement(maturity);
-  const merchants = [
-    ...new Set(
-      statement(data ?? []).cards.flatMap(({ dates }) => dates.flatMap(({ rows }) => rows.map((row) => row.merchant))),
-    ),
-  ];
+  const purchases = statement(data ?? []).cards.flatMap(({ dates }) => dates.flatMap(({ rows }) => rows));
   return (
     <Line
       danger={overdue}
       icon={CalendarCheck}
       selected={selected}
       title={title}
-      detail={merchants.length > 0 ? merchants.join(", ") : data || maturity === undefined ? t("Loan") : ""}
+      detail={
+        purchases.length > 1
+          ? t("{{count}} purchases", { count: purchases.length })
+          : purchases[0]
+            ? purchases[0].merchant
+            : data || maturity === undefined
+              ? t("Loan")
+              : ""
+      }
       value={value}
       onPress={onPress}
     />

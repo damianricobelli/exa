@@ -116,7 +116,7 @@ export default function Statement() {
       <ScrollView
         horizontal
         className="grow-0"
-        contentContainerClassName="gap-2 px-5"
+        contentContainerClassName="gap-2 px-5 web:desktop:w-full web:desktop:flex-wrap"
         showsHorizontalScrollIndicator={false}
       >
         {periods.map((item) => (

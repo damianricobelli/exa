@@ -270,7 +270,7 @@ export function AssetDetail({
   return (
     <View>
       {pane ? (
-        <View className="flex-row items-center gap-3">
+        <View className="flex-row items-center gap-2.5 web:wide:gap-3">
           {logo}
           <View className="min-w-0 flex-1">
             <Text headline emphasized role="heading" numberOfLines={1}>
@@ -281,7 +281,7 @@ export function AssetDetail({
             </Text>
           </View>
           {has && (
-            <Text sensitive emphasized className="text-[1.25rem] tabular-nums">
+            <Text subHeadline sensitive emphasized className="tabular-nums web:wide:text-[1.25rem]">
               {formatUsd(worth, language)}
             </Text>
           )}
