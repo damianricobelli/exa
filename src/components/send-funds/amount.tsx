@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
-import { selectionAsync } from "expo-haptics";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
 import { focusManager, useQueries, useQuery } from "@tanstack/react-query";
@@ -18,7 +17,6 @@ import Confirm from "./confirm";
 import PaySheet from "./pay-sheet";
 import PayWith from "./pay-with";
 import Retry from "./retry";
-import { ArrowUpDown } from "../../generated/icons/arrow-up-down";
 import { ChevronDown } from "../../generated/icons/chevron-down";
 import { ChevronRight } from "../../generated/icons/chevron-right";
 import cn from "../../utils/cn";
@@ -52,6 +50,7 @@ import { Fields } from "../desktop/send-page";
 import TokenPill from "../desktop/token-pill";
 import { assetTitle } from "../home/asset-row";
 import AmountDisplay from "../shared/amount-display";
+import AmountSwitch from "../shared/amount-switch";
 import AssetLogo from "../shared/asset-logo";
 import Avatar from "../shared/avatar";
 import Footer from "../shared/footer";
@@ -495,23 +494,15 @@ export default function Amount() {
             {`${Number(formatUnits(destinationAmount, destinationDecimals)).toLocaleString(language, { maximumFractionDigits: 6 })} ${destination.symbol}`}
           </Text>
         ) : (
-          <Pressable
-            className="flex-row items-center gap-1.5 active:opacity-70"
-            hitSlop={12}
-            role="button"
-            aria-label={t("Switch amount currency")}
+          <AmountSwitch
             onPress={() => {
-              selectionAsync().catch(reportError);
               router.setParams({ mode: mode === "token" ? undefined : "token" });
             }}
           >
-            <Text footnote className="text-muted tabular-nums">
-              {mode === "usd"
-                ? `${Number(formatUnits(destinationAmount, destinationDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${destination?.symbol ?? ""}`
-                : usd(Number(formatUnits(floorCents(usdAmount), 18)), language)}
-            </Text>
-            <ArrowUpDown size={16} className="text-muted" />
-          </Pressable>
+            {mode === "usd"
+              ? `${Number(formatUnits(destinationAmount, destinationDecimals)).toLocaleString(language, { maximumFractionDigits: 8 })} ${destination?.symbol ?? ""}`
+              : usd(Number(formatUnits(floorCents(usdAmount), 18)), language)}
+          </AmountSwitch>
         )}
         <View className="min-h-11 justify-center">
           {problem ??

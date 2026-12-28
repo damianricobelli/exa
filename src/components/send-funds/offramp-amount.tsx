@@ -38,6 +38,7 @@ import MoneyField from "../desktop/money-field";
 import Recipient from "../desktop/recipient";
 import { Fields } from "../desktop/send-page";
 import AmountDisplay from "../shared/amount-display";
+import AmountSwitch from "../shared/amount-switch";
 import Avatar from "../shared/avatar";
 import CurrencyLogo from "../shared/currency-logo";
 import Footer from "../shared/footer";
@@ -111,8 +112,12 @@ export default function OfframpAmount() {
   const affordable = rate ? (available * rate) / WAD : 0n;
   const most = limit && limit.fiat < affordable ? limit.fiat : affordable;
 
+  function changeDollars(value: string) {
+    setDollars(value);
+    setAmount(value && rate ? plainAmount((parseAmount(value) * rate) / WAD, 6, 2) : "");
+  }
   function spendAll() {
-    setDollars(undefined);
+    setDollars(desktop || dollars === undefined ? undefined : plainAmount(usdcFor(most, rate), 6, 2));
     setAmount((Number(most / 10_000n) / 100).toFixed(2));
   }
   if (desktop) {
@@ -158,10 +163,7 @@ export default function OfframpAmount() {
                 danger={hasError}
                 disabled={!rate}
                 value={dollars ?? (usdc > 0n ? plainAmount(usdc, 6, 2) : "")}
-                onChange={(value) => {
-                  setDollars(value);
-                  setAmount(value && rate ? plainAmount((parseAmount(value) * rate) / WAD, 6, 2) : "");
-                }}
+                onChange={changeDollars}
               />
               <MoneyField
                 focused
@@ -196,13 +198,23 @@ export default function OfframpAmount() {
       />
       <View className="flex-1 items-center justify-center gap-2 px-5">
         <AmountDisplay
-          prefix={fiatPrefix(currency, language)}
-          value={amount}
+          prefix={fiatPrefix(dollars === undefined ? currency : "USD", language)}
+          value={dollars ?? amount}
           className={hasError ? "text-danger" : undefined}
         />
-        <Text footnote className="text-muted tabular-nums">
-          {rate ? usd(Number(formatUnits(usdc, 6)), language) : " "}
-        </Text>
+        {rate ? (
+          <AmountSwitch
+            onPress={() => {
+              setDollars(dollars === undefined ? (usdc > 0n ? plainAmount(usdc, 6, 2) : "") : undefined);
+            }}
+          >
+            {dollars === undefined ? usd(Number(formatUnits(usdc, 6)), language) : formatFiat(fiat, language, currency)}
+          </AmountSwitch>
+        ) : (
+          <Text footnote className="text-muted tabular-nums">
+            {" "}
+          </Text>
+        )}
         <View className="min-h-11 justify-center">
           {holderFailed ? (
             <Retry message={t("Couldn't load the account holder.")} onRetry={retryHolder} />
@@ -233,7 +245,7 @@ export default function OfframpAmount() {
           <Button.Label>{t("Use all")}</Button.Label>
         </Button>
       </View>
-      <Keypad decimals={2} value={amount} onChange={setAmount} />
+      <Keypad decimals={2} value={dollars ?? amount} onChange={dollars === undefined ? setAmount : changeDollars} />
       <Footer>
         <Button
           disabled={!name || !rate || !entered || hasError || !!quoteError}

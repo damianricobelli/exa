@@ -16,7 +16,7 @@ import Retry from "./retry";
 import Review from "./review";
 import { externalSummary } from "../../utils/bank-details";
 import { bridgeTime } from "../../utils/currencies";
-import { fiatPrefix } from "../../utils/offramp";
+import { fiatPrefix, formatFiat } from "../../utils/offramp";
 import parseAmount from "../../utils/parse-amount";
 import plainAmount from "../../utils/plain-amount";
 import reportError from "../../utils/report-error";
@@ -32,6 +32,7 @@ import MoneyField from "../desktop/money-field";
 import Recipient from "../desktop/recipient";
 import { Fields } from "../desktop/send-page";
 import AmountDisplay from "../shared/amount-display";
+import AmountSwitch from "../shared/amount-switch";
 import Avatar from "../shared/avatar";
 import CurrencyLogo from "../shared/currency-logo";
 import Footer from "../shared/footer";
@@ -81,8 +82,12 @@ export default function SendAmount() {
           amount: usd(Math.ceil(Number(usdc - available) / 10_000) / 100, language),
         })
     : t("Minimum amount is {{minimum}}.", { minimum: usd(Number(formatUnits(minimumWithdraw, 6)), language) });
+  function changeDollars(value: string) {
+    setDollars(value);
+    setAmount(value && rate ? plainAmount((parseAmount(value) * rate) / WAD, 6, 2) : "");
+  }
   function spendAll() {
-    setDollars(undefined);
+    setDollars(desktop || dollars === undefined ? undefined : plainAmount(available, 6, 2));
     if (rate) setAmount(formatUnits((available * rate) / WAD / 10_000n, 2));
   }
   if (desktop) {
@@ -128,10 +133,7 @@ export default function SendAmount() {
                   danger={insufficient || low}
                   disabled={!rate}
                   value={dollars ?? (usdc > 0n ? plainAmount(usdc, 6, 2) : "")}
-                  onChange={(value) => {
-                    setDollars(value);
-                    setAmount(value && rate ? plainAmount((parseAmount(value) * rate) / WAD, 6, 2) : "");
-                  }}
+                  onChange={changeDollars}
                 />
               )}
               <MoneyField
@@ -168,13 +170,23 @@ export default function SendAmount() {
       <View className="flex-1 items-center justify-center gap-2 px-5">
         <AmountDisplay
           editable
-          prefix={fiatPrefix(currency, language)}
-          value={amount}
+          prefix={fiatPrefix(dollars === undefined ? currency : "USD", language)}
+          value={dollars ?? amount}
           className={insufficient || low ? "text-danger" : undefined}
         />
-        <Text footnote className="text-muted tabular-nums">
-          {rate && currency !== "USD" ? usd(Number(formatUnits(usdc, 6)), language) : " "}
-        </Text>
+        {rate && currency !== "USD" ? (
+          <AmountSwitch
+            onPress={() => {
+              setDollars(dollars === undefined ? (usdc > 0n ? plainAmount(usdc, 6, 2) : "") : undefined);
+            }}
+          >
+            {dollars === undefined ? usd(Number(formatUnits(usdc, 6)), language) : formatFiat(fiat, language, currency)}
+          </AmountSwitch>
+        ) : (
+          <Text footnote className="text-muted tabular-nums">
+            {" "}
+          </Text>
+        )}
         <View className="min-h-11 justify-center">
           {error && !missing ? (
             <Retry
@@ -210,7 +222,7 @@ export default function SendAmount() {
           <Button.Label>{t("Use all")}</Button.Label>
         </Button>
       </View>
-      <Keypad decimals={2} value={amount} onChange={setAmount} />
+      <Keypad decimals={2} value={dollars ?? amount} onChange={dollars === undefined ? setAmount : changeDollars} />
       <Footer>
         <Button
           disabled={!rate || fiat === 0n || insufficient || low || missing}
