@@ -27,6 +27,7 @@ import { healthFactor, max, WAD } from "@exactly/lib";
 import Pair from "./pair";
 import TokenSelectModal from "./selector-modal";
 import SwapDetails from "./swap-details";
+import SwapNotice from "./swap-notice";
 import SwapPage, { SwapGate } from "./swap-page";
 import SwapStatus from "./swap-status";
 import { ChevronRight } from "../../generated/icons/chevron-right";
@@ -1181,24 +1182,17 @@ export default function Swaps() {
           <Spinner size="lg" className="text-link" />
         </View>
       ) : processing ? (
-        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-          <IdCard size={48} className="text-link" />
-          <Text emphasized className="text-center" headline>
-            {t("Verification in review")}
-          </Text>
-          <Text className="text-muted text-center" footnote>
-            {t("Your identity verification is under review. We'll let you know once it's been processed.")}
-          </Text>
-        </View>
+        <SwapNotice
+          icon={IdCard}
+          title={t("Verification in review")}
+          description={t("Your identity verification is under review. We'll let you know once it's been processed.")}
+        />
       ) : failed ? (
-        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-          <IdCard size={48} className="text-link" />
-          <Text emphasized className="text-center" headline>
-            {t("We couldn’t verify your identity")}
-          </Text>
-          <Text className="text-muted text-center" footnote>
-            {t("This may be due to missing or incorrect information. Please contact support to resolve it.")}
-          </Text>
+        <SwapNotice
+          icon={IdCard}
+          title={t("We couldn’t verify your identity")}
+          description={t("This may be due to missing or incorrect information. Please contact support to resolve it.")}
+        >
           <Button
             className="mt-4"
             onPress={() => {
@@ -1207,13 +1201,9 @@ export default function Swaps() {
           >
             <Button.Label>{t("Contact support")}</Button.Label>
           </Button>
-        </View>
+        </SwapNotice>
       ) : unavailable ? (
-        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-          <TriangleAlert size={48} className="text-muted" />
-          <Text emphasized className="text-center" headline>
-            {t("An error occurred. Please try again later.")}
-          </Text>
+        <SwapNotice icon={TriangleAlert} muted title={t("An error occurred. Please try again later.")}>
           <Button
             className="mt-4"
             loading={isKYCFetching}
@@ -1224,16 +1214,13 @@ export default function Swaps() {
           >
             <Button.Label>{t("Retry")}</Button.Label>
           </Button>
-        </View>
+        </SwapNotice>
       ) : unverified ? (
-        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-          <IdCard size={48} className="text-link" />
-          <Text emphasized className="text-center" headline>
-            {t("Verify your identity")}
-          </Text>
-          <Text className="text-muted text-center" footnote>
-            {t("Complete identity verification to start swapping.")}
-          </Text>
+        <SwapNotice
+          icon={IdCard}
+          title={t("Verify your identity")}
+          description={t("Complete identity verification to start swapping.")}
+        >
           <Button
             className="mt-4"
             loading={beginKYC.isPending}
@@ -1257,13 +1244,9 @@ export default function Swaps() {
           >
             <Button.Label>{t("Begin verifying")}</Button.Label>
           </Button>
-        </View>
+        </SwapNotice>
       ) : balancesUnavailable || chainsUnavailable ? (
-        <View className="flex-1 justify-center items-center gap-2 px-5 py-4">
-          <TriangleAlert size={48} className="text-muted" />
-          <Text emphasized className="text-center" headline>
-            {t("An error occurred. Please try again later.")}
-          </Text>
+        <SwapNotice icon={TriangleAlert} muted title={t("An error occurred. Please try again later.")}>
           <Button
             className="mt-4"
             loading={isBalancesFetching || isChainsFetching}
@@ -1274,7 +1257,7 @@ export default function Swaps() {
           >
             <Button.Label>{t("Retry")}</Button.Label>
           </Button>
-        </View>
+        </SwapNotice>
       ) : empty ? (
         desktop ? (
           <Lead
