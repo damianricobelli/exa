@@ -3,7 +3,7 @@ import { createRubricScorer } from "@mastra/evals/scorers/prebuilt";
 import process, { env } from "node:process";
 import { nonEmpty, parse, pipe, string } from "valibot";
 
-import appOrigin from "../../utils/appOrigin";
+import appOrigin from "../../utils/app-origin";
 import { chat } from "../../workers/chat/worker";
 
 import type { context } from "../../workers/chat/worker";

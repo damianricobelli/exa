@@ -6,7 +6,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import * as v from "valibot";
 
 import { own } from "../supervise";
-import validatorHook from "../utils/validatorHook";
+import validatorHook from "../utils/validator-hook";
 import createQueue from "../workers/chat/queue";
 
 import type { Redis } from "ioredis";

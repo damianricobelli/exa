@@ -6,19 +6,19 @@ env:
 - runFlow:
     file: ../subflows/mint.yaml
     env: { asset: USDC, to: "${output.account}", amount: "420" }
-- runFlow: ../subflows/verifyIdentity.yaml
+- runFlow: ../subflows/verify-identity.yaml
 - runFlow: ../subflows/accounts.yaml
 - tapOn: View accounts
 - tapOn: Euros via SEPA
 - assertVisible: DE89370400440532013000
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: ../subflows/scrollTo.yaml, env: { element: Pounds via Faster Payments } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Pounds via Faster Payments } }
 - tapOn: Pounds via Faster Payments
 - assertVisible: "040004"
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - tapOn: Pesos via SPEI
 - assertVisible: "032180000118359719"
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - tapOn: Reals via PIX
 - assertVisible: Bridge needs a few more details to enable BRL.
 - tapOn: Continue
@@ -26,14 +26,14 @@ env:
 - tapOn: Submit
 - assertVisible: .*BRL account details
 - assertVisible: BR Code
-- runFlow: { file: ../subflows/scrollTo.yaml, env: { element: Copy all } }
+- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Copy all } }
 - tapOn: Copy all
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - tapOn: { text: Send, enabled: true }
 - tapOn: { text: Bank transfers, enabled: true }
 - tapOn: Reals via PIX
-- runFlow: ../subflows/unverifiedPix.yaml
+- runFlow: ../subflows/unverified-pix.yaml
 - tapOn: Scan QR code
 - tapOn: Enter address
 - inputText: 123 Test St
@@ -45,7 +45,7 @@ env:
 - tapOn: Continue
 - assertVisible: "270.00"
 - tapOn: { text: Continue, enabled: true }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: More info } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: More info } }
 - assertVisible: The reference is saved with this contact\. .+
 - tapOn: { point: "50%,40%" }
 - assertVisible: Saved as Test <&> Co
@@ -53,9 +53,9 @@ env:
 - tapOn: { text: Confirm and send, enabled: true }
 - assertVisible: Sent to .*
 - assertVisible: .*TEST COMPANY
-- runFlow: ../subflows/getAccount.yaml
+- runFlow: ../subflows/get-account.yaml
 - runScript:
-    file: ../dist/hookProposals.js
+    file: ../dist/hook-proposals.js
     env:
       account: "${output.account}"
       amount: "50"
@@ -75,7 +75,7 @@ env:
 - tapOn: { text: Confirm and send, enabled: true }
 - assertVisible: Sent to .*
 - runScript:
-    file: ../dist/hookProposals.js
+    file: ../dist/hook-proposals.js
     env:
       account: "${output.account}"
       amount: "20"
@@ -86,7 +86,7 @@ env:
         "reference": "exa" }
 - tapOn: Close
 - runFlow: ../subflows/offramp.yaml
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Home } }
-- runFlow: ../subflows/assertBenefits.yaml
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
+- runFlow: ../subflows/assert-benefits.yaml
 - runFlow: ../subflows/offboard.yaml
-- runFlow: ../subflows/storeCoverage.yaml
+- runFlow: ../subflows/store-coverage.yaml

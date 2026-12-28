@@ -62,8 +62,8 @@ import { Address, Hash, Hex } from "@exactly/common/validation";
 
 import { canRetry } from "./kyc";
 import { credentials, transactions } from "../database/schema";
-import clientIP from "../utils/clientIP";
-import { inPayTrace, linked } from "../utils/payTrace";
+import clientIP from "../utils/client-ip";
+import { inPayTrace, linked } from "../utils/pay-trace";
 import {
   ADDRESS_TEMPLATE,
   getAllowedMantecaIds,
@@ -76,7 +76,7 @@ import {
   PAY_TEMPLATE,
   syncing,
 } from "../utils/persona";
-import publicClient from "../utils/publicClient";
+import publicClient from "../utils/public-client";
 import {
   evmNetworks,
   ExternalAccount,
@@ -112,10 +112,10 @@ import {
 } from "../utils/ramps/manteca";
 import { session, signals } from "../utils/sardine";
 import { tenant } from "../utils/segment";
-import ServiceError from "../utils/ServiceError";
-import prepareUserOp, { UserOp } from "../utils/userOp";
+import ServiceError from "../utils/service-error";
+import prepareUserOp, { UserOp } from "../utils/user-op";
 import vValidator from "../utils/validator";
-import validatorHook from "../utils/validatorHook";
+import validatorHook from "../utils/validator-hook";
 import { checkDelay, getPayment, PayCompleted, Payment } from "../workers/pay/job";
 
 import type * as schema from "../database/schema";

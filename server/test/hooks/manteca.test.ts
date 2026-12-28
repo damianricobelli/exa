@@ -40,19 +40,19 @@ import { entryPoint06Abi, entryPoint06Address } from "viem/account-abstraction";
 import { privateKeyToAddress } from "viem/accounts";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import chain, { exaAccountFactoryAddress } from "@exactly/common/generated/chain";
 
 import database, { cards, credentials, transactions } from "../../database";
 import createMantecaHook from "../../hooks/manteca";
 import t, { f } from "../../i18n";
 import createOnesignal from "../../utils/onesignal";
-import publicClient from "../../utils/publicClient";
+import publicClient from "../../utils/public-client";
 import createManteca from "../../utils/ramps/manteca";
 import redis from "../../utils/redis";
 import createSardine from "../../utils/sardine";
 import createSegment from "../../utils/segment";
-import ServiceError from "../../utils/ServiceError";
+import ServiceError from "../../utils/service-error";
 import createPay from "../../workers/pay/queue";
 import listen from "../events";
 

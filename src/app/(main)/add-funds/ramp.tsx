@@ -1,8 +1,8 @@
 import React from "react";
 
-import AddFunds from "../../../components/add-funds/AddFunds";
-import Ramp from "../../../components/add-funds/Ramp";
-import useDesktop from "../../../utils/useDesktop";
+import AddFunds from "../../../components/add-funds/add-funds";
+import Ramp from "../../../components/add-funds/ramp";
+import useDesktop from "../../../utils/use-desktop";
 
 export default function RampRoute() {
   return useDesktop() ? (

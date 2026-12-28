@@ -8,7 +8,7 @@ import { Redis } from "ioredis";
 import { parse, string } from "valibot";
 import { afterAll, afterEach, assert, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import appOrigin from "../../utils/appOrigin";
+import appOrigin from "../../utils/app-origin";
 import createWhatsapp from "../../utils/whatsapp";
 import { attempts } from "../../workers/chat/job";
 import createChat from "../../workers/chat/queue";

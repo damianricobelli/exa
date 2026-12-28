@@ -1,7 +1,7 @@
 import React from "react";
 
-import Access from "../../../components/settings/Access";
-import SettingsFrame from "../../../components/settings/SettingsFrame";
+import Access from "../../../components/settings/access";
+import SettingsFrame from "../../../components/settings/settings-frame";
 
 export default function AccessRoute() {
   return (

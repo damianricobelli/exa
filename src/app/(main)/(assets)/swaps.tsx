@@ -1,1 +1,1 @@
-export { default } from "../../../components/swaps/Swaps";
+export { default } from "../../../components/swaps/swaps";

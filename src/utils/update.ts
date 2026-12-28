@@ -16,8 +16,8 @@ import type { UpdatesNativeStateMachineContext } from "expo-updates";
 import { timestampInSeconds } from "@sentry/core";
 import { startInactiveSpan } from "@sentry/react-native";
 
-import queryClient, { freeze, thaw } from "./queryClient";
-import reportError from "./reportError";
+import queryClient, { freeze, thaw } from "./query-client";
+import reportError from "./report-error";
 import { forget, remember } from "../app/+native-intent";
 import splashDark from "../assets/splash-dark.png";
 import splash from "../assets/splash.png";

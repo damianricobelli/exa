@@ -11,28 +11,28 @@ appId: ${APP_ID ?? "app.exactly"}
 - tapOn: All
 - assertVisible: Collateral assets
 - tapOn: USDC
-- runFlow: { file: scrollTo.yaml, env: { element: Sell } }
+- runFlow: { file: scroll-to.yaml, env: { element: Sell } }
 - assertVisible: Buy
-- runFlow: { file: tapAria.yaml, env: { aria: Sell } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Sell } }
 - assertVisible: Swaps
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - assertVisible: Sell
-- runFlow: { file: tapAria.yaml, env: { aria: Send } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Send } }
 - runFlow:
     when: { true: "${!output.sendSpotlight}" }
     commands:
-      - runFlow: { file: tapAria.yaml, env: { aria: Dismiss } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Dismiss } }
       - evalScript: ${output.sendSpotlight = true}
 - assertVisible: Send to
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: scrollTo.yaml, env: { element: Balance } }
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: scrollTo.yaml, env: { element: ETH } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: scroll-to.yaml, env: { element: Balance } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: scroll-to.yaml, env: { element: ETH } }
 - tapOn: ETH
 - assertVisible: "\\+\\$100\\.00 \\(\\+4\\.17%\\)"
-- runFlow: { file: scrollTo.yaml, env: { element: 1M } }
+- runFlow: { file: scroll-to.yaml, env: { element: 1M } }
 - tapOn: 1M
 - assertVisible: "\\+\\$200\\.00 \\(\\+8\\.70%\\)"
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - assertVisible: Collateral assets
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }

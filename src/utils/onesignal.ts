@@ -2,10 +2,10 @@ import { AppState, Platform } from "react-native";
 import type * as OneSignalNative from "react-native-onesignal";
 import type OneSignalWeb from "react-onesignal";
 
-import appId from "@exactly/common/onesignalAppId";
+import appId from "@exactly/common/onesignal-app-id";
 
-import queryClient, { hydrated, persist } from "./queryClient";
-import reportError from "./reportError";
+import queryClient, { hydrated, persist } from "./query-client";
+import reportError from "./report-error";
 import { cover } from "./update";
 
 const { enablePrompt, login, logout } = (

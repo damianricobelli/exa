@@ -1,9 +1,9 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
 - assertTrue: ${asset && to && amount && !Number.isNaN(Number(amount))}
-- runFlow: ../subflows/readPortfolio.yaml
+- runFlow: ../subflows/read-portfolio.yaml
 - evalScript: ${output.portfolioBefore = output.portfolio}
-- runFlow: getAccount.yaml
+- runFlow: get-account.yaml
 - runScript: { file: ../dist/mint.js }
 - runFlow:
     file: poll.yaml

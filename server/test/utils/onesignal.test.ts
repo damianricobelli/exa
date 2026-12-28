@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-import appId from "@exactly/common/onesignalAppId.web";
+import appId from "@exactly/common/onesignal-app-id.web";
 
-import appOrigin from "../../utils/appOrigin";
+import appOrigin from "../../utils/app-origin";
 import createOnesignal from "../../utils/onesignal";
 
 import type { Notification } from "@onesignal/node-onesignal";

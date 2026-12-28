@@ -3,7 +3,7 @@ import { captureException, close as closeSentry } from "@sentry/node";
 import process, { env, exit } from "node:process";
 import { array, optional, parse, picklist, pipe, string, transform } from "valibot";
 
-import ServiceError from "./utils/ServiceError";
+import ServiceError from "./utils/service-error";
 
 import type { Hono } from "hono";
 import type { UnofficialStatusCode } from "hono/utils/http-status";

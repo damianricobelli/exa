@@ -35,7 +35,7 @@ import { anvil, foundry, moonbeamDev, optimism } from "viem/chains";
 import { Address } from "@exactly/common/validation";
 import deploy from "@exactly/plugin/deploy.json";
 
-import anvilClient from "./anvilClient";
+import anvilClient from "./anvil-client";
 
 async function start(dump = false) {
   await Promise.all([

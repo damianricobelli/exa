@@ -2,7 +2,7 @@ import { setContext } from "@sentry/node";
 import { flatten, object, safeParse, ValiError, type BaseIssue, type BaseSchema } from "valibot";
 import { encodePacked, keccak256 } from "viem";
 
-import ServiceError from "./ServiceError";
+import ServiceError from "./service-error";
 
 import type { Address } from "@exactly/common/validation";
 

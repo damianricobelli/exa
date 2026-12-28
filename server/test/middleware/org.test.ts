@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import database from "../../database";
 import createOrg from "../../middleware/org";
 import createBetterAuth from "../../utils/auth";
-import authSecret from "../../utils/authSecret";
+import authSecret from "../../utils/auth-secret";
 
 const betterAuth = createBetterAuth(database, authSecret);
 const org = createOrg(betterAuth);

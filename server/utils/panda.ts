@@ -51,7 +51,7 @@ import { BASE_PRODUCT_ID, CLASSIC_PRODUCT_ID, PLATINUM_PRODUCT_ID, SIGNATURE_PRO
 import { Address, Hex } from "@exactly/common/validation";
 import { proposalManager } from "@exactly/plugin/deploy.json";
 
-import ServiceError from "./ServiceError";
+import ServiceError from "./service-error";
 
 export default function panda({ key, url }: { key: string; url: string }) {
   return {

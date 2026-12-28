@@ -8,7 +8,7 @@ import chain from "@exactly/common/generated/chain";
 import { Address } from "@exactly/common/validation";
 
 import createAlchemy, { activityChain, headerValidator } from "../../utils/alchemy";
-import ServiceError from "../../utils/ServiceError";
+import ServiceError from "../../utils/service-error";
 
 const account = parse(Address, padHex("0xb0b", { size: 20 }));
 

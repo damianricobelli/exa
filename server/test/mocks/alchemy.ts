@@ -4,7 +4,7 @@ import { vi } from "vitest";
 
 import chain from "@exactly/common/generated/chain";
 
-import appOrigin from "../../utils/appOrigin";
+import appOrigin from "../../utils/app-origin";
 
 import type * as alchemy from "../../utils/alchemy";
 

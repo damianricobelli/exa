@@ -3,8 +3,8 @@ import { Platform } from "react-native";
 import { queryOptions } from "@tanstack/react-query";
 import { alpha3ToAlpha2 } from "i18n-iso-countries/index";
 
-import queryClient from "./queryClient";
-import reportError from "./reportError";
+import queryClient from "./query-client";
+import reportError from "./report-error";
 
 type Subdivision = { label: string; value: string };
 

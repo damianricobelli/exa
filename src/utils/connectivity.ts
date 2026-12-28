@@ -5,8 +5,8 @@ import { onlineManager } from "@tanstack/react-query";
 import domain from "@exactly/common/domain";
 import chain from "@exactly/common/generated/chain";
 
-import queryClient from "./queryClient";
-import reportError from "./reportError";
+import queryClient from "./query-client";
+import reportError from "./report-error";
 
 const isServer = typeof window === "undefined";
 

@@ -4,24 +4,24 @@ appId: ${APP_ID ?? "app.exactly"}
 - runScript: { file: ../dist/mint.js, env: { asset: USDC, to: "${output.credential}", amount: "10", network: Anvil2 } }
 - tapOn: Deposit
 - tapOn: With connected wallet
-- runFlow: { file: tapAria.yaml, env: { aria: Select token } }
-- runFlow: { file: tapAria.yaml, env: { aria: Filter by network } }
-- runFlow: { file: tapAria.yaml, env: { aria: Anvil } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Select token } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Filter by network } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Anvil } }
 - tapOn: USDC
 - tapOn: { text: "0", index: 0 }
 - inputText: "50"
-- runFlow: { file: tapAria.yaml, env: { aria: Select asset to receive } }
-- runFlow: { file: tapAria.yaml, env: { aria: Filter by network } }
-- runFlow: { file: tapAria.yaml, env: { aria: Anvil2 } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Select asset to receive } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Filter by network } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Anvil2 } }
 - tapOn: USDC
-- runFlow: { file: scrollTo.yaml, env: { element: Bridge and swap via } }
+- runFlow: { file: scroll-to.yaml, env: { element: Bridge and swap via } }
 - assertVisible: Verify your identity to use these funds
 - tapOn: Bridge USDC
 - repeat: { times: 2, commands: [{ runFlow: sign.yaml }] }
 - extendedWaitUntil: { visible: Add funds request sent, timeout: 120000 }
-- runFlow: { file: tapAria.yaml, env: { aria: Close } }
-- runFlow: { file: tapAria.yaml, env: { aria: Home } }
-- runFlow: { file: tapAria.yaml, env: { aria: "Pending operations.*" } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
+- runFlow: { file: tap-aria.yaml, env: { aria: "Pending operations.*" } }
 - runFlow:
     when: { true: "${maestro.platform != 'web'}" }
     commands: [{ extendedWaitUntil: { visible: ".*USDC.*from Anvil.*", timeout: 30000 } }]
@@ -37,18 +37,18 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow:
     when: { platform: web }
     commands: [{ extendedWaitUntil: { notVisible: { id: ".*USDC.*from Anvil.*" }, timeout: 60000 } }]
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - tapOn: Deposit
 - tapOn: With connected wallet
-- runFlow: { file: tapAria.yaml, env: { aria: Select token } }
-- runFlow: { file: tapAria.yaml, env: { aria: Filter by network } }
-- runFlow: { file: tapAria.yaml, env: { aria: Anvil2 } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Select token } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Filter by network } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Anvil2 } }
 - tapOn: USDC
 - tapOn: { text: "0", index: 0 }
 - inputText: "10"
-- runFlow: { file: tapAria.yaml, env: { aria: Select asset to receive } }
-- runFlow: { file: tapAria.yaml, env: { aria: Filter by network } }
-- runFlow: { file: tapAria.yaml, env: { aria: Anvil2 } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Select asset to receive } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Filter by network } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Anvil2 } }
 - tapOn: USDC
 - runScript:
     file: ../dist/transferred.js
@@ -66,5 +66,5 @@ appId: ${APP_ID ?? "app.exactly"}
       fromBlock: "${output.nextBlock}"
       atLeast: "10"
 - assertTrue: ${output.transferred === 10}
-- runFlow: { file: tapAria.yaml, env: { aria: Close } }
-- runFlow: { file: tapAria.yaml, env: { aria: Home } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }

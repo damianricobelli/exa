@@ -17,11 +17,11 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import alchemyAPIKey from "@exactly/common/alchemyAPIKey";
+import alchemyAPIKey from "@exactly/common/alchemy-api-key";
 import chain from "@exactly/common/generated/chain";
 import multicall3 from "@exactly/common/multicall3";
 
-import anvilClient from "../anvilClient";
+import anvilClient from "../anvil-client";
 
 describe("multicall3 transport", () => {
   beforeEach(() => {

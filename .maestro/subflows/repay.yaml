@@ -3,7 +3,7 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow:
     when: { true: "${sheet}" }
     commands:
-      - runFlow: { file: scrollTo.yaml, env: { element: "Upcoming payments", center: true } }
+      - runFlow: { file: scroll-to.yaml, env: { element: "Upcoming payments", center: true } }
       - copyTextFrom:
           text: "[A-Z].+"
           below: Upcoming payments
@@ -26,36 +26,36 @@ appId: ${APP_ID ?? "app.exactly"}
       - evalScript: ${output.maturity = maestro.copiedText}
       - runFlow:
           when: { true: "${external}" }
-          file: scrollTo.yaml
+          file: scroll-to.yaml
           env: { element: Rollover, center: true }
       - tapOn: { text: Pay, leftOf: Rollover }
 - runFlow:
     when: { true: "${amount}" }
     commands:
-      - runFlow: { file: tapAria.yaml, env: { aria: Repay amount } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Repay amount } }
       - inputText: ${amount}
       - pressKey: enter
 - runFlow:
     when: { true: "${market || external}" }
     commands:
       - tapOn: Pay with
-      - runFlow: { file: tapAria.yaml, env: { aria: "^${market ?? external}, [\\s\\d,.\\xa0]+ available$" } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: "^${market ?? external}, [\\s\\d,.\\xa0]+ available$" } }
 - waitForAnimationToEnd
-- runFlow: { when: { true: "${external}" }, file: cancelSign.yaml, env: { button: Confirm payment } }
+- runFlow: { when: { true: "${external}" }, file: cancel-sign.yaml, env: { button: Confirm payment } }
 - tapOn: { text: Confirm payment, enabled: true }
 - runFlow: sign.yaml
 - assertVisible: Transaction details
 - runFlow:
     when: { true: "${external}" }
-    file: scrollTo.yaml
+    file: scroll-to.yaml
     env: { element: Close }
 - tapOn: Close
-- runFlow: getAccount.yaml
+- runFlow: get-account.yaml
 - runFlow:
     when: { true: "${external}" }
     commands:
       - runScript:
-          file: ../dist/hookActivity.js
+          file: ../dist/hook-activity.js
           env: { account: "${output.account}", repay: "${external}" }
 - runFlow:
     when: { true: "${queued}" }
@@ -64,12 +64,12 @@ appId: ${APP_ID ?? "app.exactly"}
     when: { true: "${!external && !queued}" }
     commands:
       - runScript:
-          file: ../dist/hookProposals.js
+          file: ../dist/hook-proposals.js
           env: { account: "${output.account}" }
       - runFlow:
-          file: ../subflows/tapWhileAria.yaml
+          file: ../subflows/tap-while-aria.yaml
           env: { aria: "Pending operations.*", tap: Home }
-- runFlow: { file: tapAria.yaml, env: { aria: Payments } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Payments } }
 - runFlow:
     when: { true: "${!amount}" }
     commands: [{ assertNotVisible: "${output.maturity}" }]

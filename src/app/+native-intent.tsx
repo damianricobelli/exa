@@ -5,7 +5,7 @@ import { createURL, getInitialURL, getLinkingURL } from "expo-linking";
 
 import { object, parse, string } from "valibot";
 
-import reportError from "../utils/reportError";
+import reportError from "../utils/report-error";
 
 const KEY = "update.route";
 const Marker = object({ path: string(), route: string() });

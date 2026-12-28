@@ -14,7 +14,7 @@ import { hash } from "node:crypto";
 import { array, optional, parse, picklist } from "valibot";
 
 import modules from "./utils/modules.ts";
-import rejectSecrets from "./utils/rejectSecrets.ts";
+import rejectSecrets from "./utils/reject-secrets.ts";
 
 import type { types } from "@pulumi/gcp";
 

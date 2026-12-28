@@ -1,7 +1,7 @@
 import { createMiddleware } from "hono/factory";
 import { vi } from "vitest";
 
-import AUTH_EXPIRY from "@exactly/common/AUTH_EXPIRY";
+import AUTH_EXPIRY from "@exactly/common/auth-expiry";
 
 vi.mock("../../middleware/auth", () => ({
   default: () =>

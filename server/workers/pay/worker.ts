@@ -19,7 +19,7 @@ import { Address, Hash } from "@exactly/common/validation";
 import { attempts, getPayment, inWindow, name, summarize, type Job } from "./job";
 import { own } from "../../supervise";
 import { emit } from "../../utils/events";
-import { sendPayRoot } from "../../utils/payTrace";
+import { sendPayRoot } from "../../utils/pay-trace";
 import {
   decodeNonceKey,
   entityOf,

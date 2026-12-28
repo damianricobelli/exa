@@ -57,7 +57,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { anvil } from "viem/chains";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import chain, {
   auditorAbi,
   auditorAddress,
@@ -75,8 +75,8 @@ import chain, {
   usdcAddress,
   wethAddress,
 } from "@exactly/common/generated/chain";
-import MIN_BORROW_INTERVAL from "@exactly/common/MIN_BORROW_INTERVAL";
-import ProposalType from "@exactly/common/ProposalType";
+import MIN_BORROW_INTERVAL from "@exactly/common/min-borrow-interval";
+import ProposalType from "@exactly/common/proposal-type";
 import { business } from "@exactly/common/tenants";
 import { Address, type Hash } from "@exactly/common/validation";
 import { MATURITY_INTERVAL } from "@exactly/lib";
@@ -87,16 +87,16 @@ import createPandaHook from "../../hooks/panda";
 import t, { f } from "../../i18n";
 import createOnesignal from "../../utils/onesignal";
 import createPanda, * as Panda from "../../utils/panda";
-import publicClient from "../../utils/publicClient";
+import publicClient from "../../utils/public-client";
 import redis from "../../utils/redis";
 import createSardine, { session } from "../../utils/sardine";
 import createSegment from "../../utils/segment";
-import ServiceError from "../../utils/ServiceError";
-import traceClient from "../../utils/traceClient";
+import ServiceError from "../../utils/service-error";
+import traceClient from "../../utils/trace-client";
 import wallet from "../../utils/wallet";
 import createHookQueue from "../../workers/hook/queue";
 import createRefund from "../../workers/refund/queue";
-import anvilClient from "../anvilClient";
+import anvilClient from "../anvil-client";
 import listen, { flush } from "../events";
 
 import type { Event } from "@sentry/node";

@@ -9,7 +9,7 @@ import { exit } from "node:process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import supervise, { own } from "../supervise";
-import ServiceError from "../utils/ServiceError";
+import ServiceError from "../utils/service-error";
 
 import type * as Process from "node:process";
 

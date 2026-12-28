@@ -5,7 +5,7 @@ import process, { argv, stdout } from "node:process";
 import { array, object, optional, parse, picklist, string } from "valibot";
 
 import modules from "./utils/modules.ts";
-import rejectSecrets from "./utils/rejectSecrets.ts";
+import rejectSecrets from "./utils/reject-secrets.ts";
 
 process.on("uncaughtException", (error) => {
   console.error(error.message); // eslint-disable-line no-console

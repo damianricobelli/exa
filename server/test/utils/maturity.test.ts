@@ -18,7 +18,7 @@ import {
 } from "viem";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import chain, { exaAccountFactoryAddress, marketAbi, marketUSDCAddress } from "@exactly/common/generated/chain";
 import { Address } from "@exactly/common/validation";
 import { MATURITY_INTERVAL } from "@exactly/lib";
@@ -29,13 +29,13 @@ import createOnesignal from "../../utils/onesignal";
 import { bullmq, close as closeRedis } from "../../utils/redis";
 import { finished, tip } from "../redis";
 
-import type * as publicClientModule from "../../utils/publicClient";
+import type * as publicClientModule from "../../utils/public-client";
 
 const mocks = vi.hoisted(() => ({
   readContract: vi.fn(),
 }));
 
-vi.mock("../../utils/publicClient", () => ({ default: { readContract: mocks.readContract } }));
+vi.mock("../../utils/public-client", () => ({ default: { readContract: mocks.readContract } }));
 
 setup(createOnesignal("onesignal"));
 
@@ -101,7 +101,7 @@ function mockFixedBorrowPositionsMany(entries: [Address, Position][]) {
 }
 
 async function readChain() {
-  const { default: publicClient } = await vi.importActual<typeof publicClientModule>("../../utils/publicClient");
+  const { default: publicClient } = await vi.importActual<typeof publicClientModule>("../../utils/public-client");
   mocks.readContract.mockImplementation((parameters: Parameters<typeof publicClient.readContract>[0]) =>
     publicClient.readContract(parameters),
   );

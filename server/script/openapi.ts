@@ -14,7 +14,7 @@ import createBridge from "../utils/ramps/bridge";
 import createManteca from "../utils/ramps/manteca";
 import createSardine from "../utils/sardine";
 import createSegment from "../utils/segment";
-import createWalletExtension from "../utils/walletExtension";
+import createWalletExtension from "../utils/wallet-extension";
 
 /* eslint-disable n/no-process-exit, unicorn/no-process-exit, no-console -- cli */
 import("../api")

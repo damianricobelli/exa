@@ -1,5 +1,5 @@
 import "../mocks/sentry";
-import { enableTracing } from "../mocks/traceClient";
+import { enableTracing } from "../mocks/trace-client";
 import { nonceSource, walletClient } from "../mocks/wallet";
 
 import { KeyManagementServiceClient } from "@google-cloud/kms";
@@ -25,12 +25,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTes
 import { dataSuffix } from "@exactly/common/attribution";
 import chain, { auditorAbi, auditorAddress, marketUSDCAddress } from "@exactly/common/generated/chain";
 
-import nonceManager from "../../utils/nonceManager";
-import publicClient from "../../utils/publicClient";
+import nonceManager from "../../utils/nonce-manager";
+import publicClient from "../../utils/public-client";
 import wallet from "../../utils/wallet";
-import anvilClient from "../anvilClient";
+import anvilClient from "../anvil-client";
 
-import type * as tracing from "../../utils/traceClient";
+import type * as tracing from "../../utils/trace-client";
 import type * as Wallet from "../../utils/wallet";
 import type * as timers from "node:timers/promises";
 import type { Hex } from "viem";
@@ -292,7 +292,7 @@ describe("fault tolerance", () => {
   });
 
   it("returns receipt when repriced", async () => {
-    const { default: traceClient } = await vi.importActual<typeof tracing>("../../utils/traceClient");
+    const { default: traceClient } = await vi.importActual<typeof tracing>("../../utils/trace-client");
     const traceTransaction = vi.spyOn(traceClient, "traceTransaction");
     enableTracing();
     const { onHash, replaced } = await replace(({ input, to }) => ({ to, data: input }));
@@ -352,7 +352,7 @@ describe("fault tolerance", () => {
   });
 
   it("traces transactions only when enabled", async () => {
-    const { default: traceClient } = await vi.importActual<typeof tracing>("../../utils/traceClient");
+    const { default: traceClient } = await vi.importActual<typeof tracing>("../../utils/trace-client");
     const traceTransaction = vi.spyOn(traceClient, "traceTransaction");
 
     await enterMarket();
@@ -733,7 +733,7 @@ describe("level option", () => {
 
 describe("trace transaction retry", () => {
   it("retries on ResourceNotFoundRpcError", async () => {
-    const { default: traceClient } = await import("../../utils/traceClient");
+    const { default: traceClient } = await import("../../utils/trace-client");
     const traceTransaction = vi.spyOn(traceClient, "traceTransaction");
     traceTransaction
       .mockRejectedValueOnce(new ResourceNotFoundRpcError(new HttpRequestError({ body: {}, url: "" })))
@@ -756,7 +756,7 @@ describe("trace transaction retry", () => {
   });
 
   it("retries on InvalidInputRpcError", async () => {
-    const { default: traceClient } = await import("../../utils/traceClient");
+    const { default: traceClient } = await import("../../utils/trace-client");
     const traceTransaction = vi.spyOn(traceClient, "traceTransaction");
     traceTransaction
       .mockRejectedValueOnce(new InvalidInputRpcError(new HttpRequestError({ body: {}, url: "" })))
@@ -779,7 +779,7 @@ describe("trace transaction retry", () => {
   });
 
   it("captures exception when trace fails with non-retryable error", async () => {
-    const { default: traceClient } = await import("../../utils/traceClient");
+    const { default: traceClient } = await import("../../utils/trace-client");
     const traceTransaction = vi.spyOn(traceClient, "traceTransaction");
     traceTransaction.mockRejectedValue(new Error("debug_traceTransaction unavailable"));
     const receipt = await keeper.exaSend(

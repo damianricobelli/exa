@@ -7,11 +7,11 @@ import { flush, metrics, startInactiveSpan, startSpan, withActiveSpan, type Span
 
 import domain from "@exactly/common/domain";
 
-import queryClient, { type EmbeddingContext } from "./queryClient";
-import reportError from "./reportError";
+import queryClient, { type EmbeddingContext } from "./query-client";
+import reportError from "./report-error";
 import { getKYCTokens, origin, type KYCStatus } from "./server";
 import { cover } from "./update";
-import { isBusiness } from "./useIsBusiness";
+import { isBusiness } from "./use-is-business";
 
 import type { UseMutationOptions } from "@tanstack/react-query";
 

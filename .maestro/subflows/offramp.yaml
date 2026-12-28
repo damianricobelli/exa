@@ -6,7 +6,7 @@ appId: ${APP_ID ?? "app.exactly"}
 - tapOn: CBU, CVU or alias
 - inputText: test.exa
 - hideKeyboard
-- runFlow: { file: tapAria.yaml, env: { aria: USER TEST } }
+- runFlow: { file: tap-aria.yaml, env: { aria: USER TEST } }
 - tapOn: { text: "4", index: 0 }
 - tapOn: { text: "2", index: 0 }
 - repeat:
@@ -16,6 +16,6 @@ appId: ${APP_ID ?? "app.exactly"}
 - tapOn: { text: Send ARS, enabled: true }
 - assertVisible: On its way
 - runScript:
-    file: ../dist/hookProposals.js
+    file: ../dist/hook-proposals.js
     env: { account: "${output.account}", amount: "3", manteca: "true" }
 - tapOn: Close

@@ -6,21 +6,21 @@ onFlowComplete:
 ---
 - assertTrue: ${asset && to && amount && (amount === "max" || !Number.isNaN(Number(amount)))}
 - evalScript: ${output.evm = to.startsWith("0x") && to.length === 42}
-- runFlow: ../subflows/readPortfolio.yaml
+- runFlow: ../subflows/read-portfolio.yaml
 - evalScript: ${output.portfolioBefore = output.portfolio}
-- runFlow: { file: scrollTo.yaml, env: { element: Send, center: true } }
+- runFlow: { file: scroll-to.yaml, env: { element: Send, center: true } }
 - tapOn: { text: Send, enabled: true }
 - tapOn: Digital assets
 - runFlow:
     when: { true: "${!output.sendSpotlight}" }
     commands:
-      - runFlow: { file: tapAria.yaml, env: { aria: Dismiss } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Dismiss } }
       - evalScript: ${output.sendSpotlight = true}
 - assertVisible: Send to
 - runFlow:
     when: { true: "${!!pay && !output.advanced && output.evm}" }
     commands:
-      - runFlow: { file: tapAria.yaml, env: { aria: Send settings } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Send settings } }
       - tapOn: Advanced mode
       - tapOn: Close
       - assertVisible: Advanced mode on.
@@ -33,7 +33,7 @@ onFlowComplete:
       - evalScript: ${output.advanced = false}
 - runFlow:
     when: { true: "${!!destination && to === output.account}" }
-    file: assertDestinations.yaml
+    file: assert-destinations.yaml
     env: { network: "${destination}" }
 - tapOn: Enter ENS or wallet address
 - runFlow:
@@ -45,11 +45,11 @@ onFlowComplete:
       - inputText: "0xdead"
       - eraseText: 6
       - inputText: ${to}
-      - runFlow: { file: tapAria.yaml, env: { aria: Save contact } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Save contact } }
       - assertNotVisible: Save contact
-      - runFlow: { file: tapAria.yaml, env: { aria: Clear } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Clear } }
       - assertVisible: Contacts
-      - runFlow: { file: tapAria.yaml, env: { aria: "${to}" } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: "${to}" } }
 - runFlow:
     when: { true: "${!!pay}" }
     commands:
@@ -69,7 +69,7 @@ onFlowComplete:
 - runFlow:
     when: { true: "${!!network}" }
     commands:
-      - runFlow: { file: tapAria.yaml, env: { aria: Select network } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Select network } }
       - tapOn: { text: "${network}", below: All networks }
 - runFlow:
     when: { true: "${output.evm}" }
@@ -77,15 +77,15 @@ onFlowComplete:
 - runFlow:
     when: { true: "${!pay}" }
     commands:
-      - runFlow: { file: tapAria.yaml, env: { aria: "^${asset}, [\\s\\d,.\\xa0]+ available$" } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: "^${asset}, [\\s\\d,.\\xa0]+ available$" } }
 - runFlow:
     when: { true: "${!!pay}" }
     commands:
-      - runFlow: { file: tapAria.yaml, env: { aria: "^${asset} on .+$" } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: "^${asset} on .+$" } }
 - runFlow:
     when: { true: "${!!usd}" }
-    commands: [{ runFlow: { file: tapAria.yaml, env: { aria: Switch amount currency } } }]
-- runFlow: { file: tapAria.yaml, env: { aria: Amount } }
+    commands: [{ runFlow: { file: tap-aria.yaml, env: { aria: Switch amount currency } } }]
+- runFlow: { file: tap-aria.yaml, env: { aria: Amount } }
 - runFlow:
     when: { true: "${!pay}" }
     commands:
@@ -104,18 +104,18 @@ onFlowComplete:
 - runFlow:
     when: { true: "${!pay}" }
     commands:
-      - runFlow: { file: tapAria.yaml, env: { aria: Switch amount currency } }
-      - runFlow: { file: tapAria.yaml, env: { aria: Switch amount currency } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Switch amount currency } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Switch amount currency } }
 - runFlow:
     when: { true: "${pay === asset}" }
     commands: [{ assertVisible: { text: "${pay}", below: Pay with } }]
 - runFlow:
     when: { true: "${!!pay && pay !== asset}" }
     commands:
-      - runFlow: { file: tapAria.yaml, env: { aria: Select an asset } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Select an asset } }
       - tapOn: Search assets
       - inputText: ${pay}
-      - runFlow: { file: tapAria.yaml, env: { aria: "^${pay}, [\\s\\d,.\\xa0]+ available$" } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: "^${pay}, [\\s\\d,.\\xa0]+ available$" } }
       - assertNotVisible: Search assets
 - runFlow:
     when: { true: "${!!outage}" }
@@ -139,24 +139,24 @@ onFlowComplete:
     commands: [{ tapOn: { id: "Copy address ${to}" } }]
 - runFlow:
     when: { true: "${!!destination}" }
-    commands: [{ runFlow: { file: scrollTo.yaml, env: { element: "~\\d+ min" } } }]
-- runFlow: confirmSend.yaml
+    commands: [{ runFlow: { file: scroll-to.yaml, env: { element: "~\\d+ min" } } }]
+- runFlow: confirm-send.yaml
 - assertVisible: (Processing send|Sent) to .*
-- runFlow: getAccount.yaml
+- runFlow: get-account.yaml
 - runFlow:
     when: { true: "${!!pay && amount !== 'max'}" }
-    commands: [{ runScript: { file: ../dist/hookProposals.js, env: { account: "${output.account}" } } }]
+    commands: [{ runScript: { file: ../dist/hook-proposals.js, env: { account: "${output.account}" } } }]
 - runFlow:
     when: { true: "${!pay && amount !== 'max'}" }
     commands:
       - runScript:
-          file: ../dist/hookProposals.js
+          file: ../dist/hook-proposals.js
           env: { account: "${output.account}", amount: "${amount}", receiver: "${to}" }
 - runFlow:
     when: { true: "${amount === 'max'}" }
     commands:
       - runScript:
-          file: ../dist/hookProposals.js
+          file: ../dist/hook-proposals.js
           env: { account: "${output.account}", max: "true", receiver: "${to}" }
 - runFlow:
     when: { true: "${!pay}" }
@@ -170,15 +170,15 @@ onFlowComplete:
           file: ../dist/bridge.js
           env: { account: "${output.account}", destination: "${destination}", to: "${to}", amount: "${amount}" }
       - assertVisible: Funds delivered on ${destination}
-- runFlow: { file: tapAria.yaml, env: { aria: Close } }
-- runFlow: { file: tapAria.yaml, env: { aria: Home } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Close } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
 - runFlow:
     when: { true: "${!!destination && to === output.account && output.dismissed !== asset + ' on ' + destination}" }
     commands:
       - assertVisible: ${asset} on ${destination}
-      - runFlow: dismissSheet.yaml
+      - runFlow: dismiss-sheet.yaml
 - runFlow:
-    file: ../subflows/tapWhileAria.yaml
+    file: ../subflows/tap-while-aria.yaml
     env: { aria: "Pending operations.*", tap: Home }
 - runFlow:
     when: { true: "${!!destination}" }
@@ -187,7 +187,7 @@ onFlowComplete:
 - repeat:
     while: { true: "${!output.settled && Date.now() < output.deadline}" }
     commands:
-      - runFlow: ../subflows/readPortfolio.yaml
+      - runFlow: ../subflows/read-portfolio.yaml
       - evalScript: ${output.cents = Math.round((output.portfolioBefore - output.portfolio) * 100)}
       - evalScript: ${output.settled = !!destination || amount === "max" || output.cents === Math.round(Number(amount) * 100) || (!!pay && pay !== asset && output.cents > Math.round(Number(amount) * 100))}
 - assertTrue: ${output.settled}

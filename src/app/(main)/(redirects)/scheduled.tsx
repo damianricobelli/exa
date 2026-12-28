@@ -5,7 +5,7 @@ import { Redirect, useLocalSearchParams } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 
-import scheduleHref from "../../../utils/scheduleHref";
+import scheduleHref from "../../../utils/schedule-href";
 import { schedulesOptions } from "../../../utils/schedules";
 
 export default function Scheduled() {

@@ -62,9 +62,9 @@ import {
   upgradeableModularAccountAbi,
   usdcAddress,
 } from "@exactly/common/generated/chain";
-import MIN_BORROW_INTERVAL from "@exactly/common/MIN_BORROW_INTERVAL";
-import ProposalType from "@exactly/common/ProposalType";
-import revertReason from "@exactly/common/revertReason";
+import MIN_BORROW_INTERVAL from "@exactly/common/min-borrow-interval";
+import ProposalType from "@exactly/common/proposal-type";
+import revertReason from "@exactly/common/revert-reason";
 import { Address, type Hash, type Hex } from "@exactly/common/validation";
 import { MATURITY_INTERVAL, splitInstallments } from "@exactly/lib";
 
@@ -87,14 +87,14 @@ import {
   TransactionPayload,
   type Transaction,
 } from "../utils/panda";
-import publicClient from "../utils/publicClient";
-import revertFingerprint from "../utils/revertFingerprint";
+import publicClient from "../utils/public-client";
+import revertFingerprint from "../utils/revert-fingerprint";
 import { session } from "../utils/sardine";
 import { tenant } from "../utils/segment";
-import ServiceError from "../utils/ServiceError";
-import traceClient, { type CallFrame } from "../utils/traceClient";
-import validatorHook from "../utils/validatorHook";
-import verifySignature from "../utils/verifySignature";
+import ServiceError from "../utils/service-error";
+import traceClient, { type CallFrame } from "../utils/trace-client";
+import validatorHook from "../utils/validator-hook";
+import verifySignature from "../utils/verify-signature";
 import createWallet from "../utils/wallet";
 import { name as hookName } from "../workers/hook/job";
 import { name as refundName } from "../workers/refund/job";

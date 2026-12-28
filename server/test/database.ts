@@ -8,7 +8,7 @@ import { hexToBytes, padHex, zeroHash } from "viem";
 import { privateKeyToAddress } from "viem/accounts";
 import waitOn from "wait-on";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import { Address } from "@exactly/common/validation";
 
 import * as schema from "../database/schema";

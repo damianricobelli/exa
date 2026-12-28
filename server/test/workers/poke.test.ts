@@ -28,7 +28,7 @@ import { moonbeamDev } from "viem/chains";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import { dataSuffix } from "@exactly/common/attribution";
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import chain, {
   activityChains,
   auditorAbi,
@@ -47,15 +47,15 @@ import chain, {
 import { Address } from "@exactly/common/validation";
 
 import t from "../../i18n";
-import decodePublicKey from "../../utils/decodePublicKey";
+import decodePublicKey from "../../utils/decode-public-key";
 import createOnesignal from "../../utils/onesignal";
-import publicClient from "../../utils/publicClient";
+import publicClient from "../../utils/public-client";
 import { bullmq } from "../../utils/redis";
 import createSegment from "../../utils/segment";
 import wallet from "../../utils/wallet";
 import createPoke from "../../workers/poke/queue";
 import pokeWorker from "../../workers/poke/worker";
-import anvilClient from "../anvilClient";
+import anvilClient from "../anvil-client";
 import listen, { flush } from "../events";
 import { finished, tip } from "../redis";
 

@@ -24,7 +24,7 @@ import chain, {
   simple7702AccountAddress,
   usdcAddress,
 } from "@exactly/common/generated/chain";
-import revertReason from "@exactly/common/revertReason";
+import revertReason from "@exactly/common/revert-reason";
 import { Address, Hex } from "@exactly/common/validation";
 
 import { attempts, name, type Job } from "./job";
@@ -32,7 +32,7 @@ import { cards, transactions } from "../../database/schema";
 import t, { f } from "../../i18n";
 import { own } from "../../supervise";
 import { emit } from "../../utils/events";
-import revertFingerprint from "../../utils/revertFingerprint";
+import revertFingerprint from "../../utils/revert-fingerprint";
 import createWallet from "../../utils/wallet";
 import { name as hookName } from "../hook/job";
 import createHook from "../hook/queue";

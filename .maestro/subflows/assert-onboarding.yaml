@@ -1,0 +1,16 @@
+appId: ${APP_ID ?? "app.exactly"}
+---
+- tapOn: View all steps
+- assertVisible: Remaining steps
+- assertVisible: Verify your identity
+- runFlow: { file: scroll-to.yaml, env: { element: Funds added } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Card } }
+- assertVisible: Your card is awaiting activation. Follow the steps to enable it.
+- tapOn: Get started
+- assertVisible: Remaining steps
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
+- tapOn: Swap
+- assertVisible: Swap USDC for .+
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }

@@ -1,6 +1,6 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
-- runFlow: { file: tapAria.yaml, env: { aria: Home } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
 - tapOn: { text: Send, enabled: true }
 - tapOn: { text: Bank transfers, enabled: true }
 - tapOn: Dollars via ACH or WIRE
@@ -13,7 +13,7 @@ appId: ${APP_ID ?? "app.exactly"}
       - tapOn: Continue
       - tapOn: Submit
 - tapOn: Transfer to a new beneficiary
-- runFlow: { file: tapAria.yaml, env: { aria: More info } }
+- runFlow: { file: tap-aria.yaml, env: { aria: More info } }
 - assertVisible: How your money is sent\. .+
 - tapOn: Got it!
 - tapOn: ACH
@@ -60,9 +60,9 @@ appId: ${APP_ID ?? "app.exactly"}
 - tapOn: { text: Confirm and send, enabled: true }
 - runFlow: sign.yaml
 - assertVisible: Sent to .*
-- runFlow: getAccount.yaml
+- runFlow: get-account.yaml
 - runScript:
-    file: ../dist/hookProposals.js
+    file: ../dist/hook-proposals.js
     env:
       account: "${output.account}"
       amount: "69"

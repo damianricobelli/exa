@@ -46,7 +46,7 @@ import { Address } from "@exactly/common/validation";
 import { cards, credentials } from "../database/schema";
 import { emit } from "../utils/events";
 import { cardName } from "../utils/identity";
-import issueCard from "../utils/issueCard";
+import issueCard from "../utils/issue-card";
 import {
   ADDRESS_TEMPLATE,
   BUSINESS_PANDA_REPRESENTATIVE_TEMPLATE,
@@ -62,8 +62,8 @@ import {
   PAY_TEMPLATE,
 } from "../utils/persona";
 import { tenant } from "../utils/segment";
-import ServiceError from "../utils/ServiceError";
-import validatorHook from "../utils/validatorHook";
+import ServiceError from "../utils/service-error";
+import validatorHook from "../utils/validator-hook";
 
 import type * as schema from "../database/schema";
 import type createPanda from "../utils/panda";

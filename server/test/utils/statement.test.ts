@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
-import Statement, { format } from "../../utils/Statement";
+import Statement, { format } from "../../utils/statement";
 
 const directory = path.join("node_modules/@exactly/.runtime");
 

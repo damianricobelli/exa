@@ -2,9 +2,9 @@ import { createConfiguration, DefaultApi, Notification } from "@onesignal/node-o
 import { randomUUID } from "node:crypto";
 import { v5 } from "uuid";
 
-import appId from "@exactly/common/onesignalAppId.web";
+import appId from "@exactly/common/onesignal-app-id.web";
 
-import appOrigin from "./appOrigin";
+import appOrigin from "./app-origin";
 
 export default function onesignal(key: string) {
   const api = new DefaultApi(createConfiguration({ restApiKey: key }));

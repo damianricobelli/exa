@@ -27,4 +27,4 @@ appId: com.kunzisoft.keepass.libre # cspell:ignore kunzisoft keepass
 - hideKeyboard
 - tapOn: OK
 - tapOn: { id: com.kunzisoft.keepass.libre:id/lock_button }
-- runFlow: openVault.yaml
+- runFlow: open-vault.yaml

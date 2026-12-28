@@ -1,1 +1,1 @@
-export { default } from "../../../components/settings/Help";
+export { default } from "../../../components/settings/help";

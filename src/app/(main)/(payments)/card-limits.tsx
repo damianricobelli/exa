@@ -1,7 +1,7 @@
 import React from "react";
 
-import SpendingLimits from "../../../components/card/SpendingLimits";
-import SettingsFrame from "../../../components/settings/SettingsFrame";
+import SpendingLimits from "../../../components/card/spending-limits";
+import SettingsFrame from "../../../components/settings/settings-frame";
 
 export default function CardLimitsRoute() {
   return (

@@ -1,0 +1,12 @@
+appId: ${APP_ID ?? "app.exactly"}
+---
+- swipe: { from: Send and receive USD and EUR, direction: LEFT }
+- tapOn: Financial tools for your company
+- assertVisible: Visa Corporate cards for your team
+- runFlow: { file: scroll-to.yaml, env: { element: Create business account } }
+- runFlow: dismiss-sheet.yaml
+- swipe: { from: Financial tools for your company, direction: RIGHT }
+- swipe: { from: Send and receive USD and EUR, direction: RIGHT }
+- tapOn: Visa Signature benefits
+- assertVisible: Go to Visa
+- runFlow: dismiss-sheet.yaml

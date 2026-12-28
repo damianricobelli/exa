@@ -48,7 +48,7 @@ import { entryPoint06Abi, entryPoint06Address, getUserOperationHash } from "viem
 import { generatePrivateKey, privateKeyToAccount, privateKeyToAddress } from "viem/accounts";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import chain, {
   chains,
   exaAccountFactoryAbi,
@@ -69,23 +69,23 @@ import createPersona, {
   PANDA_TEMPLATE,
   PAY_TEMPLATE,
 } from "../../utils/persona";
-import publicClient, { clients } from "../../utils/publicClient";
+import publicClient, { clients } from "../../utils/public-client";
 import createBridge from "../../utils/ramps/bridge";
 import createManteca, { encodeNonceKey, encodeOfframpNonceKey } from "../../utils/ramps/manteca";
 import redis from "../../utils/redis";
 import createSardine, { session } from "../../utils/sardine";
 import createSegment from "../../utils/segment";
-import ServiceError from "../../utils/ServiceError";
-import prepareUserOp from "../../utils/userOp";
+import ServiceError from "../../utils/service-error";
+import prepareUserOp from "../../utils/user-op";
 import wallet from "../../utils/wallet";
 import createPay from "../../workers/pay/queue";
-import anvilClient from "../anvilClient";
+import anvilClient from "../anvil-client";
 
-import type * as UserOpModule from "../../utils/userOp";
+import type * as UserOpModule from "../../utils/user-op";
 
 vi.mock("@sentry/core", { spy: true });
 const buildUserOp = vi.hoisted(() => vi.fn<ReturnType<typeof prepareUserOp>>());
-vi.mock("../../utils/userOp", async (importOriginal) => ({
+vi.mock("../../utils/user-op", async (importOriginal) => ({
   ...(await importOriginal<typeof UserOpModule>()),
   default: vi.fn<typeof prepareUserOp>((_, __, first) => {
     const settled = Promise.allSettled([first]);

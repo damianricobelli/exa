@@ -5,9 +5,9 @@ import { safeParse } from "valibot";
 
 import { Address } from "@exactly/common/validation";
 
-import openBrowser from "./openBrowser";
-import queryClient, { hydrated, isServer } from "./queryClient";
-import reportError from "./reportError";
+import openBrowser from "./open-browser";
+import queryClient, { hydrated, isServer } from "./query-client";
+import reportError from "./report-error";
 import { cover } from "./update";
 
 import type * as IntercomNative from "@intercom/intercom-react-native";

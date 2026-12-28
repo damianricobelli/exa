@@ -16,7 +16,7 @@ import { hexToBytes, keccak256, padHex, toBytes, zeroHash } from "viem";
 import { privateKeyToAddress } from "viem/accounts";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import { exaAccountFactoryAddress } from "@exactly/common/generated/chain";
 import { business } from "@exactly/common/tenants";
 

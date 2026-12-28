@@ -31,7 +31,7 @@ import chain from "@exactly/common/generated/chain";
 
 import database, { organizations, sources, users } from "../../database";
 import androidFingerprints from "../../utils/android/fingerprints";
-import authSecret from "../../utils/authSecret";
+import authSecret from "../../utils/auth-secret";
 
 import type { ErrorCode, ExaAPI } from "../../api";
 import type { ServeStaticOptions } from "@hono/node-server/serve-static";
@@ -86,14 +86,14 @@ beforeAll(() => {
 describe("api", () => {
   it("loads the factory without environment variables", async () => {
     await expect(import("../../api").then(({ default: api }) => api)).resolves.toBeTypeOf("function");
-    const { default: origin, origins } = await import("../../utils/appOrigin");
+    const { default: origin, origins } = await import("../../utils/app-origin");
     expect(origins).toStrictEqual([origin]);
   });
 
   it("resolves only configured frontend origins, including behind a tls proxy", async () => {
     vi.stubEnv("APP_ORIGINS", "https://secondary.example");
     vi.resetModules();
-    const { default: appOrigin, origin, origins } = await import("../../utils/appOrigin");
+    const { default: appOrigin, origin, origins } = await import("../../utils/app-origin");
 
     expect(origins).toStrictEqual([appOrigin, "https://secondary.example"]);
     expect(origin(new Request("http://secondary.example/api"))).toBe("https://secondary.example");
@@ -112,7 +112,7 @@ describe("api", () => {
     vi.doMock("@exactly/common/domain", () => ({ default: "localhost" }));
     vi.resetModules();
     try {
-      const { default: appOrigin, origin, origins } = await import("../../utils/appOrigin");
+      const { default: appOrigin, origin, origins } = await import("../../utils/app-origin");
       expect(appOrigin).toBe("http://localhost:8081");
       expect(origins).toStrictEqual([appOrigin]);
       expect(origin(new Request("http://internal/api"))).toBe(appOrigin);
@@ -125,18 +125,18 @@ describe("api", () => {
   it.each(["", "  ", " , , "])("ignores empty configured origins: %j", async (value) => {
     vi.stubEnv("APP_ORIGINS", value);
     vi.resetModules();
-    const { default: appOrigin, origins } = await import("../../utils/appOrigin");
+    const { default: appOrigin, origins } = await import("../../utils/app-origin");
     expect(origins).toStrictEqual([appOrigin]);
   });
 
   it("normalizes and deduplicates configured origins", async () => {
-    const { default: appOrigin } = await import("../../utils/appOrigin");
+    const { default: appOrigin } = await import("../../utils/app-origin");
     vi.stubEnv(
       "APP_ORIGINS",
       ` ${appOrigin}/, HTTPS://SECONDARY.example:443/, https://user:password@secondary.example/app?query=value#fragment, http://localhost:8081/, https://secondary.example:8443/, , `,
     );
     vi.resetModules();
-    const { origin, origins } = await import("../../utils/appOrigin");
+    const { origin, origins } = await import("../../utils/app-origin");
 
     expect(origins).toStrictEqual([
       appOrigin,
@@ -154,7 +154,7 @@ describe("api", () => {
     async (value) => {
       vi.stubEnv("APP_ORIGINS", value);
       vi.resetModules();
-      await expect(import("../../utils/appOrigin")).rejects.toThrow();
+      await expect(import("../../utils/app-origin")).rejects.toThrow();
     },
   );
 
@@ -193,8 +193,8 @@ describe("api", () => {
     vi.stubEnv("APP_ORIGINS", "");
     vi.doMock("@exactly/common/domain", () => ({ default: domain }));
     vi.resetModules();
-    const rp = await import("@exactly/common/rpId");
-    const appOrigin = await import("../../utils/appOrigin");
+    const rp = await import("@exactly/common/rp-id");
+    const appOrigin = await import("../../utils/app-origin");
     expect(rp.default).toBe(id);
     expect(rp.accepted).toStrictEqual(accepted);
     expect(appOrigin.related).toStrictEqual(related);
@@ -209,8 +209,8 @@ describe("api", () => {
       const [{ default: api }, authentication, { default: origin }, { default: client }] = await Promise.all([
         import("../../api"),
         import("../../utils/auth"),
-        import("../../utils/appOrigin"),
-        import("../../utils/publicClient"),
+        import("../../utils/app-origin"),
+        import("../../utils/public-client"),
       ]);
       const auth = authentication.default(database, authSecret);
       const context = await auth.$context;
@@ -443,7 +443,7 @@ describe("web", () => {
 
   it("serves well-known documents", async () => {
     const [{ default: appOrigin, origins, related }, { default: domain }] = await Promise.all([
-      import("../../utils/appOrigin"),
+      import("../../utils/app-origin"),
       import("@exactly/common/domain"),
     ]);
     const app = await site();

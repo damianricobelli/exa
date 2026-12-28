@@ -3,13 +3,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as chains from "viem/chains";
 import { createConfig, createStorage, custom, http } from "wagmi";
 
-import alchemyAPIKey from "@exactly/common/alchemyAPIKey";
+import alchemyAPIKey from "@exactly/common/alchemy-api-key";
 import { dataSuffix } from "@exactly/common/attribution";
 import chain, { alchemyChains } from "@exactly/common/generated/chain";
 import multicall3 from "@exactly/common/multicall3";
 
-import alchemyConnector from "../alchemyConnector";
-import publicClient from "../publicClient";
+import alchemyConnector from "../alchemy-connector";
+import publicClient from "../public-client";
 
 const others = Object.values(chains).filter(
   (c) =>

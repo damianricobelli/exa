@@ -7,12 +7,12 @@ import { http } from "viem";
 import * as chains from "viem/chains";
 import { createConfig, createStorage, custom, injected } from "wagmi";
 
-import alchemyAPIKey from "@exactly/common/alchemyAPIKey";
+import alchemyAPIKey from "@exactly/common/alchemy-api-key";
 import { dataSuffix } from "@exactly/common/attribution";
 import chain, { alchemyChains } from "@exactly/common/generated/chain";
 import multicall3 from "@exactly/common/multicall3";
 
-import publicClient from "../publicClient";
+import publicClient from "../public-client";
 
 const config = createConfig({
   chains: [chain, ...Object.values(chains)],

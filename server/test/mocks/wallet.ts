@@ -1,4 +1,4 @@
-import "./traceClient";
+import "./trace-client";
 
 import path from "node:path";
 import {
@@ -15,13 +15,13 @@ import { privateKeyToAccount } from "viem/accounts";
 import { getTransactionCount } from "viem/actions";
 import { expect, vi } from "vitest";
 
-import alchemyAPIKey from "@exactly/common/alchemyAPIKey";
+import alchemyAPIKey from "@exactly/common/alchemy-api-key";
 import chain from "@exactly/common/generated/chain";
 import multicall3 from "@exactly/common/multicall3";
 
-import publicClient from "../../utils/publicClient";
+import publicClient from "../../utils/public-client";
 
-import type * as nonceManager from "../../utils/nonceManager";
+import type * as nonceManager from "../../utils/nonce-manager";
 import type * as wallet from "../../utils/wallet";
 
 export let walletClient: Parameters<typeof wallet.extender>[0];
@@ -30,7 +30,7 @@ vi.mock("../../utils/wallet", async (importOriginal) => {
   const original = await importOriginal<typeof wallet>();
   const account = privateKeyToAccount(
     keccak256(toBytes(path.relative(path.resolve(__dirname, ".."), expect.getState().testPath ?? ""))), // eslint-disable-line unicorn/prefer-module
-    { nonceManager: await import("../../utils/nonceManager").then(({ default: manager }) => manager) },
+    { nonceManager: await import("../../utils/nonce-manager").then(({ default: manager }) => manager) },
   );
   const create = (network: Chain = chain) => {
     const url = network.rpcUrls.alchemy?.http[0];
@@ -59,7 +59,7 @@ export const nonceSource: NonceManagerSource = {
   set: () => undefined,
 };
 
-vi.mock("../../utils/nonceManager", async (importOriginal) => {
+vi.mock("../../utils/nonce-manager", async (importOriginal) => {
   const original = await importOriginal<typeof nonceManager>();
   return { ...original, default: original.createNonceManager({ source: nonceSource }) };
 });

@@ -6,7 +6,7 @@ env:
 - runFlow:
     file: ../subflows/mint.yaml
     env: { asset: USDC, to: "${output.account}", amount: "420" }
-- runFlow: ../subflows/searchPay.yaml
+- runFlow: ../subflows/search-pay.yaml
 - runFlow:
     file: ../subflows/mint.yaml
     env: { asset: ETH, to: "${output.account}", amount: "0.1" }
@@ -17,15 +17,15 @@ env:
 - assertVisible: Collateral assets
 - pressKey: Forward
 - assertVisible: USD Coin
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - assertVisible: Collateral assets
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Deposit } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Deposit } }
 - tapOn: Digital assets
-- runFlow: { file: ../subflows/scrollTo.yaml, env: { element: USDT } }
+- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: USDT } }
 - tapOn: USDT
 - tapOn: Recommended
-- runFlow: { file: ../subflows/scrollTo.yaml, env: { element: Continue } }
+- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Continue } }
 - tapOn: Continue
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Close } }
-- runFlow: ../subflows/storeCoverage.yaml
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
+- runFlow: ../subflows/store-coverage.yaml

@@ -10,6 +10,6 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow:
     when: { platform: android }
     commands:
-      - runFlow: { file: backupEligibility.yaml, env: { eligible: "${eligible}" } }
+      - runFlow: { file: backup-eligibility.yaml, env: { eligible: "${eligible}" } }
       - evalScript: "${output.backup = eligible !== 'true'}"
       - launchApp: { stopApp: false, permissions: {} }

@@ -34,7 +34,7 @@ import { generatePrivateKey, privateKeyToAddress } from "viem/accounts";
 import { moonbeamDev } from "viem/chains";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import chain, {
   activityChains,
   auditorAbi,

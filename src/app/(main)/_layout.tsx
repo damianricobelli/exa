@@ -5,14 +5,14 @@ import { Stack } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 
-import Intro from "../../components/business/Intro";
-import Shell from "../../components/desktop/Shell";
-import Spinner from "../../components/shared/Spinner";
+import Intro from "../../components/business/intro";
+import Shell from "../../components/desktop/shell";
+import Spinner from "../../components/shared/spinner";
 import { enablePrompt } from "../../utils/onesignal";
-import useBackgroundColor from "../../utils/useBackgroundColor";
-import useBeginKYC from "../../utils/useBeginKYC";
-import useEvents from "../../utils/useEvents";
-import useIsBusiness from "../../utils/useIsBusiness";
+import useBackgroundColor from "../../utils/use-background-color";
+import useBeginKYC from "../../utils/use-begin-kyc";
+import useEvents from "../../utils/use-events";
+import useIsBusiness from "../../utils/use-is-business";
 
 import type { KYCStatus } from "../../utils/server";
 

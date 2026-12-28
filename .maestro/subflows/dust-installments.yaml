@@ -1,0 +1,12 @@
+appId: ${APP_ID ?? "app.exactly"}
+---
+- tapOn: Borrow
+- tapOn: Choose an amount
+- runFlow: { file: tap-aria.yaml, env: { aria: Amount } }
+- inputText: "0.000001"
+- pressKey: enter
+- tapOn: Continue
+- assertVisible: { text: Amount too small, rightOf: "2 installments of", below: "1 installment of" }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }

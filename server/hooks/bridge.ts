@@ -43,7 +43,7 @@ import { bridgeCurrencies, publicKey } from "../utils/ramps/bridge";
 import { Amount } from "../utils/ramps/manteca";
 import { ramp } from "../utils/sardine";
 import { tenant } from "../utils/segment";
-import validatorHook from "../utils/validatorHook";
+import validatorHook from "../utils/validator-hook";
 
 import type * as schema from "../database/schema";
 import type createOnesignal from "../utils/onesignal";

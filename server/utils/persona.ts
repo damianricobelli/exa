@@ -37,8 +37,8 @@ import { baseSepolia, optimismSepolia } from "viem/chains";
 import domain from "@exactly/common/domain";
 import chain from "@exactly/common/generated/chain";
 
-import appOrigin from "./appOrigin";
-import ServiceError from "./ServiceError";
+import appOrigin from "./app-origin";
+import ServiceError from "./service-error";
 
 export const CARD_LIMIT_CASE_TEMPLATE = "ctmpl_5cCoj56PD6NpsX3H3ZoMynZVfXbF"; // cspell:ignore ctmpl_5cCoj56PD6NpsX3H3ZoMynZVfXbF
 export const CARD_LIMIT_TEMPLATE = "itmpl_HSA4M3SwiH2wiWVpvFn4ny1kPws2"; // cspell:ignore itmpl_HSA4M3SwiH2wiWVpvFn4ny1kPws2

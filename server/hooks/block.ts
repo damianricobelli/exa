@@ -57,18 +57,18 @@ import chain, {
   proposalManagerAddress,
   upgradeableModularAccountAbi,
 } from "@exactly/common/generated/chain";
-import ProposalType, { decodeWithdraw } from "@exactly/common/ProposalType";
-import revertReason from "@exactly/common/revertReason";
-import shortenHex from "@exactly/common/shortenHex";
+import ProposalType, { decodeWithdraw } from "@exactly/common/proposal-type";
+import revertReason from "@exactly/common/revert-reason";
+import shortenHex from "@exactly/common/shorten-hex";
 import { Address, Hash, Hex } from "@exactly/common/validation";
 
 import { credentials, transactions } from "../database/schema";
 import t, { f } from "../i18n";
 import { blockName, headerValidator } from "../utils/alchemy";
-import ensClient from "../utils/ensClient";
+import ensClient from "../utils/ens-client";
 import { emit } from "../utils/events";
-import { inPayTrace, linked } from "../utils/payTrace";
-import { clients } from "../utils/publicClient";
+import { inPayTrace, linked } from "../utils/pay-trace";
+import { clients } from "../utils/public-client";
 import {
   decodeNonceKey,
   decodeOfframpNonceKey,
@@ -88,8 +88,8 @@ import {
   topUpOfframp,
   words,
 } from "../utils/ramps/manteca";
-import revertFingerprint from "../utils/revertFingerprint";
-import validatorHook from "../utils/validatorHook";
+import revertFingerprint from "../utils/revert-fingerprint";
+import validatorHook from "../utils/validator-hook";
 import createWallet from "../utils/wallet";
 import { checkDelay, describe, getPayment, summarize } from "../workers/pay/job";
 

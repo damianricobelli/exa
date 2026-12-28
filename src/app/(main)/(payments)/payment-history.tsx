@@ -1,1 +1,1 @@
-export { default } from "../../../components/pay/History";
+export { default } from "../../../components/pay/history";

@@ -12,7 +12,7 @@ import { hexToBytes, padHex, zeroHash } from "viem";
 import { privateKeyToAddress } from "viem/accounts";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import chain, { exaAccountFactoryAddress } from "@exactly/common/generated/chain";
 
 import route from "../../api/events";

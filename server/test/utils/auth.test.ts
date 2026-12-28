@@ -11,10 +11,10 @@ import domain from "@exactly/common/domain";
 import chain from "@exactly/common/generated/chain";
 
 import database from "../../database";
-import appOrigin from "../../utils/appOrigin";
+import appOrigin from "../../utils/app-origin";
 import createAuth from "../../utils/auth";
-import authSecret from "../../utils/authSecret";
-import publicClient from "../../utils/publicClient";
+import authSecret from "../../utils/auth-secret";
+import publicClient from "../../utils/public-client";
 
 import type { SIWEPluginOptions } from "better-auth/plugins/siwe";
 import type { PrivateKeyAccount } from "viem";

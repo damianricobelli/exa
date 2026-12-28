@@ -29,7 +29,7 @@ import createManteca, {
   taxCountries,
   withLicenses,
 } from "../../utils/ramps/manteca";
-import ServiceError from "../../utils/ServiceError";
+import ServiceError from "../../utils/service-error";
 
 import type * as viem from "viem";
 
@@ -54,7 +54,7 @@ vi.mock("@exactly/common/generated/chain", () => ({
   isBase: false,
 }));
 
-vi.mock("../../utils/publicClient", () => ({ default: {}, clients: clientsMock }));
+vi.mock("../../utils/public-client", () => ({ default: {}, clients: clientsMock }));
 
 const persona = createPersona("persona", "https://persona.test");
 const ramp = createManteca("manteca", "https://manteca.test");

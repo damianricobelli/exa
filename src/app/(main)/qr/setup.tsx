@@ -1,1 +1,1 @@
-export { default } from "../../../components/qr/Setup";
+export { default } from "../../../components/qr/setup";

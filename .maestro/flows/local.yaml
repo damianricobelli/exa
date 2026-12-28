@@ -6,17 +6,17 @@ tags: [critical]
 ---
 - assertTrue: '${http.post("http://localhost:3000/e2e/updates/reset", { body: "" }).ok}'
 - runFlow: ../subflows/launch.yaml
-- runFlow: ../subflows/assertNotifications.yaml
+- runFlow: ../subflows/assert-notifications.yaml
 - runFlow: ../subflows/transfer.yaml
 - runFlow: ../subflows/passkeys.yaml
 - runFlow: ../subflows/swap.yaml
 - runFlow: ../subflows/eth.yaml
 - runFlow: ../subflows/portfolio.yaml
 - runFlow: ../subflows/credit.yaml
-- runFlow: ../subflows/assertOnboarding.yaml
+- runFlow: ../subflows/assert-onboarding.yaml
 - runFlow: ../subflows/onboarding.yaml
 - runFlow: ../subflows/accounts.yaml
-- runFlow: ../subflows/assertBenefits.yaml
+- runFlow: ../subflows/assert-benefits.yaml
 - runFlow: ../subflows/ach.yaml
-- runFlow: ../subflows/storeCoverage.yaml
+- runFlow: ../subflows/store-coverage.yaml
 - runFlow: ../subflows/updates.yaml

@@ -2,7 +2,7 @@ import { getSignedCookie } from "hono/cookie";
 import { describeRoute, resolver } from "hono-openapi";
 import { literal, object } from "valibot";
 
-import AUTH_EXPIRY from "@exactly/common/AUTH_EXPIRY";
+import AUTH_EXPIRY from "@exactly/common/auth-expiry";
 
 import type { Context, Next } from "hono";
 import type { BlankInput, Env, Input, MiddlewareHandler } from "hono/types";

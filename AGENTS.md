@@ -77,15 +77,13 @@ a core principle is specific capitalization for different contexts. the lowercas
 
 ## file naming
 
-- **directories**: always `kebab-case`.
-- **files**: named identically to their `default` export.
-- **multiple exports**: use `camelCase`, with a strong preference for a single word.
+- **directories and files**: always `kebab-case`, named after their `default` export or, with multiple exports, after what they share, preferably in a single word.
   - ✅ `src/components/user-profile/` (directory)
-  - ✅ `UserProfile.tsx` (for `export default function UserProfile`)
-  - ✅ `useUserProfile.ts` (for `export default function useUserProfile`)
+  - ✅ `user-profile.tsx` (for `export default function UserProfile`)
+  - ✅ `use-user-profile.ts` (for `export default function useUserProfile`)
   - ✅ `colors.ts` (for `export const red = ...; export const blue = ...;`)
-  - ❌ `src/components/UserProfile/` (directory)
-  - ❌ `Colors.ts` (for a file with multiple exports)
+  - ❌ `UserProfile.tsx`
+  - ❌ `useUserProfile.ts`
 
 ## code formatting
 

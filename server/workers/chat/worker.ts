@@ -13,7 +13,7 @@ import * as v from "valibot";
 import { attempts, name, type Job } from "./job";
 import sentry from "../../instrument.cjs";
 import { own } from "../../supervise";
-import appOrigin from "../../utils/appOrigin";
+import appOrigin from "../../utils/app-origin";
 import createWorker from "../worker";
 
 import type createWhatsapp from "../../utils/whatsapp";

@@ -6,7 +6,7 @@ import { Platform } from "react-native";
 import { Stack } from "expo-router";
 import Head from "expo-router/head";
 
-import useBackgroundColor from "../../utils/useBackgroundColor";
+import useBackgroundColor from "../../utils/use-background-color";
 
 export default function OnboardingLayout() {
   useBackgroundColor();

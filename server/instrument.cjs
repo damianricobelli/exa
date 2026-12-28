@@ -2,7 +2,7 @@ const { consoleLoggingIntegration, extraErrorDataIntegration, init } = require("
 const { nodeProfilingIntegration } = require("@sentry/profiling-node");
 const { env } = require("node:process");
 
-const stableMessage = require("@exactly/common/stableMessage");
+const stableMessage = require("@exactly/common/stable-message");
 const stack = require("@exactly/common/stack");
 
 const development = stack === "localhost";

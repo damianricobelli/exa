@@ -1,1 +1,1 @@
-export { default } from "../../../components/add-funds/KYC";
+export { default } from "../../../components/add-funds/kyc";

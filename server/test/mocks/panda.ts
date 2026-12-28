@@ -1,7 +1,7 @@
 import { vi } from "vitest";
 
 import type * as PandaModule from "../../utils/panda";
-import type { VerifySignature } from "../../utils/verifySignature";
+import type { VerifySignature } from "../../utils/verify-signature";
 
 type Panda = ReturnType<typeof PandaModule.default>;
 
@@ -68,6 +68,6 @@ vi.mock("../../utils/panda", async (importOriginal) => {
   };
 });
 
-vi.mock("../../utils/verifySignature", () => ({
+vi.mock("../../utils/verify-signature", () => ({
   default: ({ signature, signingKey }: VerifySignature) => signature !== "bad" && signingKey === "panda",
 }));

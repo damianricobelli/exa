@@ -34,7 +34,7 @@ import {
 import { sha256, verifyMessage } from "viem";
 import { parseSiweMessage } from "viem/siwe";
 
-import accountInit from "@exactly/common/accountInit";
+import accountInit from "@exactly/common/account-init";
 import {
   chains,
   exaAccountFactoryAddress,
@@ -44,9 +44,9 @@ import {
 import { Address, Hex } from "@exactly/common/validation";
 
 import { credentials, walletAddresses } from "../database/schema";
-import { origin } from "../utils/appOrigin";
-import clientIP from "../utils/clientIP";
-import decodePublicKey from "../utils/decodePublicKey";
+import { origin } from "../utils/app-origin";
+import clientIP from "../utils/client-ip";
+import decodePublicKey from "../utils/decode-public-key";
 import { Application, UpdateApplicationRequest as ApplicationUpdate } from "../utils/panda";
 import {
   BUSINESS_PANDA_REPRESENTATIVE_TEMPLATE,
@@ -57,11 +57,11 @@ import {
   PANDA_TEMPLATE,
   syncing,
 } from "../utils/persona";
-import publicClient from "../utils/publicClient";
+import publicClient from "../utils/public-client";
 import { tenant } from "../utils/segment";
-import ServiceError from "../utils/ServiceError";
+import ServiceError from "../utils/service-error";
 import vValidator from "../utils/validator";
-import validatorHook from "../utils/validatorHook";
+import validatorHook from "../utils/validator-hook";
 
 import type * as schema from "../database/schema";
 import type { Auth } from "../middleware/auth";

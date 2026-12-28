@@ -21,7 +21,7 @@ import { hexToBytes, padHex, zeroAddress, zeroHash } from "viem";
 import { privateKeyToAddress } from "viem/accounts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import domain from "@exactly/common/domain";
 import { chains, exaAccountFactoryAddress } from "@exactly/common/generated/chain";
 import { CLASSIC_PRODUCT_ID } from "@exactly/common/panda";
@@ -42,7 +42,7 @@ import createPersona, {
 import redis from "../../utils/redis";
 import createSardine from "../../utils/sardine";
 import createSegment from "../../utils/segment";
-import ServiceError from "../../utils/ServiceError";
+import ServiceError from "../../utils/service-error";
 import createAllow from "../../workers/allow/queue";
 import listen, { flush } from "../events";
 

@@ -44,7 +44,7 @@ import chain from "@exactly/common/generated/chain";
 import { Address } from "@exactly/common/validation";
 
 import { credentials } from "../../database/schema";
-import exceptionType from "../exceptionType";
+import exceptionType from "../exception-type";
 import { latinAddress, latinName, normalizePostalCode } from "../identity";
 import {
   BridgeAccount,
@@ -55,7 +55,7 @@ import {
   issuerIdClassToBridge,
   throwInvalid,
 } from "../persona";
-import ServiceError from "../ServiceError";
+import ServiceError from "../service-error";
 
 import type * as schema from "../../database/schema";
 import type createPersona from "../persona";

@@ -15,7 +15,7 @@ import route from "../../api/webhook";
 import database, { sources } from "../../database";
 import organization from "../../middleware/org";
 import createAuth from "../../utils/auth";
-import authSecret from "../../utils/authSecret";
+import authSecret from "../../utils/auth-secret";
 
 vi.mock("node:dns/promises", () => ({
   resolve4: vi.fn<() => Promise<string[]>>(),

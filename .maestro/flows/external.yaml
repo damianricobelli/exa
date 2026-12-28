@@ -10,47 +10,47 @@ env:
 - inputText: "20000"
 - hideKeyboard
 - assertVisible: "High price impact: you receive 2\\.2% less value than you pay\\."
-- runFlow: { file: ../subflows/cancelSign.yaml, env: { button: Swap USDT for USDC } }
+- runFlow: { file: ../subflows/cancel-sign.yaml, env: { button: Swap USDT for USDC } }
 - tapOn: Swap USDT for USDC
 - runFlow: ../subflows/sign.yaml
 - assertVisible: (Swap )?completed
 - runScript:
-    file: ../dist/hookActivity.js
+    file: ../dist/hook-activity.js
     env: { account: "${output.account}" }
 - tapOn: Close
 - tapOn: Manage portfolio
-- runFlow: { file: ../subflows/scrollTo.yaml, env: { element: USDT } }
+- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: USDT } }
 - tapOn: USDT
-- runFlow: { file: ../subflows/scrollTo.yaml, env: { element: Send } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Send } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Dismiss } }
+- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Send } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Send } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Dismiss } }
 - tapOn: Enter ENS or wallet address
 - inputText: "0x000000000000000000000000000000000000dEaD"
 - hideKeyboard
 - tapOn: Continue
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Switch amount currency } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Amount } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Switch amount currency } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Amount } }
 - inputText: "100"
 - tapOn: Review
-- runFlow: { file: ../subflows/cancelSign.yaml, env: { button: Send USDT } }
-- runFlow: { file: ../subflows/confirmSend.yaml, env: { asset: USDT } }
+- runFlow: { file: ../subflows/cancel-sign.yaml, env: { button: Send USDT } }
+- runFlow: { file: ../subflows/confirm-send.yaml, env: { asset: USDT } }
 - assertVisible: Sent to .*
 - runScript:
-    file: ../dist/hookActivity.js
+    file: ../dist/hook-activity.js
     env:
       account: "${output.account}"
       receiver: "0x000000000000000000000000000000000000dEaD"
       amount: "104.027761"
       asset: USDT
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Close } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Home } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
 - evalScript: ${output.sendSpotlight = true}
 - runFlow:
     file: ../subflows/send.yaml
     env: { asset: USDC, destination: Solana, to: 1nc1nerator11111111111111111111111111111111, amount: "5", pay: USDC } # cspell:ignore nerator
-- runFlow: ../subflows/verifyIdentity.yaml
+- runFlow: ../subflows/verify-identity.yaml
 - extendedWaitUntil: { visible: "^[\\d.,]+% APR$", timeout: 30000 }
-- runFlow: { file: ../subflows/scrollTo.yaml, env: { element: Borrow, center: true } }
+- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Borrow, center: true } }
 - runFlow:
     file: ../subflows/borrow.yaml
     env: { amount: "100", installments: "1", receiver: "0x000000000000000000000000000000000000dEaD" }
@@ -65,11 +65,11 @@ env:
 - tapOn: { text: Swap USDC for EXA, enabled: true }
 - runFlow: ../subflows/sign.yaml
 - runScript:
-    file: ../dist/hookProposals.js
+    file: ../dist/hook-proposals.js
     env: { account: "${output.account}", assetOut: EXA }
 - tapOn: Close
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Payments } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Payments } }
 - runFlow: { file: ../subflows/repay.yaml, env: { external: USDT } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Home } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
 - scrollUntilVisible: { element: "Good (morning|afternoon|evening)!", direction: UP }
-- runFlow: ../subflows/storeCoverage.yaml
+- runFlow: ../subflows/store-coverage.yaml

@@ -1,1 +1,1 @@
-export { default } from "../../../components/send-funds/Amount";
+export { default } from "../../../components/send-funds/amount";

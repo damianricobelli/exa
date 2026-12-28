@@ -3,7 +3,7 @@ import "../mocks/auth";
 import sendPushNotificationMock from "../mocks/onesignal";
 import * as segment from "../mocks/segment";
 import "../mocks/sentry";
-import "../mocks/traceClient";
+import "../mocks/trace-client";
 import "../mocks/wallet";
 
 import * as core from "@sentry/core";
@@ -87,7 +87,7 @@ import {
   type MockInstance,
 } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import chain, {
   auditorAbi,
   chains,
@@ -108,8 +108,8 @@ import chain, {
   upgradeableModularAccountAbi,
   usdcAddress,
 } from "@exactly/common/generated/chain";
-import ProposalType, { decodeWithdraw } from "@exactly/common/ProposalType";
-import shortenHex from "@exactly/common/shortenHex";
+import ProposalType, { decodeWithdraw } from "@exactly/common/proposal-type";
+import shortenHex from "@exactly/common/shorten-hex";
 import * as validation from "@exactly/common/validation";
 import { MATURITY_INTERVAL } from "@exactly/lib";
 import deploy from "@exactly/plugin/deploy.json";
@@ -122,11 +122,11 @@ import createMantecaHook from "../../hooks/manteca";
 import t, { f } from "../../i18n";
 import authenticate from "../../middleware/auth";
 import createAlchemy, { blockName } from "../../utils/alchemy";
-import appOrigin from "../../utils/appOrigin";
-import ensClient from "../../utils/ensClient";
+import appOrigin from "../../utils/app-origin";
+import ensClient from "../../utils/ens-client";
 import createOnesignal from "../../utils/onesignal";
 import createPersona from "../../utils/persona";
-import publicClient from "../../utils/publicClient";
+import publicClient from "../../utils/public-client";
 import createBridge from "../../utils/ramps/bridge";
 import createManteca, {
   encodeNonceKey,
@@ -135,15 +135,15 @@ import createManteca, {
   type OfframpSynthetic,
 } from "../../utils/ramps/manteca";
 import redis, { bullmq } from "../../utils/redis";
-import revertFingerprint from "../../utils/revertFingerprint";
+import revertFingerprint from "../../utils/revert-fingerprint";
 import createSardine from "../../utils/sardine";
 import createSegment from "../../utils/segment";
-import ServiceError from "../../utils/ServiceError";
+import ServiceError from "../../utils/service-error";
 import wallet from "../../utils/wallet";
 import { attempts, type Job as Check } from "../../workers/pay/job";
 import createPay from "../../workers/pay/queue";
 import createPayWorker from "../../workers/pay/worker";
-import anvilClient from "../anvilClient";
+import anvilClient from "../anvil-client";
 import listen, { flush } from "../events";
 import { finished, tip } from "../redis";
 

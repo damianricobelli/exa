@@ -7,7 +7,7 @@ import { isBase, marketUSDCAddress, previewerAbi, previewerAddress } from "@exac
 import { attempts, name, type Job } from "./job";
 import { cards, credentials } from "../../database/schema";
 import t from "../../i18n";
-import publicClient from "../../utils/publicClient";
+import publicClient from "../../utils/public-client";
 import createWorker from "../worker";
 
 import type * as schema from "../../database/schema";

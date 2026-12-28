@@ -1,82 +1,82 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
 - stopApp
-- runFlow: publishUpdate.yaml
+- runFlow: publish-update.yaml
 - launchApp: { permissions: {} }
 - assertTrue: '${http.get("http://localhost:3000/e2e/updates/downloaded?n=" + output.update.n).ok}'
 - runFlow:
     when: { true: '${!http.get("http://localhost:3000/e2e/updates/launched?timeout=10000&n=" + output.update.n).ok}' }
     commands:
-      - runFlow: storeCoverage.yaml
+      - runFlow: store-coverage.yaml
       - stopApp
       - launchApp: { permissions: {} }
 - assertTrue: '${http.get("http://localhost:3000/e2e/updates/launched?n=" + output.update.n).ok}'
-- runFlow: storeCoverage.yaml
+- runFlow: store-coverage.yaml
 - assertVisible: ${output.update.marker}
-- runFlow: publishUpdate.yaml
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: publish-update.yaml
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - assertVisible: Portfolio
 - assertTrue: '${http.get("http://localhost:3000/e2e/updates/downloaded?n=" + output.update.n).ok}'
-- runFlow: storeCoverage.yaml
+- runFlow: store-coverage.yaml
 - tapOn: New version ready. Tap to reload
 - assertTrue: '${http.get("http://localhost:3000/e2e/updates/launched?n=" + output.update.n).ok}'
 - assertVisible: ${output.update.marker}
-- runFlow: publishUpdate.yaml
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: publish-update.yaml
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - assertVisible: Portfolio
 - assertTrue: '${http.get("http://localhost:3000/e2e/updates/downloaded?n=" + output.update.n).ok}'
 - swipe: { start: "50%,30%", end: "50%,70%" }
 - assertTrue: '${http.get("http://localhost:3000/e2e/updates/launched?n=" + output.update.n).ok}'
-- runFlow: storeCoverage.yaml
+- runFlow: store-coverage.yaml
 - assertVisible: ${output.update.marker}
-- runFlow: publishUpdate.yaml
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: publish-update.yaml
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - assertVisible: Portfolio
 - assertTrue: '${http.get("http://localhost:3000/e2e/updates/downloaded?n=" + output.update.n).ok}'
-- runFlow: storeCoverage.yaml
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: scrollTo.yaml, env: { element: (Credit|Spending) limit, center: true } }
+- runFlow: store-coverage.yaml
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: scroll-to.yaml, env: { element: (Credit|Spending) limit, center: true } }
 - tapOn: (Credit|Spending) limit
 - pressKey: Home
 - assertTrue: '${!http.get("http://localhost:3000/e2e/updates/launched?timeout=5000&n=" + output.update.n).ok}'
 - launchApp: { stopApp: false }
 - tapOn: Close
-- runFlow: { file: tapAria.yaml, env: { aria: Card } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Card } }
 - assertVisible: Card details
-- runFlow: leaveApp.yaml
+- runFlow: leave-app.yaml
 - assertVisible: Card details
-- runFlow: { file: tapAria.yaml, env: { aria: Home } }
-- runFlow: storeCoverage.yaml
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
+- runFlow: store-coverage.yaml
 - assertVisible: ${output.update.marker}
-- runFlow: publishUpdate.yaml
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: publish-update.yaml
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - assertVisible: Portfolio
 - assertTrue: '${http.get("http://localhost:3000/e2e/updates/downloaded?n=" + output.update.n).ok}'
-- runFlow: storeCoverage.yaml
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: scrollTo.yaml, env: { element: Send, center: true } }
+- runFlow: store-coverage.yaml
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: scroll-to.yaml, env: { element: Send, center: true } }
 - tapOn: { text: Send, enabled: true }
 - tapOn: Digital assets
 - runFlow:
     when: { true: "${!output.sendSpotlight}" }
     commands:
-      - runFlow: { file: tapAria.yaml, env: { aria: Dismiss } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Dismiss } }
       - evalScript: ${output.sendSpotlight = true}
 - tapOn: Enter ENS or wallet address
 - inputText: "0x000000000000000000000000000000000000dEaD"
 - hideKeyboard
-- runFlow: leaveApp.yaml
+- runFlow: leave-app.yaml
 - assertVisible: "0x000000000000000000000000000000000000dEaD"
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - assertVisible: Digital assets
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
-- runFlow: storeCoverage.yaml
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: store-coverage.yaml
 - assertVisible: ${output.update.marker}
-- runFlow: publishUpdate.yaml
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: publish-update.yaml
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - assertVisible: Portfolio
 - assertTrue: '${http.get("http://localhost:3000/e2e/updates/downloaded?n=" + output.update.n).ok}'
-- runFlow: storeCoverage.yaml
+- runFlow: store-coverage.yaml
 - tapOn: Logout
 - assertTrue: '${http.get("http://localhost:3000/e2e/updates/launched?n=" + output.update.n).ok}'
 - assertVisible: Create new account

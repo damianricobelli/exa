@@ -10,7 +10,7 @@ import { hexToBigInt, padHex, parseEther, zeroHash, type Hex } from "viem";
 import { privateKeyToAccount, privateKeyToAddress } from "viem/accounts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import {
   exaAccountFactoryAbi,
   exaAccountFactoryAddress,
@@ -24,7 +24,7 @@ import {
 import database, { cards, credentials } from "../../database";
 import t from "../../i18n";
 import createOnesignal from "../../utils/onesignal";
-import publicClient from "../../utils/publicClient";
+import publicClient from "../../utils/public-client";
 import { bullmq } from "../../utils/redis";
 import wallet from "../../utils/wallet";
 import createCredit from "../../workers/credit/queue";

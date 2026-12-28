@@ -16,7 +16,7 @@ import createManteca from "../utils/ramps/manteca";
 import createSardine from "../utils/sardine";
 import secret from "../utils/secret";
 import createSegment from "../utils/segment";
-import createWalletExtension from "../utils/walletExtension";
+import createWalletExtension from "../utils/wallet-extension";
 import createCredit from "../workers/credit/queue";
 import createPay from "../workers/pay/queue";
 import createSchedule from "../workers/schedule/queue";

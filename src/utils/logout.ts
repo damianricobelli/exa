@@ -4,8 +4,8 @@ import { clear as clearClipboard } from "./clipboard";
 import { logout as logoutIntercom } from "./intercom";
 import { logout as logoutOnesignal } from "./onesignal";
 import { cancelKYC } from "./persona";
-import queryClient, { migrateContacts } from "./queryClient";
-import reportError from "./reportError";
+import queryClient, { migrateContacts } from "./query-client";
+import reportError from "./report-error";
 import { reset as resetSegment } from "./segment";
 import exaConfig from "./wagmi/exa";
 

@@ -27,7 +27,7 @@ import route from "../../api/kyc";
 import database, { credentials, organizations, sources } from "../../database";
 import authenticate from "../../middleware/auth";
 import createAuth from "../../utils/auth";
-import authSecret from "../../utils/authSecret";
+import authSecret from "../../utils/auth-secret";
 import createPanda, * as Panda from "../../utils/panda";
 import createPersona, {
   BUSINESS_PANDA_REPRESENTATIVE_TEMPLATE,
@@ -41,10 +41,10 @@ import createPersona, {
   type Inquiry,
   type UnknownAccountOutput,
 } from "../../utils/persona";
-import publicClient from "../../utils/publicClient";
+import publicClient from "../../utils/public-client";
 import redis from "../../utils/redis";
 import createSegment from "../../utils/segment";
-import ServiceError from "../../utils/ServiceError";
+import ServiceError from "../../utils/service-error";
 
 import type * as v from "valibot";
 

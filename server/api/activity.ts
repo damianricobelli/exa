@@ -55,7 +55,7 @@ import {
 } from "viem";
 import { entryPoint06Abi, entryPoint06Address } from "viem/account-abstraction";
 
-import fixedRate from "@exactly/common/fixedRate";
+import fixedRate from "@exactly/common/fixed-rate";
 import chain, {
   debtManagerAddress,
   exaPluginAbi,
@@ -69,19 +69,19 @@ import chain, {
   proposalManagerAddress,
   upgradeableModularAccountAbi,
 } from "@exactly/common/generated/chain";
-import ProposalType, { decodeWithdraw } from "@exactly/common/ProposalType";
+import ProposalType, { decodeWithdraw } from "@exactly/common/proposal-type";
 import { Address, Hash, type Hex } from "@exactly/common/validation";
 import { effectiveRate, WAD } from "@exactly/lib";
 
 import { cards, credentials, transactions } from "../database/schema";
 import { collectors as cryptomateCollectors } from "../utils/cryptomate";
 import { declineKey, declineMessage, markup, collectors as pandaCollectors } from "../utils/panda";
-import publicClient from "../utils/publicClient";
+import publicClient from "../utils/public-client";
 import { decodeNonceKey, syntheticStatuses, withdrawStatuses } from "../utils/ramps/manteca";
-import Statement from "../utils/Statement";
-import traceClient, { type CallFrame } from "../utils/traceClient";
+import Statement from "../utils/statement";
+import traceClient, { type CallFrame } from "../utils/trace-client";
 import vValidator from "../utils/validator";
-import validatorHook from "../utils/validatorHook";
+import validatorHook from "../utils/validator-hook";
 
 import type * as schema from "../database/schema";
 import type { Auth } from "../middleware/auth";

@@ -5,8 +5,8 @@ import { ContractFunctionExecutionError, ContractFunctionRevertedError, erc20Abi
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 import config from "../instrument.cjs";
-import revertFingerprint from "../utils/revertFingerprint";
-import ServiceError from "../utils/ServiceError";
+import revertFingerprint from "../utils/revert-fingerprint";
+import ServiceError from "../utils/service-error";
 
 import type { Integration } from "@sentry/core";
 import type { ErrorEvent, EventHint } from "@sentry/node";

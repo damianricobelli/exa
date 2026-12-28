@@ -25,7 +25,7 @@ import redis, { bullmq, close as closeRedis } from "./utils/redis";
 import createSardine from "./utils/sardine";
 import createSegment from "./utils/segment";
 import { legacy } from "./utils/wallet";
-import createWalletExtension from "./utils/walletExtension";
+import createWalletExtension from "./utils/wallet-extension";
 import createAllow from "./workers/allow/queue";
 import createCredit from "./workers/credit/queue";
 import createHook from "./workers/hook/queue";

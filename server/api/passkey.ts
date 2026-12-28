@@ -7,7 +7,7 @@ import { literal, object, parse, type InferOutput } from "valibot";
 import { Address, Credential } from "@exactly/common/validation";
 
 import { credentials } from "../database/schema";
-import decodePublicKey from "../utils/decodePublicKey";
+import decodePublicKey from "../utils/decode-public-key";
 
 import type * as schema from "../database/schema";
 import type { Auth } from "../middleware/auth";

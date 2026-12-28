@@ -1,7 +1,7 @@
 import { UnrecoverableError } from "bullmq";
 import { boolean, object, optional, safeParse, string } from "valibot";
 
-import ServiceError from "./ServiceError";
+import ServiceError from "./service-error";
 
 export default function whatsapp({ from, token }: { from: string; token: string }) {
   return { send };

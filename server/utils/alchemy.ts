@@ -5,8 +5,8 @@ import { withRetry } from "viem";
 import chain, { activityChains } from "@exactly/common/generated/chain";
 import { Address } from "@exactly/common/validation";
 
-import ServiceError from "./ServiceError";
-import verifySignature from "./verifySignature";
+import ServiceError from "./service-error";
+import verifySignature from "./verify-signature";
 
 import type { Context } from "hono";
 

@@ -25,7 +25,7 @@ env:
 - tapOn: { text: Done, below: Congratulations.* }
 - assertVisible: { text: In review, above: Business profile }
 - assertTrue: '${http.post("http://localhost:3000/e2e/review", { body: "persona" }).ok}'
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Home } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
 - tapOn: Get a business Exa Card
 - assertVisible: { text: Complete, rightOf: Business profile }
 - tapOn: { text: Start verification, below: Get an Exa Card for your business }
@@ -37,8 +37,8 @@ env:
 - tapOn: Done
 - tapOn: { text: Done, below: Congratulations.* }
 - assertTrue: '${http.post("http://localhost:3000/e2e/review", { body: "persona" }).ok}'
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
-- runFlow: ../subflows/storeCoverage.yaml
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
+- runFlow: ../subflows/store-coverage.yaml
 - launchApp: { clearState: true }
 - tapOn: I already have an account
 - tapOn: Get a business Exa Card
@@ -52,9 +52,9 @@ env:
 - tapOn: { text: Done, below: Congratulations.* }
 - assertVisible: { text: In review, rightOf: Exa Card for your business }
 - assertTrue: '${http.post("http://localhost:3000/e2e/review", { body: "persona" }).ok}'
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
-- runFlow: ../subflows/storeCoverage.yaml
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
+- runFlow: ../subflows/store-coverage.yaml
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - tapOn: Deposit
 - tapOn: Enable USD and EUR bank transfers
 - assertVisible: { text: Complete, rightOf: Exa Card for your business }
@@ -65,12 +65,12 @@ env:
 - tapOn: Done
 - assertVisible: { text: In review, rightOf: USD and EUR transfers }
 - assertTrue: '${http.post("http://localhost:3000/e2e/review", { body: "bridge" }).ok}'
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - tapOn: Deposit
 - tapOn: Bank transfers
 - tapOn: Euros via SEPA
 - assertVisible: DE89370400440532013000
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
-- runFlow: ../subflows/storeCoverage.yaml
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
+- runFlow: ../subflows/store-coverage.yaml

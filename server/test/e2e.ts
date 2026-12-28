@@ -66,8 +66,8 @@ import updates from "./updates";
 import database, { cards as cardsTable, credentials, transactions } from "../database";
 import auth from "../middleware/auth";
 import createAlchemy from "../utils/alchemy";
-import appOrigin, { origins, related } from "../utils/appOrigin";
-import authSecret from "../utils/authSecret";
+import appOrigin, { origins, related } from "../utils/app-origin";
+import authSecret from "../utils/auth-secret";
 import createOnesignal from "../utils/onesignal";
 import createPanda from "../utils/panda";
 import {
@@ -78,10 +78,10 @@ import {
   PANDA_TEMPLATE,
   PAY_TEMPLATE,
 } from "../utils/persona";
-import publicClient from "../utils/publicClient";
+import publicClient from "../utils/public-client";
 import createSardine from "../utils/sardine";
 import createSegment from "../utils/segment";
-import ServiceError from "../utils/ServiceError";
+import ServiceError from "../utils/service-error";
 import allowWorker from "../workers/allow/worker";
 import creditWorker from "../workers/credit/worker";
 import hookWorker from "../workers/hook/worker";
@@ -1471,7 +1471,7 @@ vi.mock("../utils/ramps/manteca", async (importOriginal: () => Promise<typeof ma
         const existing = refunds.get(userOpHash);
         let refund = existing;
         if (!refund) {
-          const { default: client } = await import("./anvilClient");
+          const { default: client } = await import("./anvil-client");
           const minter = privateKeyToAccount(padHex("0xe2e"));
           await client.setBalance({ address: minter.address, value: 10n ** 18n });
           const { transactionHash } = await client.waitForTransactionReceipt({
@@ -1621,7 +1621,7 @@ vi.mock("../utils/ramps/manteca", async (importOriginal: () => Promise<typeof ma
           ) => {
             if (withdraws.has(externalId)) return true;
             withdraws.add(externalId);
-            const { default: anvilClient } = await import("./anvilClient");
+            const { default: anvilClient } = await import("./anvil-client");
             const minter = privateKeyToAccount(padHex("0xe2e"));
             await anvilClient.setBalance({ address: minter.address, value: 10n ** 18n });
             await anvilClient.waitForTransactionReceipt({

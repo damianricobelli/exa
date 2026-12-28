@@ -2,7 +2,7 @@ import "../expect";
 
 import "../mocks/auth";
 import "../mocks/sentry";
-import { enableTracing } from "../mocks/traceClient";
+import { enableTracing } from "../mocks/trace-client";
 import { walletClient } from "../mocks/wallet";
 
 import { captureException } from "@sentry/node";
@@ -37,7 +37,7 @@ import { generatePrivateKey, privateKeyToAccount, privateKeyToAddress } from "vi
 import { anvil } from "viem/chains";
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import chain, {
   auditorAbi,
   auditorAddress,
@@ -56,7 +56,7 @@ import chain, {
   usdcAddress,
   wethAddress,
 } from "@exactly/common/generated/chain";
-import ProposalType from "@exactly/common/ProposalType";
+import ProposalType from "@exactly/common/proposal-type";
 import { Address } from "@exactly/common/validation";
 import { MATURITY_INTERVAL } from "@exactly/lib";
 import deploy from "@exactly/plugin/deploy.json";
@@ -65,11 +65,11 @@ import route, { CreditActivity, DebitActivity, InstallmentsActivity, PandaActivi
 import database, { cards, credentials, transactions } from "../../database";
 import authenticate from "../../middleware/auth";
 import { signIssuerOp } from "../../utils/panda";
-import publicClient from "../../utils/publicClient";
+import publicClient from "../../utils/public-client";
 import { encodeNonceKey } from "../../utils/ramps/manteca";
-import Statement from "../../utils/Statement";
+import Statement from "../../utils/statement";
 import wallet from "../../utils/wallet";
-import anvilClient from "../anvilClient";
+import anvilClient from "../anvil-client";
 
 import type * as C from "@exactly/common/generated/chain";
 
@@ -4695,7 +4695,7 @@ describe.concurrent("authenticated", () => {
 const mocks = vi.hoisted(() => ({ isBase: vi.fn<(base: boolean) => boolean>((base) => base) }));
 
 vi.mock("@sentry/node", { spy: true });
-vi.mock("../../utils/Statement", { spy: true });
+vi.mock("../../utils/statement", { spy: true });
 vi.mock("@exactly/common/generated/chain", async (importOriginal) => {
   const original = await importOriginal<typeof C>();
   return {

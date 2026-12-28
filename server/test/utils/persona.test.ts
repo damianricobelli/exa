@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 
 import domain from "@exactly/common/domain";
 
-import appOrigin from "../../utils/appOrigin";
+import appOrigin from "../../utils/app-origin";
 import createPersona, {
   BridgeAccount,
   BUSINESS_TEMPLATE,

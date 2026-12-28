@@ -2,8 +2,8 @@ import React from "react";
 
 import { Redirect, Stack } from "expo-router";
 
-import useBackgroundColor from "../../../utils/useBackgroundColor";
-import useIsBusiness from "../../../utils/useIsBusiness";
+import useBackgroundColor from "../../../utils/use-background-color";
+import useIsBusiness from "../../../utils/use-is-business";
 
 export default function PaymentLayout() {
   useBackgroundColor();

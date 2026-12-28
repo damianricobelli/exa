@@ -1,1 +1,1 @@
-export { default } from "../../../components/home/Explore";
+export { default } from "../../../components/home/explore";

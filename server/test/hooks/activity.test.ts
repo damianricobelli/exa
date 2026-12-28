@@ -37,7 +37,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { anvil } from "viem/chains";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import exaChain, {
   auditorAbi,
   auditorAddress,
@@ -54,7 +54,7 @@ import exaChain, {
   usdcAddress,
   wethAddress,
 } from "@exactly/common/generated/chain";
-import ProposalType from "@exactly/common/ProposalType";
+import ProposalType from "@exactly/common/proposal-type";
 import { MATURITY_INTERVAL } from "@exactly/lib";
 import deploy from "@exactly/plugin/deploy.json";
 
@@ -63,12 +63,12 @@ import activity from "../../hooks/activity";
 import t, { f } from "../../i18n";
 import createAlchemy, { activityChain, activityName, type Webhook } from "../../utils/alchemy";
 import createOnesignal from "../../utils/onesignal";
-import publicClient from "../../utils/publicClient";
+import publicClient from "../../utils/public-client";
 import redis from "../../utils/redis";
 import createSardine from "../../utils/sardine";
 import { name as pokeName } from "../../workers/poke/job";
 import createPoke from "../../workers/poke/queue";
-import anvilClient from "../anvilClient";
+import anvilClient from "../anvil-client";
 import listen from "../events";
 
 import type * as C from "@exactly/common/generated/chain";

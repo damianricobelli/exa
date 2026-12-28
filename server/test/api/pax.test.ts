@@ -8,7 +8,7 @@ import { padHex, zeroHash } from "viem";
 import { privateKeyToAddress } from "viem/accounts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import { exaAccountFactoryAddress } from "@exactly/common/generated/chain";
 
 import route from "../../api/pax";

@@ -13,8 +13,8 @@ import domain from "@exactly/common/domain";
 import chain from "@exactly/common/generated/chain";
 import { Address, Hex } from "@exactly/common/validation";
 
-import appOrigin from "./appOrigin";
-import publicClient from "./publicClient";
+import appOrigin from "./app-origin";
+import publicClient from "./public-client";
 import * as schema from "../database/schema";
 
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";

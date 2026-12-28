@@ -1,5 +1,5 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
-- runFlow: verifyIdentity.yaml
-- runFlow: activateCard.yaml
-- runFlow: assertHome.yaml
+- runFlow: verify-identity.yaml
+- runFlow: activate-card.yaml
+- runFlow: assert-home.yaml

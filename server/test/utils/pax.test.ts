@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Address } from "@exactly/common/validation";
 
 import createPax from "../../utils/pax";
-import ServiceError from "../../utils/ServiceError";
+import ServiceError from "../../utils/service-error";
 
 const pax = createPax({ associateKey: "pax", key: "pax", url: "https://pax.test" });
 

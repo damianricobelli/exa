@@ -25,8 +25,8 @@
 
 - **colocation**: place related files together. for a component, this means `component.tsx` and any related hooks or types are in the same directory.
 - **feature-based directories**: group files by feature, not by type.
-  - ✅ `src/components/send-funds/ContactSheet.tsx`
-  - ❌ `src/components/sheets/ContactSheet.tsx`
+  - ✅ `src/components/send-funds/contact-sheet.tsx`
+  - ❌ `src/components/sheets/contact-sheet.tsx`
 
 ## state management (tanstack query)
 
@@ -39,7 +39,7 @@
 
 ## transactions
 
-- **owner calls**: every call the owner's wallet sends itself goes through `sendOwnerCalls` (`src/utils/accountClient.ts`). it tries `wallet_sendCalls` and, only with `experimental_fallback`, falls back to one transaction per call, each after the previous one succeeded. it never signs or sends a new transaction after a failed send (a lost response can hide a broadcast): when the wallet's node doesn't answer, it rebroadcasts the same signed bytes through the app's node, and it returns the hash when that node accepts them or either node knows it. it appends only the `dataSuffix` a call brings: a `dataSuffix` capability is dropped on fallback.
+- **owner calls**: every call the owner's wallet sends itself goes through `sendOwnerCalls` (`src/utils/account-client.ts`). it tries `wallet_sendCalls` and, only with `experimental_fallback`, falls back to one transaction per call, each after the previous one succeeded. it never signs or sends a new transaction after a failed send (a lost response can hide a broadcast): when the wallet's node doesn't answer, it rebroadcasts the same signed bytes through the app's node, and it returns the hash when that node accepts them or either node knows it. it appends only the `dataSuffix` a call brings: a `dataSuffix` capability is dropped on fallback.
 
 ## styling (uniwind)
 
@@ -66,7 +66,7 @@
 ## prohibited patterns
 
 - **`useEffect` for data fetching**: forbidden. all data fetching must use tanstack query. useEffect is acceptable only for setup, cleanup, and third-party sdk initialization.
-- **icon packages**: never add one. icons are generated into `src/generated/icons` by the `generate:icons` target (part of `prepare`) from the `generated/icons/<Name>` imports in `src`. to add one, import it from its own file, never the index, so metro skips unused icons, and run `pnpm run prepare`.
+- **icon packages**: never add one. icons are generated into `src/generated/icons` by the `generate:icons` target (part of `prepare`) from the `generated/icons/<name>` imports in `src`. to add one, import it from its own file, never the index, so metro skips unused icons, and run `pnpm run prepare`.
 - **manual theme/color logic**: do not write components that manually switch between light/dark mode colors.
 
 ## expo fingerprint

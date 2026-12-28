@@ -57,7 +57,7 @@ import { Address, Hash } from "@exactly/common/validation";
 import { credentials, transactions } from "../database/schema";
 import t, { f } from "../i18n";
 import { emit } from "../utils/events";
-import { inPayTrace, linked } from "../utils/payTrace";
+import { inPayTrace, linked } from "../utils/pay-trace";
 import {
   Amount,
   classify,
@@ -91,9 +91,9 @@ import {
 } from "../utils/ramps/manteca";
 import { eventTime, ramp } from "../utils/sardine";
 import { tenant } from "../utils/segment";
-import ServiceError from "../utils/ServiceError";
-import validatorHook from "../utils/validatorHook";
-import verifySignature from "../utils/verifySignature";
+import ServiceError from "../utils/service-error";
+import validatorHook from "../utils/validator-hook";
+import verifySignature from "../utils/verify-signature";
 import { describe, getPayment, refunding, type Job } from "../workers/pay/job";
 
 import type * as schema from "../database/schema";

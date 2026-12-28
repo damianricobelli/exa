@@ -12,7 +12,7 @@ import { Address } from "@exactly/common/validation";
 
 import createPanda from "../../utils/panda";
 import * as Panda from "../../utils/panda";
-import ServiceError from "../../utils/ServiceError";
+import ServiceError from "../../utils/service-error";
 
 import type * as viem from "viem";
 

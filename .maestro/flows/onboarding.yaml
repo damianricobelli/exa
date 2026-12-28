@@ -3,15 +3,15 @@ env:
   method: ${method ?? "webauthn"}
 ---
 - runFlow: { file: ../subflows/launch.yaml, env: { backup: "true", ref: e2e } }
-- runFlow: ../subflows/assertNotifications.yaml
+- runFlow: ../subflows/assert-notifications.yaml
 - runFlow:
     file: ../subflows/mint.yaml
     env: { asset: USDC, to: "${output.account}", amount: "420" }
 - runFlow: ../subflows/onboarding.yaml
 - assertTrue: '${http.post("http://localhost:3000/e2e/platinum", { body: output.credential }).ok}'
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Home } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
 - tapOn: Upgrade now
 - tapOn: Upgrade Exa Card
 - tapOn: Activate new Exa Card
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Home } }
-- runFlow: ../subflows/storeCoverage.yaml
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
+- runFlow: ../subflows/store-coverage.yaml

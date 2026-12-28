@@ -25,7 +25,7 @@ import {
 
 import { sources } from "../database/schema";
 import vValidator from "../utils/validator";
-import validatorHook from "../utils/validatorHook";
+import validatorHook from "../utils/validator-hook";
 
 import type * as schema from "../database/schema";
 import type { Org } from "../middleware/org";

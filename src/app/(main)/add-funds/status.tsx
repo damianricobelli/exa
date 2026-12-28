@@ -1,8 +1,8 @@
 import React from "react";
 
-import AddFunds from "../../../components/add-funds/AddFunds";
-import Status from "../../../components/add-funds/Status";
-import useDesktop from "../../../utils/useDesktop";
+import AddFunds from "../../../components/add-funds/add-funds";
+import Status from "../../../components/add-funds/status";
+import useDesktop from "../../../utils/use-desktop";
 
 export default function StatusRoute() {
   return useDesktop() ? (

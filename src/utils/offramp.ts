@@ -5,10 +5,10 @@ import { formatUnits, type Address, type Hex } from "viem";
 import { BrebKey, CbuKey, PixKey } from "@exactly/common/offramp";
 import { WAD } from "@exactly/lib";
 
-import parseAmount from "./parseAmount";
-import reportError from "./reportError";
+import parseAmount from "./parse-amount";
+import reportError from "./report-error";
 import { APIError, getRampQuote, getRecipient } from "./server";
-import useNow from "./useNow";
+import useNow from "./use-now";
 
 export const offrampCurrencies = ["ARS", "BRL", "COP"] as const;
 

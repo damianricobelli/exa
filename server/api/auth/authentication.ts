@@ -40,30 +40,30 @@ import {
 import { hexToBytes, isAddress, zeroAddress } from "viem";
 import { createSiweMessage, parseSiweMessage, validateSiweMessage } from "viem/siwe";
 
-import AUTH_EXPIRY from "@exactly/common/AUTH_EXPIRY";
-import deriveAddress from "@exactly/common/deriveAddress";
+import AUTH_EXPIRY from "@exactly/common/auth-expiry";
+import deriveAddress from "@exactly/common/derive-address";
 import domain from "@exactly/common/domain";
 import chain, { factories } from "@exactly/common/generated/chain";
-import rpId, { accepted } from "@exactly/common/rpId";
+import rpId, { accepted } from "@exactly/common/rp-id";
 import tenants from "@exactly/common/tenants";
 import { Address, Base64URL, Credential, Hex } from "@exactly/common/validation";
 
 import { credentials } from "../../database/schema";
 import androidOrigins from "../../utils/android/origins";
-import { origin, origins } from "../../utils/appOrigin";
-import clientIP from "../../utils/clientIP";
-import decodePublicKey from "../../utils/decodePublicKey";
-import publicClient from "../../utils/publicClient";
+import { origin, origins } from "../../utils/app-origin";
+import clientIP from "../../utils/client-ip";
+import decodePublicKey from "../../utils/decode-public-key";
+import publicClient from "../../utils/public-client";
 import { passkey, session, SESSION_TTL, signals } from "../../utils/sardine";
 import vValidator from "../../utils/validator";
-import validatorHook from "../../utils/validatorHook";
+import validatorHook from "../../utils/validator-hook";
 
 import type * as schema from "../../database/schema";
-import type createCredentialFactory from "../../utils/createCredential";
+import type createCredentialFactory from "../../utils/create-credential";
 import type createIntercom from "../../utils/intercom";
 import type createSardine from "../../utils/sardine";
 import type createSegment from "../../utils/segment";
-import type createWalletExtension from "../../utils/walletExtension";
+import type createWalletExtension from "../../utils/wallet-extension";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Redis } from "ioredis";
 

@@ -135,7 +135,7 @@
     "namedInputs": {
       "anvil": [
         "{projectRoot}/test/anvil.ts",
-        "{projectRoot}/test/anvilClient.ts",
+        "{projectRoot}/test/anvil-client.ts",
         "{workspaceRoot}/contracts/test/Fork.t.sol",
         "{workspaceRoot}/contracts/test/mocks/**/*"
       ]

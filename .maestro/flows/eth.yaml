@@ -13,9 +13,9 @@ env:
 - runFlow: ../subflows/sign.yaml
 - pressKey: escape
 - assertVisible: Add funds request sent
-- runScript: { file: ../dist/getBalance.js, env: { asset: ETH, account: "${output.account}" } }
+- runScript: { file: ../dist/get-balance.js, env: { asset: ETH, account: "${output.account}" } }
 - assertTrue: ${output.balance === 1}
 - back
 - back
-- runFlow: ../subflows/switchWallet.yaml
-- runFlow: ../subflows/storeCoverage.yaml
+- runFlow: ../subflows/switch-wallet.yaml
+- runFlow: ../subflows/store-coverage.yaml

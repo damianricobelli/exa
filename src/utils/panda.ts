@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import type Crypto from "react-native-quick-crypto";
 
-import pem from "@exactly/common/pandaCertificate";
+import pem from "@exactly/common/panda-certificate";
 
 export async function session() {
   if (Platform.OS !== "web") {

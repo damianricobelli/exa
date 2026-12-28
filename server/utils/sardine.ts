@@ -24,11 +24,11 @@ import {
   type InferOutput,
 } from "valibot";
 
-import AUTH_EXPIRY from "@exactly/common/AUTH_EXPIRY";
+import AUTH_EXPIRY from "@exactly/common/auth-expiry";
 import domain from "@exactly/common/domain";
 
-import { IPAddress } from "./clientIP";
-import ServiceError from "./ServiceError";
+import { IPAddress } from "./client-ip";
+import ServiceError from "./service-error";
 
 import type { Context } from "hono";
 

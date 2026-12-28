@@ -81,7 +81,7 @@ beforeEach(() => {
   vi.doMock("../../utils/sardine", () => ({ default: mocks.sardine }));
   vi.doMock("../../utils/secret", () => ({ default: mocks.secret }));
   vi.doMock("../../utils/segment", () => ({ default: mocks.segment }));
-  vi.doMock("../../utils/walletExtension", () => ({ default: mocks.walletExtension }));
+  vi.doMock("../../utils/wallet-extension", () => ({ default: mocks.walletExtension }));
 });
 
 describe("api bin", () => {

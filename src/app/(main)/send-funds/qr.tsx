@@ -1,1 +1,1 @@
-export { default } from "../../../components/qr/Scan";
+export { default } from "../../../components/qr/scan";

@@ -3,7 +3,7 @@ import "./mocks/sentry";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import appOrigin, { origins, related } from "../utils/appOrigin";
+import appOrigin, { origins, related } from "../utils/app-origin";
 
 import type * as Api from "../api";
 import type * as Supervise from "../supervise";

@@ -1,0 +1,43 @@
+appId: ${APP_ID ?? "app.exactly"}
+---
+- runFlow: store-coverage.yaml
+- evalScript: ${output.previous = output.credential; output.account = undefined}
+- runFlow:
+    when: { true: "${method === 'metamask'}" }
+    commands:
+      - launchApp: { appId: "chrome-extension://${extension}/home.html" }
+      - runFlow:
+          when: { true: "${reminder === '1'}", visible: Protect your wallet }
+          commands: [{ tapOn: Remind me later }, { assertNotVisible: Protect your wallet }]
+      - tapOn: { id: account-menu-icon }
+      - tapOn: Add account
+      - tapOn: Account 2
+      - tapOn: { id: Account options }
+      - tapOn: { id: global-menu-connected-sites }
+      - tapOn: ${APP_ID.split('//')[1]}
+      - tapOn: { id: multichain-account-cell-name-Account 2 } # cspell:ignore multichain
+      - tapOn: Save
+      - launchApp
+- runFlow:
+    when: { true: "${method === 'brave'}" }
+    commands:
+      - launchApp: { appId: "chrome://wallet" }
+      - tapOn: Accounts
+      - tapOn: { id: plus-add }
+      - tapOn: Create account
+      - tapOn: Ethereum
+      - tapOn: Create account
+      - launchApp
+      - tapOn: { point: "710,-77" }
+      - tapOn: Connections
+      - tapOn: { text: Connect, index: 0 }
+      - tapOn: Ethereum Account 2
+      - tapOn: Next
+      - tapOn: Connect
+- tapOn: Continue with 0x.*
+- runFlow:
+    when: { true: "${method === 'metamask'}" }
+    commands: [{ assertVisible: Sign-in request }]
+- runFlow: sign.yaml
+- runFlow: get-account.yaml
+- assertTrue: ${output.credential !== output.previous}

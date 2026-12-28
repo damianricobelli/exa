@@ -5,7 +5,7 @@ import { AndroidConfig, withAndroidManifest, withAppBuildGradle, type ConfigPlug
 import { env } from "node:process";
 
 import metadata from "./package.json";
-import versionCode from "./src/generated/versionCode.js";
+import versionCode from "./src/generated/version-code.js";
 
 import type { IntercomPluginProps } from "@intercom/intercom-react-native/lib/typescript/module/expo-plugins/@types";
 import type { withSentry } from "@sentry/react-native/expo";

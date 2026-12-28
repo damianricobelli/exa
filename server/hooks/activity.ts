@@ -45,10 +45,10 @@ import { credentials, transactions } from "../database/schema";
 import t, { f } from "../i18n";
 import { activityChain, activityName } from "../utils/alchemy";
 import { emit } from "../utils/events";
-import publicClient, { clients } from "../utils/publicClient";
+import publicClient, { clients } from "../utils/public-client";
 import { cryptoNetwork, eventTime } from "../utils/sardine";
-import validatorHook from "../utils/validatorHook";
-import verifySignature from "../utils/verifySignature";
+import validatorHook from "../utils/validator-hook";
+import verifySignature from "../utils/verify-signature";
 
 import type * as schema from "../database/schema";
 import type createAlchemy from "../utils/alchemy";

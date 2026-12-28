@@ -4,10 +4,10 @@ import { describeRoute, resolver } from "hono-openapi";
 import { number, object, string } from "valibot";
 import { describe, expect, it } from "vitest";
 
-import AUTH_EXPIRY from "@exactly/common/AUTH_EXPIRY";
+import AUTH_EXPIRY from "@exactly/common/auth-expiry";
 
 import createAuth from "../../middleware/auth";
-import authSecret from "../../utils/authSecret";
+import authSecret from "../../utils/auth-secret";
 
 const app = new Hono().get(
   "/",

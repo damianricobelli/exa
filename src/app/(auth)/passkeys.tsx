@@ -1,1 +1,1 @@
-export { default } from "../../components/auth/Passkeys";
+export { default } from "../../components/auth/passkeys";

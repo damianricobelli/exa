@@ -1,1 +1,1 @@
-export { default } from "../../../components/send-funds/EditRecipient";
+export { default } from "../../../components/send-funds/edit-recipient";

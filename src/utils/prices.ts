@@ -10,11 +10,11 @@ import {
 import { arbitrum, base, bsc, mainnet, optimism, polygon } from "viem/chains";
 import { useReadContract } from "wagmi";
 
-import alchemyAPIKey from "@exactly/common/alchemyAPIKey";
+import alchemyAPIKey from "@exactly/common/alchemy-api-key";
 import chain, { alchemyChains, chains, pricePreviewerAbi, pricePreviewerCode } from "@exactly/common/generated/chain";
 
 import { isStock } from "./lifi";
-import useAllowlists from "./useAllowlists";
+import useAllowlists from "./use-allowlists";
 
 export const ranges = { "1D": 24 * 60 * 60, "1W": 7 * 24 * 60 * 60, "1M": 30 * 24 * 60 * 60 } as const;
 

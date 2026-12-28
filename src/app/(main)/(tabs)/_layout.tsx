@@ -10,23 +10,23 @@ import { TabSlot, TabTrigger, useTabsWithTriggers } from "expo-router/ui";
 
 import { useQuery } from "@tanstack/react-query";
 
-import TabBarContext from "../../../components/context/TabBarContext";
-import { availabilityOptions } from "../../../components/qr/RateSheet";
-import AnimatedView from "../../../components/shared/AnimatedView";
-import Text from "../../../components/shared/Text";
-import { ArrowLeftRight } from "../../../generated/icons/ArrowLeftRight";
-import { CreditCard } from "../../../generated/icons/CreditCard";
-import { History } from "../../../generated/icons/History";
-import { Home } from "../../../generated/icons/Home";
-import { QrCode } from "../../../generated/icons/QrCode";
+import TabBarContext from "../../../components/context/tab-bar-context";
+import { availabilityOptions } from "../../../components/qr/rate-sheet";
+import AnimatedView from "../../../components/shared/animated-view";
+import Text from "../../../components/shared/text";
+import { ArrowLeftRight } from "../../../generated/icons/arrow-left-right";
+import { CreditCard } from "../../../generated/icons/credit-card";
+import { History } from "../../../generated/icons/history";
+import { Home } from "../../../generated/icons/home";
+import { QrCode } from "../../../generated/icons/qr-code";
 import cn from "../../../utils/cn";
-import reportError from "../../../utils/reportError";
+import reportError from "../../../utils/report-error";
 import { reload } from "../../../utils/update";
-import useDesktop from "../../../utils/useDesktop";
-import useInsets from "../../../utils/useInsets";
-import useIsBusiness from "../../../utils/useIsBusiness";
-import { emitTabPress } from "../../../utils/useTabPress";
-import useTimeZone from "../../../utils/useTimeZone";
+import useDesktop from "../../../utils/use-desktop";
+import useInsets from "../../../utils/use-insets";
+import useIsBusiness from "../../../utils/use-is-business";
+import { emitTabPress } from "../../../utils/use-tab-press";
+import useTimeZone from "../../../utils/use-time-zone";
 
 const tabs = [
   { name: "index", title: "Home", href: "/", Icon: Home },

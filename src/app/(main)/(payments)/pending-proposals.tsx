@@ -1,1 +1,1 @@
-export { default } from "../../../components/activity/PendingProposals";
+export { default } from "../../../components/activity/pending-proposals";

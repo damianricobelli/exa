@@ -60,8 +60,8 @@ import { Address, type Hash } from "@exactly/common/validation";
 import { credentials, transactions } from "../../database/schema";
 import t from "../../i18n";
 import { getAllowedMantecaIds, isMissingOrNull, mantecaCountries } from "../persona";
-import { clients } from "../publicClient";
-import ServiceError from "../ServiceError";
+import { clients } from "../public-client";
+import ServiceError from "../service-error";
 
 import type * as schema from "../../database/schema";
 import type createOnesignal from "../onesignal";

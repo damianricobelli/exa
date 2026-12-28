@@ -1,7 +1,7 @@
 import React from "react";
 
-import Benefits from "../../../components/settings/Benefits";
-import SettingsFrame from "../../../components/settings/SettingsFrame";
+import Benefits from "../../../components/settings/benefits";
+import SettingsFrame from "../../../components/settings/settings-frame";
 
 export default function BenefitsRoute() {
   return (

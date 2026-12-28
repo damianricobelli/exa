@@ -44,11 +44,11 @@ import createPanda, { signIssuerOp } from "../../utils/panda";
 import redis, { bullmq } from "../../utils/redis";
 import createSardine from "../../utils/sardine";
 import createSegment from "../../utils/segment";
-import ServiceError from "../../utils/ServiceError";
+import ServiceError from "../../utils/service-error";
 import createRefund from "../../workers/refund/queue";
 import refundWorker from "../../workers/refund/worker";
 import { connect } from "../../workers/worker";
-import anvilClient from "../anvilClient";
+import anvilClient from "../anvil-client";
 import listen from "../events";
 import { finished, tip } from "../redis";
 

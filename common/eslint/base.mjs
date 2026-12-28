@@ -94,7 +94,7 @@ export default defineConfig([
       "perfectionist/sort-intersection-types": ["error", { type: "natural" }],
       "perfectionist/sort-enums": ["error", { type: "natural", partitionByNewLine: true }],
       "no-shadow": "off", // @typescript-eslint/no-shadow
-      "unicorn/filename-case": "off", // use default export name
+      "unicorn/filename-case": ["error", { case: "kebabCase", ignore: ["OneSignalSDKWorker\\.js$"] }],
       "unicorn/no-array-reduce": "off",
       "unicorn/no-nested-ternary": "off", // no expression alternatives
       "unicorn/no-null": "off", // part of multiple apis

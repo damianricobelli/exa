@@ -10,7 +10,7 @@ import { Address } from "@exactly/common/validation";
 import { credentials } from "../database/schema";
 import { subscribe } from "../utils/events";
 import validator from "../utils/validator";
-import validatorHook from "../utils/validatorHook";
+import validatorHook from "../utils/validator-hook";
 
 import type * as schema from "../database/schema";
 import type { Auth } from "../middleware/auth";

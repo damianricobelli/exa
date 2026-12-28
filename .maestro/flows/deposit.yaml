@@ -15,9 +15,9 @@ env:
     file: ../dist/mint.js
     env: { asset: USDC.e, to: "${output.credential}", amount: "1000", network: Anvil2 }
 - runScript: { file: ../dist/mint.js, env: { asset: USDT, to: "${output.credential}", amount: "10000" } }
-- runFlow: ../subflows/readPortfolio.yaml
+- runFlow: ../subflows/read-portfolio.yaml
 - evalScript: ${output.portfolioBefore = output.portfolio}
-- runScript: { file: ../dist/getBalance.js, env: { asset: USDT, account: "${output.deposit}" } }
+- runScript: { file: ../dist/get-balance.js, env: { asset: USDT, account: "${output.deposit}" } }
 - evalScript: ${output.usdtBefore = output.balance}
 - tapOn: Deposit
 - tapOn: With connected wallet
@@ -26,27 +26,27 @@ env:
 - tapOn: Transfer USDT
 - runFlow: ../subflows/sign.yaml
 - assertVisible: Add funds request sent
-- runScript: { file: ../dist/getBalance.js, env: { asset: USDT, account: "${output.deposit}" } }
+- runScript: { file: ../dist/get-balance.js, env: { asset: USDT, account: "${output.deposit}" } }
 - assertTrue: ${output.balance - output.usdtBefore === 1}
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Close } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Home } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Home } }
 - assertVisible: USDT on Anvil
-- runFlow: ../subflows/dismissSheet.yaml
+- runFlow: ../subflows/dismiss-sheet.yaml
 - tapOn: Deposit
 - tapOn: With connected wallet
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Select token } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Filter by network } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Anvil2 } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Select token } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Filter by network } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Anvil2 } }
 - tapOn: USDC.e
 - extendedWaitUntil: { visible: "Balance: .*\\d,\\d{3}.*", timeout: 60000 }
 - tapOn: { text: "0", index: 0 }
 - inputText: "100"
-- runFlow: { file: ../subflows/scrollTo.yaml, env: { element: Bridge and swap via } }
+- runFlow: { file: ../subflows/scroll-to.yaml, env: { element: Bridge and swap via } }
 - tapOn: Bridge USDC.e
 - repeat: { times: 3, commands: [{ runFlow: ../subflows/sign.yaml }] }
 - extendedWaitUntil: { visible: Add funds request sent, timeout: 120000 }
 - runScript: { file: ../dist/bridge.js, env: { network: Anvil2, to: "${output.deposit}", amount: "100" } }
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Close } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
 - runFlow:
     file: ../subflows/poll.yaml
     env:
@@ -77,15 +77,15 @@ env:
 - inputText: "1"
 - assertVisible: You have a pending request. Wait for it to be processed before swapping again.
 - runScript:
-    file: ../dist/hookProposals.js
+    file: ../dist/hook-proposals.js
     env: { account: "${output.account}" }
 - assertVisible: Swap USDC for EXA
-- runFlow: { file: ../subflows/tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Back } }
 - runFlow:
-    file: ../subflows/tapWhileAria.yaml
+    file: ../subflows/tap-while-aria.yaml
     env: { aria: "Pending operations.*", tap: Home }
-- runFlow: ../subflows/readPortfolio.yaml
+- runFlow: ../subflows/read-portfolio.yaml
 - assertTrue: ${output.portfolioBefore - output.portfolio > 0 && output.portfolioBefore - output.portfolio < 1}
 - runFlow: ../subflows/bridge.yaml
-- runFlow: ../subflows/switchWallet.yaml
-- runFlow: ../subflows/storeCoverage.yaml
+- runFlow: ../subflows/switch-wallet.yaml
+- runFlow: ../subflows/store-coverage.yaml

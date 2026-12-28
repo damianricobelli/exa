@@ -13,18 +13,18 @@ import { hc, parseResponse, type InferRequestType, type InferResponseType } from
 import i18n from "i18next";
 import { check, number, object, parse, picklist, pipe, regex, safeParse, string, ValiError } from "valibot";
 
-import AUTH_EXPIRY from "@exactly/common/AUTH_EXPIRY";
-import deriveAddress from "@exactly/common/deriveAddress";
+import AUTH_EXPIRY from "@exactly/common/auth-expiry";
+import deriveAddress from "@exactly/common/derive-address";
 import domain from "@exactly/common/domain";
 import { Credential } from "@exactly/common/validation";
 
 import { answered, base, ping } from "./connectivity";
 import { login as loginIntercom, type Session } from "./intercom";
 import { decrypt, decryptPIN, encryptPIN, session } from "./panda";
-import queryClient, { APIError, isServer, NetworkError, type AuthMethod } from "./queryClient";
-import reportError, { classifyError, requestSpans } from "./reportError";
+import queryClient, { APIError, isServer, NetworkError, type AuthMethod } from "./query-client";
+import reportError, { classifyError, requestSpans } from "./report-error";
 import settled from "./settled";
-import { isBusiness } from "./useIsBusiness";
+import { isBusiness } from "./use-is-business";
 import ownerConfig, { reconnected, walletChainId } from "./wagmi/owner";
 
 import type { Hex } from "@exactly/common/validation";
@@ -720,7 +720,7 @@ const Auth = pipe(
 );
 
 export { origin } from "./connectivity";
-export { APIError, type ErrorCode } from "./queryClient";
+export { APIError, type ErrorCode } from "./query-client";
 
 export async function getRampProviders(countryCode?: string, redirectURL?: string) {
   await auth();

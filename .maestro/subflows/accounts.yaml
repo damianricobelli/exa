@@ -1,6 +1,6 @@
 appId: ${APP_ID ?? "app.exactly"}
 ---
-- runFlow: { file: scrollTo.yaml, env: { element: Create account, center: true } }
+- runFlow: { file: scroll-to.yaml, env: { element: Create account, center: true } }
 - tapOn: Create account
 - assertVisible: From any Argentine bank account in your name
 - tapOn: Pesos
@@ -10,13 +10,13 @@ appId: ${APP_ID ?? "app.exactly"}
 - tapOn: Accept and continue
 - extendedWaitUntil: { visible: .*ARS account details, timeout: 30000 }
 - assertVisible: ARS 1,450 = USDC 1
-- runFlow: { file: scrollTo.yaml, env: { element: "Max ARS 10,000,000" } }
+- runFlow: { file: scroll-to.yaml, env: { element: "Max ARS 10,000,000" } }
 - assertVisible: "Min ARS 2,900 - ?"
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - tapOn: Dollars from Argentina
 - assertVisible: USD 1 = USDC 0.93
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - tapOn: Dollars via ACH or WIRE
 - assertVisible: Turn USD transfers to onchain USDC
 - tapOn: Continue
@@ -26,14 +26,14 @@ appId: ${APP_ID ?? "app.exactly"}
 - assertVisible: Bridge verification 1
 - tapOn: Save and exit
 - assertVisible: Progress saved
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - tapOn: Continue
 - assertVisible: Bridge verification 2
 - tapOn: Submit
 - assertVisible: .*USD account details
 - assertVisible: "900000000001"
-- runFlow: { file: scrollTo.yaml, env: { element: .*Banks don’t process transfers on weekends or holidays\. } }
+- runFlow: { file: scroll-to.yaml, env: { element: .*Banks don’t process transfers on weekends or holidays\. } }
 - evalScript: ${output.bridge = true}
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
-- runFlow: { file: tapAria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Back } }

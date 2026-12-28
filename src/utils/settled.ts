@@ -1,6 +1,6 @@
 import { AppState, Platform } from "react-native";
 
-import reportError from "./reportError";
+import reportError from "./report-error";
 
 export default function settled<T>(request: () => Promise<T>, code: string, timeout?: number) {
   if (Platform.OS === "web") return request();

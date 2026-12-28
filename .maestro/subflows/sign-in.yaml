@@ -1,0 +1,71 @@
+appId: ${APP_ID ?? "app.exactly"}
+---
+- runFlow:
+    when: { true: "${method === 'webauthn' && !passkey}" }
+    commands:
+      - tapOn: Create new account
+      - enrollBiometrics
+      - evalScript: ${output.passkey = Math.floor(Date.now() / 60000)}
+      - runFlow: { when: { true: "${!!backup}" }, file: backup.yaml }
+      - tapOn: Set passkey and create account
+      - runFlow: save-passkey.yaml
+      - runFlow:
+          when: { true: "${maestro.platform != 'web' || !!output.backup}" }
+          commands:
+            - copyTextFrom: Stay updated|This passkey can’t be backed up
+            - assertTrue: ${!output.backup || maestro.copiedText.startsWith('This passkey')}
+            - runFlow:
+                when: { true: "${maestro.copiedText.startsWith('This passkey')}" }
+                commands:
+                  - evalScript: ${output.rejected = Array(Math.floor(Date.now() / 60000) - output.passkey + 1).fill(output.passkey).map((minute, index) => new Date((minute + index) * 60000).toISOString().slice(0, 16)).join("|")}
+                  - runFlow: { file: backup.yaml, env: { eligible: "true" } }
+                  - tapOn: { text: Try again|Choose password manager, below: This passkey can’t be backed up }
+                  - runFlow: { when: { platform: android }, commands: [{ assertVisible: Preferred service }, back] }
+                  - runFlow: { file: save-passkey.yaml, env: { overwrite: ".*(${output.rejected}).*" } }
+      - evalScript: ${output.passkey = Array(Math.floor(Date.now() / 60000) - output.passkey + 1).fill(output.passkey).map((minute, index) => new Date((minute + index) * 60000).toISOString().slice(0, 16)).join("|")}
+- runFlow:
+    when: { true: "${method === 'webauthn' && !!passkey}" }
+    commands:
+      - tapOn: I already have an account
+      - runFlow:
+          when: { true: "${maestro.platform != 'web'}" }
+          commands:
+            - runFlow:
+                when: { platform: android }
+                commands:
+                  - extendedWaitUntil:
+                      visible: "(?!For ).*(${passkey}).*|Sign-in options|Selection mode.*"
+                      timeout: 17000
+            - evalScript: ${output.shown = false}
+            - runFlow:
+                when: { visible: "(?!For ).*(${passkey}).*" }
+                commands: [{ evalScript: "${output.shown = true}" }]
+            - runFlow:
+                when: { true: "${!output.shown}", platform: android, visible: Sign-in options }
+                commands: [{ tapOn: Sign-in options }]
+            - scrollUntilVisible: { element: "(?!For ).*(${passkey}).*" }
+            - runFlow: { when: { true: "${!output.shown}", platform: android }, commands: [waitForAnimationToEnd] }
+            - tapOn: "(?!For ).*(${passkey}).*"
+            - runFlow: { when: { platform: ios }, commands: [{ tapOn: Use Selected Passkey }, matchBiometrics] }
+            - runFlow: { when: { visible: Continue, platform: android }, commands: [{ tapOn: Continue }] }
+            - runFlow: { when: { platform: android }, commands: [{ runFlow: user-verification.yaml }] }
+- runFlow:
+    when: { true: "${method === 'metamask'}" }
+    commands:
+      - tapOn: I already have an account
+      - tapOn: Log in with browser wallet
+      - tapOn: Connect
+      - assertVisible: Add Anvil
+      - tapOn: Confirm
+      - assertVisible: Sign-in request
+- runFlow:
+    when: { true: "${method === 'brave'}" }
+    commands:
+      - tapOn: Create new account
+      - tapOn: Sign up with browser wallet
+      - tapOn: Account 1.*
+      - tapOn: Next
+      - tapOn: Connect
+      - tapOn: Approve
+      - tapOn: { text: Switch network, index: 1 }
+- runFlow: { when: { true: "${method !== 'webauthn'}" }, file: sign.yaml }

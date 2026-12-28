@@ -13,11 +13,11 @@ appId: ${APP_ID ?? "app.exactly"}
     appId: '${(APP_ID ?? "app.exactly") + (ref && maestro.platform == "web" ? "/?ref=" + ref : "")}'
     clearState: true
     permissions: { all: deny, camera: allow }
-- runFlow: hideDevtools.yaml
-- runFlow: signIn.yaml
-- runFlow: dismissNotifications.yaml
+- runFlow: hide-devtools.yaml
+- runFlow: sign-in.yaml
+- runFlow: dismiss-notifications.yaml
 - assertVisible: ${landing ?? "Good (morning|afternoon|evening)!"}
-- runFlow: { when: { true: "${!landing}" }, file: getAccount.yaml }
+- runFlow: { when: { true: "${!landing}" }, file: get-account.yaml }
 - runFlow:
     when: { true: "${!!ref && maestro.platform == 'web'}" }
     commands:

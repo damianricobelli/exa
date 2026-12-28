@@ -59,7 +59,7 @@ import {
 } from "viem";
 import { base } from "viem/chains";
 
-import alchemyAPIKey from "@exactly/common/alchemyAPIKey";
+import alchemyAPIKey from "@exactly/common/alchemy-api-key";
 import chain, {
   alchemyChains,
   auditorAddress,
@@ -77,10 +77,10 @@ import chain, {
 import { Address as AddressSchema, Hex } from "@exactly/common/validation";
 import { WAD } from "@exactly/lib";
 
-import adaptiveFetch from "./adaptiveFetch";
-import publicClient from "./publicClient";
-import queryClient, { isServer } from "./queryClient";
-import reportError, { classifyError } from "./reportError";
+import adaptiveFetch from "./adaptive-fetch";
+import publicClient from "./public-client";
+import queryClient, { isServer } from "./query-client";
+import reportError, { classifyError } from "./report-error";
 
 export const chainTypes = [ChainType.EVM, ChainType.MVM, ChainType.SVM, ChainType.TVM, ChainType.UTXO]; // cspell:ignore UTXO
 

@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 import domain from "@exactly/common/domain";
 
 import e2e from "./e2e";
-import reportError from "./reportError";
+import reportError from "./report-error";
 
 import type { Address } from "@exactly/common/validation";
 

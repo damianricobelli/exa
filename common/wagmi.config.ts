@@ -30,8 +30,8 @@ import Previewer from "@exactly/protocol/deployments/base/Previewer.json" with {
 import RatePreviewer from "@exactly/protocol/deployments/base/RatePreviewer.json" with { type: "json" };
 
 import alchemyNetworks from "./alchemy.json" with { type: "json" };
-import factoryChainBlocks from "./factoryChains.json" with { type: "json" };
-import factoryVersion from "./factoryVersion.json" with { type: "json" };
+import factoryChainBlocks from "./factory-chains.json" with { type: "json" };
+import factoryVersion from "./factory-version.json" with { type: "json" };
 
 const chainId = Number(env.CHAIN_ID ?? String(env.EAS_BUILD_RUNNER === "eas-build" ? optimism.id : optimismSepolia.id));
 const anvilAlchemy = `${anvil.rpcUrls.default.http[0]}/alchemy`;

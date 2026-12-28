@@ -4,7 +4,7 @@ appId: ${APP_ID ?? "app.exactly"}
 - assertTrue: ${installments && !Number.isNaN(Number(installments))}
 - tapOn: Borrow
 - tapOn: Choose an amount
-- runFlow: { file: tapAria.yaml, env: { aria: Amount } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Amount } }
 - inputText: ${amount}
 - pressKey: enter
 - tapOn: Continue
@@ -23,15 +23,15 @@ appId: ${APP_ID ?? "app.exactly"}
 - tapOn: { text: "Confirm and ${receiver ? 'borrow' : 'receive'} USDC", enabled: true }
 - runFlow: sign.yaml
 - extendedWaitUntil: { visible: Funding request sent, timeout: 180000 }
-- runFlow: getAccount.yaml
+- runFlow: get-account.yaml
 - runFlow:
     when: { true: "${!!requests}" }
     commands:
       - tapOn: Go to Requests
       - assertVisible: { text: Protocol borrow, index: "${installments - 1}" }
-      - runFlow: { file: tapAria.yaml, env: { aria: Back } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
 - runScript:
-    file: ../dist/hookProposals.js
+    file: ../dist/hook-proposals.js
     env:
       account: "${output.account}"
       count: "${installments}"
@@ -39,5 +39,5 @@ appId: ${APP_ID ?? "app.exactly"}
       receiver: "${receiver ?? output.account}"
 - tapOn: { text: Close, below: Funding request sent }
 - runFlow:
-    file: ../subflows/tapWhileAria.yaml
+    file: ../subflows/tap-while-aria.yaml
     env: { aria: "Pending operations.*", tap: Home }

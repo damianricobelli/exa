@@ -23,7 +23,7 @@ import { base, optimism } from "viem/chains";
 import { createSiweMessage, parseSiweMessage } from "viem/siwe";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import deriveAddress from "@exactly/common/deriveAddress";
+import deriveAddress from "@exactly/common/derive-address";
 import domain from "@exactly/common/domain";
 import chain, {
   exaAccountFactoryAbi,
@@ -42,18 +42,18 @@ import route from "../../api/card";
 import database, { cards, credentials } from "../../database";
 import authenticate from "../../middleware/auth";
 import createAuth from "../../utils/auth";
-import authSecret from "../../utils/authSecret";
-import exceptionType from "../../utils/exceptionType";
+import authSecret from "../../utils/auth-secret";
+import exceptionType from "../../utils/exception-type";
 import createPanda from "../../utils/panda";
 import createPax from "../../utils/pax";
 import createPersona from "../../utils/persona";
-import publicClient from "../../utils/publicClient";
+import publicClient from "../../utils/public-client";
 import redis from "../../utils/redis";
 import createSardine, { session as loginSession } from "../../utils/sardine";
 import createSegment from "../../utils/segment";
-import ServiceError from "../../utils/ServiceError";
+import ServiceError from "../../utils/service-error";
 import wallet, { signer } from "../../utils/wallet";
-import createWalletExtension from "../../utils/walletExtension";
+import createWalletExtension from "../../utils/wallet-extension";
 import createCredit from "../../workers/credit/queue";
 
 import type * as C from "@exactly/common/generated/chain";
@@ -4496,7 +4496,7 @@ vi.mock("@sentry/node", async (importOriginal) => {
   return { ...module, captureException };
 });
 
-vi.mock("../../utils/exceptionType", { spy: true });
+vi.mock("../../utils/exception-type", { spy: true });
 
 const mocks = vi.hoisted(() => ({ isBase: vi.fn<(base: boolean) => boolean>() }));
 vi.mock("@exactly/common/generated/chain", async (importOriginal) => {
