@@ -64,7 +64,7 @@ export default function Term({
       aria-label={press ? `${label}, ${value}` : undefined}
       disabled={!press}
       className={cn(
-        "-mx-3 min-h-12 flex-row items-center justify-between gap-4 rounded-2xl px-3 active:bg-surface",
+        "-mx-3 min-h-12 flex-row items-center justify-between gap-4 rounded-2xl px-3 active:bg-surface web:desktop:my-px",
         press && "web:hover:bg-surface",
         inner && "min-h-10.5",
         form && "min-h-13.5 rounded-control",

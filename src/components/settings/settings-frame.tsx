@@ -21,6 +21,7 @@ import useIsBusiness from "../../utils/use-is-business";
 import { businessOrigin } from "../auth/sign-in-dialog";
 import PaneContext from "../context/pane-context";
 import Page from "../desktop/page";
+import { chosen, press } from "../shared/row-styles";
 import Text from "../shared/text";
 
 import type { CardDetails } from "../../utils/server";
@@ -58,7 +59,7 @@ export default function SettingsFrame({
   return (
     <Page title={t("Settings")}>
       <View className="flex-row items-start gap-3 web:split:gap-7">
-        <View role="navigation" aria-label={t("Settings")} className="w-60 pl-5 web:split:w-65">
+        <View role="navigation" aria-label={t("Settings")} className="w-60 gap-0.5 pl-5 web:split:w-65">
           {sections
             .filter(({ shown = true }) => shown)
             .map(({ href, icon: Icon, key, title }) => {
@@ -68,10 +69,7 @@ export default function SettingsFrame({
                   key={key}
                   role="link"
                   aria-current={current ? "page" : undefined}
-                  className={cn(
-                    "h-11 flex-row items-center gap-3 rounded-control px-3 web:hover:bg-surface",
-                    current && "bg-surface-secondary",
-                  )}
+                  className={cn("h-11 flex-row items-center gap-3 rounded-control px-3", press, current && chosen)}
                   onPress={() => {
                     if (!current) router.replace(href);
                   }}

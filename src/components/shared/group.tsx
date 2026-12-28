@@ -47,7 +47,7 @@ export function GroupRow({
   return (
     <Row
       className={cn(
-        "mx-0 web:desktop:mx-0 web:desktop:my-0 web:desktop:rounded-inner",
+        "mx-0 web:desktop:mx-0 web:desktop:rounded-inner",
         properties.onPress && "active:bg-surface-secondary web:hover:bg-surface-secondary",
       )}
       leading={

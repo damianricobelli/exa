@@ -334,7 +334,7 @@ function Results({ onClose }: { onClose: () => void }) {
                   aria-selected={index === selected}
                   tabIndex={-1}
                   className={cn(
-                    "flex min-h-14.5 cursor-pointer items-center gap-3 rounded-inner px-3 py-1",
+                    "my-px flex min-h-14.5 cursor-pointer items-center gap-3 rounded-inner px-3 py-1",
                     index === selected && "bg-surface",
                   )}
                   onPointerMove={() => {
