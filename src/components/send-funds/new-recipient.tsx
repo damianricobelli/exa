@@ -63,10 +63,13 @@ export default function NewRecipient() {
   } = useTranslation();
   const router = useRouter();
   const back = useBack();
-  const { account, contact, currency, provider, scan } = useLocalSearchParams();
+  const { contact, currency, found, provider, scan } = useLocalSearchParams();
   const business = useIsBusiness();
   const { link } = useContacts();
 
+  const [account] = useState(() =>
+    found === "1" ? queryClient.getQueryData<string>(["offramp", "account"]) : undefined,
+  );
   const scanning = scan === "1";
   const [openSelect, setOpenSelect] = useState<string | undefined>();
   const [invalid, setInvalid] = useState(false);
@@ -135,7 +138,7 @@ export default function NewRecipient() {
   const form = useForm({
     defaultValues: {
       ...defaultValues,
-      ...(typeof account === "string" && { [currency === "MXN" ? "clabe" : "accountNumber"]: account }),
+      ...(account && { [currency === "MXN" ? "clabe" : "accountNumber"]: account }),
       ...restored?.values,
     },
     onSubmit: ({ value }) => {

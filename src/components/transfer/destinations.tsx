@@ -173,9 +173,10 @@ export default function Destinations({ search }: { search: string }) {
               title={form.value}
               subtitle={t(currencies[form.currency].name)}
               onPress={() => {
+                queryClient.setQueryData(["offramp", "account"], form.value);
                 router.navigate({
                   pathname: "/send-funds/new-recipient",
-                  params: { currency: form.currency, provider: "bridge", account: form.value },
+                  params: { currency: form.currency, provider: "bridge", found: "1" },
                 });
               }}
             />
