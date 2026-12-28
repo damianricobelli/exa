@@ -8,7 +8,7 @@ import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import ActivityIcon from "./activity-icon";
-import { activityTitle, localAmount } from "./activity-sheet";
+import { activityTitle, depositNote, localAmount, money } from "./activity-sheet";
 import payState from "./pay-state";
 import cn from "../../utils/cn";
 import formatDay from "../../utils/format-day";
@@ -37,6 +37,7 @@ export default function ActivityItem({
   stackProps?: ViewProps;
 }) {
   const { data: country } = useQuery({ queryKey: ["user", "country"] });
+  const deposit = item.type === "deposit" ? item.status : undefined;
   const pay = item.type === "pay" ? payState(item) : undefined;
   const declined = (item.type === "panda" && item.status === "declined") || pay === "failed";
   const refundFailed = pay === "refundFailed";
@@ -44,6 +45,7 @@ export default function ActivityItem({
   const recent = useProcessing(item.type === "panda" && !declined && country === "US" ? item.timestamp : undefined);
   const processing =
     recent ||
+    (!!deposit && deposit !== "failed" && deposit !== "returned") ||
     pay === "processing" ||
     pay === "refunding" ||
     (!!payout && payout !== "CANCELLED" && payout !== "COMPLETED");
@@ -53,7 +55,7 @@ export default function ActivityItem({
     i18n: { language },
   } = useTranslation();
   const extra =
-    !declined && item.usdAmount > 0 && "markup" in item && item.markup
+    !declined && "markup" in item && item.markup && item.usdAmount > 0
       ? overcharge(item.usdAmount, item.markup, language)
       : undefined;
   const problem = declined
@@ -65,20 +67,23 @@ export default function ActivityItem({
       : undefined;
   const note = problem
     ? undefined
-    : refund
-      ? t("Refund")
-      : processing
-        ? pay === "refunding"
-          ? t("Refunding...")
-          : t("Processing...")
-        : extra
-          ? extra.exact
-            ? t("Likely {{extra}} extra", { extra: extra.low })
-            : t("Likely {{low}} to {{high}} extra", { low: extra.low, high: extra.high })
-          : payout === "CANCELLED"
-            ? t("Returned")
-            : undefined;
-  const incoming = item.type === "received" || refund;
+    : deposit
+      ? depositNote(deposit, t)
+      : refund
+        ? t("Refund")
+        : processing
+          ? pay === "refunding"
+            ? t("Refunding...")
+            : t("Processing...")
+          : extra
+            ? extra.exact
+              ? t("Likely {{extra}} extra", { extra: extra.low })
+              : t("Likely {{low}} to {{high}} extra", { low: extra.low, high: extra.high })
+            : payout === "CANCELLED"
+              ? t("Returned")
+              : undefined;
+  const incoming =
+    (item.type === "deposit" && processing && deposit !== "returning") || item.type === "received" || refund;
   const local = columns && localAmount(item, language);
   return (
     <Pressable
@@ -141,16 +146,18 @@ export default function ActivityItem({
           {problem}
         </Text>
       ) : (
-        "usdAmount" in item && (
-          <Text
-            sensitive
-            subHeadline
-            numberOfLines={1}
-            className={cn("tabular-nums", columns && "w-31 text-right", incoming ? "text-link" : "text-foreground")}
-          >
-            {`${incoming ? "+" : ""}${usd(Math.abs(item.usdAmount), language)}`}
-          </Text>
-        )
+        <Text
+          sensitive
+          subHeadline
+          numberOfLines={1}
+          className={cn(
+            "tabular-nums",
+            columns && "w-31 text-right",
+            deposit ? "text-muted" : incoming ? "text-link" : "text-foreground",
+          )}
+        >
+          {`${incoming ? "+" : ""}${item.type === "deposit" ? money(item.amount, item.currency, language) : usd(Math.abs(item.usdAmount), language)}`}
+        </Text>
       )}
     </Pressable>
   );
@@ -168,6 +175,7 @@ function activityKind(item: Item, refund: boolean, t: ReturnType<typeof useTrans
       return t("Conversion");
     case "pay":
       return t("QR payment");
+    case "deposit":
     case "received":
       return t("Deposit", { context: "kind" });
     case "repay":

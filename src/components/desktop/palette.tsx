@@ -33,7 +33,7 @@ import usePortfolio, { valueOf } from "../../utils/use-portfolio";
 import useRecipients from "../../utils/use-recipients";
 import useSheet from "../../utils/use-sheet";
 import ActivityIcon from "../activity/activity-icon";
-import { activityTitle } from "../activity/activity-sheet";
+import { activityTitle, money } from "../activity/activity-sheet";
 import { assetKey, assetTitle } from "../home/asset-row";
 import AssetLogo from "../shared/asset-logo";
 import Avatar from "../shared/avatar";
@@ -241,7 +241,10 @@ function Results({ onClose }: { onClose: () => void }) {
       items: query
         ? (activity ?? [])
             .filter((item) =>
-              searchText(activityTitle(item, t, recipients(item)?.name), String(item.usdAmount)).includes(query),
+              searchText(
+                activityTitle(item, t, recipients(item)?.name),
+                String(item.type === "deposit" ? item.amount : item.usdAmount),
+              ).includes(query),
             )
             .slice(0, 4)
             .map((item) => ({
@@ -249,7 +252,11 @@ function Results({ onClose }: { onClose: () => void }) {
               icon: <ActivityIcon item={item} variant="row" />,
               title: activityTitle(item, t, recipients(item)?.name),
               detail: formatDay(item.timestamp, language, t),
-              value: hidden ? "•••" : usd(Math.abs(item.usdAmount), language),
+              value: hidden
+                ? "•••"
+                : item.type === "deposit"
+                  ? money(item.amount, item.currency, language)
+                  : usd(Math.abs(item.usdAmount), language),
               open: () => {
                 openRoot(`/activity?activity=${encodeURIComponent(item.id)}`);
               },

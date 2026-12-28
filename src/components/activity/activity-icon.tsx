@@ -57,7 +57,7 @@ export default function ActivityIcon({
         <CategoryIcon {...size.icon} mcc={item.merchant?.mcc} />
       ) : item.type === "card" ? (
         <ShoppingCart {...size.icon} className="text-foreground" />
-      ) : item.type === "received" ? (
+      ) : item.type === "deposit" || item.type === "received" ? (
         <ArrowDownToLine {...size.icon} />
       ) : item.type === "sent" ? (
         <ArrowUpRight {...size.icon} />

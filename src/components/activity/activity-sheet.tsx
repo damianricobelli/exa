@@ -17,6 +17,7 @@ import runtimeKey from "../../i18n/runtime-key";
 import { externalDetails, payeeDetails } from "../../utils/bank-details";
 import cn from "../../utils/cn";
 import countryName from "../../utils/countries";
+import formatDate from "../../utils/format-date";
 import formatMoment from "../../utils/format-moment";
 import { present } from "../../utils/intercom";
 import { useProcessing } from "../../utils/is-processing";
@@ -35,6 +36,7 @@ import LocalCurrencySheet from "../home/local-currency-sheet";
 import BankDetails from "../send-funds/bank-details";
 import InfoSheet from "../shared/info-sheet";
 import Spinner from "../shared/spinner";
+import Steps from "../shared/steps";
 import Button from "../shared/styled-button";
 import Term from "../shared/term";
 import Text from "../shared/text";
@@ -71,6 +73,7 @@ export default function ActivitySheet({ fallback }: { fallback?: string }) {
         <>
           {(item.type === "card" || item.type === "panda") && <Purchase item={item} />}
           {item.type === "convert" && <Converted item={item} />}
+          {item.type === "deposit" && <Arriving item={item} />}
           {item.type === "pay" && <QRPayment item={item} />}
           {item.type === "received" && <Received activity={activity} item={item} />}
           {(item.type === "sent" || item.type === "repay") && <Transfer activity={activity} item={item} />}
@@ -320,6 +323,69 @@ function Received({
   );
 }
 
+function Arriving({ item }: { item: Extract<ActivityItem, { type: "deposit" }> }) {
+  const {
+    t,
+    i18n: { language },
+  } = useTranslation();
+  const { amount, arrivesOn, currency, reason, sender, status, timestamp } = item;
+  const back = status === "failed" || status === "returned" || status === "returning";
+  return (
+    <>
+      <Hero
+        amount={money(amount, currency, language)}
+        note={depositNote(status, t)}
+        tone={status === "failed" ? "failed" : undefined}
+      />
+      {back ? (
+        <Text subHeadline className="text-muted">
+          {[
+            reason === "transfer limit"
+              ? t("It's over the limit for a single transfer.")
+              : reason === "sender limit"
+                ? t("It's over the limit for transfers from this account.")
+                : reason === "unmatched"
+                  ? t("The details used for the transfer don't match your account.")
+                  : t("The deposit couldn't be credited."),
+            status === "returned"
+              ? t("The money went back to the account it came from.")
+              : status === "returning"
+                ? t("The money is going back to the account it came from.")
+                : t("The money couldn't go back to the account it came from. Contact support to sort it out."),
+          ].join(" ")}
+        </Text>
+      ) : (
+        <Steps
+          steps={[
+            { title: t("Sent from the bank"), state: "done" },
+            {
+              title: t("We receive the transfer"),
+              state: status === "scheduled" ? "active" : "done",
+              value:
+                status === "scheduled" && arrivesOn
+                  ? formatDate(arrivesOn, language, { day: "numeric", month: "long", timeZone: "UTC" })
+                  : undefined,
+            },
+            {
+              title: t("It's credited to your account"),
+              state: status === "scheduled" ? "todo" : "active",
+              detail:
+                status === "review"
+                  ? t("It's being reviewed first. You may be asked for more information.")
+                  : undefined,
+            },
+          ]}
+        />
+      )}
+      <View>
+        {!back && <Term label={t("You'll receive")} value={t("Digital dollars (USDC)")} />}
+        {!!sender && <Term label={t("From")} value={sender} />}
+        <Moment timestamp={timestamp} />
+      </View>
+    </>
+  );
+}
+
 function Transfer({
   activity,
   item,
@@ -486,6 +552,8 @@ export function activityTitle(item: ActivityItem, t: ReturnType<typeof useTransl
       return item.merchant.name;
     case "convert":
       return t("{{from}} to {{to}}", { from: item.from.symbol, to: item.to.symbol });
+    case "deposit":
+      return item.sender ?? t("Deposit", { context: "kind" });
     case "pay":
       return item.merchant?.name ?? t("Payment");
     case "received":
@@ -499,6 +567,24 @@ export function activityTitle(item: ActivityItem, t: ReturnType<typeof useTransl
   }
 }
 
+export function depositNote(
+  status: Extract<ActivityItem, { type: "deposit" }>["status"],
+  t: ReturnType<typeof useTranslation>["t"],
+) {
+  switch (status) {
+    case "failed":
+      return t("Couldn't be returned");
+    case "returned":
+      return t("Returned", { context: "deposit" });
+    case "returning":
+      return t("Being returned");
+    case "review":
+      return t("In review");
+    default:
+      return t("On its way");
+  }
+}
+
 export function localAmount(item: ActivityItem, language: string) {
   return (item.type === "card" || item.type === "panda" || item.type === "pay") &&
     item.amount !== undefined &&
@@ -508,7 +594,7 @@ export function localAmount(item: ActivityItem, language: string) {
     : undefined;
 }
 
-function money(value: number, currency: string, language: string) {
+export function money(value: number, currency: string, language: string) {
   return value.toLocaleString(language, {
     style: "currency",
     currency,

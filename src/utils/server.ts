@@ -704,7 +704,7 @@ async function getActivity(
 queryClient.setQueryDefaults(["activity"], {
   staleTime: 60_000,
   gcTime: isServer ? Infinity : 60 * 60_000,
-  queryFn: () => getActivity({ include: ["card", "pay", "received", "repay", "sent"] }),
+  queryFn: () => getActivity({ include: ["card", "deposit", "pay", "received", "repay", "sent"] }),
   meta: { events: ["activity", "card", "pay", "proposal"], rerun: true },
 });
 queryClient.setQueryDefaults(["activity", "card"], {

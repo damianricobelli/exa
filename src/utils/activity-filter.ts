@@ -22,7 +22,7 @@ const types: Record<Exclude<Filter, "all">, readonly ActivityItem["type"][]> = {
   conversions: ["convert"],
   payments: ["pay", "repay"],
   purchases: ["card", "panda"],
-  received: ["received"],
+  received: ["deposit", "received"],
   sent: ["sent"],
 };
 
@@ -33,6 +33,7 @@ function textOf(item: ActivityItem, recipient = "") {
       ? Object.values(item.merchant).filter((value) => typeof value === "string")
       : []),
     ...(item.type === "convert" ? [item.from.symbol, item.to.symbol] : []),
+    item.type === "deposit" ? item.sender : "",
     "currency" in item ? item.currency : "",
     "usdAmount" in item ? String(item.usdAmount) : "",
     "amount" in item ? String(item.amount) : "",
