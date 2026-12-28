@@ -21,7 +21,7 @@ import {
   type InferOutput,
 } from "valibot";
 
-import { schedules } from "../database/schema";
+import { credentials, schedules } from "../database/schema";
 import validator from "../utils/validator";
 import validatorHook from "../utils/validator-hook";
 
@@ -87,12 +87,17 @@ export default function route({
       async (c) => {
         const { credentialId } = c.req.valid("cookie");
         const { nextAt, ...send } = c.req.valid("json");
-        const [used] = await database
-          .select({ total: count() })
-          .from(schedules)
-          .where(eq(schedules.credentialId, credentialId));
-        if (used && used.total >= limit) return c.json({ code: "schedule limit" }, 409);
         const created = await database.transaction(async (tx) => {
+          await tx
+            .select({ id: credentials.id })
+            .from(credentials)
+            .where(eq(credentials.id, credentialId))
+            .for("no key update");
+          const [used] = await tx
+            .select({ total: count() })
+            .from(schedules)
+            .where(eq(schedules.credentialId, credentialId));
+          if (used && used.total >= limit) return;
           const row = await tx
             .insert(schedules)
             .values({ ...send, credentialId, nextAt, startAt: nextAt })
@@ -101,6 +106,7 @@ export default function route({
           await schedule.enqueue(row.id, nextAt);
           return row;
         });
+        if (!created) return c.json({ code: "schedule limit" as const }, 409);
         return c.json(serialize(created) satisfies InferOutput<typeof Schedule>, 201);
       },
     )

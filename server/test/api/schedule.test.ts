@@ -99,6 +99,25 @@ describe("/schedule", () => {
     expect(enqueue).not.toHaveBeenCalled();
   });
 
+  it("keeps the limit when sends arrive together", async () => {
+    await database.insert(schedules).values(
+      Array.from({ length: 48 }, () => ({
+        ...send,
+        credentialId: "schedule-api",
+        nextAt: new Date(nextAt),
+        startAt: new Date(nextAt),
+      })),
+    );
+
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, () => appClient.index.$post({ json: send }, headers)),
+    );
+
+    expect(responses.map(({ status }) => status).toSorted()).toStrictEqual([201, 201, 409, 409, 409, 409, 409, 409]);
+    await expect(list(headers)).resolves.toHaveLength(50);
+    expect(enqueue).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     { nextAt: new Date(Date.now() - 1000).toISOString() },
     { nextAt: new Date(Date.now() + 400 * 24 * 60 * 60_000).toISOString() },
