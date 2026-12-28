@@ -5,17 +5,15 @@ env:
 - runFlow: ../subflows/launch.yaml
 - runFlow: ../subflows/eth.yaml
 - runScript: { file: ../dist/mint.js, env: { asset: ETH, to: "${output.credential}", amount: "2" } }
-- tapOn: Deposit
-- tapOn: With connected wallet
-- tapOn: { text: "0", index: 0 }
-- inputText: "1"
-- tapOn: Transfer ETH
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Deposit } }
+- tapOn: Brave Wallet
+- runFlow: { file: ../subflows/enter-amount.yaml, env: { amount: "1" } }
+- tapOn: { text: Deposit, enabled: true }
 - runFlow: ../subflows/sign.yaml
 - pressKey: escape
-- assertVisible: Add funds request sent
+- assertVisible: Deposit received
 - runScript: { file: ../dist/get-balance.js, env: { asset: ETH, account: "${output.account}" } }
 - assertTrue: ${output.balance === 1}
-- back
-- back
+- runFlow: { file: ../subflows/tap-aria.yaml, env: { aria: Close } }
 - runFlow: ../subflows/switch-wallet.yaml
 - runFlow: ../subflows/store-coverage.yaml

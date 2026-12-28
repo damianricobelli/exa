@@ -2,6 +2,9 @@ appId: ${APP_ID ?? "app.exactly"}
 ---
 - runFlow: { file: tap-aria.yaml, env: { aria: Home } }
 - runFlow: { file: tap-aria.yaml, env: { aria: Settings } }
+- runFlow:
+    when: { platform: web }
+    commands: [{ extendedWaitUntil: { notVisible: { css: "[data-slot=toast]" }, timeout: 10000 } }]
 - runFlow: { file: scroll-to.yaml, env: { element: Submit coverage } }
 - tapOn: Submit coverage
 - runFlow:

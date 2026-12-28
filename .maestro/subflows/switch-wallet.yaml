@@ -28,7 +28,7 @@ appId: ${APP_ID ?? "app.exactly"}
       - tapOn: Ethereum
       - tapOn: Create account
       - launchApp
-      - tapOn: { point: "710,-77" }
+      - tapOn: { point: "740,-77" }
       - tapOn: Connections
       - tapOn: { text: Connect, index: 0 }
       - tapOn: Ethereum Account 2

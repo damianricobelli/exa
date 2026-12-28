@@ -2,60 +2,24 @@ appId: ${APP_ID ?? "app.exactly"}
 ---
 - runScript: { file: ../dist/mint.js, env: { asset: USDC, to: "${output.credential}", amount: "50" } }
 - runScript: { file: ../dist/mint.js, env: { asset: USDC, to: "${output.credential}", amount: "10", network: Anvil2 } }
-- tapOn: Deposit
-- tapOn: With connected wallet
-- runFlow: { file: tap-aria.yaml, env: { aria: Select token } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Filter by network } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Anvil } }
-- tapOn: USDC
-- tapOn: { text: "0", index: 0 }
-- inputText: "50"
-- runFlow: { file: tap-aria.yaml, env: { aria: Select asset to receive } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Filter by network } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Anvil2 } }
-- tapOn: USDC
-- runFlow: { file: scroll-to.yaml, env: { element: Bridge and swap via } }
-- assertVisible: Verify your identity to use these funds
-- tapOn: Bridge USDC
+- runFlow: { file: fund.yaml, env: { asset: USDC on Anvil, amount: "50", receive: USDC on Anvil2 } }
 - repeat: { times: 2, commands: [{ runFlow: sign.yaml }] }
-- extendedWaitUntil: { visible: Add funds request sent, timeout: 120000 }
+- extendedWaitUntil: { visible: It can take up to 10 minutes.*, timeout: 120000 }
 - runFlow: { file: tap-aria.yaml, env: { aria: Close } }
 - runFlow: { file: tap-aria.yaml, env: { aria: Home } }
 - runFlow: { file: tap-aria.yaml, env: { aria: "Pending operations.*" } }
-- runFlow:
-    when: { true: "${maestro.platform != 'web'}" }
-    commands: [{ extendedWaitUntil: { visible: ".*USDC.*from Anvil.*", timeout: 30000 } }]
-- runFlow:
-    when: { platform: web }
-    commands: [{ extendedWaitUntil: { visible: { id: ".*USDC.*from Anvil.*" }, timeout: 30000 } }]
+- extendedWaitUntil: { visible: Moving 50 USDC to Anvil2, timeout: 30000 }
 - runScript:
     file: ../dist/bridge.js
     env: { asset: USDC, destination: Anvil2, to: "${output.deposit}", amount: "50" }
-- runFlow:
-    when: { true: "${maestro.platform != 'web'}" }
-    commands: [{ extendedWaitUntil: { notVisible: ".*USDC.*from Anvil.*", timeout: 60000 } }]
-- runFlow:
-    when: { platform: web }
-    commands: [{ extendedWaitUntil: { notVisible: { id: ".*USDC.*from Anvil.*" }, timeout: 60000 } }]
+- extendedWaitUntil: { notVisible: Moving 50 USDC to Anvil2, timeout: 60000 }
 - runFlow: { file: tap-aria.yaml, env: { aria: Back } }
-- tapOn: Deposit
-- tapOn: With connected wallet
-- runFlow: { file: tap-aria.yaml, env: { aria: Select token } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Filter by network } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Anvil2 } }
-- tapOn: USDC
-- tapOn: { text: "0", index: 0 }
-- inputText: "10"
-- runFlow: { file: tap-aria.yaml, env: { aria: Select asset to receive } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Filter by network } }
-- runFlow: { file: tap-aria.yaml, env: { aria: Anvil2 } }
-- tapOn: USDC
 - runScript:
     file: ../dist/transferred.js
     env: { asset: USDC, network: Anvil2, from: "${output.credential}", to: "${output.deposit}" }
-- tapOn: Transfer USDC
+- runFlow: { file: fund.yaml, env: { asset: USDC on Anvil2, amount: "10", receive: USDC on Anvil2 } }
 - runFlow: sign.yaml
-- extendedWaitUntil: { visible: Add funds request sent, timeout: 60000 }
+- extendedWaitUntil: { visible: Deposit received, timeout: 60000 }
 - runScript:
     file: ../dist/transferred.js
     env:

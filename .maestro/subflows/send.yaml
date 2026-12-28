@@ -15,7 +15,7 @@ appId: ${APP_ID ?? "app.exactly"}
 - runFlow: { when: { true: "${amount !== 'max'}" }, file: enter-amount.yaml, env: { amount: "${amount}" } }
 - tapOn: { text: Review transfer, enabled: true }
 - assertVisible: Review your transfer
-- tapOn: { text: 'Send \$.*', enabled: true }
+- tapOn: { text: 'Send \$?[\d.,]+.*', enabled: true }
 - runFlow: sign.yaml
 - assertVisible: Sending|Sent
 - runScript:
@@ -23,7 +23,11 @@ appId: ${APP_ID ?? "app.exactly"}
     file: ../dist/hook-proposals.js
     env: { account: "${output.account}", max: "true", receiver: "${to}" }
 - runScript:
-    when: { true: "${amount !== 'max'}" }
+    when: { true: "${!!pay}" }
+    file: ../dist/hook-proposals.js
+    env: { account: "${output.account}", market: "${pay}" }
+- runScript:
+    when: { true: "${!pay && amount !== 'max'}" }
     file: ../dist/hook-proposals.js
     env: { account: "${output.account}", amount: "${amount}", receiver: "${to}" }
 - extendedWaitUntil: { visible: Share receipt, timeout: 30000 }

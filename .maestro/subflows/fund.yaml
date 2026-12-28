@@ -1,0 +1,18 @@
+appId: ${APP_ID ?? "app.exactly"}
+---
+- assertTrue: ${asset && amount}
+- runFlow: { file: tap-aria.yaml, env: { aria: Home } }
+- runFlow: { file: tap-aria.yaml, env: { aria: Deposit } }
+- tapOn: MetaMask|Brave Wallet
+- runFlow: { file: tap-aria.yaml, env: { aria: Select asset to send } }
+- tapOn: ${asset}
+- runFlow:
+    when: { true: "${!!receive}" }
+    commands:
+      - runFlow: { file: enter-amount.yaml, env: { amount: "${amount}" } }
+      - runFlow: { file: tap-aria.yaml, env: { aria: Deposit details } }
+      - tapOn: { text: You receive, index: 0 }
+      - tapOn: ${receive}
+      - assertVisible: They stay on Anvil2 and don't earn yield until you verify your identity\.
+- runFlow: { when: { true: "${!receive}" }, file: enter-amount.yaml, env: { amount: "${amount}" } }
+- tapOn: { text: Deposit, enabled: true }
