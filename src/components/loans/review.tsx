@@ -267,7 +267,7 @@ export default function Review({
             )}
             <Term
               label={t("Receive in")}
-              value={receiver === address ? t("Your Exa account") : shortenHex(receiver ?? "", 4, 4)}
+              value={receiver === address ? t("Your Exa account") : shortenHex(receiver ?? "", 6, 8)}
               onPress={() => {
                 setReceiverShown(true);
               }}
@@ -317,7 +317,7 @@ export default function Review({
           showsVerticalScrollIndicator={false}
         >
           <ReviewHero icon={<AssetLogo symbol={symbol} width={56} height={56} />}>
-            <Text subHeadline>{t("You receive")}</Text>
+            <Text subHeadline>{receiver === address ? t("You receive") : t("You send")}</Text>
             <Text emphasized className="tabular-nums" style={{ fontSize: 40, lineHeight: 46, letterSpacing: -0.8 }}>
               {money(amount)}
             </Text>
@@ -346,7 +346,7 @@ export default function Review({
             )}
             <Term
               label={t("Receive in")}
-              value={receiver === address ? t("Your Exa account") : shortenHex(receiver ?? "", 4, 4)}
+              value={receiver === address ? t("Your Exa account") : shortenHex(receiver ?? "", 6, 8)}
               onPress={() => {
                 setReceiverShown(true);
               }}
