@@ -62,7 +62,7 @@ export default function bridgeOperation(
     icon: recipient ? ArrowUpRight : ArrowLeftRight,
     state,
     steps: [
-      { state: "done", title: t("Confirmed with your passkey") },
+      { state: "done", title: t("Confirmed") },
       { state: moving ? "active" : "done", title: t("Left {{from}}", { from: name(bridge.fromChain) }) },
       {
         state:

@@ -130,7 +130,7 @@ export default function useProposalOperation({
     icon,
     state: wait.late ? "late" : "active",
     steps: [
-      { state: "done", title: t("Confirmed with your passkey") },
+      { state: "done", title: t("Confirmed") },
       {
         state: wait.left > 0 ? "active" : "done",
         title: t("Exa's required wait"),

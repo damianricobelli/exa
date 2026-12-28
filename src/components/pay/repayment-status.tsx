@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 
 import formatDate from "../../utils/format-date";
 import usd from "../../utils/usd";
+import useConfirmTitle from "../../utils/use-confirm-title";
 import StatusView from "../shared/status-view";
 import Steps from "../shared/steps";
 import Button from "../shared/styled-button";
@@ -38,6 +39,7 @@ export default function RepaymentStatus({
     t,
     i18n: { language },
   } = useTranslation();
+  const confirmTitle = useConfirmTitle();
   const router = useRouter();
   const paid = usd(Number(repayAssets) / 1e6, language);
   const date = formatDate(Number(maturity) * 1000, language, { month: "long", day: "numeric" });
@@ -78,7 +80,7 @@ export default function RepaymentStatus({
       {state === "signing" && (
         <Steps
           steps={[
-            { state: "active", title: t("Confirm with your passkey") },
+            { state: "active", title: confirmTitle },
             { state: "todo", title: t("Exa's required wait") },
             { state: "todo", title: t("Installment paid") },
           ]}

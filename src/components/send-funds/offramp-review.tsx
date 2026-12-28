@@ -42,6 +42,7 @@ import { isStuck } from "../../utils/settled";
 import useAccount from "../../utils/use-account";
 import useAsset from "../../utils/use-asset";
 import useBack from "../../utils/use-back";
+import useConfirmTitle from "../../utils/use-confirm-title";
 import useCover from "../../utils/use-cover";
 import useDraft from "../../utils/use-draft";
 import useNow from "../../utils/use-now";
@@ -80,6 +81,7 @@ export default function OfframpReview({
     t,
     i18n: { language },
   } = useTranslation();
+  const confirmTitle = useConfirmTitle();
   const router = useRouter();
   const back = useBack();
   const { currency: currencyParameter, amount: amountParameter } = useLocalSearchParams();
@@ -415,7 +417,7 @@ export default function OfframpReview({
             steps={[
               { title: t("Get your quote"), state: order || submitted ? "done" : "active" },
               {
-                title: t("Confirm with your passkey"),
+                title: confirmTitle,
                 state: submitted ? "done" : order ? "active" : "todo",
               },
               {

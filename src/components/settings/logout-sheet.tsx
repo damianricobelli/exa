@@ -2,6 +2,8 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
+import { useQuery } from "@tanstack/react-query";
+
 import logout, { hasBanks } from "../../utils/logout";
 import queryClient from "../../utils/query-client";
 import reportError from "../../utils/report-error";
@@ -10,12 +12,15 @@ import InfoSheet from "../shared/info-sheet";
 import Button from "../shared/styled-button";
 import Text from "../shared/text";
 
+import type { AuthMethod } from "../../utils/query-client";
+
 export default function LogoutSheet({ onClose, open }: { onClose: () => void; open: boolean }) {
   const { t } = useTranslation();
+  const { data: method } = useQuery<AuthMethod>({ queryKey: ["method"] });
   return (
     <InfoSheet open={open} title={t("Log out?")} onClose={onClose}>
       <Text footnote className="text-muted">
-        {t("You'll need your passkey to come back.")}
+        {method === "siwe" ? t("You'll need your wallet to come back.") : t("You'll need your passkey to come back.")}
         {open && hasBanks() && ` ${t("The bank accounts you saved on this device will be deleted.")}`}
       </Text>
       <View className="gap-2">

@@ -65,6 +65,7 @@ import usd from "../../utils/usd";
 import useAccount from "../../utils/use-account";
 import useBack from "../../utils/use-back";
 import { bundleId, fail, track } from "../../utils/use-bridges";
+import useConfirmTitle from "../../utils/use-confirm-title";
 import useCover from "../../utils/use-cover";
 import useDestinations from "../../utils/use-destinations";
 import useNow from "../../utils/use-now";
@@ -118,6 +119,7 @@ export default function Confirm({
     t,
     i18n: { language },
   } = useTranslation();
+  const confirmTitle = useConfirmTitle();
 
   const {
     asset: assetParameter,
@@ -1682,7 +1684,7 @@ export default function Confirm({
       {pending ? (
         <Steps
           steps={[
-            { title: t("Confirm with your passkey"), state: submitted ? "done" : "active" },
+            { title: confirmTitle, state: submitted ? "done" : "active" },
             {
               title: t("Send the request"),
               detail: submitted ? t("You can close this screen. The transfer continues.") : undefined,

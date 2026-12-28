@@ -7,6 +7,7 @@ import estimate from "../../utils/estimate";
 import { display } from "../../utils/precision";
 import queryClient from "../../utils/query-client";
 import reportError from "../../utils/report-error";
+import useConfirmTitle from "../../utils/use-confirm-title";
 import StatusView from "../shared/status-view";
 import Steps from "../shared/steps";
 import Button from "../shared/styled-button";
@@ -46,6 +47,7 @@ export default function SwapStatus({
     t,
     i18n: { language },
   } = useTranslation();
+  const confirmTitle = useConfirmTitle();
   const router = useRouter();
   const from = `${display(fromAmount, fromToken.decimals, language)} ${fromToken.symbol}`;
   const to = `${display(toAmount, toToken.decimals, language)} ${toToken.symbol}`;
@@ -92,7 +94,7 @@ export default function SwapStatus({
       {(state === "signing" || state === "crossing") && (
         <Steps
           steps={[
-            { state: state === "crossing" ? "done" : "active", title: t("Confirm with your passkey") },
+            { state: state === "crossing" ? "done" : "active", title: confirmTitle },
             {
               state: state === "crossing" ? "active" : "todo",
               title: t("Conversion"),

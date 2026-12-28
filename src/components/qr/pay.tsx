@@ -48,6 +48,7 @@ import { APIError, getPayment, lockPayment } from "../../utils/server";
 import useAccount from "../../utils/use-account";
 import useBack from "../../utils/use-back";
 import useBeginKYC from "../../utils/use-begin-kyc";
+import useConfirmTitle from "../../utils/use-confirm-title";
 import useCover from "../../utils/use-cover";
 import useDesktop from "../../utils/use-desktop";
 import useDraft from "../../utils/use-draft";
@@ -81,6 +82,7 @@ export default function Pay() {
     t,
     i18n: { language },
   } = useTranslation();
+  const confirmTitle = useConfirmTitle();
   const router = useRouter();
   const back = useBack();
   const { qr } = useLocalSearchParams();
@@ -903,7 +905,7 @@ export default function Pay() {
               tracked
                 ? paySteps("active")
                 : [
-                    { title: t("Confirm with your passkey"), state: "active" },
+                    { title: confirmTitle, state: "active" },
                     {
                       title: t("{{name}} receives {{amount}}", {
                         name: recipientName,

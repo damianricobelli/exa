@@ -25,6 +25,7 @@ import usd from "../../utils/usd";
 import useAccount from "../../utils/use-account";
 import useAsset from "../../utils/use-asset";
 import useBack from "../../utils/use-back";
+import useConfirmTitle from "../../utils/use-confirm-title";
 import useCover from "../../utils/use-cover";
 import useLoan from "../../utils/use-loan";
 import useMarkets from "../../utils/use-markets";
@@ -67,6 +68,7 @@ export default function Review({
     t,
     i18n: { language },
   } = useTranslation();
+  const confirmTitle = useConfirmTitle();
   const { address } = useAccount();
   const [chosenReceiver, setChosenReceiver] = useState<Address>();
   const receiver = chosenReceiver ?? address;
@@ -444,7 +446,7 @@ export default function Review({
       {!success && !error && (
         <Steps
           steps={[
-            { state: "active", title: t("Confirm with your passkey") },
+            { state: "active", title: confirmTitle },
             { state: "todo", title: t("Exa's required wait") },
             { state: "todo", title: t("{{symbol}} in the account you chose", { symbol }) },
           ]}

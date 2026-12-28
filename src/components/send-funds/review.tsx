@@ -33,6 +33,7 @@ import { toast } from "../../utils/toast";
 import useAccount from "../../utils/use-account";
 import useAsset from "../../utils/use-asset";
 import useBack from "../../utils/use-back";
+import useConfirmTitle from "../../utils/use-confirm-title";
 import useCover from "../../utils/use-cover";
 import useNow from "../../utils/use-now";
 import useSchedule from "../../utils/use-schedule";
@@ -74,6 +75,7 @@ export default function Review({
     t,
     i18n: { language },
   } = useTranslation();
+  const confirmTitle = useConfirmTitle();
   const router = useRouter();
   const back = useBack();
   const {
@@ -354,7 +356,7 @@ export default function Review({
         ) : sending ? (
           <Steps
             steps={[
-              { title: t("Confirm with your passkey"), state: submitted ? "done" : "active" },
+              { title: confirmTitle, state: submitted ? "done" : "active" },
               {
                 title: t("Send the request"),
                 detail: submitted ? t("You can close this screen. The transfer continues.") : undefined,

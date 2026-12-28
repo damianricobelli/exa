@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
+import useConfirmTitle from "../../utils/use-confirm-title";
 import StatusView from "../shared/status-view";
 import Steps from "../shared/steps";
 import Button from "../shared/styled-button";
@@ -23,6 +24,7 @@ export default function BridgeStatus({
   state: "error" | "pending" | "success";
 }) {
   const { t } = useTranslation();
+  const confirmTitle = useConfirmTitle();
   const failed = state === "error";
   const done = state === "success" && delivered;
   return (
@@ -49,7 +51,7 @@ export default function BridgeStatus({
         <Steps
           steps={[
             {
-              title: external ? t("Confirm in your wallet") : t("Confirm with your passkey"),
+              title: external ? t("Confirm in your wallet") : confirmTitle,
               detail: state === "pending" ? detail : undefined,
               state: state === "pending" ? "active" : "done",
             },
