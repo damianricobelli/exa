@@ -238,6 +238,19 @@ export function migrateContacts(account: string | undefined) {
   }
 }
 
+const channel =
+  typeof document === "undefined" || typeof BroadcastChannel === "undefined"
+    ? undefined
+    : new BroadcastChannel("logout");
+channel?.addEventListener("message", ({ data }) => {
+  if (data === "started") frozen = true;
+  else location.reload();
+});
+
+export function shareLogout(stage: "ended" | "started") {
+  channel?.postMessage(stage);
+}
+
 export function freeze() {
   const saved = persist();
   frozen = restored;
