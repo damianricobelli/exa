@@ -530,7 +530,11 @@ export default function OfframpReview({
           <Warning>{t("You already sent this amount today. Check that it isn't a duplicate.")}</Warning>
         ) : (
           <Text footnote className="text-muted">
-            {t("The rate is locked when you confirm. If the bank can't be paid, the money goes back to your account.")}
+            {when
+              ? t("We'll remind you that day to confirm it with your passkey. It uses the rate at that moment.")
+              : t(
+                  "The rate is locked when you confirm. If the bank can't be paid, the money goes back to your account.",
+                )}
           </Text>
         )}
         <MantecaDisclaimer brief />
@@ -567,7 +571,9 @@ export default function OfframpReview({
           <WhenTerm when={when} onChange={setWhen} />
         </View>
         <Text footnote className="text-muted">
-          {t("The rate is locked when you confirm. If the bank can't be paid, the money goes back to your account.")}
+          {when
+            ? t("We'll remind you that day to confirm it with your passkey. It uses the rate at that moment.")
+            : t("The rate is locked when you confirm. If the bank can't be paid, the money goes back to your account.")}
         </Text>
         <MantecaDisclaimer brief />
       </ScrollView>

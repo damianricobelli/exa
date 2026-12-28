@@ -54,6 +54,7 @@ export default function Statement() {
   const maturity = raw && /^\d+$/.test(raw) ? Number(raw) : (upcoming[0] ?? past?.[0]);
   const { data, isLoading, isError, isFetching, refetch } = useStatement(maturity);
   const [exportOpen, setExportOpen] = useState(false);
+  const [now] = useState(() => Date.now() / 1000);
 
   const percent = (value: number) =>
     value.toLocaleString(language, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -77,12 +78,9 @@ export default function Statement() {
   const empty = cards.length === 0 && payments.length === 0 && !debt;
   const ready = !isLoading && !empty;
 
-  const periods = [
-    ...new Set([
-      ...upcoming,
-      ...[...(past ?? []), ...(maturity === undefined ? [] : [maturity])].toSorted((a, b) => b - a),
-    ]),
-  ];
+  const periods = [...new Set([...upcoming, ...(past ?? []), ...(maturity === undefined ? [] : [maturity])])].toSorted(
+    (a, b) => Number(b >= now) - Number(a >= now) || (a >= now ? a - b : b - a),
+  );
   const paidAt = !debt && due < 0.005 ? payments.at(-1)?.timestamp : undefined;
   const short = (value: number | string) =>
     formatDate(typeof value === "number" ? value * 1000 : value, language, { month: "long", day: "numeric" });
