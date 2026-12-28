@@ -14,11 +14,11 @@ jobs:
     env:
       NX_DAEMON: false
       REDISMS_SYSTEM_BINARY: /usr/bin/redis-server
-      BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
-      ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL }}
-      OPTIMISM_RPC_URL: ${{ secrets.OPTIMISM_RPC_URL }}
-      OPTIMISM_SEPOLIA_RPC_URL: ${{ secrets.OPTIMISM_SEPOLIA_RPC_URL }}
-      POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL }}
+      BASE_RPC_URL: ${{ secrets.BASE_RPC_URL || 'https://base.gateway.tenderly.co' }}
+      ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL || 'https://mainnet.gateway.tenderly.co' }}
+      OPTIMISM_RPC_URL: ${{ secrets.OPTIMISM_RPC_URL || 'https://optimism.gateway.tenderly.co' }}
+      OPTIMISM_SEPOLIA_RPC_URL: ${{ secrets.OPTIMISM_SEPOLIA_RPC_URL || 'https://sepolia.optimism.io' }}
+      POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL || 'https://polygon.gateway.tenderly.co' }}
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0, fetch-tags: true, filter: blob:none }
@@ -92,7 +92,7 @@ jobs:
           echo "number=$number" >> "$GITHUB_OUTPUT"
         env: { GH_TOKEN: "${{ github.token }}" }
       - uses: codecov/codecov-action@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.repository == 'exactly/exa' }}
         with:
           disable_search: true
           exclude: node_modules
@@ -104,7 +104,7 @@ jobs:
           flags: contracts
           name: contracts
       - uses: codecov/codecov-action@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.repository == 'exactly/exa' }}
         with:
           disable_search: true
           exclude: node_modules
@@ -116,7 +116,7 @@ jobs:
           flags: server
           name: server
       - uses: codecov/codecov-action@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.repository == 'exactly/exa' }}
         with:
           report_type: test_results
           disable_search: true
@@ -275,7 +275,7 @@ jobs:
             /tmp/metro-cache
           key: ${{ steps.dependencies.outputs.cache-primary-key }}
       - uses: codecov/codecov-action@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.repository == 'exactly/exa' }}
         with:
           disable_search: true
           exclude: node_modules
@@ -287,7 +287,7 @@ jobs:
           flags: web
           name: ${{ matrix.flow }}
       - uses: codecov/codecov-action@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.repository == 'exactly/exa' }}
         with:
           report_type: test_results
           disable_search: true
