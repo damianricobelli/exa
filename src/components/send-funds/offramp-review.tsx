@@ -281,6 +281,7 @@ export default function OfframpReview({
     (item) =>
       item.type === "sent" &&
       item.offramp?.destination === destinationString &&
+      item.offramp.amount !== undefined &&
       parseAmount(String(item.offramp.amount)) === fiat &&
       new Date(item.timestamp).toDateString() === new Date().toDateString(),
   );
