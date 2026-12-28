@@ -350,7 +350,10 @@ export default function OfframpReview({
   const details = payeeDetails(payee, t);
   const terms = (
     <View>
-      <Term label={t("You pay")} value={shownRate ? `${format(agreed?.amount ?? usdc, language)} USDC` : "—"} />
+      <Term
+        label={paid ? t("You paid") : t("You pay")}
+        value={shownRate ? `${format(agreed?.amount ?? usdc, language)} USDC` : "—"}
+      />
       <Term
         label={t("Exchange rate")}
         value={shownRate ? `1 USDC = ${formatFiat(shownRate, language, currency, 18)}` : "—"}
