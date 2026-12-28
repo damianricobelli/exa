@@ -6039,9 +6039,10 @@ describe("manteca hook", () => {
         expect(captureException).toHaveBeenCalledWith(risk, { level: "error" });
       });
 
+      const unknown = padHex("0x404", { size: 20 }).slice(2);
       it.each([
         ["an invalid account", { userExternalId: "va-probe" }, "va-probe"],
-        ["an unknown account", { userExternalId: zeroAddress.replace("0x", "") }, zeroAddress.replace("0x", "")],
+        ["an unknown account", { userExternalId: unknown }, unknown],
       ])("reports a completed conversion of %s", async (_, overrides, reported) => {
         vi.spyOn(manteca, "getRampSynthetic").mockResolvedValue({ ...conversion, ...overrides });
 
