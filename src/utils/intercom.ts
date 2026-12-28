@@ -24,7 +24,7 @@ export const { login, loginUnidentified, logout, newMessage, present, presentArt
             try {
               const session = queryClient.getQueryData<Session>(["intercom"]);
               if (window.Intercom && session?.userId === userId) {
-                update({ user_id: userId, intercom_user_jwt: token });
+                update({ user_id: userId, intercom_user_jwt: token, hide_default_launcher: true });
               } else {
                 queryClient.removeQueries({ queryKey: ["intercom"] });
                 if (window.Intercom && session) shutdown();
@@ -165,11 +165,11 @@ hydrated.then(
     const session = queryClient.getQueryData<Session>(["intercom"]);
     if (Platform.OS !== "web" || !appId || window.Intercom || !session) return;
     const { Intercom } = require("@intercom/messenger-js-sdk") as typeof IntercomWeb; // eslint-disable-line unicorn/prefer-module
-    Intercom(
-      session.userId && session.token
-        ? { app_id: appId, user_id: session.userId, intercom_user_jwt: session.token }
-        : { app_id: appId },
-    );
+    Intercom({
+      app_id: appId,
+      ...(session.userId && session.token && { user_id: session.userId, intercom_user_jwt: session.token }),
+      hide_default_launcher: true,
+    });
   },
   () => undefined,
 );
