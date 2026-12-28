@@ -23,6 +23,7 @@ import { present } from "../../utils/intercom";
 import { useProcessing } from "../../utils/is-processing";
 import openBrowser from "../../utils/open-browser";
 import overcharge from "../../utils/overcharge";
+import payoutDue from "../../utils/payout-due";
 import payoutNote from "../../utils/payout-note";
 import queryClient, { type ActivityItem } from "../../utils/query-client";
 import reportError from "../../utils/report-error";
@@ -30,6 +31,7 @@ import { listExternalAccounts } from "../../utils/server";
 import usd from "../../utils/usd";
 import useActivity from "../../utils/use-activity";
 import { useChainName } from "../../utils/use-bridges";
+import useNow from "../../utils/use-now";
 import useRecipients from "../../utils/use-recipients";
 import useSender from "../../utils/use-sender";
 import LocalCurrencySheet from "../home/local-currency-sheet";
@@ -400,6 +402,11 @@ function Transfer({
   const payout = item.type === "sent" ? item.offramp : undefined;
   const recipient = useRecipients()(item);
   const returned = payout?.status === "CANCELLED";
+  const due =
+    payout?.provider === "bridge" && !returned && payout.status !== "COMPLETED"
+      ? payoutDue(item.timestamp, payout.rail)
+      : undefined;
+  const late = useNow(!!due, 60_000) > (due?.limit ?? Infinity);
   const { data: account } = useQuery({
     queryKey: ["ramp", "external-accounts"],
     queryFn: listExternalAccounts,
@@ -414,10 +421,39 @@ function Transfer({
           item.type === "sent" && returned
             ? payoutNote(t, item, activity)
             : payout?.status && payout.status !== "COMPLETED"
-              ? t("On its way to the bank")
+              ? late
+                ? t("It's taking longer than usual")
+                : t("On its way to the bank")
               : undefined
         }
       />
+      {due && (
+        <Steps
+          steps={[
+            {
+              title: t("It left your account"),
+              state: "done",
+              value: formatDate(item.timestamp, language, { hour: "2-digit", minute: "2-digit", hour12: false }),
+            },
+            {
+              title: t("The bank is processing it"),
+              state: "active",
+              detail: late
+                ? t("The bank still has to confirm it. Don't send it again, we'll let you know when it arrives.")
+                : undefined,
+            },
+            {
+              title: recipient ? t("{{name}} receives it", { name: recipient.name }) : t("It arrives at the bank"),
+              state: "todo",
+              value: late
+                ? undefined
+                : payout?.rail === "pix"
+                  ? t("Instant")
+                  : formatDate(due.arrival.getTime(), language, { day: "numeric", month: "long" }),
+            },
+          ]}
+        />
+      )}
       <View>
         <Token
           amount={item.amount}
@@ -485,7 +521,7 @@ function Hero({ amount, note, tone }: { amount: string; note?: string; tone?: "f
         {amount}
       </Text>
       {!!note && (
-        <Text subHeadline className={cn(tone === "failed" ? "text-danger" : "text-muted")}>
+        <Text subHeadline className={cn("text-center", tone === "failed" ? "text-danger" : "text-muted")}>
           {note}
         </Text>
       )}

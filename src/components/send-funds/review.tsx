@@ -22,6 +22,8 @@ import { bridgeRails, bridgeTime } from "../../utils/currencies";
 import decodeProposal from "../../utils/decode-proposal";
 import { fiatPrefix, format, formatFiat, sentOfframpsKey, type SentOfframp } from "../../utils/offramp";
 import parseAmount from "../../utils/parse-amount";
+import payoutDue from "../../utils/payout-due";
+import { payoutMoney } from "../../utils/payout-note";
 import queryClient, { type ActivityItem } from "../../utils/query-client";
 import reportError from "../../utils/report-error";
 import sameName from "../../utils/same-name";
@@ -32,6 +34,7 @@ import useAccount from "../../utils/use-account";
 import useAsset from "../../utils/use-asset";
 import useBack from "../../utils/use-back";
 import useCover from "../../utils/use-cover";
+import useNow from "../../utils/use-now";
 import useSchedule from "../../utils/use-schedule";
 import useSend from "../../utils/use-send";
 import useSimulateProposal from "../../utils/use-simulate-proposal";
@@ -198,15 +201,20 @@ export default function Review({
   const requested = transfer.data;
   const target = requested && decodeWithdraw(requested.data);
   const { data: activity } = useQuery<ActivityItem[]>({ queryKey: ["activity"] });
-  const left =
-    !!requested &&
-    !!target &&
-    !!activity?.some(
-      (item) =>
+  const payout =
+    requested &&
+    target &&
+    activity?.find(
+      (item): item is Extract<ActivityItem, { type: "sent" }> =>
         item.type === "sent" &&
         isAddressEqual(item.receiver, target) &&
         Date.parse(item.timestamp) >= Number(requested.unlock) * 1000,
     );
+  const left = !!payout;
+  const paid = payout?.offramp?.status === "COMPLETED";
+  const returned = payout?.offramp?.status === "CANCELLED";
+  const now = useNow(left && !paid && !returned, 60_000);
+  const late = left && !paid && !returned && now > payoutDue(payout.timestamp, payout.offramp?.rail).limit;
 
   if (!currency || !contact || (fiat <= 0n && !form) || provider !== "bridge") return <Redirect href="/send-funds" />;
 
@@ -294,16 +302,34 @@ export default function Review({
   if (sending || accepted || submitted) {
     return (
       <StatusView
-        state="active"
-        title={left ? t("On its way to the bank") : t("Sending")}
+        state={paid ? "done" : returned ? "failed" : "active"}
+        title={
+          paid
+            ? t("Sent")
+            : returned
+              ? t("The bank returned it")
+              : late
+                ? t("It's taking longer than usual")
+                : left
+                  ? t("On its way to the bank")
+                  : t("Sending")
+        }
         note={
-          left
-            ? t("It already left your account. {{name}} receives {{amount}}: {{time}}.", {
-                name,
-                amount: sum,
-                time: arrival,
-              })
-            : t("{{name}} receives {{amount}}", { name, amount: sum })
+          paid
+            ? t("{{name}} received {{amount}}", { name, amount: sum })
+            : returned
+              ? `${t("{{name}} didn't receive {{amount}}.", { name, amount: sum })} ${payoutMoney(t, payout, activity)}`
+              : late
+                ? t(
+                    "It already left your account and the bank still has to confirm it. Don't send it again, we'll let you know when it arrives.",
+                  )
+                : left
+                  ? t("It already left your account. {{name}} receives {{amount}}: {{time}}.", {
+                      name,
+                      amount: sum,
+                      time: arrival,
+                    })
+                  : t("{{name}} receives {{amount}}", { name, amount: sum })
         }
         onClose={() => {
           router.dismissTo("/(main)/(tabs)");
@@ -311,6 +337,7 @@ export default function Review({
         footer={
           accepted && (
             <StatusActions
+              support={late || returned}
               onClose={() => {
                 router.dismissTo("/(main)/(tabs)");
               }}
@@ -318,7 +345,7 @@ export default function Review({
           )
         }
       >
-        {accepted ? (
+        {paid || returned ? undefined : accepted ? (
           <TransferSteps
             hold={left ? "done" : "active"}
             unlock={requested?.unlock}
