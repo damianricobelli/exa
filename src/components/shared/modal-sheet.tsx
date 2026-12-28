@@ -1,5 +1,5 @@
 import React, { createContext, use, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
-import { Keyboard, ScrollView as NativeScrollView, useWindowDimensions, View } from "react-native";
+import { Keyboard, ScrollView as NativeScrollView, Platform, useWindowDimensions, View } from "react-native";
 
 import { BottomSheet, type BottomSheetRef } from "heroui-native/bottom-sheet";
 import { useThemeColor } from "heroui-native/hooks";
@@ -86,7 +86,9 @@ const ScrollContext = createContext<React.RefObject<null | React.ComponentRef<ty
 
 export function Inset({ offset = 0 }: { offset?: number }) {
   const { bottom } = useInsets();
-  return <View style={{ height: Math.max(bottom, 32) - offset }} />;
+  // android's bar covers the whole inset, so nothing can reach into it like it does around the home indicator
+  const space = Platform.OS === "android" ? Math.max(bottom + 20, 32) : Math.max(bottom, 32);
+  return <View style={{ height: space - offset }} />;
 }
 
 export function ScrollView(properties: ComponentProps<typeof NativeScrollView>) {
