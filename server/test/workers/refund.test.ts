@@ -498,6 +498,24 @@ describe("refund worker", () => {
     });
   });
 
+  it("stores the refund after the database fails once", async () => {
+    const requestBody = webhook("wh-database", { amount: 500, authorizedAmount: 1500 });
+    mocks.exaSend.mockImplementation(async (_, __, options) => {
+      vi.spyOn(database, "insert").mockImplementationOnce(() => {
+        throw new Error("connection terminated");
+      });
+      await options?.onHash?.(zeroHash);
+      return null;
+    });
+
+    await jobFinished("wh-database");
+
+    await expect(
+      database.query.transactions.findFirst({ where: eq(transactions.id, requestBody.body.id) }),
+    ).resolves.toMatchObject({ cardId: "refund-card", hashes: expect.arrayContaining([zeroHash]) as string[] });
+    expect(captures()).toStrictEqual([]);
+  });
+
   it("fails when the transaction belongs to another card", async () => {
     await database
       .insert(cards)

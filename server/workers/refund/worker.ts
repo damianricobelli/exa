@@ -12,6 +12,7 @@ import {
   parseAbi,
   toFunctionSelector,
   toHex,
+  withRetry,
   zeroHash,
   type LocalAccount,
 } from "viem";
@@ -282,27 +283,31 @@ export default function worker({
                       ? requestBody.body.spend.postedAt
                       : requestBody.body.spend.authorizedAt,
                 };
-                const stored = await database
-                  .insert(transactions)
-                  .values({
-                    id: requestBody.body.id,
-                    cardId: spend.cardId,
-                    hashes: [hash],
-                    payload: { bodies: [body], type: "panda" },
-                  })
-                  .onConflictDoUpdate({
-                    target: transactions.id,
-                    set: {
-                      hashes: sql`${transactions.hashes} || ARRAY[${hash}]::text[]`,
-                      payload: sql`jsonb_set(
-                        ${transactions.payload},
-                        '{bodies}',
-                        COALESCE(${transactions.payload}::jsonb->'bodies', '[]'::jsonb) || ${JSON.stringify([body])}::jsonb
-                      )`,
-                    },
-                    setWhere: sql`${transactions.cardId} = ${spend.cardId} AND NOT ${hash} = ANY(${transactions.hashes})`,
-                  })
-                  .returning({ id: transactions.id });
+                const stored = await withRetry(
+                  () =>
+                    database
+                      .insert(transactions)
+                      .values({
+                        id: requestBody.body.id,
+                        cardId: spend.cardId,
+                        hashes: [hash],
+                        payload: { bodies: [body], type: "panda" },
+                      })
+                      .onConflictDoUpdate({
+                        target: transactions.id,
+                        set: {
+                          hashes: sql`${transactions.hashes} || ARRAY[${hash}]::text[]`,
+                          payload: sql`jsonb_set(
+                            ${transactions.payload},
+                            '{bodies}',
+                            COALESCE(${transactions.payload}::jsonb->'bodies', '[]'::jsonb) || ${JSON.stringify([body])}::jsonb
+                          )`,
+                        },
+                        setWhere: sql`${transactions.cardId} = ${spend.cardId} AND NOT ${hash} = ANY(${transactions.hashes})`,
+                      })
+                      .returning({ id: transactions.id }),
+                  { delay: 1000, retryCount: 3 },
+                );
                 if (stored.length > 0) return;
                 const tx = await database.query.transactions.findFirst({
                   columns: { cardId: true },
