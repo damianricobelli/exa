@@ -46,7 +46,13 @@ export default function recipient(input: string, t: TFunction) {
   if (value.length > 20 && !value.includes(" ")) {
     return { problem: t("We don't recognize this. Try an alias, CVU, IBAN, PIX or crypto address.") };
   }
-  return { name: /^\S[^\s.]*\.\S+$/.test(value) && !value.includes("@") ? value : undefined };
+  return {
+    hint:
+      /\p{L}/u.test(value) && /[^\w.@+-]/.test(value)
+        ? t("We don't recognize this. Try an alias, CVU, IBAN, PIX or crypto address.")
+        : undefined,
+    name: /^\S[^\s.]*\.\S+$/.test(value) && !value.includes("@") ? value : undefined,
+  };
 }
 
 function isIban(value: string) {
