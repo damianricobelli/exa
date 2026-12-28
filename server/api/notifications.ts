@@ -6,6 +6,7 @@ import { literal, nullable, object, parse, string } from "valibot";
 import { Address } from "@exactly/common/validation";
 
 import { credentials } from "../database/schema";
+import notificationId from "../utils/notification-id";
 
 import type * as schema from "../database/schema";
 import type { Auth } from "../middleware/auth";
@@ -27,13 +28,13 @@ export default function notifications({
     describeRoute({
       summary: "Get notification identity",
       description:
-        "Return a token valid for one hour that proves to the push notification provider which account is signed in. It is `null` when the server has no identity key.",
+        "Return the id that receives the push notifications of the signed-in account, and a token valid for one hour that proves it to the provider. The token is `null` when the server has no identity key.",
       tags: ["Credential"],
       security: [{ credentialAuth: [] }],
       responses: {
         200: {
           description: "Notification identity",
-          content: { "application/json": { schema: resolver(object({ token: nullable(string()) })) } },
+          content: { "application/json": { schema: resolver(object({ id: string(), token: nullable(string()) })) } },
         },
         500: {
           description: "Credential not found",
@@ -42,13 +43,13 @@ export default function notifications({
       },
     }),
     async (c) => {
-      if (!identity) return c.json({ token: null }, 200);
       const credential = await database.query.credentials.findFirst({
         where: eq(credentials.id, c.req.valid("cookie").credentialId),
         columns: { account: true },
       });
       if (!credential) return c.json({ code: "no credential" }, 500);
-      return c.json({ token: await identity(parse(Address, credential.account)) }, 200);
+      const id = notificationId(parse(Address, credential.account));
+      return c.json({ id, token: identity ? await identity(id) : null }, 200);
     },
   );
 }

@@ -131,6 +131,13 @@ services:
         scope: RUN_TIME
         type: SECRET
         value: ${{ env.ENCRYPTED_ONESIGNAL_API_KEY || env.ONESIGNAL_API_KEY }}
+      - key: ONESIGNAL_ID_ONLY
+        scope: RUN_TIME
+        value: ${{ env.ONESIGNAL_ID_ONLY }}
+      - key: ONESIGNAL_ID_SECRET
+        scope: RUN_TIME
+        type: SECRET
+        value: ${{ env.ENCRYPTED_ONESIGNAL_ID_SECRET || env.ONESIGNAL_ID_SECRET }}
       - key: ONESIGNAL_IDENTITY_KEY
         scope: RUN_TIME
         type: SECRET

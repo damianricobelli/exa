@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import appId from "@exactly/common/onesignal-app-id.web";
 
 import appOrigin from "../../utils/app-origin";
+import notificationId from "../../utils/notification-id";
 import createOnesignal from "../../utils/onesignal";
 
 import type { Notification } from "@onesignal/node-onesignal";
@@ -23,6 +24,29 @@ vi.mock("@onesignal/node-onesignal", async (importOriginal) => ({
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[89ab][\da-f]{3}-[\da-f]{12}$/u;
 
 describe("onesignal", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["the account and its private id", undefined, (id: string) => [id, "user"]],
+    ["only the private id", "true", (id: string) => [id]],
+  ])("sends to %s", async (_, only, expected) => {
+    vi.stubEnv("ONESIGNAL_ID_SECRET", "secret");
+    vi.stubEnv("ONESIGNAL_ID_ONLY", only);
+
+    await createOnesignal("secret").sendPushNotification({
+      userId: "user",
+      headings: { en: "heading" },
+      contents: { en: "content" },
+      idempotencyKey: "idempotency",
+    });
+
+    const id = notificationId("user");
+    expect(id).not.toBe("user");
+    expect(mocks.createNotification.mock.lastCall?.[0].include_aliases).toStrictEqual({ external_id: expected(id) });
+  });
+
   it("sends a notification", async () => {
     const response = {};
     mocks.createNotification.mockResolvedValueOnce(response);

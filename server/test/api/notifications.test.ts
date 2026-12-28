@@ -6,7 +6,7 @@ import { decodeProtectedHeader, jwtVerify } from "jose";
 import { generateKeyPairSync } from "node:crypto";
 import { padHex, zeroHash } from "viem";
 import { privateKeyToAddress } from "viem/accounts";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import deriveAddress from "@exactly/common/derive-address";
 import { exaAccountFactoryAddress as factory } from "@exactly/common/generated/chain";
@@ -16,6 +16,7 @@ import createNotifications from "../../api/notifications";
 import database, { credentials } from "../../database";
 import createAuth from "../../middleware/auth";
 import authSecret from "../../utils/auth-secret";
+import notificationId from "../../utils/notification-id";
 import createIdentity from "../../utils/notification-identity";
 
 describe("notification identity", () => {
@@ -28,6 +29,10 @@ describe("notification identity", () => {
     await database
       .insert(credentials)
       .values([{ id: owner, publicKey: new Uint8Array(), account, factory, pandaId: null }]);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it.each([
@@ -44,11 +49,22 @@ describe("notification identity", () => {
     expect((payload.exp ?? 0) - (payload.iat ?? 0)).toBe(3600);
   });
 
-  it("returns no token without a key", async () => {
+  it("returns the account and no token without settings", async () => {
     const response = await request(undefined, owner);
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toStrictEqual({ token: null });
+    await expect(response.json()).resolves.toStrictEqual({ id: account, token: null });
+  });
+
+  it("returns and signs a private id when it has a secret", async () => {
+    vi.stubEnv("ONESIGNAL_ID_SECRET", "secret");
+    const response = await request(pem, owner);
+    const { id, token } = (await response.json()) as { id: string; token: string };
+    const { payload } = await jwtVerify(token, publicKey);
+
+    expect(id).toMatch(/^[\w-]{43}$/);
+    expect(id).toBe(notificationId(account.toLowerCase()));
+    expect(payload.identity).toStrictEqual({ external_id: id });
   });
 
   it("rejects requests without a session", async () => {

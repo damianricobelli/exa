@@ -5,6 +5,7 @@ import { v5 } from "uuid";
 import appId from "@exactly/common/onesignal-app-id.web";
 
 import appOrigin from "./app-origin";
+import { notificationTargets } from "./notification-id";
 
 export default function onesignal(key: string) {
   const api = new DefaultApi(createConfiguration({ restApiKey: key }));
@@ -31,7 +32,7 @@ export default function onesignal(key: string) {
     const notification = new Notification();
     notification.app_id = appId;
     notification.target_channel = "push";
-    notification.include_aliases = { external_id: [userId] };
+    notification.include_aliases = { external_id: notificationTargets(userId) };
     notification.headings = headings;
     notification.contents = contents;
     notification.idempotency_key = idempotencyKey;
