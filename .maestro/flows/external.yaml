@@ -27,6 +27,7 @@ env:
 - runFlow: ../subflows/sign.yaml
 - copyTextFrom: '.* receives [\d.]+ USDT'
 - evalScript: ${output.received = maestro.copiedText.split("receives ")[1].split(" ")[0]}
+- extendedWaitUntil: { visible: Share receipt, timeout: 30000 }
 - runScript:
     file: ../dist/hook-activity.js
     env:
