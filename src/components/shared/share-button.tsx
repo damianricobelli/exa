@@ -23,7 +23,7 @@ export default function ShareButton({
   async function share() {
     if (!supported) {
       await setStringAsync(message);
-      toast.success(t("Copied!"));
+      toast.success(t("Copied"));
       return;
     }
     await openShare({ message, title: label });

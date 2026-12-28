@@ -4,7 +4,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import queryClient from "./query-client";
 import { cardModeMutationOptions, type CardDetails } from "./server";
-import { toast } from "./toast";
 import useCardInstallments from "./use-card-installments";
 
 export default function useCardMode() {
@@ -13,10 +12,7 @@ export default function useCardMode() {
   const { data: card } = useQuery<CardDetails>({ queryKey: ["card", "details"] });
   const { mutate } = useMutation({
     ...cardModeMutationOptions,
-    onSuccess: (_data, mode) => {
-      toast.success(mode === 0 ? t("Pay Now selected") : t("Installments selected", { count: mode }));
-    },
-    meta: { toast: () => [t("Failed to update pay mode")] },
+    meta: { toast: () => [t("We couldn't change how you pay. Please try again.")] },
   });
   return {
     mode: card?.mode ?? 0,

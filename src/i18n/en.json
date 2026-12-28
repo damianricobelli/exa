@@ -3,8 +3,6 @@
   "{{amount}} shares_other": "{{amount}} shares",
   "{{count}} installments of_one": "{{count}} installment of",
   "{{count}} installments of_other": "{{count}} installments of",
-  "Installments selected_one": "{{count}} installment selected",
-  "Installments selected_other": "{{count}} installments selected",
   "{{count}} installments of {{amount}}_one": "{{count}} installment of {{amount}}",
   "{{count}} installments of {{amount}}_other": "{{count}} installments of {{amount}}",
   "In {{count}} installments_one": "In {{count}} installment",

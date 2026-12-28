@@ -1,6 +1,6 @@
 import React, { useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { AccessibilityInfo, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 
 import { setStringAsync } from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -56,6 +56,7 @@ export default function Contact() {
   const { data: activity } = useQuery<Item[]>({ queryKey: ["activity"] });
   const contact = contacts.find((item) => item.id === id);
   const [name, setName] = useState<string>();
+  const [saved, setSaved] = useState(false);
   const [limit, setLimit] = useState(4);
   const [selected, setSelected] = useState<Person["accounts"][number]>();
   const [sheet, setSheet] = useState<"account" | "choose" | "delete" | "new">();
@@ -160,6 +161,11 @@ export default function Contact() {
         }}
       />
       <ActivitySheet />
+      {Platform.OS === "web" && (
+        <View role="status" className="sr-only">
+          <Text>{saved && name === undefined ? t("Name saved") : ""}</Text>
+        </View>
+      )}
     </>
   );
   const activityRows = (
@@ -322,11 +328,11 @@ export default function Contact() {
           <IconButton
             icon={contact.favorite ? Starred : Star}
             aria-label={t("Show first")}
-            aria-pressed={contact.favorite}
+            role="switch"
+            aria-checked={contact.favorite}
             className={contact.favorite ? "text-link" : undefined}
             onPress={() => {
               update(contact, { favorite: !contact.favorite });
-              toast.success(contact.favorite ? t("Back in its place in the list") : t("It will show up first"));
             }}
           />
         }
@@ -413,7 +419,8 @@ export default function Contact() {
     if (!contact || !name?.trim()) return;
     update(contact, { name: name.trim() });
     setName(undefined);
-    toast.success(t("Name saved"));
+    setSaved(true);
+    if (Platform.OS !== "web") AccessibilityInfo.announceForAccessibility(t("Name saved"));
   }
 }
 

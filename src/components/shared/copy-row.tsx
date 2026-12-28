@@ -27,7 +27,7 @@ export default function CopyRow({ label, value }: { label: string; value?: strin
         selectionAsync().catch(reportError);
         setStringAsync(value)
           .then(() => {
-            toast.success(t("Copied!"));
+            toast.success(t("Copied"));
           })
           .catch(reportError);
       }}

@@ -153,7 +153,7 @@ export default function Settings() {
       onPress={() => {
         setStringAsync(release)
           .then(() => {
-            toast.success(t("Copied!"));
+            toast.success(t("Copied"));
           })
           .catch(reportError);
       }}
