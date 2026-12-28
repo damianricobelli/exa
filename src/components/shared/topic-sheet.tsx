@@ -12,6 +12,7 @@ import Text from "./text";
 import TextButton from "./text-button";
 import { presentArticle } from "../../utils/intercom";
 import reportError from "../../utils/report-error";
+import useDesktop from "../../utils/use-desktop";
 import useIsBusiness from "../../utils/use-is-business";
 import useMarkets from "../../utils/use-markets";
 import PaneContext from "../context/pane-context";
@@ -67,6 +68,7 @@ export function useTopics(): Record<Topic, { article?: string; paragraphs: strin
   } = useTranslation();
   const { markets } = useMarkets();
   const business = useIsBusiness();
+  const desktop = useDesktop();
   const penaltyRate = markets?.find(({ market }) => market === marketUSDCAddress)?.penaltyRate;
   const late = penaltyRate
     ? [
@@ -195,11 +197,15 @@ export function useTopics(): Record<Topic, { article?: string; paragraphs: strin
       title: t("How your passkey works"),
       paragraphs: [
         t(
-          "You sign in and confirm with your face, your fingerprint or your phone's code. There's no password to remember.",
+          desktop
+            ? "You sign in and confirm with your fingerprint, your face or the code of your computer or phone. There's no password to remember."
+            : "You sign in and confirm with your face, your fingerprint or your phone's code. There's no password to remember.",
         ),
         t("It only works in Exa, so no fake site can ask you for it."),
         t(
-          "Save it in a manager that syncs, like iCloud Keychain or Google. If it lives on a single phone and you lose it, you lose your access.",
+          desktop
+            ? "Save it in a manager that syncs, like iCloud Keychain or Google. If it lives on a single device and you lose it, you lose your access."
+            : "Save it in a manager that syncs, like iCloud Keychain or Google. If it lives on a single phone and you lose it, you lose your access.",
         ),
       ],
     },

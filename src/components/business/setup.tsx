@@ -248,7 +248,7 @@ export default function Setup() {
             />
           </View>
         )}
-        {desktop && action && <View className="px-5">{action}</View>}
+        {desktop && action && <View className="items-start px-5">{action}</View>}
         {issues.length > 0 && (
           <Group className="mt-0 px-5" title={t("What you need to fix")}>
             <View className="gap-3 px-4 py-3">

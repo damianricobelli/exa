@@ -31,7 +31,7 @@ export default function NotFound() {
 
   return (
     <SafeView className="size-full bg-background">
-      <View className="flex-1 justify-center web:desktop:min-h-[60vh]">
+      <View className="flex-1 justify-center web:desktop:flex-none web:desktop:pt-[24vh]">
         <Prompt
           icon={SearchX}
           title={t("We couldn’t find that page")}

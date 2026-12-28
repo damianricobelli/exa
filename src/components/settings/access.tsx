@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Fingerprint } from "../../generated/icons/fingerprint";
 import { Wallet } from "../../generated/icons/wallet";
 import useBack from "../../utils/use-back";
+import useDesktop from "../../utils/use-desktop";
 import Group, { GroupRow } from "../shared/group";
 import Header from "../shared/header";
 import SafeView from "../shared/safe-view";
@@ -20,6 +21,7 @@ export default function Access() {
   const { t } = useTranslation();
   const router = useRouter();
   const back = useBack();
+  const desktop = useDesktop();
   const { data: method } = useQuery<AuthMethod>({ queryKey: ["method"] });
   return (
     <SafeView className="size-full bg-background pb-0">
@@ -41,7 +43,9 @@ export default function Access() {
             <Group
               className="mt-0"
               note={t(
-                "You sign in and confirm with your face, your fingerprint or your phone's code. There's no password to remember.",
+                desktop
+                  ? "You sign in and confirm with your fingerprint, your face or the code of your computer or phone. There's no password to remember."
+                  : "You sign in and confirm with your face, your fingerprint or your phone's code. There's no password to remember.",
               )}
             >
               <GroupRow icon={Fingerprint} title={t("Passkey")} value={t("Active")} />
@@ -52,7 +56,9 @@ export default function Access() {
               </Text>
               <Text subHeadline className="px-3 py-2.5">
                 {t(
-                  "Save it in a manager that syncs, like iCloud Keychain or Google. If it lives on a single phone and you lose it, you lose your access.",
+                  desktop
+                    ? "Save it in a manager that syncs, like iCloud Keychain or Google. If it lives on a single device and you lose it, you lose your access."
+                    : "Save it in a manager that syncs, like iCloud Keychain or Google. If it lives on a single phone and you lose it, you lose your access.",
                 )}
               </Text>
             </Group>
