@@ -37,6 +37,10 @@ type Listener = (kind: "ready" | Kind, event?: { block?: string; data?: unknown 
 
 const listeners = new Map<Address, Map<Listener, () => void>>();
 let closed = false;
+let streams = 0;
+
+export const MAX_ACCOUNT_STREAMS = 10;
+export const MAX_STREAMS = 800;
 
 export function emit<K extends Kind>(redis: Redis, account: Address, kind: K, detail?: Detail<K>) {
   const block = detail?.block === undefined ? {} : { block: String(detail.block), chainId: detail.chainId ?? chain.id };
@@ -82,10 +86,14 @@ export function listen(urls: string) {
 
 export function subscribe(account: Address, listener: Listener, end: () => void) {
   if (closed) return;
+  const [oldest] = listeners.get(account)?.values() ?? [];
+  if (oldest && (listeners.get(account)?.size ?? 0) >= MAX_ACCOUNT_STREAMS) oldest();
+  if (streams >= MAX_STREAMS) return;
+  streams++;
   const current = listeners.get(account) ?? new Map<Listener, () => void>();
   listeners.set(account, current.set(listener, end));
   return () => {
-    current.delete(listener);
+    if (current.delete(listener)) streams--;
     if (current.size === 0 && listeners.get(account) === current) listeners.delete(account);
   };
 }

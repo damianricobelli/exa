@@ -14,11 +14,12 @@ import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "v
 
 import deriveAddress from "@exactly/common/derive-address";
 import chain, { exaAccountFactoryAddress } from "@exactly/common/generated/chain";
+import { Address } from "@exactly/common/validation";
 
 import route from "../../api/events";
 import database, { credentials } from "../../database";
 import authenticate from "../../middleware/auth";
-import { drain, emit, listen, subscribe } from "../../utils/events";
+import { drain, emit, listen, MAX_ACCOUNT_STREAMS, MAX_STREAMS, subscribe } from "../../utils/events";
 import redis from "../../utils/redis";
 
 const app = route({ auth: authenticate("auth"), database });
@@ -369,6 +370,48 @@ describe("events api", () => {
 
     await expect(stream.next()).resolves.toBe(": \n\n");
     await stream.close();
+  });
+
+  it("ends the oldest stream of an account over its limit", async () => {
+    const streams = await Promise.all(Array.from({ length: MAX_ACCOUNT_STREAMS }, () => open()));
+    for (const stream of streams) await expect(stream.next()).resolves.toBe("event: ready\ndata: \n\n");
+
+    const latest = await open();
+
+    await expect(latest.next()).resolves.toBe("event: ready\ndata: \n\n");
+    await expect(streams[0]?.next()).resolves.toBeUndefined();
+    emit(redis, account, "card");
+    await expect(streams[1]?.next()).resolves.toBe("event: card\ndata: \n\n");
+    await Promise.all([latest, ...streams].map((stream) => stream.close()));
+  });
+
+  it("refuses streams over the limit of the process", () => {
+    const accounts = Array.from({ length: MAX_STREAMS }, (_, index) =>
+      parse(Address, padHex(`0x${(index + 1).toString(16)}`, { size: 20 })),
+    );
+    const unsubscribes = accounts.map((address) =>
+      subscribe(
+        address,
+        () => undefined,
+        () => undefined,
+      ),
+    );
+
+    expect(
+      subscribe(
+        account,
+        () => undefined,
+        () => undefined,
+      ),
+    ).toBeUndefined();
+    for (const unsubscribe of unsubscribes) unsubscribe?.();
+    const reopened = subscribe(
+      account,
+      () => undefined,
+      () => undefined,
+    );
+    expect(reopened).toBeDefined();
+    reopened?.();
   });
 
   it("ends open streams on drain and refuses new ones", async () => {
