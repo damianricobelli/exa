@@ -66,7 +66,7 @@ export default function Term({
   );
   const content = (
     <>
-      <View className="shrink flex-row items-center gap-1.5">
+      <View className={cn("flex-row items-center gap-1.5", label.length <= 14 ? "shrink-0" : "shrink")}>
         <Text subHeadline className="shrink text-muted">
           {label}
         </Text>
