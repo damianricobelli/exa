@@ -273,6 +273,7 @@ export default function NewRecipient() {
         className="flex-1"
         contentContainerClassName="gap-5 px-5 pt-6 pb-8"
         contentInset={{ bottom: 12 }}
+        fadingEdgeLength={{ start: 0, end: 40 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
