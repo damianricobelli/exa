@@ -8,7 +8,7 @@ import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 
 import ActivityItem from "./activity-item";
-import ActivitySheet from "./activity-sheet";
+import ActivitySheet, { localAmount } from "./activity-sheet";
 import Empty from "./empty";
 import Filters from "./filters";
 import Loading from "./loading";
@@ -108,6 +108,7 @@ export default function Activity() {
   });
 
   if (desktop) {
+    const localized = layout.items.some((item) => item.type === "event" && !!localAmount(item.event, language));
     const chosen = (matches?.find(({ id }) => id === selected) ?? matches?.[0])?.id;
     return (
       <Page
@@ -159,6 +160,7 @@ export default function Activity() {
                   <MemoizedActivityItem
                     key={item.event.id}
                     columns="activity"
+                    localized={localized}
                     item={item.event}
                     selected={split && item.event.id === chosen}
                   />
@@ -245,7 +247,7 @@ ListHeader.displayName = "ListHeader";
 
 const HeaderRow = memo(function HeaderRow({ date, height }: { date: string; height: number }) {
   return (
-    <View className="justify-end bg-background px-5" style={{ height }}>
+    <View className="justify-end bg-background px-5 web:desktop:pb-2" style={{ height }}>
       <Text footnote className="text-muted">
         {date}
       </Text>

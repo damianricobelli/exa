@@ -4,6 +4,8 @@ import { Pressable, View } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import { useQuery } from "@tanstack/react-query";
+
 import chain, { alchemyChains, marketUSDCAddress } from "@exactly/common/generated/chain";
 import { borrowLimit, MATURITY_INTERVAL } from "@exactly/lib";
 
@@ -43,12 +45,15 @@ import Term from "../shared/term";
 import Text from "../shared/text";
 import ExportSheet from "../statement/export-sheet";
 
+import type { CardDetails } from "../../utils/server";
+
 export default function Installments() {
   const {
     t,
     i18n: { language },
   } = useTranslation();
   const router = useRouter();
+  const { data: card } = useQuery<CardDetails>({ queryKey: ["card", "details"] });
   const { chainId: chainParameter, maturity: maturityParameter } = useLocalSearchParams();
   const { debts, complete, penalty } = useDebts({ refetchInterval: 30_000 });
   const past = useStatements();
@@ -150,7 +155,16 @@ export default function Installments() {
                   ]}
                 />
               }
-            />
+            >
+              <Button
+                variant="secondary"
+                onPress={() => {
+                  router.navigate(card ? "/next-purchases" : "/card");
+                }}
+              >
+                <Button.Label>{card ? t("Next purchases") : t("Card")}</Button.Label>
+              </Button>
+            </Lead>
           ) : (
             <View>
               <RowSkeleton />

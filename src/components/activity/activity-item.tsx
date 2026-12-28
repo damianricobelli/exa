@@ -23,6 +23,7 @@ import type { ActivityItem as Item } from "../../utils/query-client";
 
 export default function ActivityItem({
   columns,
+  localized = false,
   item,
   height,
   selected,
@@ -31,6 +32,7 @@ export default function ActivityItem({
   columns?: "activity" | "home" | "purchases";
   height?: number;
   item: Item;
+  localized?: boolean;
   selected?: boolean;
   stackProps?: ViewProps;
 }) {
@@ -114,28 +116,28 @@ export default function ActivityItem({
           )}
         </View>
       </View>
-      {columns && (
-        <>
-          <Text
-            subHeadline
-            numberOfLines={1}
-            sensitive={columns === "purchases"}
-            className="w-27 text-muted tabular-nums web:split:max-[1400px]:hidden"
-          >
-            {columns === "purchases" ? (local ?? "") : activityKind(item, refund, t)}
-          </Text>
-          <Text
-            subHeadline
-            numberOfLines={1}
-            sensitive={columns === "activity"}
-            className="w-32 text-muted tabular-nums"
-          >
-            {columns === "activity" ? (local ?? "") : formatDay(item.timestamp, language, t, true)}
-          </Text>
-        </>
+      {columns && (columns !== "purchases" || localized) && (
+        <Text
+          subHeadline
+          numberOfLines={1}
+          sensitive={columns === "purchases"}
+          className="w-27 text-muted tabular-nums web:split:max-[1400px]:hidden"
+        >
+          {columns === "purchases" ? (local ?? "") : activityKind(item, refund, t)}
+        </Text>
+      )}
+      {columns && (columns !== "activity" || localized) && (
+        <Text
+          subHeadline
+          numberOfLines={1}
+          sensitive={columns === "activity"}
+          className={cn("text-muted tabular-nums", columns === "activity" ? "w-32" : "w-24")}
+        >
+          {columns === "activity" ? (local ?? "") : formatDay(item.timestamp, language, t, true)}
+        </Text>
       )}
       {problem ? (
-        <Text subHeadline className={cn("text-danger", columns && "w-34.5 text-right")}>
+        <Text subHeadline className={cn("text-danger", columns && "w-31 text-right")}>
           {problem}
         </Text>
       ) : (
@@ -144,7 +146,7 @@ export default function ActivityItem({
             sensitive
             subHeadline
             numberOfLines={1}
-            className={cn("tabular-nums", columns && "w-34.5 text-right", incoming ? "text-link" : "text-foreground")}
+            className={cn("tabular-nums", columns && "w-31 text-right", incoming ? "text-link" : "text-foreground")}
           >
             {`${incoming ? "+" : ""}${usd(Math.abs(item.usdAmount), language)}`}
           </Text>

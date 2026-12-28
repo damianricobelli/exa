@@ -23,6 +23,8 @@ import useDesktop from "../../utils/use-desktop";
 import useStatement from "../../utils/use-statement";
 import useStatements from "../../utils/use-statements";
 import Page from "../desktop/page";
+import Pane from "../desktop/pane";
+import Split, { Sticky } from "../desktop/split";
 import Chip from "../shared/chip";
 import EmptyState from "../shared/empty-state";
 import Header from "../shared/header";
@@ -99,38 +101,124 @@ export default function Statement() {
       }}
     />
   ) : undefined;
+  const selector =
+    maturity !== undefined &&
+    (periods.length <= 3 ? (
+      periods.length > 1 && (
+        <Segments
+          className="mx-5"
+          items={periods.map((item) => ({ key: String(item), label: short(item) }))}
+          value={String(maturity)}
+          onChange={select}
+        />
+      )
+    ) : (
+      <ScrollView
+        horizontal
+        className="grow-0"
+        contentContainerClassName="gap-2 px-5"
+        showsHorizontalScrollIndicator={false}
+      >
+        {periods.map((item) => (
+          <Chip
+            key={item}
+            role="tab"
+            label={short(item)}
+            selected={item === maturity}
+            onPress={() => {
+              select(String(item));
+            }}
+          />
+        ))}
+      </ScrollView>
+    ));
+  const total = maturity !== undefined && (
+    <View className="items-center gap-1 px-5 pt-7 pb-8 web:desktop:px-0 web:desktop:pt-1 web:desktop:pb-3">
+      <Text subHeadline>
+        {paidAt
+          ? t("Paid on {{date}}", { date: short(paidAt) })
+          : debt?.overdue
+            ? t("Overdue since {{date}}", { date: short(maturity) })
+            : t("Due {{date}}", { date: short(maturity) })}
+      </Text>
+      <Text
+        sensitive
+        emphasized
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums"
+      >
+        {usd(paidAt ? paid : debt ? owed : due, language)}
+      </Text>
+    </View>
+  );
+  const list = (
+    <>
+      {cards.map((card) => (
+        <View key={card.id}>
+          {cards.length > 1 && (
+            <Text footnote className="px-5 pt-2 text-muted">
+              {t("Card ending in {{lastFour}}", { lastFour: card.lastFour })}
+            </Text>
+          )}
+          {card.dates.flatMap(({ rows }) =>
+            rows.map((row) => (
+              <Row
+                key={row.id}
+                icon={ShoppingBag}
+                title={row.merchant}
+                subtitle={
+                  row.total > 1
+                    ? t("Installment {{current}} of {{total}}", { current: row.current, total: row.total })
+                    : undefined
+                }
+                sensitive
+                value={usd(row.amount, language)}
+                trailing={null}
+              />
+            )),
+          )}
+        </View>
+      ))}
+      {loan >= 0.01 && <Row icon={HandCoins} title={t("Loan")} sensitive value={usd(loan, language)} trailing={null} />}
+      {payments.map((payment) => {
+        const off = payment.positionAmount > 0 ? (payment.positionAmount - payment.amount) / payment.positionAmount : 0;
+        return (
+          <Row
+            key={payment.id}
+            icon={Check}
+            title={t("Payment")}
+            subtitle={short(payment.timestamp)}
+            sensitive
+            value={`− ${usd(payment.positionAmount, language)}`}
+            detail={
+              off >= 0.0001
+                ? t("{{percent}} OFF", { percent: percent(off) })
+                : off <= -0.0001
+                  ? t("{{percent}} late fee", { percent: percent(-off) })
+                  : undefined
+            }
+            trailing={null}
+          />
+        );
+      })}
+    </>
+  );
+  const payable = debt && (
+    <Button
+      onPress={() => {
+        router.navigate({
+          pathname: "/pay",
+          params: { maturity: String(debt.maturity), chainId: String(debt.chainId) },
+        });
+      }}
+    >
+      <Button.Label>{t("Pay this installment")}</Button.Label>
+    </Button>
+  );
   const content = (
     <>
-      {maturity !== undefined &&
-        (periods.length <= 3 ? (
-          periods.length > 1 && (
-            <Segments
-              className="mx-5"
-              items={periods.map((item) => ({ key: String(item), label: short(item) }))}
-              value={String(maturity)}
-              onChange={select}
-            />
-          )
-        ) : (
-          <ScrollView
-            horizontal
-            className="grow-0"
-            contentContainerClassName="gap-2 px-5"
-            showsHorizontalScrollIndicator={false}
-          >
-            {periods.map((item) => (
-              <Chip
-                key={item}
-                role="tab"
-                label={short(item)}
-                selected={item === maturity}
-                onPress={() => {
-                  select(String(item));
-                }}
-              />
-            ))}
-          </ScrollView>
-        ))}
+      {selector}
       {isLoading ? (
         <View>
           <View className="items-center gap-3 py-8">
@@ -157,89 +245,9 @@ export default function Statement() {
         <EmptyState icon={CalendarCheck} title={t("No statement for this period")} />
       ) : (
         <>
-          <View className="items-center gap-1 px-5 pt-7 pb-8">
-            <Text subHeadline>
-              {paidAt
-                ? t("Paid on {{date}}", { date: short(paidAt) })
-                : debt?.overdue
-                  ? t("Overdue since {{date}}", { date: short(maturity) })
-                  : t("Due {{date}}", { date: short(maturity) })}
-            </Text>
-            <Text
-              sensitive
-              emphasized
-              adjustsFontSizeToFit
-              numberOfLines={1}
-              className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums"
-            >
-              {usd(paidAt ? paid : debt ? owed : due, language)}
-            </Text>
-          </View>
-          {cards.map((card) => (
-            <View key={card.id}>
-              {cards.length > 1 && (
-                <Text footnote className="px-5 pt-2 text-muted">
-                  {t("Card ending in {{lastFour}}", { lastFour: card.lastFour })}
-                </Text>
-              )}
-              {card.dates.flatMap(({ rows }) =>
-                rows.map((row) => (
-                  <Row
-                    key={row.id}
-                    icon={ShoppingBag}
-                    title={row.merchant}
-                    subtitle={
-                      row.total > 1
-                        ? t("Installment {{current}} of {{total}}", { current: row.current, total: row.total })
-                        : undefined
-                    }
-                    sensitive
-                    value={usd(row.amount, language)}
-                    trailing={null}
-                  />
-                )),
-              )}
-            </View>
-          ))}
-          {loan >= 0.01 && (
-            <Row icon={HandCoins} title={t("Loan")} sensitive value={usd(loan, language)} trailing={null} />
-          )}
-          {payments.map((payment) => {
-            const off =
-              payment.positionAmount > 0 ? (payment.positionAmount - payment.amount) / payment.positionAmount : 0;
-            return (
-              <Row
-                key={payment.id}
-                icon={Check}
-                title={t("Payment")}
-                subtitle={short(payment.timestamp)}
-                sensitive
-                value={`− ${usd(payment.positionAmount, language)}`}
-                detail={
-                  off >= 0.0001
-                    ? t("{{percent}} OFF", { percent: percent(off) })
-                    : off <= -0.0001
-                      ? t("{{percent}} late fee", { percent: percent(-off) })
-                      : undefined
-                }
-                trailing={null}
-              />
-            );
-          })}
-          {debt && (
-            <View className="px-5 pt-5">
-              <Button
-                onPress={() => {
-                  router.navigate({
-                    pathname: "/pay",
-                    params: { maturity: String(debt.maturity), chainId: String(debt.chainId) },
-                  });
-                }}
-              >
-                <Button.Label>{t("Pay this installment")}</Button.Label>
-              </Button>
-            </View>
-          )}
+          {total}
+          {list}
+          {payable && <View className="px-5 pt-5">{payable}</View>}
         </>
       )}
     </>
@@ -258,7 +266,25 @@ export default function Statement() {
   if (desktop) {
     return (
       <Page title={t("Statement")} trailing={share} onBack={leave}>
-        <View className="max-w-190">{content}</View>
+        {ready ? (
+          <Split
+            aside={
+              <Sticky>
+                <Pane>
+                  {total}
+                  {payable}
+                </Pane>
+              </Sticky>
+            }
+          >
+            <View className="gap-5">
+              {selector}
+              <View>{list}</View>
+            </View>
+          </Split>
+        ) : (
+          content
+        )}
         {sheet}
       </Page>
     );

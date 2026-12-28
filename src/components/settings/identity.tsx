@@ -135,6 +135,7 @@ function Support({ message }: { message: string }) {
   return (
     <Button
       variant="secondary"
+      className="web:desktop:self-center"
       onPress={() => {
         newMessage(message).catch(reportError);
       }}

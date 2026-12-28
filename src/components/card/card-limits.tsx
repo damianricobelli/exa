@@ -43,7 +43,7 @@ export default function CardLimits({
           )}
         </View>
         <View className="h-1.5 overflow-hidden rounded-full bg-surface-secondary">
-          {!!limit && (
+          {!!limit && spent > 0 && (
             <View
               className={cn("h-full min-w-3.5 rounded-full", spent / limit >= 0.9 ? "bg-warning" : "bg-accent")}
               style={{ width: `${Math.max(0, Math.min(100, (spent / limit) * 100))}%` }}
