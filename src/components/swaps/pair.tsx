@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, useWindowDimensions, View } from "react-native";
 
 import { ArrowUpDown } from "../../generated/icons/arrow-up-down";
 import { ChevronDown } from "../../generated/icons/chevron-down";
@@ -92,9 +92,14 @@ function Side({
   value: string;
 }) {
   const { t } = useTranslation();
+  const { height } = useWindowDimensions();
   const size = value.length > 9 ? Math.max(18, Math.min(26, Math.floor(260 / value.length))) : 34;
   return (
-    <View role="group" aria-label={label} className="h-29 flex-row items-center gap-3 p-5">
+    <View
+      role="group"
+      aria-label={label}
+      className={cn("h-29 flex-row items-center gap-3 p-5", Platform.OS !== "web" && height < 700 && "h-23 py-2")}
+    >
       <View className="flex-1 gap-0.5">
         <Text footnote className="text-muted" numberOfLines={1}>
           {label}
@@ -122,6 +127,7 @@ function Side({
         <Pressable
           role="button"
           aria-label={t("Select token")}
+          accessibilityValue={Platform.OS === "web" ? undefined : { text: token.symbol }}
           className="h-11 flex-row items-center gap-2 rounded-full bg-background pr-3 pl-2 active:bg-surface-secondary"
           onPress={onSelect}
         >
