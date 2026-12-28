@@ -375,6 +375,50 @@ export default function lifi(chains: readonly Chain[]) {
         transactionRequest: { from: fromAddress, to: swapperAddress, chainId: fromChain, data, value: "0x0" },
       });
     })
+    .get("/v1/analytics/transfers", async (c) => {
+      const wallet = c.req.query("wallet")?.toLowerCase();
+      const transfers = await Promise.all(
+        chains.map(async (source) => {
+          const listed = await listTokens(source.id);
+          const swaps = await client(source.id).getContractEvents({
+            address: swapperAddress,
+            abi: mockSwapperAbi,
+            eventName: "LiFiGenericSwapCompleted",
+            fromBlock: 0n,
+            strict: true,
+          });
+          return Promise.all(
+            swaps
+              .filter(({ args }) => args.receiver.toLowerCase() === wallet)
+              .map(async ({ args, blockNumber, transactionHash }) => {
+                const { timestamp } = await client(source.id).getBlock({ blockNumber });
+                const side = (address: string, amount: bigint) => {
+                  const token = listed.find((item) => item.address.toLowerCase() === address.toLowerCase());
+                  return {
+                    amount: String(amount),
+                    amountUSD:
+                      token && (Number(formatUnits(amount, token.decimals)) * Number(token.priceUSD)).toFixed(2),
+                    chainId: source.id,
+                    timestamp: Number(timestamp),
+                    token,
+                    txHash: transactionHash,
+                  };
+                };
+                return {
+                  transactionId: args.transactionId,
+                  status: "DONE",
+                  tool: tool.key,
+                  sending: side(args.fromAssetId, args.fromAmount),
+                  receiving: side(args.toAssetId, args.toAmount),
+                  fromAddress: wallet,
+                  toAddress: args.receiver,
+                };
+              }),
+          );
+        }),
+      );
+      return c.json({ transfers: transfers.flat() });
+    })
     .get("/v1/status", async (c) => {
       const txHash = c.req.query("txHash") as Hash;
       const ids = c.req.query("fromChain") ? [Number(c.req.query("fromChain"))] : chains.map(({ id }) => id);
