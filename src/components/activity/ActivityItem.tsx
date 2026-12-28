@@ -12,7 +12,7 @@ import { activityTitle, localAmount } from "./ActivitySheet";
 import payState from "./payState";
 import cn from "../../utils/cn";
 import formatDay from "../../utils/formatDay";
-import isProcessing from "../../utils/isProcessing";
+import { useProcessing } from "../../utils/isProcessing";
 import overcharge from "../../utils/overcharge";
 import usd from "../../utils/usd";
 import useRecipients from "../../utils/useRecipients";
@@ -38,8 +38,9 @@ export default function ActivityItem({
   const declined = (item.type === "panda" && item.status === "declined") || pay === "failed";
   const refundFailed = pay === "refundFailed";
   const payout = item.type === "sent" ? item.offramp?.status : undefined;
+  const recent = useProcessing(item.type === "panda" && !declined && country === "US" ? item.timestamp : undefined);
   const processing =
-    (item.type === "panda" && !declined && country === "US" && isProcessing(item.timestamp)) ||
+    recent ||
     pay === "processing" ||
     pay === "refunding" ||
     (!!payout && payout !== "CANCELLED" && payout !== "COMPLETED");

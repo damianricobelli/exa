@@ -5,10 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import InfoAlert from "./InfoAlert";
 import { Hourglass } from "../../generated/icons/Hourglass";
-import { selectBalance } from "../../utils/isProcessing";
+import { useProcessingBalance } from "../../utils/isProcessing";
 import usd from "../../utils/usd";
-
-import type { ActivityItem } from "../../utils/queryClient";
 
 export default function ProcessingBalanceBanner() {
   const {
@@ -16,11 +14,7 @@ export default function ProcessingBalanceBanner() {
     i18n: { language },
   } = useTranslation();
   const { data: country } = useQuery({ queryKey: ["user", "country"] });
-  const { data: processingBalance } = useQuery<ActivityItem[], Error, number>({
-    queryKey: ["activity"],
-    enabled: country === "US",
-    select: selectBalance,
-  });
+  const processingBalance = useProcessingBalance(country === "US");
   if (country !== "US" || !processingBalance) return null;
   return (
     <InfoAlert

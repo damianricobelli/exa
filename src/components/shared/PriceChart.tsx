@@ -17,13 +17,14 @@ import TextButton from "./TextButton";
 import { ChartLine } from "../../generated/icons/ChartLine";
 import date from "../../i18n/date";
 import cn from "../../utils/cn";
-import { isStock, marketOpen, statsOptions } from "../../utils/lifi";
+import { isStock, statsOptions } from "../../utils/lifi";
 import { useFeed, useHistory } from "../../utils/prices";
 import reportError from "../../utils/reportError";
 import formatUsd, { dollar } from "../../utils/usd";
 import useAllowlists from "../../utils/useAllowlists";
 import useColor from "../../utils/useColor";
 import useDesktop from "../../utils/useDesktop";
+import useMarketOpen from "../../utils/useMarketOpen";
 
 export default function PriceChart({
   token,
@@ -44,6 +45,7 @@ export default function PriceChart({
   const desktop = useDesktop();
   const height = desktop ? heights.desktop : heights.mobile;
   const allowlists = useAllowlists();
+  const open = useMarketOpen();
   const [picked, setPicked] = useState<keyof typeof periods>();
   const range = picked ?? "1W";
   const [width, setWidth] = useState(0);
@@ -59,7 +61,7 @@ export default function PriceChart({
   const invertible = !!useFeed(token, true);
   const inverse = invertible && flipped;
   const { data, isError, isPlaceholderData, refetch } = useHistory(token, range, { inverse: invertible });
-  const closed = !!useFeed(token) && isStock(allowlists, token) && !marketOpen();
+  const closed = !!useFeed(token) && isStock(allowlists, token) && !open;
   const { data: onchain } = useQuery({
     ...statsOptions(token.chainId, token.address),
     enabled: closed,

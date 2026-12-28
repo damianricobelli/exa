@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { ArrowUpDown } from "../../generated/icons/ArrowUpDown";
 import { ChevronRight } from "../../generated/icons/ChevronRight";
-import { selectBalance } from "../../utils/isProcessing";
+import { useProcessingBalance } from "../../utils/isProcessing";
 import queryClient from "../../utils/queryClient";
 import reportError from "../../utils/reportError";
 import usd from "../../utils/usd";
@@ -39,11 +39,7 @@ export default function Balance({
   } = useTranslation();
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
   const { data: country } = useQuery({ queryKey: ["user", "country"] });
-  const { data: processing } = useQuery<ActivityItem[], Error, number>({
-    queryKey: ["activity"],
-    enabled: country === "US",
-    select: selectBalance,
-  });
+  const processing = useProcessingBalance(country === "US");
   const { currency, rate } = useLocalCurrency();
   const { data: local } = useQuery<boolean>({ queryKey: ["settings", "local-balance"] });
   const converted = !!local && !!currency && !!rate;

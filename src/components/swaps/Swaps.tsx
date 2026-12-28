@@ -50,7 +50,6 @@ import {
   isStock,
   lifiChainsOptions,
   lifiTokensOptions,
-  marketOpen,
   marketTokens,
   quoteValidity,
   restrictedCountries,
@@ -75,6 +74,7 @@ import useDesktop from "../../utils/useDesktop";
 import useDraft from "../../utils/useDraft";
 import useKYC from "../../utils/useKYC";
 import useMarkets from "../../utils/useMarkets";
+import useMarketOpen from "../../utils/useMarketOpen";
 import usePortfolio, { type ProtocolAsset } from "../../utils/usePortfolio";
 import useReserve from "../../utils/useReserve";
 import useSend from "../../utils/useSend";
@@ -173,6 +173,7 @@ export default function Swaps() {
   const allowlists = useAllowlists();
   const {
     data: lifiTokens,
+  const open = useMarketOpen();
     error: tokensError,
     errorUpdateCount: tokensErrors,
     isLoading: isTokensLoading,
@@ -1343,7 +1344,7 @@ export default function Swaps() {
           </View>
         )}
         <MarketClosedBanner
-          open={[fromToken, toToken].some((side) => !!side && isStock(allowlists, side.token)) && !marketOpen()}
+          open={[fromToken, toToken].some((side) => !!side && isStock(allowlists, side.token)) && !open}
         />
       </>
     );

@@ -19,7 +19,7 @@ import cn from "../../utils/cn";
 import countryName from "../../utils/countries";
 import formatMoment from "../../utils/formatMoment";
 import { present } from "../../utils/intercom";
-import isProcessing from "../../utils/isProcessing";
+import { useProcessing } from "../../utils/isProcessing";
 import openBrowser from "../../utils/openBrowser";
 import overcharge from "../../utils/overcharge";
 import queryClient, { type ActivityItem } from "../../utils/queryClient";
@@ -126,7 +126,7 @@ function Purchase({ item }: { item: Extract<ActivityItem, { type: "card" | "pand
   const { data: country } = useQuery({ queryKey: ["user", "country"] });
   const declined = item.type === "panda" && item.status === "declined";
   const refund = item.usdAmount < 0;
-  const processing = !declined && country === "US" && isProcessing(item.timestamp);
+  const processing = useProcessing(!declined && country === "US" ? item.timestamp : undefined);
   const [operation] = item.type === "panda" ? item.operations : [item];
   const { currency } = item;
   const local = !!currency && !["USD", "USDC"].includes(currency);

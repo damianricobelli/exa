@@ -24,7 +24,6 @@ import {
   isSendable,
   isStock,
   lifiTokensOptions,
-  marketOpen,
   statsOptions,
   stockAbi,
   swappable,
@@ -38,6 +37,7 @@ import useAllowlists from "../../utils/useAllowlists";
 import useDeposits, { useNetworkMarkets } from "../../utils/useDeposits";
 import useInsets from "../../utils/useInsets";
 import usePortfolio, { valueOf } from "../../utils/usePortfolio";
+import useMarketOpen from "../../utils/useMarketOpen";
 import exaConfig from "../../utils/wagmi/exa";
 import { assetTitle } from "../home/AssetRow";
 import Action from "../shared/Action";
@@ -122,6 +122,7 @@ export function AssetDetail({
   const { data: deposits } = useDeposits();
   const { allAssets, markets, externalAssets, crossChainAssets, isExternal, isBalancesPending } = usePortfolio({
     deposits,
+  const open = useMarketOpen();
   });
   const { data: country } = useQuery<string>({ queryKey: ["user", "country"] });
   const { data: advanced } = useQuery<boolean>({ queryKey: ["settings", "advanced-mode"] });
@@ -377,7 +378,7 @@ export function AssetDetail({
           )}
         </View>
       )}
-      {stock && !marketOpen() && (
+      {stock && !open && (
         <View className={gap}>
           <MarketClosedBanner open />
         </View>
