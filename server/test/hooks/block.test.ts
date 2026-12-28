@@ -761,6 +761,38 @@ describe("proposal", () => {
 
     afterEach(() => vi.useRealTimers());
 
+    it("retries a withdraw when the network fails instead of canceling it", async () => {
+      const down = getContractError(new HttpRequestError({ url: "http://localhost" }), {
+        abi: exaPluginAbi,
+        address: bobAccount,
+        functionName: "executeProposal",
+        args: [proposals[0]?.args.nonce ?? 0n],
+      });
+      vi.spyOn(publicClient, "estimateContractGas").mockRejectedValueOnce(down);
+      const executed = waitForSuccessfulProposalExecutions(proposals.map(({ args }) => args.nonce));
+
+      await appClient.index.$post({
+        ...withdrawProposal,
+        json: {
+          ...withdrawProposal.json,
+          event: {
+            ...withdrawProposal.json.event,
+            data: {
+              ...withdrawProposal.json.event.data,
+              block: {
+                ...withdrawProposal.json.event.data.block,
+                logs: proposals.map(({ address, data, topics }) => ({ topics, data, account: { address } })),
+              },
+            },
+          },
+        },
+      });
+      await executed;
+      for (const { args } of proposals) await drained(bobAccount, args.nonce);
+
+      expect(captureException).toHaveBeenCalledWith(down, expect.objectContaining({ level: "error" }));
+    });
+
     it("execute withdraws", async () => {
       const published = await listen(bobAccount);
       const setUser = await spyScopeSetUser();
@@ -1566,6 +1598,8 @@ describe("proposal", () => {
         ],
       ]);
       expect(sendPushNotificationMock).not.toHaveBeenCalled();
+      await drained(bobAccount, proposal.args.nonce);
+      expect(sendRawTransaction).toHaveBeenCalledOnce();
     });
 
     it("records the mined hash of a repriced cash-out", async () => {
@@ -2401,11 +2435,11 @@ describe("proposal", () => {
       );
 
       expect(sendPushNotificationMock).not.toHaveBeenCalled();
-      expect(
-        sends.mock.calls
-          .filter(([, call]) => call.functionName === "executeProposal" && isAddressEqual(call.address, bobAccount))
-          .map(([, call]) => call.args?.[0]),
-      ).toStrictEqual([proposal.args.nonce, proposal.args.nonce, later.args.nonce]);
+      const executions = sends.mock.calls
+        .filter(([, call]) => call.functionName === "executeProposal" && isAddressEqual(call.address, bobAccount))
+        .map(([, call]) => call.args?.[0]);
+      expect(executions.slice(0, 2)).toStrictEqual([proposal.args.nonce, proposal.args.nonce]);
+      expect(executions.filter((nonce) => nonce === later.args.nonce)).toHaveLength(1);
       expect(
         reads.mock.calls.filter(
           ([{ args, functionName }]) => functionName === "pendingProposals" && args?.[0] === bobAccount,
@@ -3404,6 +3438,7 @@ describe("proposal", () => {
         expect.objectContaining({ message: "test" }),
         expect.objectContaining({ level: "error", fingerprint: ["{{ default }}", "unknown"] }),
       );
+      await drained(bobAccount, proposal.args.nonce);
     });
 
     it("fingerprints unknown signatures", async () => {

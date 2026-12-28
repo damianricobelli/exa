@@ -25,6 +25,7 @@ import * as v from "valibot";
 import {
   BaseError,
   ContractFunctionExecutionError,
+  ContractFunctionRevertedError,
   ContractFunctionZeroDataError,
   decodeEventLog,
   DecodeLogDataMismatch,
@@ -1509,7 +1510,7 @@ export default function hook({
               }
               default:
                 parent.setStatus({ code: SPAN_STATUS_ERROR, message: "proposal_failed" });
-                if (error instanceof ContractFunctionExecutionError) {
+                if (error instanceof ContractFunctionExecutionError && reverted(error)) {
                   const skipped = await skipNonce()
                     .then((receipt) => (receipt ? ("skipped" as const) : ("consumed" as const)))
                     .catch((nonceError: unknown) => {
@@ -1538,6 +1539,12 @@ export default function hook({
                     fingerprint: revertFingerprint(error),
                   });
                 }
+                await scheduleProposal({
+                  ...proposal,
+                  retryCount: retryCount + 1,
+                  unlock: BigInt(Math.floor(Date.now() / 1000) + Math.min(5 * 2 ** retryCount, 600)),
+                });
+                return redis.zrem("proposals", message);
             }
           }),
         );
@@ -1697,6 +1704,17 @@ const isTerminalWithdrawReason = (reason: string) =>
   reason === "RuntimeValidationFunctionMissing(0x3ccfd60b)" ||
   (reason.startsWith("PreExecHookReverted(") &&
     reason.endsWith(`,${encodeErrorResult({ errorName: "NoProposal", abi: proposalManagerAbi })})`));
+
+function reverted(error: BaseError) {
+  return (
+    error.walk(
+      (cause) =>
+        cause instanceof ContractFunctionRevertedError ||
+        cause instanceof ContractFunctionZeroDataError ||
+        cause instanceof ExecutionRevertedError,
+    ) !== null
+  );
+}
 
 function unlessReverted(error: unknown) {
   if (
