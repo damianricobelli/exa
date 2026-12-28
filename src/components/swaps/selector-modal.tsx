@@ -26,6 +26,7 @@ import SearchInput from "../shared/search-input";
 import SheetHeader from "../shared/sheet-header";
 import Skeleton from "../shared/skeleton";
 import Text from "../shared/text";
+import TextButton from "../shared/text-button";
 
 import type { Token } from "@lifi/sdk";
 
@@ -276,6 +277,16 @@ export default function TokenSelectModal({
                       <Text subHeadline className="text-muted">
                         {searchQuery ? t("No tokens found") : t("No tokens available")}
                       </Text>
+                      {!!searchQuery && (
+                        <TextButton
+                          footnote
+                          onPress={() => {
+                            setSearchQuery("");
+                          }}
+                        >
+                          {t("Clear search")}
+                        </TextButton>
+                      )}
                     </View>
                   )}
                 />
