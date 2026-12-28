@@ -606,7 +606,7 @@ async function register(hints?: string[]) {
       : await Promise.resolve({
           ...options,
           ...(hints && { hints }),
-          extensions: options.extensions as Record<string, unknown> | undefined,
+          extensions: Platform.OS === "web" ? undefined : (options.extensions as Record<string, unknown> | undefined),
         })
           .then((request) =>
             settled(() => create(request), "Passkey Create", options.timeout).catch((error: unknown) => {

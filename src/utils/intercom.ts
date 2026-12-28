@@ -28,7 +28,12 @@ export const { login, loginUnidentified, logout, newMessage, present, presentArt
               } else {
                 queryClient.removeQueries({ queryKey: ["intercom"] });
                 if (window.Intercom && session) shutdown();
-                (window.Intercom ? boot : Intercom)({ app_id: appId, user_id: userId, intercom_user_jwt: token });
+                (window.Intercom ? boot : Intercom)({
+                  app_id: appId,
+                  user_id: userId,
+                  intercom_user_jwt: token,
+                  hide_default_launcher: true,
+                });
               }
               queryClient.setQueryData<Session>(["intercom"], { expires, token, userId });
               return Promise.resolve(true);
@@ -40,7 +45,7 @@ export const { login, loginUnidentified, logout, newMessage, present, presentArt
           loginUnidentified: () => {
             if (!appId) return Promise.resolve(false);
             if (queryClient.getQueryData(["intercom"])) return Promise.resolve(true);
-            (window.Intercom ? boot : Intercom)({ app_id: appId });
+            (window.Intercom ? boot : Intercom)({ app_id: appId, hide_default_launcher: true });
             return Promise.resolve(true);
           },
           logout: () => {
