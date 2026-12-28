@@ -55,7 +55,7 @@ export default function SwapDetails({
         />
       )}
       <Term
-        label={t("Max slippage")}
+        label={t("Max price change")}
         value={(Number(slippage) / 1000).toLocaleString(language, { style: "percent", maximumFractionDigits: 2 })}
       />
       <Term label={t("Swap via")} value={exchange} />

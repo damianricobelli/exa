@@ -366,8 +366,8 @@ const pixKeyLabels: Record<PixKeyType, ParseKeys> = {
 };
 
 const errorMessages: Partial<Record<ErrorCode, ParseKeys>> = {
-  "not approved": "Your KYC isn't approved for this currency",
-  "not started": "Bridge setup incomplete",
+  "not approved": "Your identity isn't approved for this currency yet",
+  "not started": "You still need to finish opening your account in this currency",
   "no credential": "Session expired, please log in again",
   "external account already exists": "This bank account is already on your list",
   "transfer not found": "This contact needs to be recreated before you can send",

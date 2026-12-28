@@ -759,7 +759,7 @@ export default function Bridge() {
           refetchQuote().catch(reportError);
           return false;
         }
-        setBridgeStatus(t("Submitting bridge transaction..."));
+        setBridgeStatus(isSwap ? t("Swapping") : t("Moving to {{network}}…", { network: destinationNetwork }));
         const calls = routeCalls(from, requiresApproval ? (currentAllowance ?? 0n) : maxUint256);
         const forceAtomic = is(object({ atomic: object({ status: literal("supported") }) }), sourceCapabilities);
         const sent = await startSpan({ name: "wallet.send", op: "wallet.send", parentSpan: root }, () =>
@@ -770,7 +770,10 @@ export default function Bridge() {
                 calls,
                 capabilities: {
                   spend: from.spend,
-                  retry: () => setBridgeStatus(t("Retrying bridge transaction...")),
+                  retry: () => {
+                    if (!isSwap)
+                      setBridgeStatus(t("Retrying the move to {{network}}…", { network: destinationNetwork }));
+                  },
                 },
               })
             : sendOwnerCalls({
@@ -807,7 +810,7 @@ export default function Bridge() {
           throw new Error("failed to submit bridge transaction");
         }
         if (hash && tracked) track(account, { ...tracked, id: hash }, { replaces: bundle, submission });
-        setBridgeStatus(t("Bridge transaction submitted"));
+        setBridgeStatus(isSwap ? t("Swap transaction submitted") : t("Move submitted"));
       } finally {
         const keep = !isExaSender && expired && mountedRef.current;
         sourceKeptRef.current = keep;
@@ -833,9 +836,7 @@ export default function Bridge() {
         return;
       }
       traceRef.current?.setStatus({ code: 1 }).end();
-      toast.success(
-        bridgePreview?.operation === "swap" ? t("Swap transaction submitted") : t("Bridge transaction submitted"),
-      );
+      toast.success(bridgePreview?.operation === "swap" ? t("Swap transaction submitted") : t("Move submitted"));
       const accounts = senderAddress ? [senderAddress] : [];
       if (account && account.toLowerCase() !== senderAddress?.toLowerCase()) accounts.push(account);
       Promise.all(
@@ -856,7 +857,7 @@ export default function Bridge() {
       toast.error(
         bridgePreview?.operation === "swap"
           ? t("Swap failed. Please try again.")
-          : t("Bridge failed. Please try again."),
+          : t("We couldn't move the money to {{network}}. Please try again.", { network: destinationNetwork }),
       );
     },
     onSettled: () => {
@@ -1019,7 +1020,7 @@ export default function Bridge() {
     insufficientBalance && !isCapabilitiesLoading
       ? feeMessage
       : !isTransfer && !isSourcesPending && assetGroups.length > 0 && destinationTokens.length === 0
-        ? t("Something went wrong. Please try again.")
+        ? t("We couldn't get a quote. Please try again.")
         : ready
           ? bridgeQuoteError
             ? t("We can't get a quote for this amount right now.")
