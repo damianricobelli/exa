@@ -151,7 +151,7 @@ export default function Help() {
         {empty}
         {center}
       </ScrollView>
-      <Footer>{support}</Footer>
+      <Footer fade>{support}</Footer>
       <TopicSheet
         open={open}
         topic={selected}
