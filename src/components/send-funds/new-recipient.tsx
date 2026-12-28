@@ -271,7 +271,7 @@ export default function NewRecipient() {
       />
       <ScrollView
         className="flex-1"
-        contentContainerClassName="gap-5 px-5 pt-6 pb-4"
+        contentContainerClassName="gap-5 px-5 pt-6 pb-8"
         contentInset={{ bottom: 12 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -319,7 +319,7 @@ export default function NewRecipient() {
           {t("Use the name exactly as the bank has it. If it doesn't match, the bank can reject the transfer.")}
         </Text>
       </ScrollView>
-      <Footer>
+      <Footer fade>
         <Button
           disabled={!canContinue}
           loading={createMutation.isPending}

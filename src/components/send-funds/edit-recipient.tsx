@@ -157,7 +157,7 @@ export default function EditRecipient() {
       />
       <ScrollView
         className="flex-1"
-        contentContainerClassName="gap-8 px-5 pt-4 pb-4"
+        contentContainerClassName="gap-8 px-5 pt-4 pb-8"
         contentInset={{ bottom: 12 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -207,7 +207,7 @@ export default function EditRecipient() {
           </View>
         ))}
       </ScrollView>
-      <Footer>
+      <Footer fade>
         <Button
           disabled={!canContinue}
           loading={updateMutation.isPending}
