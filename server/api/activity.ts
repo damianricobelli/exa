@@ -957,7 +957,7 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
           owed: Number(position + (position * penaltyRate * late) / WAD) / 1e6,
           timeZone,
         };
-        return c.body(new Uint8Array(await renderToBuffer(Statement(statement))), 200, {
+        return c.body(new Uint8Array(await statements.runExclusive(() => renderToBuffer(Statement(statement)))), 200, {
           "content-type": "application/pdf",
         });
       }
@@ -1137,6 +1137,8 @@ const Activity = array(
 );
 
 const Attempts = object({ bodies: array(looseObject({ chainId: optional(number()), id: optional(string()) })) });
+
+const statements = new Semaphore(2);
 
 function retried(hashes: string[], payload: unknown) {
   const parsed = safeParse(Attempts, payload);

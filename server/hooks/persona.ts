@@ -564,6 +564,8 @@ export default function hook({
             tenant: tenant(credential.salt),
           },
         });
+        const issuing = `card:issuing:${referenceId}`;
+        if (!(await redis.set(issuing, "1", "EX", 60, "NX"))) return c.json({ code: "processing" }, 409);
         try {
           if (credential.cards.length > 0) return c.json({ code: "already created" }, 200);
           const application = await panda.getCompanyApplication(referenceId);
@@ -652,6 +654,7 @@ export default function hook({
             throw error;
           }
         } finally {
+          await redis.del(issuing);
           emit(redis, account, "kyc");
         }
       }

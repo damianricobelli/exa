@@ -2035,6 +2035,19 @@ describe("business representative", () => {
     );
   });
 
+  it("asks persona to retry while another approval is issuing the card", async () => {
+    await redis.set(`card:issuing:${referenceId}`, "1");
+
+    const response = await appClient.index.$post({
+      header: { "persona-signature": "t=1,v1=sha256" },
+      json: representativePayload({ referenceId, status: "approved", weeklyCardLimit: 2000 }),
+    });
+    await redis.del(`card:issuing:${referenceId}`);
+
+    expect(response.status).toBe(409);
+    expect(panda.createCard).not.toHaveBeenCalled();
+  });
+
   it("ignores the representative inquiry of a personal credential", async () => {
     const personalId = "hook-representative-personal";
     await database.insert(credentials).values([
