@@ -515,6 +515,7 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
                           quote: offramp.quote,
                           destination: offramp.destination ?? offramp.to,
                           name: offramp.holder?.name,
+                          rail: offramp.rail,
                           rejected: is(Rejection, offramp.rejected) ? offramp.rejected : undefined,
                           ...(offramp.support !== undefined && { support: true }),
                         },
@@ -1033,6 +1034,7 @@ const OfframpActivity = object({
   destination: optional(string()),
   to: optional(string()),
   holder: optional(object({ name: optional(string()) })),
+  rail: optional(string()),
   rejected: optional(string()),
   support: optional(string()),
 });

@@ -233,7 +233,11 @@ export default function hook({
           event_type: literal("transfer.updated.status_transitioned"),
           event_object: object({
             currency: picklist(bridgeCurrencies),
-            destination: object({ currency: string(), external_account_id: nullish(string()) }),
+            destination: object({
+              currency: string(),
+              external_account_id: nullish(string()),
+              payment_rail: nullish(string()),
+            }),
             id: string(),
             on_behalf_of: string(),
             receipt: optional(
@@ -248,6 +252,7 @@ export default function hook({
               "canceled",
               "funds_received",
               "in_review",
+              "missing_return_policy",
               "payment_processed",
               "payment_submitted",
               "refund_failed",
@@ -584,7 +589,17 @@ export default function hook({
           const status =
             state === "payment_processed"
               ? "COMPLETED"
-              : (["canceled", "refunded", "returned", "undeliverable"] as string[]).includes(state)
+              : (
+                    [
+                      "canceled",
+                      "missing_return_policy",
+                      "refund_failed",
+                      "refund_in_flight",
+                      "refunded",
+                      "returned",
+                      "undeliverable",
+                    ] as string[]
+                  ).includes(state)
                 ? "CANCELLED"
                 : "ACTIVE";
           const paid = safeParse(Amount, receipt?.final_amount);
@@ -594,14 +609,23 @@ export default function hook({
               contexts: { offramp: { id, provider: "bridge" } },
             });
           }
+          const stuck = state === "missing_return_policy" || state === "refund_failed";
+          if (stuck) {
+            captureException(new Error("bridge refund stuck"), {
+              level: "error",
+              contexts: { offramp: { id, provider: "bridge", state } },
+            });
+          }
           const record = {
             type: "offramp",
             provider: "bridge",
             status,
             currency: destination.currency.toUpperCase(),
+            ...(destination.payment_rail && { rail: destination.payment_rail }),
+            ...(stuck && { support: state }),
             ...(status === "COMPLETED" && paid.success && { amount: Number(paid.output) }),
           };
-          const merged = sql`${status === "COMPLETED" && !paid.success ? transactions.payload : sql`(${transactions.payload} - 'amount')`} || ${JSON.stringify(record)}::jsonb`;
+          const merged = sql`${status === "COMPLETED" && !paid.success ? transactions.payload : sql`(${transactions.payload} - 'amount' - 'support')`} || ${JSON.stringify(record)}::jsonb`;
           const ordered = sql`(${transactions.payload}->>'status' = 'ACTIVE' OR ${status} = 'CANCELLED' OR (${status} = 'COMPLETED' AND ${transactions.payload}->>'status' <> 'CANCELLED'))`;
           const deposit = safeParse(Hash, receipt?.source_tx_hash);
           if (deposit.success || (status !== "ACTIVE" && (receipt || state !== "canceled"))) {
@@ -637,6 +661,19 @@ export default function hook({
                     `https://exact.ly/bridge-transfer/${payload.event_object.id}/funds_received`,
                     v5.URL,
                   ),
+                  topic: `bridge-transfer/${payload.event_object.id}`,
+                })
+                .catch((error: unknown) => captureException(error, { level: "error" }));
+              return c.json({ code: "ok" }, 200);
+            case "refunded":
+            case "returned":
+            case "undeliverable":
+              onesignal
+                .sendPushNotification({
+                  userId: account,
+                  headings: t("Transfer returned"),
+                  contents: t("The bank couldn't be paid. You can follow it in your activity."),
+                  idempotencyKey: v5(`https://exact.ly/bridge-transfer/${payload.event_object.id}/returned`, v5.URL),
                   topic: `bridge-transfer/${payload.event_object.id}`,
                 })
                 .catch((error: unknown) => captureException(error, { level: "error" }));

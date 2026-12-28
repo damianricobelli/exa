@@ -73,5 +73,7 @@
   "Confirm with your passkey to send {{amount}} to {{recipient}}": "Confirma con tu passkey para enviar {{amount}} a {{recipient}}",
   "Deposit returned": "Depósito devuelto",
   "{{amount}} {{asset}} went back to the account they came from": "{{amount}} {{asset}} volvieron a la cuenta de origen",
-  "The money went back to the account it came from": "El dinero volvió a la cuenta de origen"
+  "The money went back to the account it came from": "El dinero volvió a la cuenta de origen",
+  "Transfer returned": "Transferencia devuelta",
+  "The bank couldn't be paid. You can follow it in your activity.": "No se pudo pagar al banco. Puedes seguirla en tu actividad."
 }

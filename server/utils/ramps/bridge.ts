@@ -426,6 +426,7 @@ export default function bridge(key: string, url: string) {
       {
         on_behalf_of: customerId,
         client_reference_id: account,
+        return_instructions: { address: parse(Address, account) },
         source: { currency: "usdc", payment_rail: supportedChain },
         destination: {
           currency: currencyToBridge[currency],
@@ -2820,6 +2821,7 @@ const CreateTransfer = object({
     from_address: optional(Address),
     bridge_wallet_id: optional(string()),
   }),
+  return_instructions: optional(object({ address: Address })),
   destination: object({
     currency: picklist(transferCurrencies),
     payment_rail: picklist(transferPaymentRails),

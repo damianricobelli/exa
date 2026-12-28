@@ -1549,7 +1549,7 @@ describe("bridge hook", () => {
       await expect(recorded("tr_withdraw")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "ACTIVE", currency: "USD" },
+        payload: { type: "offramp", provider: "bridge", status: "ACTIVE", currency: "USD", rail: "ach" },
       });
 
       await deliver("tr_withdraw", "payment_processed", {
@@ -1560,7 +1560,14 @@ describe("bridge hook", () => {
       await expect(recorded("tr_withdraw")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "COMPLETED", currency: "USD", amount: 2.97 },
+        payload: {
+          type: "offramp",
+          provider: "bridge",
+          status: "COMPLETED",
+          currency: "USD",
+          rail: "ach",
+          amount: 2.97,
+        },
       });
       expect(sendPushNotificationMock.mock.calls).toStrictEqual([[funded("tr_withdraw")], [withdrawn("tr_withdraw")]]);
       expect(segment.track).toHaveBeenCalledExactlyOnceWith(offramp("tr_withdraw"));
@@ -1580,7 +1587,14 @@ describe("bridge hook", () => {
       await expect(recorded("tr_withdraw")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "COMPLETED", currency: "USD", amount: 2.97 },
+        payload: {
+          type: "offramp",
+          provider: "bridge",
+          status: "COMPLETED",
+          currency: "USD",
+          rail: "ach",
+          amount: 2.97,
+        },
       });
       expect(captureException).not.toHaveBeenCalled();
       expect(sendPushNotificationMock).not.toHaveBeenCalled();
@@ -1608,7 +1622,14 @@ describe("bridge hook", () => {
       await expect(recorded("tr_withdraw")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "COMPLETED", currency: "EUR", amount: 2.55 },
+        payload: {
+          type: "offramp",
+          provider: "bridge",
+          status: "COMPLETED",
+          currency: "EUR",
+          rail: "ach",
+          amount: 2.55,
+        },
       });
       expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith({
         ...withdrawn("tr_withdraw", "2.55"),
@@ -1634,10 +1655,10 @@ describe("bridge hook", () => {
       await expect(recorded("tr_returned")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD" },
+        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD", rail: "ach" },
       });
       expect(captureException).not.toHaveBeenCalled();
-      expect(sendPushNotificationMock).not.toHaveBeenCalled();
+      expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith(bounced("tr_returned"));
       expect(segment.track).not.toHaveBeenCalled();
       expect(sardineCustomer).not.toHaveBeenCalled();
     });
@@ -1648,12 +1669,33 @@ describe("bridge hook", () => {
       await expect(recorded("tr_returned")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD" },
+        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD", rail: "ach" },
       });
       expect(captureException).not.toHaveBeenCalled();
-      expect(sendPushNotificationMock).not.toHaveBeenCalled();
+      expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith(bounced("tr_returned"));
       expect(segment.track).not.toHaveBeenCalled();
       expect(sardineCustomer).not.toHaveBeenCalled();
+    });
+
+    it("keeps a cash-out returned while its refund is in flight", async () => {
+      await deliver("tr_returned", "refund_in_flight", { source_tx_hash: deposit });
+
+      await expect(recorded("tr_returned")).resolves.toHaveProperty("payload.status", "CANCELLED");
+      expect(sendPushNotificationMock).not.toHaveBeenCalled();
+    });
+
+    it.each(["missing_return_policy", "refund_failed"])("asks for support on %s until refunded", async (state) => {
+      const payload = { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD", rail: "ach" };
+      await deliver("tr_returned", state, { source_tx_hash: deposit });
+
+      await expect(recorded("tr_returned")).resolves.toHaveProperty("payload", { ...payload, support: state });
+      expect(captureException).toHaveBeenCalledExactlyOnceWith(new Error("bridge refund stuck"), {
+        level: "error",
+        contexts: { offramp: { id: "tr_returned", provider: "bridge", state } },
+      });
+
+      await deliver("tr_returned", "refunded", { source_tx_hash: deposit });
+      await expect(recorded("tr_returned")).resolves.toHaveProperty("payload", payload);
     });
 
     it("cancels a known cash-out on an event without its receipt", async () => {
@@ -1669,7 +1711,7 @@ describe("bridge hook", () => {
       await expect(recorded("tr_pending")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD" },
+        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD", rail: "ach" },
       });
       await vi.waitFor(() => expect(events).toHaveBeenCalledWith("activity"));
       expect(captureException).not.toHaveBeenCalled();
@@ -1715,6 +1757,7 @@ describe("bridge hook", () => {
           provider: "bridge",
           status: "COMPLETED",
           currency: "USD",
+          rail: "ach",
           ...("final_amount" in receipt && { amount: 2.97 }),
         },
       });
@@ -1741,9 +1784,9 @@ describe("bridge hook", () => {
       await expect(recorded("tr_returned")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD" },
+        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD", rail: "ach" },
       });
-      expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith(withdrawn("tr_returned"));
+      expect(sendPushNotificationMock.mock.calls).toStrictEqual([[withdrawn("tr_returned")], [bounced("tr_returned")]]);
       expect(segment.track).toHaveBeenCalledExactlyOnceWith(offramp("tr_returned"));
       expect(sardineCustomer).toHaveBeenCalledExactlyOnceWith(screened("tr_returned"));
 
@@ -1760,7 +1803,7 @@ describe("bridge hook", () => {
       await expect(recorded("tr_returned")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD" },
+        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD", rail: "ach" },
       });
       expect(captureException).not.toHaveBeenCalled();
       expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith(withdrawn("tr_returned"));
@@ -1780,9 +1823,9 @@ describe("bridge hook", () => {
       await expect(recorded("tr_returned")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD" },
+        payload: { type: "offramp", provider: "bridge", status: "CANCELLED", currency: "USD", rail: "ach" },
       });
-      expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith(funded("tr_returned"));
+      expect(sendPushNotificationMock.mock.calls).toStrictEqual([[bounced("tr_returned")], [funded("tr_returned")]]);
       expect(captureException).not.toHaveBeenCalled();
       expect(segment.track).not.toHaveBeenCalled();
       expect(sardineCustomer).not.toHaveBeenCalled();
@@ -1798,7 +1841,7 @@ describe("bridge hook", () => {
       await expect(recorded("tr_pending")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "ACTIVE", currency: "USD" },
+        payload: { type: "offramp", provider: "bridge", status: "ACTIVE", currency: "USD", rail: "ach" },
       });
       expect(sendPushNotificationMock).toHaveBeenCalledExactlyOnceWith(funded("tr_pending"));
       expect(captureException).not.toHaveBeenCalled();
@@ -1817,7 +1860,14 @@ describe("bridge hook", () => {
       await expect(recorded("tr_pending")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "COMPLETED", currency: "USD", amount: 2.97 },
+        payload: {
+          type: "offramp",
+          provider: "bridge",
+          status: "COMPLETED",
+          currency: "USD",
+          rail: "ach",
+          amount: 2.97,
+        },
       });
       expect(sendPushNotificationMock.mock.calls).toStrictEqual([[funded("tr_pending")], [withdrawn("tr_pending")]]);
       expect(segment.track).toHaveBeenCalledExactlyOnceWith(offramp("tr_pending"));
@@ -1836,7 +1886,14 @@ describe("bridge hook", () => {
       await expect(recorded("tr_pending")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "COMPLETED", currency: "USD", amount: 2.97 },
+        payload: {
+          type: "offramp",
+          provider: "bridge",
+          status: "COMPLETED",
+          currency: "USD",
+          rail: "ach",
+          amount: 2.97,
+        },
       });
       expect(sendPushNotificationMock.mock.calls).toStrictEqual([[withdrawn("tr_pending")], [funded("tr_pending")]]);
       expect(segment.track).toHaveBeenCalledExactlyOnceWith(offramp("tr_pending"));
@@ -1865,7 +1922,14 @@ describe("bridge hook", () => {
       await expect(recorded("tr_pending")).resolves.toStrictEqual({
         credentialId: "bridge-test",
         hashes: [deposit],
-        payload: { type: "offramp", provider: "bridge", status: "COMPLETED", currency: "USD", amount: 2.97 },
+        payload: {
+          type: "offramp",
+          provider: "bridge",
+          status: "COMPLETED",
+          currency: "USD",
+          rail: "ach",
+          amount: 2.97,
+        },
       });
       expect(captureException).not.toHaveBeenCalled();
       expect(sendPushNotificationMock).not.toHaveBeenCalled();
@@ -2200,6 +2264,15 @@ describe("bridge hook", () => {
       headings: t("Withdrawal in progress"),
       contents: t("Your funds are on the way to your bank"),
       idempotencyKey: v5(`https://exact.ly/bridge-transfer/${id}/funds_received`, v5.URL),
+      topic: `bridge-transfer/${id}`,
+    };
+  }
+  function bounced(id: string) {
+    return {
+      userId: account,
+      headings: t("Transfer returned"),
+      contents: t("The bank couldn't be paid. You can follow it in your activity."),
+      idempotencyKey: v5(`https://exact.ly/bridge-transfer/${id}/returned`, v5.URL),
       topic: `bridge-transfer/${id}`,
     };
   }

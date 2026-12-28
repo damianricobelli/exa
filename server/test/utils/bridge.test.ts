@@ -6156,6 +6156,7 @@ describe("bridge utils", () => {
       expect(JSON.parse(fetchSpy.mock.calls[0]?.[1]?.body as string)).toStrictEqual({
         on_behalf_of: activeCustomer.id,
         client_reference_id: account,
+        return_instructions: { address: account },
         source: { currency: "usdc", payment_rail: "optimism" },
         destination,
         features: { flexible_amount: true, static_template: true, allow_any_from_address: true },
