@@ -1,5 +1,5 @@
 import { decodeEventLog, encodeEventTopics, erc20Abi, formatUnits, isAddressEqual, zeroAddress } from "viem";
-import { entryPoint06Abi } from "viem/account-abstraction";
+import { entryPoint06Abi, entryPoint06Address } from "viem/account-abstraction";
 
 import { alchemyChains } from "@exactly/common/generated/chain";
 
@@ -16,7 +16,7 @@ export default async function paidFee(
   if (!account) return;
   const [operationTopic] = encodeEventTopics({ abi: entryPoint06Abi, eventName: "UserOperationEvent" });
   const operation = logs
-    .filter(({ topics: [topic] }) => topic === operationTopic)
+    .filter(({ address, topics: [topic] }) => topic === operationTopic && isAddressEqual(address, entryPoint06Address))
     .map(({ data, topics }) =>
       decodeEventLog({
         abi: entryPoint06Abi,

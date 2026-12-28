@@ -75,7 +75,6 @@ import {
   isAddressEqual,
   isHex,
   keccak256,
-  maxUint256,
   MethodNotFoundRpcError,
   MethodNotSupportedRpcError,
   NonceMaxValueError,
@@ -427,12 +426,15 @@ export default async function createAccountClient({ credentialId, factory, x, y,
       ...(payable
         ? [
             {
-              approvals: (allowance < erc20GasReserve ? (allowance > 0n ? [0n, maxUint256] : [maxUint256]) : []).map(
-                (limit) => ({
-                  target: getAddress(payable.address),
-                  data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [paymasterAddress, limit] }),
-                }),
-              ),
+              approvals: (allowance < erc20GasReserve
+                ? allowance > 0n
+                  ? [0n, erc20GasReserve]
+                  : [erc20GasReserve]
+                : []
+              ).map((limit) => ({
+                target: getAddress(payable.address),
+                data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [paymasterAddress, limit] }),
+              })),
               policyId: [bridgePolicyId, sponsorPolicy(targetChain)],
               token: { address: getAddress(payable.address), maxTokenAmount: erc20GasReserve },
             },
