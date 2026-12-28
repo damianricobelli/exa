@@ -2022,6 +2022,33 @@ describe("card operations", () => {
 
       afterEach(() => Panda.getMutex(covered)?.release());
 
+      it.each([
+        [ProposalType.Withdraw, 557],
+        [ProposalType.Redeem, 557],
+        [ProposalType.BorrowAtMaturity, 200],
+      ])("answers a debit with a pending proposal %i with status %i", async (proposalType, status) => {
+        vi.spyOn(publicClient, "readContract").mockImplementation((({ functionName }: { functionName: string }) =>
+          Promise.resolve(
+            functionName === "pendingProposals"
+              ? [{ proposal: { market: marketUSDCAddress, proposalType, amount: 5_000_000n } }]
+              : 5_000_000n,
+          )) as never);
+
+        const response = await appClient.index.$post({
+          ...authorization,
+          json: {
+            ...authorization.json,
+            body: {
+              ...authorization.json.body,
+              id: `pending-proposal-${proposalType}`,
+              spend: { ...authorization.json.body.spend, cardId: "covered", amount: 1 },
+            },
+          },
+        });
+
+        expect(response.status).toBe(status);
+      });
+
       it("declines debit above deposit with insufficient funds", async () => {
         const response = await appClient.index.$post({
           ...authorization,
@@ -3810,6 +3837,11 @@ describe("card operations", () => {
       const webhook = crypto.randomUUID();
       const id = "partial-enqueued";
       const createdAt = new Date().toISOString();
+      await database
+        .insert(transactions)
+        .values([
+          { id, cardId: "card", hashes: [zeroHash], payload: { bodies: [{ action: "created" }], type: "panda" } },
+        ]);
 
       const response = await appClient.index.$post({
         ...authorization,
@@ -3839,6 +3871,82 @@ describe("card operations", () => {
         webhook,
       );
       expect(response.status).toBe(200);
+    });
+
+    it.each([
+      ["without a transaction", undefined],
+      ["of a declined transaction", { action: "created", status: "declined" }],
+    ])("waits for the collection of partial captures %s", async (name, body) => {
+      const id = `partial ${name}`;
+      if (body) {
+        await database
+          .insert(transactions)
+          .values([{ id, cardId: "card", hashes: [zeroHash], payload: { bodies: [body], type: "panda" } }]);
+      }
+
+      const response = await appClient.index.$post({
+        ...authorization,
+        json: {
+          ...authorization.json,
+          id: crypto.randomUUID(),
+          action: "completed",
+          body: {
+            ...authorization.json.body,
+            id,
+            spend: {
+              ...authorization.json.body.spend,
+              cardId: "card",
+              amount: 15,
+              localAmount: 15,
+              authorizedAmount: 20,
+              authorizedAt: new Date(0).toISOString(),
+              postedAt: new Date().toISOString(),
+              status: "completed",
+            },
+          },
+        },
+      });
+
+      expect(response.status).toBe(569);
+      await expect(response.json()).resolves.toStrictEqual({ code: "collection not found" });
+      expect(refund.enqueue).not.toHaveBeenCalled();
+      expect(captureException).toHaveBeenCalledExactlyOnceWith(new Error("collection not found"), { level: "error" });
+    });
+
+    it.each([
+      ["reverted", 553, 0],
+      ["success", 200, 1],
+    ] as const)("answers the reversal of a collection with %s receipt", async (status, code, refunds) => {
+      const id = `reversal-${status}`;
+      const hash = padHex(`0x${refunds + 1}`, { size: 32 });
+      await database
+        .insert(transactions)
+        .values([{ id, cardId: "card", hashes: [hash], payload: { bodies: [{ action: "created" }], type: "panda" } }]);
+      const getReceipt = vi.spyOn(publicClient, "getTransactionReceipt").mockResolvedValueOnce({ status } as never);
+
+      const response = await appClient.index.$post({
+        ...authorization,
+        json: {
+          ...authorization.json,
+          id: crypto.randomUUID(),
+          action: "updated",
+          body: {
+            ...authorization.json.body,
+            id,
+            spend: {
+              ...authorization.json.body.spend,
+              cardId: "card",
+              authorizationUpdateAmount: -5,
+              authorizedAt: new Date().toISOString(),
+              status: "reversed",
+            },
+          },
+        },
+      });
+
+      expect(response.status).toBe(code);
+      expect(getReceipt).toHaveBeenCalledExactlyOnceWith({ hash });
+      expect(refund.enqueue).toHaveBeenCalledTimes(refunds);
     });
 
     it("fails with spending transaction not found", async () => {
@@ -6326,7 +6434,8 @@ describe("concurrency", () => {
       });
 
       expect(spend.status).toBe(200);
-      expect(captured.status).toBe(200);
+      expect(captured.status).toBe(569);
+      expect(refund.enqueue).not.toHaveBeenCalled();
       expect(Panda.getMutex(account2)?.isLocked()).toBe(true);
     });
 
@@ -8379,7 +8488,7 @@ describe("concurrency", () => {
     });
 
     describe("with fake timers", () => {
-      beforeEach(() => vi.useFakeTimers());
+      beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 
       afterEach(() => vi.useRealTimers());
 

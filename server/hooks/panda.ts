@@ -42,6 +42,7 @@ import {
   padHex,
   RawContractError,
   toBytes,
+  TransactionReceiptNotFoundError,
   withRetry,
   zeroHash,
   type LocalAccount,
@@ -395,8 +396,8 @@ export default function hook({
             return c.json({ code: "ok" });
           }
           const mutex = getMutex(account) ?? createMutex(account);
-          const transactionId = payload.body.id;
           const waited = mutex.isLocked();
+          const transactionId = payload.body.id;
           let release: () => void;
           try {
             release = await startSpan({ name: "acquire mutex", op: "panda.mutex" }, () =>
@@ -428,7 +429,6 @@ export default function hook({
           setContext("mutex", { locked: mutex.isLocked() });
 
           try {
-            const { amount, call, transaction } = await prepareCollection(
             if (waited) {
               const current = await database.query.cards.findFirst({
                 columns: { status: true },
@@ -452,6 +452,7 @@ export default function hook({
                 );
               }
             }
+            const { amount, call, transaction } = await prepareCollection(
               card,
               payload,
               database,
@@ -683,6 +684,23 @@ export default function hook({
                 await reject(payload, jsonBody, "bad collection");
                 return c.json({ code: "bad collection", rejectionCode: "UNKNOWN" }, 551 as UnofficialStatusCode);
               }
+              if (call.functionName === "collectDebit" && (await reserved(account, amount))) {
+                release();
+                setContext("mutex", { locked: mutex.isLocked() });
+                trackAuthorizationRejected(
+                  account,
+                  payload,
+                  card.mode,
+                  card.credential.source,
+                  "pending-proposal",
+                  segment,
+                );
+                await reject(payload, jsonBody, "InsufficientAccountLiquidity");
+                return c.json(
+                  { code: "InsufficientAccountLiquidity", rejectionCode: "INSUFFICIENT_FUNDS" },
+                  557 as UnofficialStatusCode,
+                );
+              }
               return await authorize();
             } catch (error: unknown) {
               captureException(error, { contexts: { tx: { call } } });
@@ -744,12 +762,17 @@ export default function hook({
             }
             if (
               payload.body.spend.status === "reversed" &&
-              !(await database.query.transactions.findFirst({
-                columns: { id: true },
-                where: and(eq(transactions.id, payload.body.id), eq(transactions.cardId, payload.body.spend.cardId)),
-              }))
+              !(await isRefundable(database, payload.body.id, payload.body.spend.cardId))
             ) {
               return c.json({ code: "transaction not found" }, 553 as UnofficialStatusCode);
+            }
+            if (
+              payload.action === "completed" &&
+              payload.body.spend.amount >= 0 &&
+              !(await isCollected(database, account, payload))
+            ) {
+              captureException(new Error("collection not found"), { level: "error" });
+              return c.json({ code: "collection not found" }, 569 as UnofficialStatusCode);
             }
             const timestamp = // TODO use update timestamp when provided
               Math.floor(new Date(payload.body.spend.authorizedAt).getTime() / 1000) -
@@ -1475,10 +1498,91 @@ function getCreatedAt(payload: v.InferOutput<typeof Transaction>): string | unde
 
 async function isCreated(database: Database, id: string, cardId: string) {
   const tx = await database.query.transactions.findFirst({
-    columns: { payload: true },
+    columns: { hashes: true, payload: true },
     where: and(eq(transactions.id, id), eq(transactions.cardId, cardId)),
   });
-  return !!tx && v.parse(TransactionPayload, tx.payload).bodies.some((b) => b.action === "created");
+  return (
+    !!tx &&
+    v.parse(TransactionPayload, tx.payload).bodies.some((b) => b.action === "created" && b.status !== "declined") &&
+    !(await isReverted(tx.hashes))
+  );
+}
+
+async function isReverted(hashes: string[]) {
+  const sent = hashes.filter((hash): hash is Hash => hash !== zeroHash);
+  if (sent.length === 0) return false;
+  const reverted = await Promise.all(
+    sent.map((hash) =>
+      publicClient
+        .getTransactionReceipt({ hash })
+        .then(({ status }) => status === "reverted")
+        .catch((error: unknown) => {
+          if (!(error instanceof TransactionReceiptNotFoundError)) captureException(error, { level: "error" });
+          return false;
+        }),
+    ),
+  );
+  return reverted.every(Boolean);
+}
+
+async function isRefundable(database: Database, id: string, cardId: string) {
+  const tx = await database.query.transactions.findFirst({
+    columns: { hashes: true, payload: true },
+    where: and(eq(transactions.id, id), eq(transactions.cardId, cardId)),
+  });
+  if (!tx) return false;
+  const { bodies } = v.parse(TransactionPayload, tx.payload);
+  return (bodies.length === 0 || bodies.some(({ status }) => status !== "declined")) && !(await isReverted(tx.hashes));
+}
+
+async function isCollected(
+  database: Database,
+  account: Address,
+  { body }: Extract<v.InferOutput<typeof Transaction>, { action: "completed" }>,
+) {
+  if (await isCreated(database, body.id, body.spend.cardId)) return true;
+  const timestamp = BigInt(Math.floor(new Date(body.spend.authorizedAt).getTime() / 1000));
+  const { free } = await findCollections(database, body.id, account, (args) => args.timestamp === timestamp);
+  return free.length > 0;
+}
+
+async function reserved(account: Address, amount: bigint) {
+  try {
+    const proposals = await publicClient.readContract({
+      address: exaPreviewerAddress,
+      abi: exaPreviewerAbi,
+      functionName: "pendingProposals",
+      args: [account],
+    });
+    const pending = proposals.filter(
+      ({ proposal: { market, proposalType } }) =>
+        isAddressEqual(market, marketUSDCAddress) &&
+        ![ProposalType.BorrowAtMaturity, ProposalType.RollDebt].includes(proposalType),
+    );
+    if (pending.length === 0) return false;
+    const [deposit, ...amounts] = await Promise.all([
+      publicClient.readContract({
+        address: marketUSDCAddress,
+        abi: marketAbi,
+        functionName: "maxWithdraw",
+        args: [account],
+      }),
+      ...pending.map(({ proposal }) =>
+        [ProposalType.Redeem].includes(proposal.proposalType)
+          ? publicClient.readContract({
+              address: marketUSDCAddress,
+              abi: marketAbi,
+              functionName: "convertToAssets",
+              args: [proposal.amount],
+            })
+          : proposal.amount,
+      ),
+    ]);
+    return deposit < amounts.reduce((total, value) => total + value, amount);
+  } catch (error: unknown) {
+    captureException(error, { level: "error" });
+    return false;
+  }
 }
 
 async function findCollections(
