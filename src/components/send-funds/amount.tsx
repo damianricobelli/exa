@@ -518,7 +518,6 @@ export default function Amount() {
             (destination && (
               <Pressable
                 role="button"
-                aria-label={t("Change what they receive")}
                 className="min-h-11 flex-row items-center gap-1 active:opacity-70"
                 onPress={changeAsset}
               >
@@ -533,7 +532,7 @@ export default function Amount() {
       <View className="flex-row gap-2 px-5 pb-2">
         <Pressable
           role="button"
-          aria-label={t("Pay with")}
+          aria-label={`${t("Pay with")}, ${payName}`}
           className="min-h-15 flex-1 flex-row items-center gap-3 rounded-2xl bg-surface px-3.5 py-2 active:bg-surface-secondary"
           onPress={() => {
             setPayOpen(true);
