@@ -1601,6 +1601,17 @@ vi.mock("../utils/ramps/manteca", async (importOriginal: () => Promise<typeof ma
           accountType: destination.startsWith("000") ? "CVU" : "CBU",
         }),
       ),
+      getLimits: vi.fn().mockResolvedValue([
+        {
+          exchangeCountry: "ARGENTINA",
+          asset: "ARS",
+          type: "EXCHANGE",
+          yearlyLimit: "20000000",
+          availableYearlyLimit: "12500000",
+          monthlyLimit: "8000000",
+          availableMonthlyLimit: "150000",
+        },
+      ]),
       getOfframp: vi
         .fn()
         .mockImplementation((externalId: string) => Promise.resolve(synthetics.get(externalId) ?? null)),

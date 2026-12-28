@@ -4843,6 +4843,105 @@ describe("ramp api", () => {
     });
   });
 
+  describe("offramp limit", () => {
+    const cbu = "2850590940090418135201";
+    const own = {
+      exchange: "ARGENTINA",
+      asset: "ARS",
+      destination: cbu,
+      recipientName: "PEREZ JUAN CARLOS",
+      recipientLegalId: "20*******89",
+      accountType: "CBU",
+    };
+    const other = { ...own, recipientName: "GOMEZ MARIA", recipientLegalId: "27*******41" };
+    const exchange = {
+      exchangeCountry: "ARGENTINA",
+      asset: "ARS",
+      type: "EXCHANGE" as const,
+      yearlyLimit: "20000000",
+      availableYearlyLimit: "9000000",
+      monthlyLimit: "8000000",
+      availableMonthlyLimit: "150000.5",
+    };
+    const remittance = {
+      ...exchange,
+      asset: "USDT",
+      type: "REMITTANCE" as const,
+      availableYearlyLimit: "20000",
+      availableMonthlyLimit: "5000",
+      availableDailyLimit: "900",
+    };
+    const holder = {
+      attributes: {
+        fields: {
+          name: { value: { first: { value: "Juan" }, last: { value: "Perez" } } },
+          tin: { value: "20-12345678-9" },
+        },
+      },
+    };
+
+    function limit({
+      found = own as Awaited<ReturnType<typeof manteca.getDestination>>,
+      identity = holder as typeof holder | undefined,
+      limits = [exchange, remittance] as Awaited<ReturnType<typeof manteca.getLimits>>,
+      user = mantecaUser as Awaited<ReturnType<typeof manteca.getUser>>,
+    } = {}) {
+      vi.spyOn(manteca, "getUser").mockResolvedValueOnce(user);
+      vi.spyOn(manteca, "getDestination").mockResolvedValueOnce(found);
+      vi.spyOn(manteca, "getLimits").mockResolvedValueOnce(limits);
+      vi.spyOn(persona, "getAccount").mockResolvedValueOnce(identity as never);
+      return appClient.limit.$get(
+        { query: { currency: "ARS", key: cbu } },
+        { headers: { "test-credential-id": "ramp-test" } },
+      );
+    }
+
+    it("returns the exchange limit for an account of the user", async () => {
+      const response = await limit();
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toStrictEqual({
+        limit: { available: "150000.5", period: "month", symbol: "ARS" },
+      });
+      expect(manteca.getLimits).toHaveBeenCalledExactlyOnceWith("456");
+    });
+
+    it("returns the remittance limit for an account held by someone else", async () => {
+      const response = await limit({ found: other });
+
+      await expect(response.json()).resolves.toStrictEqual({
+        limit: { available: "900", period: "day", symbol: "USDT" },
+      });
+    });
+
+    it("returns the yearly limit when it has the least left", async () => {
+      const response = await limit({ limits: [{ ...exchange, availableYearlyLimit: "1000" }] });
+
+      await expect(response.json()).resolves.toStrictEqual({
+        limit: { available: "1000", period: "year", symbol: "ARS" },
+      });
+    });
+
+    it("returns no limit when manteca reports none for the payout", async () => {
+      const response = await limit({ found: other, limits: [exchange] });
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toStrictEqual({});
+    });
+
+    it.each([
+      ["invalid key", { found: null }],
+      ["no persona account", { identity: undefined }],
+      ["not active", { user: null }],
+      ["not supported", { user: { ...mantecaUser, exchange: "BRAZIL" as const } }],
+    ])("returns %s", async (code, options) => {
+      const response = await limit("identity" in options ? { ...options, identity: null as never } : options);
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toStrictEqual({ code });
+    });
+  });
+
   describe("offramp recipient", () => {
     const cbu = "2850590940090418135201";
     const destination = {

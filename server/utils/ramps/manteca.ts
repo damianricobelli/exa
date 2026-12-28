@@ -2110,6 +2110,7 @@ export const LimitsResponse = array(
     availableYearlyLimit: string(),
     monthlyLimit: string(),
     availableMonthlyLimit: string(),
+    availableDailyLimit: optional(string()),
   }),
 );
 

@@ -159,6 +159,15 @@ export default function route({
       throw error;
     });
   }
+  function getHolder(credentialId: string) {
+    return persona.getAccount(credentialId, "manteca").catch((error: unknown) => {
+      if (!(error instanceof ValiError)) throw error;
+      if (error.issues.every((issue: BaseIssue<unknown>) => isMissingOrNull(issue))) return;
+      throw new Error("unexpected persona account", {
+        cause: error.issues.map((issue: BaseIssue<unknown>) => ({ type: issue.type, path: getDotPath(issue) })),
+      });
+    });
+  }
   return new Hono()
     .get(
       "/",
@@ -1175,6 +1184,121 @@ Start or resume the persona inquiry where the authenticated user adds a national
       },
     )
     .get(
+      "/limit",
+      auth,
+      describeRoute({
+        summary: "Get offramp limit",
+        description:
+          "Get how much the authenticated user can still send in an offramp to `key`, an account in `currency` as `GET /ramp/to` takes it. Manteca counts a payout to an account of the user in its exchange limit, and one to an account held by someone else in its remittance limit. The response has the `limit` with the least left, with its `available` amount in `symbol` and the `period` it covers, or no `limit` when manteca reports none.",
+        tags: ["Ramp"],
+        security: [{ credentialAuth: [] }],
+        responses: {
+          200: {
+            description: "Offramp limit",
+            content: {
+              "application/json": {
+                schema: resolver(
+                  object({
+                    limit: optional(
+                      object({ available: string(), period: picklist(["day", "month", "year"]), symbol: string() }),
+                    ),
+                  }),
+                ),
+              },
+            },
+          },
+          400: {
+            description: "Bad request",
+            content: {
+              "application/json": {
+                schema: resolver(
+                  object({
+                    code: picklist([
+                      "bad request",
+                      "invalid key",
+                      "no credential",
+                      "no kyc",
+                      "no persona account",
+                      "not active",
+                      "not supported",
+                    ]),
+                  }),
+                ),
+              },
+            },
+          },
+          429: {
+            description: "Too many lookups",
+            content: { "application/json": { schema: resolver(object({ code: literal("too many requests") })) } },
+          },
+        },
+      }),
+      vValidator(
+        "query",
+        variant("currency", [
+          object({ currency: literal("ARS"), key: CbuKey }),
+          object({ currency: literal("BRL"), key: PixKey }),
+          object({ currency: literal("COP"), key: BrebKey }),
+        ]),
+        validatorHook(),
+      ),
+      async (c) => {
+        const { credentialId } = c.req.valid("cookie");
+        const { currency, key } = c.req.valid("query");
+        const credential = await database.query.credentials.findFirst({
+          where: eq(credentials.id, credentialId),
+          columns: { account: true, otherPandaId: true, pandaId: true, salt: true },
+        });
+        if (!credential) return c.json({ code: "no credential" }, 400);
+        const account = parse(Address, credential.account);
+        setUser({ id: account });
+        if (!credential.pandaId && !credential.otherPandaId) return c.json({ code: "no kyc" }, 400);
+        if (parse(Address, credential.salt) === business) return c.json({ code: "not supported" }, 400);
+        const user = await manteca.getUser(account);
+        if (user?.status !== "ACTIVE") return c.json({ code: "not active" }, 400);
+        const { exchange } = offramps[currency];
+        if (user.exchange !== exchange) return c.json({ code: "not supported" }, 400);
+        if (
+          !(await withinLimits(redis, `ramp:limit:${credentialId}`, [
+            [60, 3600],
+            [200, 86_400],
+          ]))
+        ) {
+          return c.json({ code: "too many requests" }, 429);
+        }
+        const [destination, personaAccount, limits] = await Promise.all([
+          manteca.getDestination(payoutKey(currency, key), exchange),
+          getHolder(credentialId),
+          manteca.getLimits(user.numberId),
+        ]);
+        if (destination?.asset !== currency) return c.json({ code: "invalid key" }, 400);
+        if (!personaAccount) return c.json({ code: "no persona account" }, 400);
+        const { name, tin } = personaAccount.attributes.fields;
+        const type = mismatch(
+          destination,
+          { tin: tin.value.replaceAll(/\D/g, ""), first: name.value.first.value, last: name.value.last.value },
+          currency,
+        )
+          ? "REMITTANCE"
+          : "EXCHANGE";
+        const found = limits.find((item) => item.type === type);
+        const limit =
+          found &&
+          (
+            [
+              ["day", found.availableDailyLimit],
+              ["month", found.availableMonthlyLimit],
+              ["year", found.availableYearlyLimit],
+            ] as const
+          )
+            .flatMap(([period, available]) =>
+              available === undefined ? [] : [{ available, period, symbol: found.asset }],
+            )
+            .toSorted((a, b) => Number(a.available) - Number(b.available))[0];
+        return c.json({ limit }, 200);
+      },
+    )
+    .get(
       "/to",
       auth,
       describeRoute({
@@ -1403,13 +1527,7 @@ The response locks the \`price\` in \`currency\` per USDC until \`expireAt\`. Pa
         using attempt = overlap([
           manteca.getMinimum(),
           manteca.getDestination(payee, offramps[request.currency].exchange),
-          persona.getAccount(credentialId, "manteca").catch((error: unknown) => {
-            if (!(error instanceof ValiError)) throw error;
-            if (error.issues.every((issue: BaseIssue<unknown>) => isMissingOrNull(issue))) return;
-            throw new Error("unexpected persona account", {
-              cause: error.issues.map((issue: BaseIssue<unknown>) => ({ type: issue.type, path: getDotPath(issue) })),
-            });
-          }),
+          getHolder(credentialId),
         ]);
         using settlement = overlap([
           manteca.getSettlement(request.currency, chain.id, offramps[request.currency].group),
@@ -1516,22 +1634,9 @@ The response locks the \`price\` in \`currency\` per USDC until \`expireAt\`. Pa
           root?.setAttribute("offramp.code", "no persona account");
           return c.json({ code: "no persona account" }, 400);
         }
-        const holder = /^(\d+)\*+(\d+)$/.exec(destination.recipientLegalId ?? "");
         const tin = personaAccount.attributes.fields.tin.value.replaceAll(/\D/g, "");
-        const recipient = new Set(words(destination.recipientName ?? ""));
         const { first, last } = personaAccount.attributes.fields.name.value;
-        const reason =
-          !holder?.[1] ||
-          !holder[2] ||
-          (holder.input.length !== tin.length &&
-            (request.currency === "COP" || holder.input.length !== tin.length + 1)) ||
-          (request.currency === "COP" && (holder[1].length < 2 || holder[2].length < 2)) ||
-          !tin.startsWith(holder[1]) ||
-          !tin.endsWith(holder[2])
-            ? "tin"
-            : !named(last.value, recipient) || !named(first.value, recipient)
-              ? "name"
-              : undefined;
+        const reason = mismatch(destination, { tin, first: first.value, last: last.value }, request.currency);
         if (
           reason &&
           (request.currency !== "ARS" ||
@@ -2447,6 +2552,25 @@ function unwrap<T>(result: PromiseSettledResult<T>) {
   unwrapped.add(result);
   if (result.status === "rejected") throw result.reason;
   return result.value;
+}
+
+function mismatch(
+  { recipientLegalId, recipientName }: { recipientLegalId?: string; recipientName?: string },
+  { first, last, tin }: { first: string; last: string; tin: string },
+  currency: keyof typeof offramps,
+) {
+  const holder = /^(\d+)\*+(\d+)$/.exec(recipientLegalId ?? "");
+  const recipient = new Set(words(recipientName ?? ""));
+  return !holder?.[1] ||
+    !holder[2] ||
+    (holder.input.length !== tin.length && (currency === "COP" || holder.input.length !== tin.length + 1)) ||
+    (currency === "COP" && (holder[1].length < 2 || holder[2].length < 2)) ||
+    !tin.startsWith(holder[1]) ||
+    !tin.endsWith(holder[2])
+    ? "tin"
+    : !named(last, recipient) || !named(first, recipient)
+      ? "name"
+      : undefined;
 }
 
 function named(name: string, recipient: Set<string>) {
