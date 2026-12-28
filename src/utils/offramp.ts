@@ -7,7 +7,7 @@ import { WAD } from "@exactly/lib";
 
 import parseAmount from "./parse-amount";
 import reportError from "./report-error";
-import { APIError, getRampQuote, getRecipient } from "./server";
+import { APIError, getOfframpLimit, getRampQuote, getRecipient } from "./server";
 import useNow from "./use-now";
 
 export const offrampCurrencies = ["ARS", "BRL", "COP"] as const;
@@ -121,6 +121,22 @@ export function useOfframpQuote(currency: OfframpCurrency | undefined) {
       refetch().catch(reportError);
     },
   };
+}
+
+export function useOfframpLimit(destination: string, currency: OfframpCurrency | undefined, rate: bigint | undefined) {
+  const { data } = useQuery({
+    queryKey: ["ramp", "limit", currency, destination],
+    queryFn: () => getOfframpLimit(destination, currency ?? "ARS"),
+    enabled: isDestination(destination, currency),
+    meta: { warnError: () => true },
+  });
+  const limit = data?.limit;
+  if (!limit) return;
+  const available = parseAmount(limit.available, 6);
+  const cents = 10_000n;
+  if (limit.symbol === currency) return { fiat: (available / cents) * cents, period: limit.period };
+  if (!rate || !["USD", "USDC", "USDT"].includes(limit.symbol)) return;
+  return { fiat: ((available * rate) / WAD / cents) * cents, period: limit.period };
 }
 
 export function fiatFor(minimum: bigint | undefined, rate: bigint | undefined) {

@@ -962,6 +962,16 @@ export async function getRecipient(key: string, currency: "ARS" | "BRL" | "COP")
   return response.json();
 }
 
+export async function getOfframpLimit(key: string, currency: "ARS" | "BRL" | "COP") {
+  await auth();
+  const response = await api.ramp.limit.$get({ query: { currency, key } });
+  if (!response.ok) {
+    const { code } = await response.json();
+    throw new APIError("GET", response, code);
+  }
+  return response.json();
+}
+
 export async function startOfframp(
   offramp: Extract<InferRequestType<typeof api.ramp.off.$post>["json"], { to: string }>,
 ) {

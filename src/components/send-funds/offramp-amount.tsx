@@ -23,6 +23,7 @@ import {
   usdcFor,
   useOfframpDestination,
   useOfframpHolder,
+  useOfframpLimit,
   useOfframpQuote,
 } from "../../utils/offramp";
 import parseAmount from "../../utils/parse-amount";
@@ -66,6 +67,7 @@ export default function OfframpAmount() {
   const { available } = useAsset(marketUSDCAddress);
   const { rate, minimum, error: quoteError, retry: retryQuote } = useOfframpQuote(currency);
   const minimumFiat = fiatFor(minimum, rate);
+  const limit = useOfframpLimit(destination, currency, rate);
 
   const same = restored?.destination === destination && restored.currency === currency;
   const [amount, setAmount] = useState(() =>
@@ -77,7 +79,8 @@ export default function OfframpAmount() {
 
   const usdc = usdcFor(fiat, rate);
   const insufficient = usdc > available;
-  const hasError = insufficient || (usdc > 0n && minimum !== undefined && usdc < minimum);
+  const over = !!limit && fiat > limit.fiat;
+  const hasError = insufficient || over || (usdc > 0n && minimum !== undefined && usdc < minimum);
 
   const { data: hidden } = useQuery<boolean>({ queryKey: ["settings", "sensitive"] });
 
@@ -86,16 +89,27 @@ export default function OfframpAmount() {
   }
 
   const entered = fiat > 0n;
+  const amountLeft = limit && formatFiat(limit.fiat, language, currency);
+  const allowance =
+    limit &&
+    (limit.period === "day"
+      ? t("You can send up to {{amount}} today", { amount: amountLeft })
+      : limit.period === "month"
+        ? t("You can send up to {{amount}} this month", { amount: amountLeft })
+        : t("You can send up to {{amount}} this year", { amount: amountLeft }));
   const problem = insufficient
     ? hidden
       ? t("You don't have enough USDC for this amount.")
       : t("You need {{amount}} more in USDC for this amount.", {
           amount: usd(Math.ceil(Number(usdc - available) / 10_000) / 100, language),
         })
-    : t("Minimum amount is {{minimum}}.", {
-        minimum: minimumFiat === undefined ? "—" : formatFiat(minimumFiat, language, currency),
-      });
-  const most = rate ? (available * rate) / WAD : 0n;
+    : over
+      ? allowance
+      : t("Minimum amount is {{minimum}}.", {
+          minimum: minimumFiat === undefined ? "—" : formatFiat(minimumFiat, language, currency),
+        });
+  const affordable = rate ? (available * rate) / WAD : 0n;
+  const most = limit && limit.fiat < affordable ? limit.fiat : affordable;
 
   function spendAll() {
     setDollars(undefined);
@@ -124,10 +138,14 @@ export default function OfframpAmount() {
                   <Retry message={t("Couldn't load the account holder.")} onRetry={retryHolder} />
                 ) : quoteError ? (
                   <Retry message={t("Couldn't load the exchange rate.")} onRetry={retryQuote} />
+                ) : hasError ? (
+                  <Text role="alert" footnote className="text-danger">
+                    {problem}
+                  </Text>
                 ) : (
-                  hasError && (
-                    <Text role="alert" footnote className="text-danger">
-                      {problem}
+                  !!allowance && (
+                    <Text footnote className="text-muted">
+                      {allowance}
                     </Text>
                   )
                 )
@@ -196,7 +214,7 @@ export default function OfframpAmount() {
             </Text>
           ) : (
             <Text footnote className="text-center text-muted">
-              {t("Arrives in seconds")}
+              {allowance ?? t("Arrives in seconds")}
             </Text>
           )}
         </View>
