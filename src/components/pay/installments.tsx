@@ -7,6 +7,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import chain, { alchemyChains, marketUSDCAddress } from "@exactly/common/generated/chain";
+import statementBalance from "@exactly/common/statement-balance";
 import { borrowLimit, MATURITY_INTERVAL } from "@exactly/lib";
 
 import Repay from "./repay";
@@ -179,7 +180,12 @@ export default function Installments() {
   const date = day(debt.maturity);
   const rate = penalty.toLocaleString(language, { style: "percent", maximumFractionDigits: 2 });
   const items = summary.cards.flatMap(({ dates }) => dates.flatMap(({ rows }) => rows));
-  const other = money(debt.position, debt.decimals) - items.reduce((sum, { amount }) => sum + amount, 0);
+  const balance = statementBalance({
+    owed: money(debt.owed, debt.decimals),
+    paid: summary.paid,
+    position: money(debt.position, debt.decimals),
+    purchases: summary.purchases,
+  });
   const processing = isProcessing(debt.maturity, debt.chainId);
   return (
     <>
@@ -210,7 +216,10 @@ export default function Installments() {
               {items.length === 0 ? (
                 <Term label={t("Installment")} sensitive value={usd(money(debt.position, debt.decimals), language)} />
               ) : (
-                other >= 0.01 && <Item title={t("Loan")} value={usd(other, language)} />
+                <>
+                  {balance.loan > 0 && <Item title={t("Loan")} value={usd(balance.loan, language)} />}
+                  {summary.paid > 0 && <Item title={t("Payments")} value={`− ${usd(summary.paid, language)}`} />}
+                </>
               )}
               {chainId !== chain.id && <Term label={t("Network")} value={alchemyChains.get(chainId)?.name ?? ""} />}
             </>
@@ -326,7 +335,7 @@ export default function Installments() {
           start: day(Number(debt.maturity) - MATURITY_INTERVAL, true),
           end: day(debt.maturity, true),
         })}
-        data={summary}
+        data={{ ...summary, ...balance }}
         onClose={() => {
           setExporting(false);
         }}

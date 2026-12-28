@@ -5,6 +5,7 @@ import { ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import chain from "@exactly/common/generated/chain";
+import statementBalance from "@exactly/common/statement-balance";
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
 import ExportSheet from "./export-sheet";
@@ -71,12 +72,17 @@ export default function Statement() {
       : t("{{start}} to {{end}}", { start: day(maturity - MATURITY_INTERVAL), end: day(maturity) });
 
   const summary = useMemo(() => statement(data ?? []), [data]);
-  const { cards, payments, paid, due } = summary;
+  const { cards, payments, paid, purchases } = summary;
   const debt = debts.find((item) => item.chainId === chain.id && Number(item.maturity) === maturity);
-  const owed = debt ? Number(debt.owed) / 10 ** debt.decimals : 0;
-  const loan = (debt ? Number(debt.position) / 10 ** debt.decimals : 0) - due;
+  const balance = statementBalance({
+    owed: debt ? Number(debt.owed) / 10 ** debt.decimals : 0,
+    paid,
+    position: debt ? Number(debt.position) / 10 ** debt.decimals : 0,
+    purchases,
+  });
+  const { due, loan } = balance;
   const empty = cards.length === 0 && payments.length === 0 && !debt;
-  const ready = !isLoading && !empty;
+  const ready = !!data && !empty;
 
   const periods = [...new Set([...upcoming, ...(past ?? []), ...(maturity === undefined ? [] : [maturity])])].toSorted(
     (a, b) => Number(b >= now) - Number(a >= now) || (a >= now ? a - b : b - a),
@@ -148,7 +154,7 @@ export default function Statement() {
         numberOfLines={1}
         className="text-[42px] leading-[48px] tracking-[-0.02em] tabular-nums"
       >
-        {usd(paidAt ? paid : debt ? owed : due, language)}
+        {usd(paidAt ? paid : due, language)}
       </Text>
     </View>
   );
@@ -182,7 +188,7 @@ export default function Statement() {
           )}
         </View>
       ))}
-      {loan >= 0.01 && <Row icon={HandCoins} title={t("Loan")} sensitive value={usd(loan, language)} trailing={null} />}
+      {loan > 0 && <Row icon={HandCoins} title={t("Loan")} sensitive value={usd(loan, language)} trailing={null} />}
       {payments.map((payment) => {
         const off = payment.positionAmount > 0 ? (payment.positionAmount - payment.amount) / payment.positionAmount : 0;
         return (
@@ -266,7 +272,7 @@ export default function Statement() {
       }}
       maturity={maturity}
       period={period}
-      data={summary}
+      data={{ ...summary, ...balance }}
     />
   );
   if (desktop) {

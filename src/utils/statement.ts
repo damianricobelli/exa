@@ -59,7 +59,7 @@ export default function statement(items: Awaited<ReturnType<typeof getStatementA
     payments: payments.sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
     paid,
     discount: paid - payments.reduce((sum, { amount }) => sum + amount, 0),
-    due: purchases - paid,
+    purchases,
   };
 }
 

@@ -23,9 +23,9 @@ export default function ExportSheet({
   onClose,
   maturity,
   period,
-  data: { cards, payments, paid, due },
+  data: { cards, payments, paid, due, loan },
 }: {
-  data: ReturnType<typeof statement>;
+  data: ReturnType<typeof statement> & { due: number; loan: number };
   maturity: number;
   onClose: () => void;
   open: boolean;
@@ -69,6 +69,7 @@ export default function ExportSheet({
       }
       lines.push(`${t("Total installments")}: ${money(card.total)}`);
     }
+    if (loan > 0) lines.push("", `${t("Loan")}: ${money(loan)}`);
     if (payments.length > 0) {
       lines.push("", t("Payments"));
       for (const payment of payments) {
@@ -95,6 +96,7 @@ export default function ExportSheet({
         }
       }
     }
+    if (loan > 0) rows.push(["", "", t("Loan"), "", number(loan)]);
     for (const payment of payments) {
       const label = fee(payment);
       rows.push([
