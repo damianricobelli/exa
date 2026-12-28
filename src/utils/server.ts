@@ -7,7 +7,7 @@ import { sdk } from "@farcaster/miniapp-sdk";
 import { getTraceData, SEMANTIC_ATTRIBUTE_SENTRY_SOURCE, setHttpStatus, startNewTrace } from "@sentry/browser";
 import { getActiveSpan, startInactiveSpan, withActiveSpan } from "@sentry/react-native";
 import { base64URLStringToBuffer } from "@simplewebauthn/browser";
-import { onlineManager } from "@tanstack/react-query";
+import { CancelledError, onlineManager } from "@tanstack/react-query";
 import { getConnection, signMessage } from "@wagmi/core";
 import { hc, parseResponse, type InferRequestType, type InferResponseType } from "hono/client";
 import i18n from "i18next";
@@ -570,10 +570,10 @@ export async function startApplication() {
 export async function getCredential() {
   const cached = queryClient.getQueryData<Credential>(["credential"]);
   if (cached) return cached;
-  await auth();
+  await authenticate();
   if (!queryClient.getQueryData<Credential>(["credential"])) {
     queryClient.removeQueries({ queryKey: ["auth"], exact: true });
-    await auth();
+    await authenticate();
   }
   const credential = queryClient.getQueryData<Credential>(["credential"]);
   if (!credential) throw new Error("missing credential");
@@ -729,6 +729,13 @@ export async function getStatementActivity(maturity: number) {
 
 let authenticating: Promise<void> | undefined;
 export async function auth() {
+  if (!authenticating && !queryClient.getQueryData<Credential>(["credential"])) {
+    throw new CancelledError({ revert: true });
+  }
+  return authenticate();
+}
+
+async function authenticate() {
   if (authenticating) return authenticating;
   if (safeParse(Auth, queryClient.getQueryData<number | undefined>(["auth"])).success) return;
   await (authenticating = queryClient
