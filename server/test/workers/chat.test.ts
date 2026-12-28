@@ -61,7 +61,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await bullmq.del(`whatsapp:seen:${sender}`);
+  await bullmq.del(`whatsapp:seen:${sender}`, `limit:chat:${sender}:60`, `limit:chat:${sender}:86400`);
 });
 
 describe("chat composition", () => {
@@ -195,6 +195,16 @@ describe("chat worker", () => {
     await jobFinished("whatsapp-returning");
     expect(generated(generate)).toStrictEqual([[message, options(true)]]);
     await expect(bullmq.get(`whatsapp:seen:${sender}`)).resolves.toBe("whatsapp-first");
+  });
+
+  it("stops answering a sender above the limit", async () => {
+    const generate = vi
+      .spyOn(Agent.prototype, "generate")
+      .mockResolvedValue({ toolResults: [{ payload: { result: { text: "sure!" } } }] } as never);
+    const send = vi.spyOn(whatsapp, "send").mockResolvedValue();
+    for (let index = 0; index < 11; index++) await jobFinished(`whatsapp-many-${index}`);
+    expect(generated(generate)).toHaveLength(10);
+    expect(sent(send)).toHaveLength(10);
   });
 
   it("reports a model failure after the final attempt", async () => {

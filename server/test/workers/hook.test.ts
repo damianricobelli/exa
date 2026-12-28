@@ -405,6 +405,28 @@ describe("hook worker", () => {
     });
   });
 
+  it("reads only the start of a long response", async () => {
+    let sent = 0;
+    transaction("wk-long", {});
+    deliveries().mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              sent += 1;
+              if (sent > 100) controller.error(new Error("read too much"));
+              else controller.enqueue(new Uint8Array(1024).fill(97));
+            },
+          }),
+        ),
+      ),
+    );
+
+    await jobFinished("wk-long");
+
+    expect(sent).toBeLessThan(10);
+  });
+
   it("routes card updates", async () => {
     card("wk-card-route", "active", { id: "webhook-card-multi" });
     const mockFetch = deliveries().mockImplementation(() => Promise.resolve(new Response("OK")));

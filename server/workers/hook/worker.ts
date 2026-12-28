@@ -6,7 +6,7 @@ import ipaddr from "ipaddr.js";
 import { createHmac } from "node:crypto";
 import { lookup } from "node:dns";
 import { isIP } from "node:net";
-import { Agent, buildConnector, fetch } from "undici";
+import { Agent, buildConnector, fetch, type Response } from "undici";
 import * as v from "valibot";
 
 import { attempts, name, type Job } from "./job";
@@ -207,14 +207,14 @@ export default function worker({
                 throw new Error("WebhookFailed", {
                   cause: {
                     code: response.status,
-                    response: await response.text().then(parseText),
+                    response: await readText(response).then(parseText),
                     payload: outbound.output,
                   },
                 });
               }
               debugWebhook("%j", {
                 code: response.status,
-                response: await response.text().then(parseText),
+                response: await readText(response).then(parseText),
                 payload: outbound.output,
               });
               return [];
@@ -246,6 +246,17 @@ export default function worker({
   });
 }
 
+async function readText({ body }: Response) {
+  if (!body) return "";
+  const decoder = new TextDecoder();
+  let text = "";
+  for await (const chunk of body) {
+    text += decoder.decode(chunk as Uint8Array, { stream: true });
+    if (text.length >= MAX_RESPONSE) break;
+  }
+  return text.slice(0, MAX_RESPONSE);
+}
+
 function parseText(text: string) {
   try {
     return JSON.parse(text) as unknown;
@@ -254,6 +265,7 @@ function parseText(text: string) {
   }
 }
 
+const MAX_RESPONSE = 4096;
 const debugWebhook = createDebug("exa:webhook");
 Object.assign(debugWebhook, { inspectOpts: { depth: undefined } });
 

@@ -613,6 +613,7 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
           credit,
         });
       }
+      const reads = new Semaphore(32);
       const blocks = await Promise.all(
         [
           ...new Set(
@@ -624,7 +625,7 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
               ...pays.flatMap(({ credit }) => credit),
             ].map(({ blockNumber }) => blockNumber),
           ),
-        ].map((blockNumber) => publicClient.getBlock({ blockNumber })),
+        ].map((blockNumber) => reads.runExclusive(() => publicClient.getBlock({ blockNumber }))),
       );
       const timestamps = new Map(blocks.map(({ number: block, timestamp }) => [block, timestamp]));
       const purchases =

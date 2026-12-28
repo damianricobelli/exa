@@ -14,6 +14,7 @@ import { attempts, name, type Job } from "./job";
 import sentry from "../../instrument.cjs";
 import { own } from "../../supervise";
 import appOrigin from "../../utils/app-origin";
+import allowed from "../../utils/rate-limit";
 import createWorker from "../worker";
 
 import type createWhatsapp from "../../utils/whatsapp";
@@ -56,7 +57,14 @@ export default function worker({
         });
       },
       name,
-      async process({ data, id }) {
+      async process({ attemptsMade, data, id }) {
+        const within =
+          attemptsMade > 0 ||
+          (await allowed(bullmq, `chat:${data.from}`, [
+            [10, 60],
+            [60, 86_400],
+          ]));
+        if (!within) return;
         const { text } = await reply(data.text, {
           requestContext: new RequestContext<InferPublicSchema<typeof context>>([
             ["seen", (await bullmq.exists(`whatsapp:seen:${data.from}`)) === 1],
