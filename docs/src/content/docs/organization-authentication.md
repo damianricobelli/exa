@@ -13,6 +13,8 @@ Better auth client and viem are the recommended libraries to use for authenticat
 
 Integrator SIWE messages must use the primary application origin. Additional frontend origins apply to app sign-in only.
 
+The examples use `better-auth` 1.7, which reads the wallet address and the chain from the signed message. Clients on 1.6 can keep sending `walletAddress` and `chainId`.
+
 > ⚠️ **Note:**  
 > If you need to perform an encrypted KYC operation, please ask the exa team for `kyc` permissions.
 
@@ -38,10 +40,7 @@ const authClient = createAuthClient({
 const owner = mnemonicToAccount("test test test test test test test test test test test test");
 
 authClient.siwe
-  .nonce({
-    walletAddress: owner.address,
-    chainId,
-  })
+  .nonce()
   .then(async ({ data: nonceResult }) => {
     //can be any statement
     const statement = "i accept exa terms and conditions";
@@ -63,8 +62,6 @@ authClient.siwe
       {
         message,
         signature,
-        walletAddress: owner.address,
-        chainId,
       },
       {
         onSuccess: async (context) => {
@@ -105,10 +102,7 @@ const authClient = createAuthClient({
 const owner = privateKeyToAccount(process.env.INTEGRATOR_ADMIN_PRIVATE_KEY as Hex);
 
 authClient.siwe
-  .nonce({
-    walletAddress: owner.address,
-    chainId,
-  })
+  .nonce()
   .then(async ({ data: nonceResult }) => {
     const statement = `i accept exa terms and conditions`;
     const nonce = nonceResult?.nonce ?? "";
@@ -129,8 +123,6 @@ authClient.siwe
       {
         message,
         signature,
-        walletAddress: owner.address,
-        chainId,
       },
       {
         onSuccess: async (context) => {
@@ -178,10 +170,7 @@ const authClient = createAuthClient({
 const owner = mnemonicToAccount("test test test test test test test test test test test test");
 
 authClient.siwe
-  .nonce({
-    walletAddress: owner.address,
-    chainId,
-  })
+  .nonce()
   .then(async ({ data: nonceResult }) => {
     const statement = `i accept exa terms and conditions`;
     const nonce = nonceResult?.nonce ?? "";
@@ -202,8 +191,6 @@ authClient.siwe
       {
         message,
         signature,
-        walletAddress: owner.address,
-        chainId,
       },
       {
         onSuccess: async (context) => {
@@ -389,10 +376,7 @@ const authClient = createAuthClient({
 const owner = privateKeyToAccount(process.env.INTEGRATOR_ADMIN_PRIVATE_KEY as Hex);
 
 authClient.siwe
-  .nonce({
-    walletAddress: owner.address,
-    chainId,
-  })
+  .nonce()
   .then(async ({ data: nonceResult }) => {
     if (!nonceResult) throw new Error("No nonce");
     const statement = `i accept exa terms and conditions`;
@@ -413,8 +397,6 @@ authClient.siwe
       {
         message,
         signature,
-        walletAddress: owner.address,
-        chainId,
       },
       {
         onSuccess: async (context) => {
@@ -468,10 +450,7 @@ const authClient = createAuthClient({
 const owner = privateKeyToAccount(process.env.INTEGRATOR_ADMIN_PRIVATE_KEY as Hex);
 
 authClient.siwe
-  .nonce({
-    walletAddress: owner.address,
-    chainId,
-  })
+  .nonce()
   .then(async ({ data: nonceResult }) => {
     if (!nonceResult) throw new Error("No nonce");
     const statement = `i accept exa terms and conditions`;
@@ -492,8 +471,6 @@ authClient.siwe
       {
         message,
         signature,
-        walletAddress: owner.address,
-        chainId,
         email: "bob@integrator.com", // must match the invited email
       },
       {
