@@ -232,22 +232,20 @@ const nukta: Record<string, string> = {
 function tamil(word: string) {
   return anyAscii(
     Sanscript.t(word, "tamil", "iast")
-      .replaceAll(/[gjḍdb]h/gu, (stop) => `${tamilStops[stop]}`)
       .replaceAll(
-        /([aāeēiīoōuūṅñṇnm]?)([kcṭtp])(\2?)/gu,
+        /([aāeēiīoōuūṅñṇnmṃ]?)([kcṭtp])(\2?)/gu,
         (match, before: string, stop: string, double: string, offset: number, text: string) => {
           const after = text.charAt(offset + match.length);
           if (double) return `${before}${tamilGeminates[stop]}`;
-          if (/[ṅñṇnm]/u.test(before)) return `${before}${tamilVoiced[stop]}`;
+          if (/[ṅñṇnmṃ]/u.test(before)) return `${before}${tamilVoiced[stop]}`;
           return `${before}${(before && /[aāeēiīoōuū]/u.test(after) ? tamilMedial : tamilInitial)[stop]}`;
         },
       )
       .replaceAll("ṟṟ", "tr")
-      .replaceAll("ḻ", "zh"),
+      .replaceAll("l\u0324", "zh"),
   );
 }
 
-const tamilStops: Record<string, string> = { gh: "k", jh: "c", ḍh: "ṭ", dh: "t", bh: "p" };
 const tamilGeminates: Record<string, string> = { k: "kk", c: "ch", ṭ: "tt", t: "th", p: "pp" };
 const tamilVoiced: Record<string, string> = { k: "g", c: "j", ṭ: "d", t: "d", p: "b" };
 const tamilMedial: Record<string, string> = { k: "g", c: "s", ṭ: "d", t: "th", p: "b" };
