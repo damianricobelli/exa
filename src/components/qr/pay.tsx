@@ -328,7 +328,8 @@ export default function Pay() {
   const locked = lock?.code && !locking ? lock : undefined;
   const open = submitted !== undefined || (!!known && !known.code);
   const valid = !!locked && (submitted === undefined || submitted === amount);
-  const recipient = (/\p{L}/u.test(known?.recipient ?? "") ? known?.recipient : scanned?.merchant)?.trim() ?? "";
+  const confirmed = /\p{L}/u.test(known?.recipient ?? "");
+  const recipient = (confirmed ? known?.recipient : scanned?.merchant)?.trim() ?? "";
   const currency =
     known?.asset ??
     (lockError instanceof APIError && "asset" in lockError && typeof lockError.asset === "string"
@@ -1044,6 +1045,11 @@ export default function Pay() {
             </Text>
           ) : (
             <Skeleton width={160} height={20} />
+          )}
+          {known && recipient && !confirmed && (
+            <Text footnote className="text-center text-muted">
+              {t("This name comes from the QR code. The bank didn't confirm it.")}
+            </Text>
           )}
           {total ? (
             <AmountDisplay size={40} prefix={prefix} value={total.replace(/\.0+$/, "")} />
