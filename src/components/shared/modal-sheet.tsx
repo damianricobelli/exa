@@ -5,6 +5,7 @@ import { BottomSheet, type BottomSheetRef } from "heroui-native/bottom-sheet";
 import { useThemeColor } from "heroui-native/hooks";
 
 import reportError from "../../utils/report-error";
+import useCornerRadius from "../../utils/use-corner-radius";
 import useInsets from "../../utils/use-insets";
 import useSheet from "../../utils/use-sheet";
 import SheetContext from "../context/sheet-context";
@@ -36,6 +37,7 @@ export default function ModalSheet({
   const [mounted, setMounted] = useState(shown);
   const [round, setRound] = useState(0);
   const background = useThemeColor("background");
+  const cornerRadius = useCornerRadius();
   if (shown && !mounted) setMounted(true);
   useLayoutEffect(() => {
     if (!shown) return;
@@ -58,6 +60,7 @@ export default function ModalSheet({
       draggable={dismissible}
       grabber={dismissible}
       backgroundColor={surface ?? background}
+      cornerRadius={cornerRadius}
       insetAdjustment="never"
       scrollableRef={scrollRef}
       style={heightPercent ? { flex: 1 } : undefined}
