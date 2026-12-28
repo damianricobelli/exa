@@ -21,6 +21,7 @@ import type { Redis } from "ioredis";
 
 const reserved = (ip: string) => ipaddr.process(ip).range() !== "unicast";
 const connector = buildConnector({
+  allowH2: false,
   autoSelectFamily: true,
   lookup(hostname, options, callback) {
     lookup(hostname, { ...options, all: true }, (error, addresses) => {
