@@ -120,7 +120,7 @@ export default function NewRecipient() {
         router.dismissTo({ pathname: "/send-funds/contact", params: { id: contact } });
         return;
       }
-      router.navigate({
+      router.replace({
         pathname: "/send-funds/send-amount",
         params: { currency, provider, contactId: newAccount.id, ...(amount && { amount }) },
       });
