@@ -44,7 +44,7 @@ import {
 import { Address, Hex } from "@exactly/common/validation";
 
 import { credentials, walletAddresses } from "../database/schema";
-import { origin } from "../utils/app-origin";
+import appOrigin from "../utils/app-origin";
 import clientIP from "../utils/client-ip";
 import createInquiry from "../utils/create-inquiry";
 import decodePublicKey from "../utils/decode-public-key";
@@ -992,7 +992,7 @@ The admin should add a member using [addMember method](https://www.better-auth.c
 
         if (!siweMessage.chainId || !chains.has(siweMessage.chainId)) return c.json({ code: "bad chain" }, 400);
 
-        if (siweMessage.domain !== new URL(origin(c.req.raw)).host || !validateSiweMessage({ message: siweMessage })) {
+        if (siweMessage.domain !== new URL(appOrigin).host || !validateSiweMessage({ message: siweMessage })) {
           return c.json({ code: "no permission" }, 403);
         }
 
