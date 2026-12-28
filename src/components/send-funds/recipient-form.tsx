@@ -41,6 +41,18 @@ export const street = pipe(
 );
 export const line2 = pipe(string(), maxLength(35, "Must be 35 characters or less"));
 export const routing = pipe(string(), regex(/^\d{9}$/, "Must be 9 numbers"));
+export const iban = pipe(
+  string(),
+  check((value) => {
+    const compact = value.replaceAll(/\s/g, "").toUpperCase();
+    if (!/^[A-Z]{2}\d{2}[\dA-Z]{11,30}$/.test(compact)) return false;
+    const digits = `${compact.slice(4)}${compact.slice(0, 4)}`.replaceAll(
+      /[A-Z]/g,
+      (letter) => String(letter.codePointAt(0)! - 55), // eslint-disable-line @typescript-eslint/no-non-null-assertion -- one letter
+    );
+    return BigInt(digits) % 97n === 1n;
+  }, "Check the IBAN"),
+);
 export const clabe = pipe(string(), regex(/^\d{18}$/, "Must be 18 numbers"));
 export const ukAccount = pipe(string(), regex(/^\d{8}$/, "Must be 8 numbers"));
 export const sortCode = pipe(string(), regex(/^\d{6}$/, "Must be 6 numbers"));

@@ -107,6 +107,7 @@
   "We can’t get a quote right now. Try again in a moment.": "No podemos obtener una cotización ahora. Intentá de nuevo en un momento.",
   "We need a passport, national ID or driver’s license. Please verify one to continue.": "Necesitamos un pasaporte, DNI o licencia de conducir. Verificá uno para continuar.",
   "You don't have enough USDC for this amount.": "No tenés suficiente USDC para este monto.",
+  "Check the IBAN": "Revisá el IBAN",
   "You don't have enough USDC for this payment.": "No tenés suficientes USDC para este pago.",
   "You have an overdue payment. Pay now to avoid additional interest.": "Tenés una cuota vencida. Pagala para frenar el recargo.",
   "You need ~{{amount}} {{symbol}} on {{network}} for network fees.": "Necesitás ~{{amount}} {{symbol}} en {{network}} para comisiones de red.",

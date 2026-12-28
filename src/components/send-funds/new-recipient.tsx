@@ -18,6 +18,7 @@ import {
   Field,
   FieldInput,
   gbpReference,
+  iban,
   mxnReference,
   name256,
   nest,
@@ -163,7 +164,9 @@ export default function NewRecipient() {
           .filter(Boolean)
           .join(" ");
       }
-      const country = currencyKey === "EUR" && alpha2ToAlpha3(stripped.accountNumber?.slice(0, 2).toUpperCase() ?? "");
+      if (currencyKey === "EUR" && stripped.accountNumber)
+        stripped.accountNumber = stripped.accountNumber.replaceAll(/\s/g, "").toUpperCase();
+      const country = currencyKey === "EUR" && alpha2ToAlpha3(stripped.accountNumber?.slice(0, 2) ?? "");
       const payload = { currency: currencyKey, ...(country && { country }), ...nest(stripped) };
       createMutation.mutate(payload as Parameters<typeof createExternalAccount>[0]);
     },
@@ -542,7 +545,7 @@ const forms: Record<string, (d: { ownerType?: string; variant?: string }) => Fie
       label: "IBAN",
       kind: "text",
       autoCapitalize: "characters",
-      validate: text,
+      validate: iban,
     },
     {
       path: "bic",
