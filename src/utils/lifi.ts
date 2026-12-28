@@ -137,10 +137,13 @@ export const lifiTokensOptions = queryOptions({
     }
     ensureConfig();
     const { tokens } = await getTokens({ chainTypes, orderBy: "volumeUSD24H" });
-    const allTokens = Object.values(tokens)
+    const listed = Object.values(tokens)
       .flat()
-      .filter((token) => token.verificationStatus !== "flagged")
-      .sort((a, b) => Number(b.address === exaAddress) - Number(a.address === exaAddress));
+      .filter((token) => token.verificationStatus !== "flagged");
+    const allTokens = [
+      ...listed.filter((token) => token.address === exaAddress),
+      ...listed.filter((token) => token.address !== exaAddress),
+    ];
     if (!allTokens.some((token) => token.chainId === (chain.id as typeof token.chainId))) {
       throw new Error("missing destination tokens");
     }
@@ -192,10 +195,10 @@ export function marketOpen() {
 }
 
 export const restrictedCountries = new Set(["AU", "CA", "GB", "SG", "US"]);
+export const lastScans = new Map<Address, { networks: ReadonlySet<number>; unread: ReadonlySet<string> }>();
 
 export function isRestricted(
   country: string | undefined,
-export const lastScans = new Map<Address, { networks: ReadonlySet<number>; unread: ReadonlySet<string> }>();
   allowlists: Allowlists,
   token: { address: string; chainId: number },
 ) {
@@ -300,10 +303,6 @@ export function statusOptions(
   });
 }
 
-export function receiverSchema(chainType: ChainType) {
-  return receivers[chainType] ?? AddressSchema;
-}
-
 export function conversionsOptions(account: string | undefined) {
   return queryOptions({
     queryKey: ["conversions", account],
@@ -362,6 +361,10 @@ export type Conversion = {
   type: "convert";
   usdAmount: number;
 };
+
+export function receiverSchema(chainType: ChainType) {
+  return receivers[chainType] ?? AddressSchema;
+}
 
 export function chainTypeOf(receiver: string) {
   return chainTypes.find((type) => safeParse(receiverSchema(type), receiver).success);
@@ -804,12 +807,12 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
   const tokensByChain: Partial<Record<number, Token[]>> = {};
   for (const token of lifiTokens) (tokensByChain[token.chainId] ??= []).push(token);
   const failures: { active: boolean; error: unknown; id: number }[] = [];
-  let scanned = 0;
-  const pending = new Set(
-    chains.map(async ({ chainType, diamondAddress, id, mainnet, multicallAddress }) => {
   const networks = new Set<number>();
   const unread = new Set<string>();
   lastScans.delete(account);
+  let scanned = 0;
+  const pending = new Set(
+    chains.map(async ({ chainType, diamondAddress, id, mainnet, multicallAddress }) => {
       if (!mainnet || chainType !== ChainType.EVM || !diamondAddress || !multicallAddress) return;
       if (id !== chain.id) scanned++;
       const at = Date.now();
@@ -824,10 +827,10 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
             if (first === unsupportedMethod) unsupported.add(id);
             else if (first && typeof native === "string") {
               const held: Holding[] = [];
+              const skipped: string[] = [];
               const balance = BigInt(native);
               if (balance > 0n) held.push({ address: zeroAddress, amount: balance });
               const listed = (tokensByChain[id] ?? []).filter(({ address }) => address !== zeroAddress);
-              const skipped: string[] = [];
               for (const page of typeof first !== "string" && first.pageKey
                 ? await Promise.all(
                     Array.from({ length: Math.ceil(listed.length / 100) }, (_, chunk) =>
@@ -851,10 +854,10 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
                   if (amount > 0n) held.push({ address: contractAddress, amount });
                 }
               }
+              for (const key of skipped) unread.add(key);
               return [id, held, at] as const;
             }
           } catch (error) {
-              for (const key of skipped) unread.add(key);
             if (id !== chain.id) throw error;
           }
         }
@@ -866,10 +869,10 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
             { retryCount: 1, retryDelay: 300 },
           ),
         });
+        const missing: string[] = [];
         return await Promise.all(
           Array.from({ length: Math.ceil(listed.length / 200) }, (_, chunk) =>
             listed.slice(chunk * 200, chunk * 200 + 200),
-        const missing: string[] = [];
           ).map(async (calls) => {
             const results = await client.readContract({
               address: multicallAddress as Address,
@@ -916,10 +919,10 @@ async function* getWalletBalances(account: Address, lifiTokens: Token[], chains:
     yield result;
   }
   if (signal.aborted) return;
+  lastScans.set(account, { networks, unread });
   const groups = new Map<
     string,
     { active: boolean; error: unknown; failed: typeof failures; fingerprint: string[]; network: boolean }
-  lastScans.set(account, { networks, unread });
   >();
   for (const failure of failures) {
     const { fingerprint = ["{{ default }}"], network } = classifyError(failure.error);
