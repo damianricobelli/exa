@@ -7,6 +7,8 @@ const stack = require("@exactly/common/stack");
 
 const development = stack === "localhost";
 const maxValueLength = 8192;
+const credentialHeaders = new Set(["authorization", "cookie", "sessionid", "x-session-id"]);
+const personalKeys = new Set(["email", "first_name", "full_name", "last_name"]);
 
 /** @type {import("@sentry/node").NodeOptions} */
 const config = {
@@ -95,11 +97,34 @@ const config = {
       name: "RequestBody",
       processEvent: (event) => {
         if (!event.request) return event;
-        if (event.sdkProcessingMetadata?.ignoreRequestBody) delete event.request.data;
+        if (event.sdkProcessingMetadata?.ignoreRequestBody || personal(event.request.url)) delete event.request.data;
+        delete event.request.cookies;
+        if (event.request.headers) {
+          event.request.headers = Object.fromEntries(
+            Object.entries(event.request.headers).filter(([name]) => !credentialHeaders.has(name.toLowerCase())),
+          );
+        }
         const to = rampTo(event.request.url);
         if (event.request.url) event.request.url = clean(event.request.url, to);
         if (typeof event.request.query_string === "string") {
           event.request.query_string = clean(event.request.query_string, to);
+        }
+        return event;
+      },
+    },
+    {
+      name: "PersonalData",
+      processEvent: (event) => {
+        if (event.contexts) {
+          event.contexts = Object.fromEntries(
+            Object.entries(event.contexts).map(([key, context]) => [
+              key,
+              plain(context) ? /** @type {Record<string, unknown>} */ (redact(context)) : context,
+            ]),
+          );
+        }
+        for (const exception of event.exception?.values ?? []) {
+          if (exception.value) exception.value = /** @type {string} */ (redact(exception.value));
         }
         return event;
       },
@@ -237,6 +262,46 @@ function clean(value, to) {
     .replaceAll(/(email=)[^&#]*/g, "$1[Filtered]")
     .replaceAll(/(withdraw-destination\/)[^/?#]*/g, "$1[Filtered]");
   return to ? filtered.replaceAll(/((?:^|[?&])(?:k|%6b)(?:e|%65)(?:y|%79)=)[^&#]*/gi, "$1[Filtered]") : filtered;
+}
+
+/**
+ * @param {unknown} value
+ * @param {number} [depth]
+ * @returns {unknown} the value without personal data nor the input of failed validations, unless a fixed set was expected
+ */
+function redact(value, depth = 0) {
+  if (typeof value === "string") {
+    return value.replaceAll(/(\bInvalid [^:\n]+: Expected [^"\n]*?) but received [^\n]*/g, "$1");
+  }
+  if (depth > 12) return value;
+  if (Array.isArray(value)) return value.map((item) => redact(item, depth + 1));
+  if (!plain(value)) return value;
+  const issue = typeof value.kind === "string" && typeof value.type === "string" && "received" in value;
+  if (issue) {
+    const { expected, kind, message, path, received, type } = value;
+    return {
+      kind,
+      type,
+      expected,
+      message: redact(message),
+      ...(typeof expected === "string" && expected.includes('"') && { received }),
+      ...(Array.isArray(path) && { path: path.map((item) => (plain(item) ? { key: item.key } : item)) }),
+    };
+  }
+  const result = Array.isArray(value.issues) && "typed" in value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !result || key !== "output")
+      .map(([key, field]) => [
+        key,
+        personalKeys.has(key) && typeof field === "string" ? "[Filtered]" : redact(field, depth + 1),
+      ]),
+  );
+}
+
+/** @param {string | undefined} url */
+function personal(url) {
+  return !!url && /\/(?:api|hooks\/persona)(?:[/?#]|$)/.test(url);
 }
 
 /** @param {unknown} value */

@@ -1,6 +1,7 @@
 import * as sentry from "@sentry/node";
 import { DrizzleQueryError } from "drizzle-orm";
 import { createRequire } from "node:module";
+import { number, object, picklist, safeParse } from "valibot";
 import { ContractFunctionExecutionError, ContractFunctionRevertedError, erc20Abi, zeroAddress } from "viem";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
@@ -785,6 +786,86 @@ describe("instrument", () => {
       expect(process({ sdkProcessingMetadata: {}, request: { data: "{}" } })).toStrictEqual({
         sdkProcessingMetadata: {},
         request: { data: "{}" },
+      });
+    });
+  });
+
+  describe("personal data", () => {
+    const processors = (config.integrations as Integration[]).filter(({ name }) =>
+      ["PersonalData", "RequestBody"].includes(name),
+    );
+    function process(event: unknown) {
+      let result = event as ErrorEvent;
+      for (const processor of processors) result = processor.processEvent?.(result, {}, {} as never) as ErrorEvent;
+      return result;
+    }
+
+    it("drops session headers and cookies", () => {
+      expect(
+        process({
+          request: {
+            url: "https://exa.test/a",
+            cookies: { session: "1" },
+            headers: { Authorization: "a", Cookie: "b", SessionID: "c", "User-Agent": "exa" },
+          },
+        }),
+      ).toStrictEqual({ request: { url: "https://exa.test/a", headers: { "User-Agent": "exa" } } });
+    });
+
+    it.each(["https://exa.test/api/kyc", "https://exa.test/hooks/persona"])("drops the body sent to %s", (url) => {
+      expect(process({ request: { url, data: { name: "Ada" } } })).toStrictEqual({ request: { url } });
+    });
+
+    it("keeps the body sent to other hooks", () => {
+      const event = { request: { url: "https://exa.test/hooks/panda", data: { id: "1" } } };
+
+      expect(process(event)).toStrictEqual(event);
+    });
+
+    it("reports validation issues without what was received", () => {
+      const name = safeParse(object({ name: number() }), { name: "Ada" });
+      const status = safeParse(object({ status: picklist(["on", "off"]) }), { status: "paused" });
+
+      expect(process({ contexts: { validation: { ...name }, state: { ...status } } }).contexts).toStrictEqual({
+        validation: {
+          typed: false,
+          success: false,
+          issues: [
+            {
+              kind: "schema",
+              type: "number",
+              expected: "number",
+              message: "Invalid type: Expected number",
+              path: [{ key: "name" }],
+            },
+          ],
+        },
+        state: {
+          typed: false,
+          success: false,
+          issues: [
+            {
+              kind: "schema",
+              type: "picklist",
+              expected: '("on" | "off")',
+              message: 'Invalid type: Expected ("on" | "off") but received "paused"',
+              received: '"paused"',
+              path: [{ key: "status" }],
+            },
+          ],
+        },
+      });
+    });
+
+    it("filters personal fields and what error messages received", () => {
+      expect(
+        process({
+          contexts: { account: { email: "a@b.com", nested: [{ last_name: "Lovelace", id: "1" }] } },
+          exception: { values: [{ type: "ValiError", value: 'Invalid type: Expected number but received "Ada"' }] },
+        }),
+      ).toStrictEqual({
+        contexts: { account: { email: "[Filtered]", nested: [{ last_name: "[Filtered]", id: "1" }] } },
+        exception: { values: [{ type: "ValiError", value: "Invalid type: Expected number" }] },
       });
     });
   });

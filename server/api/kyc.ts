@@ -1,5 +1,4 @@
 import { captureException, getActiveSpan, setContext, setUser, startSpan } from "@sentry/node";
-import createDebug from "debug";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import * as honoOpenapi from "hono-openapi";
@@ -72,9 +71,6 @@ import type createPersona from "../utils/persona";
 import type createSegment from "../utils/segment";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Redis } from "ioredis";
-
-const debug = createDebug("exa:kyc");
-Object.assign(debug, { inspectOpts: { depth: undefined } });
 
 const MAX_FAILED_INQUIRIES = 3;
 const UNSETTLED_STATUSES = new Set([401, 408, 409, 429, 502, 503, 504]);
@@ -467,14 +463,14 @@ The \`business\` and \`panda-business\` scopes need a business account, and answ
           },
         },
       }),
-      vValidator("header", optional(clientIP({ "accept-language": Language })), validatorHook({ debug })),
+      vValidator("header", optional(clientIP({ "accept-language": Language })), validatorHook()),
       vValidator(
         "json",
         object({
           redirectURI: optional(string()),
           scope: optional(Scope),
         }),
-        validatorHook({ debug }),
+        validatorHook(),
       ),
       async (c) => {
         const { credentialId } = c.req.valid("cookie");
@@ -958,7 +954,7 @@ The admin should add a member using [addMember method](https://www.better-auth.c
             verify: object({ message: string(), signature: Hex, walletAddress: Address, chainId: number() }),
           }),
         ]),
-        validatorHook({ debug }),
+        validatorHook(),
       ),
       async (c) => {
         const payload = c.req.valid("json");
@@ -1081,7 +1077,7 @@ The admin should add a member using [addMember method](https://www.better-auth.c
           },
         },
       }),
-      vValidator("json", ApplicationUpdate, validatorHook({ debug })),
+      vValidator("json", ApplicationUpdate, validatorHook()),
       async (c) => {
         const { credentialId } = c.req.valid("cookie");
         const payload = c.req.valid("json");
