@@ -34,6 +34,8 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 const slug = /^[a-z0-9-]{1,64}$/;
 
+const MAX_WEBHOOKS = 20;
+
 const BaseWebhook = object({
   url: pipe(string(), url()),
   transaction: optional(
@@ -235,11 +237,16 @@ export default function route({
             },
           },
           409: {
-            description: "A webhook with the given name already exists",
+            description: "A webhook with the given name already exists or the organization has too many",
             content: {
               "application/json": {
                 schema: resolver(
-                  object({ code: pipe(literal("name conflict"), metadata({ examples: ["name conflict"] })) }),
+                  object({
+                    code: pipe(
+                      picklist(["name conflict", "too many webhooks"]),
+                      metadata({ examples: ["name conflict"] }),
+                    ),
+                  }),
                 ),
               },
             },
@@ -282,6 +289,8 @@ export default function route({
           if (source) {
             const config = parse(WebhookConfig, source.config);
             if (config.webhooks[name]) return c.json({ code: "name conflict" as const }, 409);
+            if (Object.keys(config.webhooks).length >= MAX_WEBHOOKS)
+              return c.json({ code: "too many webhooks" as const }, 409);
             const webhook = { ...payload, secret: randomBytes(32).toString("hex") };
             await database
               .update(sources)

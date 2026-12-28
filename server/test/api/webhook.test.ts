@@ -273,6 +273,18 @@ describe("webhook", () => {
         });
       });
 
+      it("limits the webhooks of an organization", async () => {
+        for (let index = 0; index < 20; index++) await seedWebhook(`test-${index}`);
+
+        const response = await appClient[":name?"].$post(
+          { param: { name: undefined }, json: { name: "one-more", url: "https://test.com" } },
+          { headers: { cookie } },
+        );
+
+        expect(response.status).toBe(409);
+        await expect(response.json()).resolves.toStrictEqual({ code: "too many webhooks" });
+      });
+
       it("rejects a name that is already taken", async () => {
         await seedWebhook();
         const response = await appClient[":name?"].$post(
