@@ -68,6 +68,8 @@ export default function Review({
     i18n: { language },
   } = useTranslation();
   const { address } = useAccount();
+  const [chosenReceiver, setChosenReceiver] = useState<Address>();
+  const receiver = chosenReceiver ?? address;
   const [receiverShown, setReceiverShown] = useState(false);
   const [paymentScheduleShown, setPaymentScheduleShown] = useState(false);
   const {
@@ -75,7 +77,6 @@ export default function Review({
     installments: count,
     maturity,
     market,
-    receiver = address,
   } = {
     ...parse(Loan, useLocalSearchParams()),
     ...params,
@@ -210,9 +211,7 @@ export default function Review({
     <ReceiverSheet
       open={receiverShown}
       receiver={receiver === address ? undefined : receiver}
-      onChange={(value) => {
-        router.setParams({ receiver: value });
-      }}
+      onChange={setChosenReceiver}
       onClose={() => {
         setReceiverShown(false);
       }}

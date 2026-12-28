@@ -18,7 +18,6 @@ const Loan = fallback(
         check((value) => value % BigInt(MATURITY_INTERVAL) === 0n),
       ),
     ),
-    receiver: optional(Address),
   }),
   {},
 );
