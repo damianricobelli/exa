@@ -6,7 +6,13 @@ import useInsets from "../../utils/use-insets";
 import BottomContext from "../context/bottom-context";
 import SheetContext from "../context/sheet-context";
 
-export default function Footer({ className, style, ...properties }: ViewProps & { className?: string }) {
+export default function Footer({
+  children,
+  className,
+  fade,
+  style,
+  ...properties
+}: ViewProps & { className?: string; fade?: boolean }) {
   const { bottom } = useInsets();
   const padded = use(BottomContext);
   const sheet = use(SheetContext);
@@ -26,7 +32,16 @@ export default function Footer({ className, style, ...properties }: ViewProps & 
         style,
       ]}
       {...properties}
-    />
+    >
+      {fade && (
+        <View
+          aria-hidden
+          pointerEvents="none"
+          className="absolute inset-x-0 -top-8 h-8 bg-linear-to-t from-background to-background/0 web:desktop:hidden"
+        />
+      )}
+      {children}
+    </View>
   );
 }
 

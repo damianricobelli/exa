@@ -44,6 +44,7 @@ import Footer from "../shared/footer";
 import Header from "../shared/header";
 import InfoSheet from "../shared/info-sheet";
 import PendingNotice from "../shared/pending-notice";
+import ReviewHero from "../shared/review-hero";
 import SafeView from "../shared/safe-view";
 import StatusActions from "../shared/status-actions";
 import StatusView from "../shared/status-view";
@@ -449,14 +450,13 @@ export default function Review({
   return (
     <SafeView className="size-full bg-background">
       <Header title={t("Review your transfer")} onBack={changeAmount} />
-      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-4">
-        <View className="items-center gap-2 pb-4">
-          <Avatar name={name} currency={currency} size={56} />
-          <Text subHeadline className="pt-2 text-center">
+      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-8">
+        <ReviewHero icon={<Avatar name={name} currency={currency} size={56} />}>
+          <Text subHeadline className="text-center">
             {t("{{name}} receives", { name })}
           </Text>
           <AmountDisplay size={40} prefix={fiatPrefix(currency, language)} value={amount} />
-        </View>
+        </ReviewHero>
         {details}
         {terms}
         {((insufficient && !when) || low) && (
@@ -468,7 +468,7 @@ export default function Review({
         )}
         {warnings}
       </ScrollView>
-      <Footer>{footer}</Footer>
+      <Footer fade>{footer}</Footer>
       {reason}
     </SafeView>
   );

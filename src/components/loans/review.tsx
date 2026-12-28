@@ -37,6 +37,7 @@ import AssetLogo from "../shared/asset-logo";
 import Footer from "../shared/footer";
 import Header from "../shared/header";
 import PaymentScheduleSheet from "../shared/payment-schedule-sheet";
+import ReviewHero from "../shared/review-hero";
 import SafeView from "../shared/safe-view";
 import StatusView from "../shared/status-view";
 import Steps from "../shared/steps";
@@ -312,18 +313,15 @@ export default function Review({
         />
         <ScrollView
           className="flex-1"
-          contentContainerClassName="gap-4 px-5 pt-7 pb-4"
+          contentContainerClassName="gap-4 px-5 pt-7 pb-8"
           showsVerticalScrollIndicator={false}
         >
-          <View className="items-center gap-1 pb-4">
-            <AssetLogo symbol={symbol} width={56} height={56} />
-            <Text subHeadline className="pt-2">
-              {t("You receive")}
-            </Text>
+          <ReviewHero icon={<AssetLogo symbol={symbol} width={56} height={56} />}>
+            <Text subHeadline>{t("You receive")}</Text>
             <Text emphasized className="tabular-nums" style={{ fontSize: 40, lineHeight: 46, letterSpacing: -0.8 }}>
               {money(amount)}
             </Text>
-          </View>
+          </ReviewHero>
           <View>
             <Term
               label={t("You repay")}
@@ -366,7 +364,7 @@ export default function Review({
             </Text>
           )}
         </ScrollView>
-        <Footer>
+        <Footer fade>
           <Button
             loading={pending}
             disabled={disabled}

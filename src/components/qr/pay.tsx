@@ -63,6 +63,7 @@ import Footer from "../shared/footer";
 import Header from "../shared/header";
 import Keypad from "../shared/keypad";
 import Prompt from "../shared/prompt";
+import ReviewHero from "../shared/review-hero";
 import SafeView from "../shared/safe-view";
 import Skeleton from "../shared/skeleton";
 import StatusActions from "../shared/status-actions";
@@ -1023,13 +1024,16 @@ export default function Pay() {
           setSubmitted(undefined);
         }}
       />
-      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-4">
-        <View className="items-center gap-2 pb-4">
-          <View className="size-14 items-center justify-center rounded-full bg-surface">
-            <Store size={26} />
-          </View>
+      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-8">
+        <ReviewHero
+          icon={
+            <View className="size-14 items-center justify-center rounded-full bg-surface">
+              <Store size={26} />
+            </View>
+          }
+        >
           {(known ?? scanned?.merchant) ? (
-            <Text subHeadline className="pt-2 text-center">
+            <Text subHeadline className="text-center">
               {t("{{name}} receives", { name: recipientName })}
             </Text>
           ) : (
@@ -1040,7 +1044,7 @@ export default function Pay() {
           ) : (
             <Skeleton width={180} height={44} />
           )}
-        </View>
+        </ReviewHero>
         <View>
           <Term label={t("You pay")} loading={!valid} value={spent ?? ""} />
           <Term
@@ -1072,7 +1076,7 @@ export default function Pay() {
           </Warning>
         )}
       </ScrollView>
-      <Footer>
+      <Footer fade>
         {valid && (insufficient || (unread.length > 0 && relocked.has(code))) ? (
           <Button
             onPress={() => {

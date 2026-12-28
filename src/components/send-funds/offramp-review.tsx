@@ -55,6 +55,7 @@ import AmountDisplay from "../shared/amount-display";
 import Avatar from "../shared/avatar";
 import Footer from "../shared/footer";
 import Header from "../shared/header";
+import ReviewHero from "../shared/review-hero";
 import SafeView from "../shared/safe-view";
 import StatusActions from "../shared/status-actions";
 import StatusView from "../shared/status-view";
@@ -547,10 +548,9 @@ export default function OfframpReview({
           });
         }}
       />
-      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-4">
-        <View className="items-center gap-2 pb-4">
-          <Avatar name={nameString} currency={currency} size={56} />
-          <Text subHeadline className="pt-2 text-center">
+      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-8">
+        <ReviewHero icon={<Avatar name={nameString} currency={currency} size={56} />}>
+          <Text subHeadline className="text-center">
             {t("{{name}} receives", { name: nameString })}
           </Text>
           <AmountDisplay
@@ -558,7 +558,7 @@ export default function OfframpReview({
             prefix={`≈ ${fiatPrefix(currency, language)}`}
             value={receives === fiat ? amountString : Number(formatUnits(receives, 6)).toFixed(2)}
           />
-        </View>
+        </ReviewHero>
         <BankDetails details={details} />
         <View>
           {terms}
@@ -571,7 +571,7 @@ export default function OfframpReview({
         </Text>
         <MantecaDisclaimer brief />
       </ScrollView>
-      <Footer>
+      <Footer fade>
         {holderFailed && <Retry message={t("Couldn't load the account holder.")} onRetry={retryHolder} />}
         {!kept && !!quoteError && <Warning danger>{t("We can't get a quote right now. Nothing was sent.")}</Warning>}
         {!!shownRate && !meetsMinimum && (

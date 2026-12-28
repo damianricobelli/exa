@@ -83,6 +83,7 @@ import Header from "../shared/header";
 import InfoSheet from "../shared/info-sheet";
 import PendingNotice from "../shared/pending-notice";
 import Prompt from "../shared/prompt";
+import ReviewHero from "../shared/review-hero";
 import SafeView from "../shared/safe-view";
 import SelectSheet from "../shared/select-sheet";
 import Skeleton from "../shared/skeleton";
@@ -1496,17 +1497,20 @@ export default function Confirm({
     return (
       <SafeView className="size-full bg-background">
         <Header title={t("Review your transfer")} onBack={changeAmount} />
-        <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-4">
-          <View className="items-center gap-2 pb-4">
-            <AssetLogo
-              uri={received?.logoURI}
-              symbol={destination?.symbol}
-              width={56}
-              height={56}
-              chainId={destinationChain}
-              network
-            />
-            <Text subHeadline className="pt-2 text-center">
+        <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pt-7 pb-8">
+          <ReviewHero
+            icon={
+              <AssetLogo
+                uri={received?.logoURI}
+                symbol={destination?.symbol}
+                width={56}
+                height={56}
+                chainId={destinationChain}
+                network
+              />
+            }
+          >
+            <Text subHeadline className="text-center">
               {ens ? t("{{name}} receives", { name: ens }) : t("They receive")}
             </Text>
             {received ? (
@@ -1537,7 +1541,7 @@ export default function Confirm({
                 {short}
               </Text>
             </Pressable>
-          </View>
+          </ReviewHero>
           <View>
             <Term label={t("You pay")} loading={!paySymbol || (routed && !route)} value={paidText} />
             {routed && destination && (
@@ -1577,7 +1581,7 @@ export default function Confirm({
           {note}
           {warnings}
         </ScrollView>
-        <Footer>{footer}</Footer>
+        <Footer fade>{footer}</Footer>
         {sheets}
       </SafeView>
     );
