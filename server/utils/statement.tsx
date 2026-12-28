@@ -1,13 +1,16 @@
 import { Document, G, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 
+import statementBalance from "@exactly/common/statement-balance";
 import { MATURITY_INTERVAL } from "@exactly/lib";
 
 const Statement = ({
   account,
   cards,
   maturity,
+  owed = 0,
   payments,
   pays,
+  position = 0,
   timeZone = "UTC",
 }: {
   account: string;
@@ -22,6 +25,7 @@ const Statement = ({
     }[];
   }[];
   maturity: number;
+  owed?: number;
   payments: { amount: number; id: string; positionAmount: number; timestamp: string }[];
   pays: {
     description: string;
@@ -29,6 +33,7 @@ const Statement = ({
     installments: { amount: number; current: number; total: number }[];
     timestamp: string;
   }[];
+  position?: number;
   timeZone?: string;
 }) => {
   const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -51,7 +56,7 @@ const Statement = ({
     0,
   );
   const totalPayments = payments.reduce((sum, p) => sum + p.positionAmount, 0);
-  const dueBalance = totalSpent - totalPayments;
+  const { due, loan } = statementBalance({ owed, paid: totalPayments, position, purchases: totalSpent });
   const periodStart = format((maturity - MATURITY_INTERVAL) * 1000, timeZone);
   return (
     <Document>
@@ -140,6 +145,13 @@ const Statement = ({
               </View>
             );
           })}
+          {loan > 0 && (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Loan</Text>
+              <View style={styles.summaryLeader} />
+              <Text style={styles.summaryAmount}>{currency.format(loan)}</Text>
+            </View>
+          )}
           {payments.length > 0 && (
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Payments</Text>
@@ -149,7 +161,7 @@ const Statement = ({
           )}
           <View style={styles.summaryDueRow}>
             <Text style={styles.summaryLabel}>Due balance</Text>
-            <Text style={styles.summaryAmount}>{currency.format(dueBalance)}</Text>
+            <Text style={styles.summaryAmount}>{currency.format(due)}</Text>
           </View>
         </View>
         {sections.map((section) => {
@@ -231,7 +243,7 @@ const Statement = ({
         )}
         <View style={styles.dueBar}>
           <Text style={styles.dueLabel}>Due balance</Text>
-          <Text style={styles.dueAmount}>{currency.format(dueBalance)}</Text>
+          <Text style={styles.dueAmount}>{currency.format(due)}</Text>
         </View>
       </Page>
     </Document>

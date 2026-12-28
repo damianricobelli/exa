@@ -1320,7 +1320,18 @@ describe.concurrent("authenticated", () => {
 
       expect(response.status).toBe(200);
       expect(response.headers.get("content-type")).toBe("application/pdf");
-      expect(Statement).toHaveBeenCalledWith(expect.objectContaining({ timeZone: "America/Argentina/Buenos_Aires" }));
+      const [principal, fee] = await publicClient.readContract({
+        address: marketUSDCAddress,
+        functionName: "fixedBorrowPositions",
+        abi: marketAbi,
+        args: [BigInt(maturity), account],
+      });
+      expect(Statement).toHaveBeenCalledWith(
+        expect.objectContaining({
+          position: Number(principal + fee) / 1e6,
+          timeZone: "America/Argentina/Buenos_Aires",
+        }),
+      );
       const body = await response.arrayBuffer();
       expect(body.byteLength).toBeGreaterThan(0);
       const directory = path.join("node_modules/@exactly/.runtime");

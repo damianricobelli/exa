@@ -216,7 +216,7 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
       const account = parse(Address, credential.account);
       setUser({ id: account });
 
-      const [markets, plugins] = await Promise.all([
+      const [markets, plugins, debt, penaltyRate] = await Promise.all([
         publicClient
           .readContract({ address: exaPreviewerAddress, functionName: "markets", abi: exaPreviewerAbi })
           .then((p) => new Map<Hex, (typeof p)[number]>(p.map((m) => [m.market.toLowerCase() as Hex, m]))),
@@ -232,6 +232,17 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
               })
               .then((logs) => new Set(logs.map(({ args }) => args.plugin.toLowerCase() as Hex)))
           : Promise.resolve(forbid(new Set<Hex>())),
+        maturity !== undefined && pdf
+          ? publicClient.readContract({
+              address: marketUSDCAddress,
+              functionName: "fixedBorrowPositions",
+              abi: marketAbi,
+              args: [BigInt(maturity), account],
+            })
+          : ([0n, 0n] as const),
+        maturity !== undefined && pdf && maturity * 1000 < Date.now()
+          ? publicClient.readContract({ address: marketUSDCAddress, functionName: "penaltyRate", abi: marketAbi })
+          : 0n,
       ]);
 
       const market = (address: Hex) => {
@@ -916,6 +927,8 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
           ];
         });
         const purchasesByCard = Map.groupBy(listed, ({ cardId }) => cardId);
+        const position = debt[0] + debt[1];
+        const late = BigInt(Math.max(Math.floor(Date.now() / 1000) - maturity, 0));
         const statement = {
           account: `${account.slice(0, 6)}...${account.slice(-6)}`,
           maturity,
@@ -937,6 +950,8 @@ A withdraw that funded a cash-out carries it in \`offramp\`, as recorded when th
               amount,
               positionAmount,
             })),
+          position: Number(position) / 1e6,
+          owed: Number(position + (position * penaltyRate * late) / WAD) / 1e6,
           timeZone,
         };
         return c.body(new Uint8Array(await renderToBuffer(Statement(statement))), 200, {

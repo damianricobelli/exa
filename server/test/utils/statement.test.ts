@@ -189,6 +189,81 @@ describe("statement rendering", () => {
     expect(text).toContain("Due balance");
   });
 
+  it("counts a loan paid with purchases left to pay", () => {
+    const text = collectText(
+      Statement({
+        account: "0x92bD...e82BA8",
+        cards: [
+          {
+            id: "card-1",
+            lastFour: "1234",
+            purchases: [
+              {
+                id: "purchase-1",
+                description: "grocery store",
+                installments: [{ amount: 30, current: 1, total: 2 }],
+                timestamp: "2025-12-19T11:35:11.030Z",
+              },
+            ],
+          },
+        ],
+        maturity: 1_768_435_200,
+        owed: 30,
+        payments: [{ id: "repay-1", amount: 300, positionAmount: 300, timestamp: "2025-12-20T10:00:00.000Z" }],
+        pays: [],
+        position: 30,
+      }),
+    );
+    expect(text).toContain("Loan");
+    expect(text).toContain("$300.00");
+    expect(text).toContain("$30.00");
+    expect(text).not.toContain("-$270.00");
+  });
+
+  it("shows a loan and purchases paid in full with nothing due", () => {
+    const text = collectText(
+      Statement({
+        account: "0x92bD...e82BA8",
+        cards: [
+          {
+            id: "card-1",
+            lastFour: "1234",
+            purchases: [
+              {
+                id: "purchase-1",
+                description: "grocery store",
+                installments: [{ amount: 30, current: 1, total: 2 }],
+                timestamp: "2025-12-19T11:35:11.030Z",
+              },
+            ],
+          },
+        ],
+        maturity: 1_768_435_200,
+        payments: [{ id: "repay-1", amount: 330, positionAmount: 330, timestamp: "2025-12-20T10:00:00.000Z" }],
+        pays: [],
+      }),
+    );
+    expect(text).toContain("$300.00");
+    expect(text).toContain("$0.00");
+    expect(text).not.toContain("-$300.00");
+  });
+
+  it("adds the penalty to the due balance of a late statement", () => {
+    const text = collectText(
+      Statement({
+        account: "0x92bD...e82BA8",
+        cards: [],
+        maturity: 1_768_435_200,
+        owed: 104,
+        payments: [],
+        pays: [],
+        position: 100,
+      }),
+    );
+    expect(text).toContain("$100.00");
+    expect(text).toContain("$104.00");
+  });
+
   it("renders with multiple cards", async () => {
     const statement = {
       account: "0x92bD...e82BA8",
