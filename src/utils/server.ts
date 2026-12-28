@@ -995,6 +995,13 @@ export async function listSchedules() {
   return response.json();
 }
 
+export async function getMovers() {
+  await auth();
+  const response = await api.movers.$get();
+  if (!response.ok) throw new APIError("GET", response); // eslint-disable-line @typescript-eslint/no-unnecessary-condition -- middleware errors are not typed
+  return response.json();
+}
+
 export async function createSchedule(schedule: InferRequestType<typeof api.schedule.$post>["json"]) {
   await auth();
   const response = await api.schedule.$post({ json: schedule });

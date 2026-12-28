@@ -17,6 +17,7 @@ import useBack from "../../utils/use-back";
 import { useNetworkMarkets } from "../../utils/use-deposits";
 import useDesktop from "../../utils/use-desktop";
 import useInsets from "../../utils/use-insets";
+import useMovers from "../../utils/use-movers";
 import usePortfolio, { valueOf } from "../../utils/use-portfolio";
 import useTradable from "../../utils/use-tradable";
 import { AssetDetail } from "../asset/asset";
@@ -82,6 +83,9 @@ export default function Explore() {
       onChangeText={setSearch}
     />
   );
+  const title = query ? t("Results") : segment === "stocks" ? t("All stocks") : t("All crypto");
+  const { isPending: moving, movers } = useMovers(segment);
+  const featured = !query && (moving || movers.length > 0);
   const nothing = isPending ? (
     <>
       {Array.from({ length: 6 }, (_, index) => (
@@ -108,6 +112,44 @@ export default function Explore() {
   );
   if (desktop) {
     const token = listed.find((item) => key(item) === selected) ?? listed[0];
+    const row = (item: (typeof listed)[number]) => {
+      const held = allAssets
+        .filter(
+          (asset) =>
+            asset.chainId === (item.chainId as number) &&
+            (asset.type === "external" ? asset.address : asset.asset).toLowerCase() === item.address.toLowerCase(),
+        )
+        .reduce((sum, asset) => sum + valueOf(asset), 0);
+      const lending = markets
+        .get(item.chainId)
+        ?.find(({ asset }) => asset.toLowerCase() === item.address.toLowerCase());
+      const rate = lending && rates.get(item.chainId)?.find(({ market }) => market === lending.market)?.rate;
+      return (
+        <TokenRow
+          key={key(item)}
+          columns
+          token={item}
+          rate={
+            rate
+              ? (Number(rate) / 1e18).toLocaleString(language, {
+                  style: "percent",
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })
+              : undefined
+          }
+          value={held > 0 ? usd(held, language) : undefined}
+          selected={split && key(item) === (token && key(token))}
+          onSelect={
+            split
+              ? () => {
+                  router.setParams({ selected: key(item) });
+                }
+              : undefined
+          }
+        />
+      );
+    };
     return (
       <Page
         title={t("Explore")}
@@ -136,45 +178,14 @@ export default function Explore() {
               }))}
             />
           )}
-          {listed.slice(0, count).map((item) => {
-            const held = allAssets
-              .filter(
-                (asset) =>
-                  asset.chainId === (item.chainId as number) &&
-                  (asset.type === "external" ? asset.address : asset.asset).toLowerCase() ===
-                    item.address.toLowerCase(),
-              )
-              .reduce((sum, asset) => sum + valueOf(asset), 0);
-            const lending = markets
-              .get(item.chainId)
-              ?.find(({ asset }) => asset.toLowerCase() === item.address.toLowerCase());
-            const rate = lending && rates.get(item.chainId)?.find(({ market }) => market === lending.market)?.rate;
-            return (
-              <TokenRow
-                key={key(item)}
-                columns
-                token={item}
-                rate={
-                  rate
-                    ? (Number(rate) / 1e18).toLocaleString(language, {
-                        style: "percent",
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })
-                    : undefined
-                }
-                value={held > 0 ? usd(held, language) : undefined}
-                selected={split && key(item) === (token && key(token))}
-                onSelect={
-                  split
-                    ? () => {
-                        router.setParams({ selected: key(item) });
-                      }
-                    : undefined
-                }
-              />
-            );
-          })}
+          {featured && (
+            <>
+              <TableTitle>{t("Biggest moves today")}</TableTitle>
+              {moving ? skeletons : movers.map((item) => row(item))}
+              <TableTitle>{title}</TableTitle>
+            </>
+          )}
+          {listed.slice(0, count).map((item) => row(item))}
           {listed.length === 0 && nothing}
         </Split>
       </Page>
@@ -195,9 +206,19 @@ export default function Explore() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         ListHeaderComponent={
-          <Text headline emphasized role="heading" className="px-5 pt-6 pb-2">
-            {query ? t("Results") : segment === "stocks" ? t("All stocks") : t("All crypto")}
-          </Text>
+          <>
+            {featured && (
+              <>
+                <Text headline emphasized role="heading" className="px-5 pt-6 pb-2">
+                  {t("Biggest moves today")}
+                </Text>
+                {moving ? skeletons : movers.map((item) => <TokenRow key={key(item)} token={item} />)}
+              </>
+            )}
+            <Text headline emphasized role="heading" className="px-5 pt-6 pb-2">
+              {title}
+            </Text>
+          </>
         }
         ListEmptyComponent={nothing}
         renderItem={({ item }) => <TokenRow token={item} />}
@@ -206,8 +227,17 @@ export default function Explore() {
   );
 }
 
+function TableTitle({ children }: { children: string }) {
+  return (
+    <Text headline emphasized role="heading" className="px-8 pt-4 pb-1">
+      {children}
+    </Text>
+  );
+}
+
 function key({ address, chainId }: { address: string; chainId: number }) {
   return `${chainId}:${address}`;
 }
 
 const page = 40;
+const skeletons = Array.from({ length: 3 }, (_, index) => <RowSkeleton key={index} />);
