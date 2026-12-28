@@ -57,7 +57,7 @@ export default function RollDebt({
     exaUSDC ? usd(Number((assets * exaUSDC.usdPrice) / 10n ** BigInt(exaUSDC.decimals)) / 1e18, language) : "";
   const current = borrow?.previewValue ?? 0n;
   const next = preview?.assets ?? 0n;
-  const added = existing?.previewValue ?? 0n;
+  const added = existing ? existing.position.principal + existing.position.fee : 0n;
   return (
     <>
       <View>
