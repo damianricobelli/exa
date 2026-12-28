@@ -72,7 +72,7 @@ export default function Setup() {
       reportError(error);
       if (error instanceof APIError && error.text === "tax id exists") setSupport(true);
       else if (error instanceof APIError && error.text === "not needed") refetch().catch(reportError);
-      else errorToast(error, t("Something went wrong. Please try again."));
+      else errorToast(error, t("We couldn't set up QR payments. Please try again."));
     },
   });
 
@@ -93,7 +93,7 @@ export default function Setup() {
       reportError(error);
       if (error instanceof APIError && error.text === "failed") setSupport(true);
       else if (error instanceof APIError && error.text === "not needed") refetch().catch(reportError);
-      else errorToast(error, t("Something went wrong. Please try again."));
+      else errorToast(error, t("We couldn't set up QR payments. Please try again."));
     },
   });
 

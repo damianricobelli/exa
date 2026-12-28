@@ -182,7 +182,7 @@ export default function Card() {
         if (isOffboarded(error)) setUnavailableShown(true);
         else if (data) queryClient.setQueryData(["card-details-open"], true);
         else if (isSuccess) router.navigate("/business");
-        else errorToast(error, t("An error occurred. Please try again later."));
+        else errorToast(error, t("We couldn't show the card details. Please try again."));
         return;
       }
       if (!cardDetails) {
@@ -199,7 +199,7 @@ export default function Card() {
           if (isSuccess) {
             router.navigate("/identity");
           } else {
-            errorToast(error, t("An error occurred. Please try again later."));
+            errorToast(error, t("We couldn't show the card details. Please try again."));
           }
           return;
         }
@@ -232,7 +232,7 @@ export default function Card() {
         if (!(error instanceof APIError) || (error.text !== "not started" && error.text !== "no kyc")) {
           root?.setStatus({ code: 2, message: "internal_error" }).end();
           withActiveSpan(root ?? null, () => reportError(error));
-          errorToast(error, t("An error occurred. Please try again later."));
+          errorToast(error, t("We couldn't show the card details. Please try again."));
           return;
         }
       }
@@ -241,7 +241,7 @@ export default function Card() {
       ).catch((error: unknown) => {
         root?.setStatus({ code: 2, message: "internal_error" }).end();
         withActiveSpan(root ?? null, () => reportError(error));
-        errorToast(error, t("An error occurred. Please try again later."));
+        errorToast(error, t("We couldn't open the verification. Please try again."));
       });
       if (!status) return;
       const code = "code" in status ? status.code : undefined;
@@ -274,7 +274,7 @@ export default function Card() {
         },
         onError(error) {
           root?.setStatus({ code: 2, message: "internal_error" }).end();
-          errorToast(error, t("An error occurred. Please try again later."));
+          errorToast(error, t("We couldn't open the verification. Please try again."));
           withActiveSpan(root ?? null, () => reportError(error));
         },
       });
@@ -300,13 +300,16 @@ export default function Card() {
   } = useMutation({
     mutationKey: ["card", "status"],
     mutationFn: setCardStatus,
-    meta: { toast: () => [t("An error occurred. Please try again later.")] },
-    onSuccess: (_, status) => {
-      if (status === "FROZEN") toast.success(t("Card frozen"), { icon: Snowflake });
-      else toast.success(t("Card active"));
-    },
-    onError: (error) => {
+    onError: (error, status) => {
       reportError(error);
+      errorToast(
+        error,
+        error instanceof APIError && error.code < 500
+          ? status === "FROZEN"
+            ? t("We couldn't freeze the card. It's still active.")
+            : t("We couldn't unfreeze the card. It's still frozen.")
+          : t("We couldn't confirm the change. Check if the card is frozen."),
+      );
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: ["card", "details"] });
@@ -346,7 +349,7 @@ export default function Card() {
       if (!(error instanceof APIError)) {
         traceRef.current?.setStatus({ code: 2, message: "internal_error" }).end();
         withActiveSpan(traceRef.current ?? null, () => reportError(error));
-        errorToast(error, t("Error activating card"));
+        errorToast(error, t("We couldn't activate the card. Please try again."));
         return;
       }
       traceRef.current?.setAttribute("card.reason", error.text);
@@ -375,7 +378,7 @@ export default function Card() {
       }
       traceRef.current?.setStatus({ code: 2, message: "internal_error" }).end();
       withActiveSpan(traceRef.current ?? null, () => reportError(error));
-      errorToast(error, t("Error activating card"));
+      errorToast(error, t("We couldn't activate the card. Please try again."));
     },
   });
 

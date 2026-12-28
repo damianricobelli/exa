@@ -172,7 +172,8 @@ export default function PluginUpgrade({ children }: { children?: React.ReactNode
       toast.success(t("Account upgraded!"));
     },
     meta: {
-      toast: (error) => (classifyError(error).authKnown ? undefined : [t("Error upgrading account")]),
+      toast: (error) =>
+        classifyError(error).authKnown ? undefined : [t("We couldn't upgrade your account. Please try again.")],
     },
     onError(error) {
       reportError(error);

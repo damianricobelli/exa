@@ -167,7 +167,7 @@ export default function Pay() {
         refresh().catch(reportError);
         reportError(error);
         payment.reset();
-        errorToast(error, t("Something went wrong. Please try again."));
+        errorToast(error, t("We couldn't make the payment. Nothing was charged. Please try again."));
         return;
       }
       const { chainId, operation, receiver } = prepared;
@@ -232,7 +232,14 @@ export default function Pay() {
           reportError(error);
         }
         payment.reset();
-        if (!unsure && !late && !cancelled) errorToast(error, t("Something went wrong. Please try again."));
+        if (!unsure && !late && !cancelled) {
+          errorToast(
+            error,
+            signs.length === 0
+              ? t("We couldn't make the payment. Nothing was charged. Please try again.")
+              : t("We couldn't make the payment."),
+          );
+        }
         return;
       }
       const { id, capabilities } = calls;

@@ -34,7 +34,9 @@ export default function useRolloverCheck(chainId: number) {
       if (generation !== generationRef.current) return false;
     }
     if (manager) return true;
-    toast.error(manager === null ? t("Upgrade account to rollover") : t("An error occurred. Please try again later."));
+    toast.error(
+      manager === null ? t("Upgrade account to rollover") : t("We couldn't open the rollover. Please try again."),
+    );
     return false;
   };
   return { checking, check, cancel };

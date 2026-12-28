@@ -167,7 +167,7 @@ export default function Ramp() {
       ),
     onSuccess: setRequirementURI,
     onError: () => {
-      toast.error(t("Something went wrong. Please try again."));
+      toast.error(t("We couldn't open the verification. Please try again."));
     },
   });
 
@@ -201,7 +201,7 @@ export default function Ramp() {
           onRedirect={() => setRequirementURI(undefined)}
           onError={() => {
             setRequirementURI(undefined);
-            toast.error(t("Something went wrong. Please try again."));
+            toast.error(t("We couldn't open the verification. Please try again."));
           }}
         />
       </SafeView>

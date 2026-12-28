@@ -45,7 +45,7 @@ export default function useCardLimit(card?: CardDetails, enabled = false) {
         return { status: "error" } as const;
       })
       .then((result) => {
-        if (result.status === "error") toast.error(t("Something went wrong. Please try again."));
+        if (result.status === "error") toast.error(t("We couldn't open the verification. Please try again."));
       })
       .catch(reportError);
   }

@@ -1208,7 +1208,7 @@ export default function Swaps() {
           </Button>
         </SwapNotice>
       ) : unavailable ? (
-        <SwapNotice icon={TriangleAlert} muted title={t("An error occurred. Please try again later.")}>
+        <SwapNotice icon={TriangleAlert} muted title={t("We couldn't check your identity.")}>
           <Button
             className="mt-4"
             loading={isKYCFetching}
@@ -1217,7 +1217,7 @@ export default function Swaps() {
               refetchKYC().catch(reportError);
             }}
           >
-            <Button.Label>{t("Retry")}</Button.Label>
+            <Button.Label>{t("Try again")}</Button.Label>
           </Button>
         </SwapNotice>
       ) : unverified ? (
@@ -1241,7 +1241,7 @@ export default function Swaps() {
                     refetchKYC().catch(reportError);
                     return;
                   }
-                  errorToast(error, t("Error verifying identity"));
+                  errorToast(error, t("We couldn't open the verification. Please try again."));
                   reportError(error);
                 },
               });
@@ -1251,7 +1251,11 @@ export default function Swaps() {
           </Button>
         </SwapNotice>
       ) : balancesUnavailable || chainsUnavailable ? (
-        <SwapNotice icon={TriangleAlert} muted title={t("An error occurred. Please try again later.")}>
+        <SwapNotice
+          icon={TriangleAlert}
+          muted
+          title={balancesUnavailable ? t("We couldn't load your balances.") : t("We couldn't load the networks.")}
+        >
           <Button
             className="mt-4"
             loading={isBalancesFetching || isChainsFetching}
@@ -1260,7 +1264,7 @@ export default function Swaps() {
               (balancesUnavailable ? refetchBalances() : refetchChains()).catch(reportError);
             }}
           >
-            <Button.Label>{t("Retry")}</Button.Label>
+            <Button.Label>{t("Try again")}</Button.Label>
           </Button>
         </SwapNotice>
       ) : empty ? (

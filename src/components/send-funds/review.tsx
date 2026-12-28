@@ -151,7 +151,7 @@ export default function Review({
         reset();
         return;
       }
-      toast.error(t("Transfer failed"));
+      toast.error(t("We couldn't make the transfer. Check your activity before trying again."));
     },
   });
 

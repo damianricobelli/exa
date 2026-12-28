@@ -201,7 +201,7 @@ function handleError(
         : error instanceof Error && "abandoned" in error
           ? auth
             ? t("Sign-in timed out. Please try again.")
-            : t("Something went wrong. Please try again.")
+            : t("We couldn't create your account. Please try again.")
           : t("Authentication cancelled"),
     );
     return;
@@ -231,7 +231,10 @@ function handleError(
   } else if (error instanceof APIError && error.text === "no authentication") {
     toast.error(t("Sign-in timed out. Please try again."));
   } else {
-    errorToast(error, t("Something went wrong. Please try again."));
+    errorToast(
+      error,
+      auth ? t("We couldn't sign you in. Please try again.") : t("We couldn't create your account. Please try again."),
+    );
   }
   if (auth && queryClient.getQueryState(["auth"])?.error === error) return;
   reportError(error);

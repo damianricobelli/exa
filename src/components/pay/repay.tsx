@@ -36,7 +36,6 @@ import parseAmount from "../../utils/parse-amount";
 import { format } from "../../utils/precision";
 import queryClient from "../../utils/query-client";
 import reportError from "../../utils/report-error";
-import { toast } from "../../utils/toast";
 import usd, { dollar } from "../../utils/usd";
 import useAccount from "../../utils/use-account";
 import useAsset from "../../utils/use-asset";
@@ -200,17 +199,7 @@ export default function Repay({
   const proposalManager = useProposalManager(chainId);
   const proposalPreview = useProposalPreview({ account, chainId, poll: true });
   const proposalPreviewFailed = !!proposalPreview.error && proposalPreview.delay === undefined;
-  const proposalPreviewToastedRef = useRef(false);
   const [retryingProposalPreview, setRetryingProposalPreview] = useState(false);
-  useEffect(() => {
-    if (!proposalPreviewFailed) {
-      proposalPreviewToastedRef.current = false;
-      return;
-    }
-    if (retryingProposalPreview || proposalPreviewToastedRef.current) return;
-    proposalPreviewToastedRef.current = true;
-    toast.error(t("An error occurred. Please try again later."));
-  }, [proposalPreviewFailed, retryingProposalPreview, t]);
   const simulationTimestamp =
     proposalPreview.delay === undefined ? undefined : Number(timestamp) + Number(proposalPreview.delay);
 
@@ -830,7 +819,6 @@ export default function Repay({
         variant="secondary"
         loading={retryingProposalPreview}
         onPress={() => {
-          proposalPreviewToastedRef.current = false;
           setRetryingProposalPreview(true);
           proposalPreview
             .refetch()
@@ -870,8 +858,8 @@ export default function Repay({
           {page(
             proposalPreviewFailed ? (
               <>
-                <Text subHeadline className="text-muted">
-                  {t("An error occurred. Please try again later.")}
+                <Text role="alert" subHeadline className="text-muted">
+                  {t("We couldn't calculate the installment price. Please try again.")}
                 </Text>
                 {retry}
               </>
@@ -984,8 +972,8 @@ export default function Repay({
         />
         {proposalPreviewFailed ? (
           <View className="flex-1 items-center justify-center gap-4 px-5">
-            <Text subHeadline className="text-center text-muted">
-              {t("An error occurred. Please try again later.")}
+            <Text role="alert" subHeadline className="text-center text-muted">
+              {t("We couldn't calculate the installment price. Please try again.")}
             </Text>
             {retry}
           </View>

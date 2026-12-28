@@ -59,7 +59,7 @@ export default function Intro({
         beginKYC(undefined, {
           onError(error) {
             if (error instanceof APIError && error.code === 400) return;
-            errorToast(error, t("Error verifying business"));
+            errorToast(error, t("We couldn't open the verification. Please try again."));
             reportError(error);
           },
         });

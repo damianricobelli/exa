@@ -152,7 +152,7 @@ export default function Identity() {
                   if (result.status === "complete") router.dismissTo("/(main)/(tabs)");
                 },
                 onError(error) {
-                  errorToast(error, t("Error verifying identity"));
+                  errorToast(error, t("We couldn't open the verification. Please try again."));
                   reportError(error);
                 },
               });

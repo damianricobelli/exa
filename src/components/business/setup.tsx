@@ -76,7 +76,7 @@ export default function Setup() {
           return;
       }
     }
-    errorToast(error, t("An error occurred. Please try again later."));
+    errorToast(error, t("We couldn't open the verification. Please try again."));
     reportError(error);
   }
   const application = useMutation({
@@ -85,7 +85,7 @@ export default function Setup() {
       const data = await startApplication();
       if (data.type !== "persona") return kybLink(data);
       const { status } = await startBusinessKYC(data);
-      if (status === "error") toast.error(t("An error occurred. Please try again later."));
+      if (status === "error") toast.error(t("We couldn't open the verification. Please try again."));
     },
     onSuccess: (uri) => {
       if (uri) setHandoff(uri);
