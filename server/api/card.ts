@@ -2,7 +2,7 @@ import { captureException, setContext, setUser, withScope } from "@sentry/node";
 import { Mutex } from "async-mutex";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { Hono } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { describeRoute, resolver } from "hono-openapi";
 import {
   any,
@@ -518,7 +518,7 @@ This endpoint only accepts Wallet Extension bearer access. It does not accept \`
           },
         },
       }),
-      createMiddleware<{
+      defineMiddleware<{
         Variables: { walletExtension: NonNullable<Awaited<ReturnType<(typeof walletExtension)["verify"]>>> };
       }>(async (c, next) => {
         const authorization = c.req.header("authorization");
