@@ -9,6 +9,7 @@ import Intro from "../../components/business/intro";
 import Shell from "../../components/desktop/shell";
 import Spinner from "../../components/shared/spinner";
 import { enablePrompt } from "../../utils/onesignal";
+import preloadRoutes from "../../utils/preload-routes";
 import useBackgroundColor from "../../utils/use-background-color";
 import useBeginKYC from "../../utils/use-begin-kyc";
 import useEvents from "../../utils/use-events";
@@ -25,6 +26,7 @@ export default function AppLayout() {
   const { mutate: beginKYC, isPending: beginning } = useBeginKYC();
   useEffect(() => {
     enablePrompt();
+    preloadRoutes();
   }, []);
   const { data, isPending } = useQuery<KYCStatus>({ queryKey: ["kyc", "status"], enabled: business });
   if (business && isPending) {
