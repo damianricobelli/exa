@@ -55,6 +55,7 @@ import OfflineBanner from "../components/shared/offline-banner";
 import WalletSwitchSheet from "../components/shared/wallet-switch-sheet";
 import release from "../generated/release";
 import translated from "../i18n";
+import boot from "../utils/boot";
 import e2e from "../utils/e2e";
 import { newMessage, present, type Session } from "../utils/intercom";
 import queryClient, { hydrated, isServer } from "../utils/query-client";
@@ -431,6 +432,9 @@ function Navigator() {
   useEffect(() => {
     if (ready && !restoring) return reveal(segments);
   }, [ready, restoring, segments]);
+  useEffect(() => {
+    if (ready && !restoring && !authenticated) boot({ account: undefined });
+  }, [authenticated, ready, restoring]);
   const segmentsRef = useRef(segments);
   segmentsRef.current = segments;
   useEffect(() => {

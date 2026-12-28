@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { usePathname, useRouter, type Href } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 
+import { sections } from "@exactly/common/boot";
 import shortenHex from "@exactly/common/shorten-hex";
 
+import { avatar, brand, container, item, label, profile, search, shortcut } from "./sidebar-styles";
 import Logo from "../../assets/images/logo.svg";
 import { ArrowLeftRight } from "../../generated/icons/arrow-left-right";
 import { CalendarCheck } from "../../generated/icons/calendar-check";
@@ -67,11 +69,11 @@ export default function Sidebar({ onSearch }: { onSearch: () => void }) {
     </a>
   );
   return (
-    <div className="flex h-full w-18 shrink-0 [scrollbar-width:none] flex-col gap-0.5 overflow-y-auto bg-surface px-3 pt-5 pb-4 font-normal text-callout text-foreground wide:w-59">
+    <div className={container}>
       <a
         href="/"
         aria-label={t("Exa, home")}
-        className="mb-3.5 flex h-11 shrink-0 items-center gap-2.5 rounded-control px-2 text-[1.25rem] font-semibold tracking-[-0.01em] outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-focus wide:px-2.5"
+        className={brand}
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
@@ -81,20 +83,10 @@ export default function Sidebar({ onSearch }: { onSearch: () => void }) {
         <Logo width={30} height={30} color={foreground} />
         <span className={label}>Exa</span>
       </a>
-      <button
-        type="button"
-        title={t("Search")}
-        className={cn(
-          item,
-          "mb-3.5 bg-white text-muted hover:bg-white dark:bg-surface-secondary dark:hover:bg-surface-tertiary",
-        )}
-        onClick={onSearch}
-      >
+      <button type="button" title={t("Search")} className={cn(item, search)} onClick={onSearch}>
         <Search size={20} className="text-muted" />
         <span className={label}>{t("Search")}</span>
-        <kbd className="hidden font-normal text-[0.8125rem] text-subtle wide:inline">
-          {/Mac|iPhone|iPad/.test(navigator.userAgent) ? "\u2318K" : "Ctrl K"}
-        </kbd>
+        <kbd className={shortcut}>{/Mac|iPhone|iPad/.test(navigator.userAgent) ? "\u2318K" : "Ctrl K"}</kbd>
       </button>
       <nav aria-label={t("Main")} className="flex flex-col gap-0.5">
         {link("/", t("Home"), Home)}
@@ -127,12 +119,12 @@ export default function Sidebar({ onSearch }: { onSearch: () => void }) {
         type="button"
         title={t("Your account")}
         disabled={!address}
-        className={cn(item, "mt-2 h-13 hover:bg-surface-secondary/60 wide:px-2")}
+        className={cn(item, profile)}
         onClick={() => {
           setSheet("account");
         }}
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground">
+        <span className={avatar}>
           <Logo width={14} height={14} color={background} />
         </span>
         <span className={label}>{business ? t("Your business") : t("Your Exa account")}</span>
@@ -178,20 +170,5 @@ export default function Sidebar({ onSearch }: { onSearch: () => void }) {
     </div>
   );
 }
-
-const item =
-  "flex size-12 shrink-0 cursor-pointer items-center justify-center gap-3 rounded-control px-0 text-left no-underline outline-offset-[-2px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus wide:h-11 wide:w-full wide:justify-start wide:px-3";
-const label = "hidden min-w-0 flex-1 truncate wide:block";
-
-const sections = [
-  { href: "/", match: /^\/$/ },
-  { href: "/portfolio", match: /^\/(portfolio|explore|asset|swaps)/ },
-  { href: "/transfer", match: /^\/(transfer|send-funds|add-funds|qr)/ },
-  { href: "/card", match: /^\/(card$|next-purchases)/ },
-  { href: "/pay-mode", match: /^\/(pay|statement|loan)/ },
-  { href: "/activity", match: /^\/(activity|pending-proposals)/ },
-  { href: "/help", match: /^\/help/ },
-  { href: "/settings", match: /^\/(settings|identity|access|card-limits|currency|benefits|business|companies)/ },
-] as const satisfies readonly { href: Href; match: RegExp }[];
 
 type Root = (typeof sections)[number]["href"];

@@ -10,9 +10,9 @@ import { describeRoute } from "hono-openapi";
 import { createHash } from "node:crypto";
 import { base } from "viem/chains";
 
+import { bootScript } from "@exactly/common/boot";
 import domain from "@exactly/common/domain";
 import chain from "@exactly/common/generated/chain";
-import { tenantScript } from "@exactly/common/tenants";
 
 import activity from "./activity";
 import authentication from "./auth/authentication";
@@ -236,7 +236,7 @@ frontend.use(
       scriptSrc: [
         "'self'",
         "'wasm-unsafe-eval'",
-        ...[tenantScript, "globalThis.__EXPO_ROUTER_HYDRATE__=true;"].map(
+        ...[bootScript, "globalThis.__EXPO_ROUTER_HYDRATE__=true;"].map(
           (script) => `'sha256-${createHash("sha256").update(script).digest("base64")}'`,
         ),
         "https://api.onesignal.com",

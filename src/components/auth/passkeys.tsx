@@ -37,7 +37,7 @@ export default function Passkeys() {
   }
   const actions = (
     <>
-      <Text caption className="pb-1 text-center text-muted">
+      <Text caption className="pb-1 text-center text-muted web:desktop:text-left">
         <Trans
           i18nKey="By continuing, I accept the <terms>Terms & Conditions</terms>"
           components={{

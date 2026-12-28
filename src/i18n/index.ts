@@ -4,6 +4,8 @@ import { getLocales } from "expo-localization";
 
 import i18next from "i18next";
 
+import { voseo } from "@exactly/common/boot";
+
 import en from "./en.json";
 import e2e from "../utils/e2e";
 
@@ -12,7 +14,6 @@ const loaders: Record<string, () => Promise<{ default: object }>> = {
   "es-AR": () => import("./es-AR.json"),
   pt: () => import("./pt.json"),
 };
-const voseo = new Set(["AR", "CR", "GT", "HN", "NI", "PY", "SV", "UY"]);
 
 export default i18next
   .use(initReactI18next)
@@ -28,7 +29,7 @@ export default i18next
     load: "currentOnly",
     fallbackLng: (code) => {
       const [language, region] = code.split("-");
-      if (language === "es" && region && voseo.has(region)) return ["es-AR", "es", "en"];
+      if (language === "es" && region && voseo.includes(region)) return ["es-AR", "es", "en"];
       if (language === "es") return ["es", "en"];
       if (language === "pt") return ["pt", "en"];
       return ["en"];

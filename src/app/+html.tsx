@@ -2,11 +2,11 @@ import React, { type ReactNode } from "react";
 
 import { ScrollViewStyleReset, useServerDocumentContext } from "expo-router/html";
 
+import { bootScript } from "@exactly/common/boot";
 import domain from "@exactly/common/domain";
-import { isBase } from "@exactly/common/generated/chain";
-import { tenantScript } from "@exactly/common/tenants";
 
 import appMetadata from "../../package.json";
+import Boot, { bootStyle } from "../components/desktop/boot";
 
 export default function HTML({ children }: { children: ReactNode }) {
   const { bodyAttributes, bodyNodes, headNodes, htmlAttributes } = useServerDocumentContext();
@@ -39,30 +39,15 @@ export default function HTML({ children }: { children: ReactNode }) {
             /* #region variables */
             :root {
               color-scheme: light dark;
-              --loader-background: #fbfdfc;
-              --loader-track: rgba(18, 165, 148, 0.25);
-              --loader-active: #12a594;
             }
 
-            @media (prefers-color-scheme: dark) {
-              :root {
-                --loader-background: #101211;
-                --loader-track: rgba(11, 216, 182, 0.2);
-                --loader-active: #0bd8b6;
-              }
+            :root.light,
+            :root.base {
+              color-scheme: light;
             }
 
-            ${
-              isBase
-                ? css`
-                    :root:not([data-tenant]) {
-                      color-scheme: light;
-                      --loader-background: #ffffff;
-                      --loader-track: rgba(0, 0, 255, 0.25);
-                      --loader-active: #0000ff;
-                    }
-                  `
-                : ""
+            :root.dark {
+              color-scheme: dark;
             }
             /* #endregion */
 
@@ -76,11 +61,11 @@ export default function HTML({ children }: { children: ReactNode }) {
               display: flex;
               justify-content: center;
               align-items: center;
-              background: var(--background, var(--loader-background)) !important;
+              background: var(--background) !important;
             }
 
             #root {
-              background: var(--background, var(--loader-background)) !important;
+              background: var(--background) !important;
               visibility: hidden;
             }
             /* #endregion */
@@ -97,6 +82,7 @@ export default function HTML({ children }: { children: ReactNode }) {
                 background: black !important;
               }
 
+              #app-loader,
               #root {
                 width: min(100vw, max(calc(100dvh * 9 / 16), 390px));
               }
@@ -106,48 +92,23 @@ export default function HTML({ children }: { children: ReactNode }) {
             /* #region loader */
             #app-loader {
               position: fixed;
-              top: 0;
-              left: 0;
-              width: 100%;
-              height: 100%;
-              display: flex;
-              justify-content: center;
-              align-items: center;
-              background-color: var(--loader-background);
+              inset: 0;
               z-index: 9999;
+              width: 100vw;
+              height: 100dvh;
+              margin: 0 auto;
+              overflow: hidden;
             }
 
-            .app-loader-ring {
-              box-sizing: border-box;
-              width: 30px;
-              height: 30px;
-              border: 2px solid var(--loader-track);
-              border-top-color: var(--loader-active);
-              border-radius: 50%;
-              animation: spin 700ms linear infinite;
-            }
-
-            @keyframes spin {
-              0% {
-                transform: rotate(0deg);
-              }
-              100% {
-                transform: rotate(360deg);
-              }
-            }
-            /* #endregion */
+            ${bootStyle}/* #endregion */
           `}
         </style>
-        {isBase && (
-          // eslint-disable-next-line @eslint-react/dom/no-dangerously-set-innerhtml -- cspell:ignore innerhtml
-          <script dangerouslySetInnerHTML={{ __html: tenantScript }} />
-        )}
+        {/* eslint-disable-next-line @eslint-react/dom/no-dangerously-set-innerhtml -- cspell:ignore innerhtml */}
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         {headNodes}
       </head>
       <body {...bodyAttributes}>
-        <div id="app-loader">
-          <div className="app-loader-ring" />
-        </div>
+        <Boot />
         {children}
         {bodyNodes}
       </body>

@@ -1,13 +1,14 @@
 import React, { useEffect } from "react";
-import { View } from "react-native";
 
 import { Stack } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 
 import Intro from "../../components/business/intro";
+import IntroLoading from "../../components/business/intro-loading";
+import PageLoading from "../../components/desktop/page-loading";
 import Shell from "../../components/desktop/shell";
-import Spinner from "../../components/shared/spinner";
+import boot, { remembered } from "../../utils/boot";
 import { enablePrompt } from "../../utils/onesignal";
 import preloadRoutes from "../../utils/preload-routes";
 import useBackgroundColor from "../../utils/use-background-color";
@@ -29,18 +30,12 @@ export default function AppLayout() {
     preloadRoutes();
   }, []);
   const { data, isPending } = useQuery<KYCStatus>({ queryKey: ["kyc", "status"], enabled: business });
-  if (business && isPending) {
-    return (
-      <View className="size-full justify-center items-center bg-background">
-        <Spinner size="lg" />
-      </View>
-    );
-  }
-  if (business && data && "code" in data && data.code === "not started")
-    return <Intro beginKYC={beginKYC} beginning={beginning} />;
-  return (
-    <Shell>
-      <Stack screenOptions={{ headerShown: false }} />
-    </Shell>
-  );
+  const loading = business && isPending;
+  const introducing = business && !!data && "code" in data && data.code === "not started";
+  useEffect(() => {
+    if (!loading) boot({ account: introducing ? undefined : business ? "business" : "personal" });
+  }, [business, introducing, loading]);
+  if (introducing) return <Intro beginKYC={beginKYC} beginning={beginning} />;
+  if (loading && !remembered()) return <IntroLoading />;
+  return <Shell>{loading ? <PageLoading /> : <Stack screenOptions={{ headerShown: false }} />}</Shell>;
 }

@@ -28,11 +28,17 @@ export default function reveal(segments: string[] = []) {
     .catch(reportError)
     .finally(() => {
       if (cancelled) return;
+      const limit = performance.now() + 8000;
+      const show = () => {
+        if (performance.now() < limit && navigator.onLine && root.querySelector("#page-loading")) {
+          frame = requestAnimationFrame(show);
+          return;
+        }
+        root.style.visibility = "visible";
+        loader.remove();
+      };
       frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          root.style.visibility = "visible";
-          loader.remove();
-        });
+        frame = requestAnimationFrame(show);
       });
     })
     .catch(reportError);
