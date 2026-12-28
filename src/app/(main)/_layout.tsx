@@ -32,7 +32,7 @@ export default function AppLayout() {
   if (business && isPending) {
     return (
       <View className="size-full justify-center items-center bg-background">
-        <Spinner size="lg" className="text-foreground" />
+        <Spinner size="lg" />
       </View>
     );
   }

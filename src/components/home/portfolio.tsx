@@ -48,6 +48,7 @@ import exaConfig from "../../utils/wagmi/exa";
 import { AssetDetail } from "../asset/asset";
 import AssetTableHeader from "../desktop/asset-table";
 import Lead, { Points } from "../desktop/lead";
+import Legal from "../desktop/legal";
 import Page from "../desktop/page";
 import Pane from "../desktop/pane";
 import Split, { Sticky } from "../desktop/split";
@@ -481,8 +482,25 @@ export default function Portfolio() {
       )}
     </>
   );
+  const footer = tab !== "stocks" && (
+    <Legal
+      links={[
+        {
+          label: "Exactly Protocol",
+          onPress: () => {
+            openBrowser("https://exact.ly/").catch(reportError);
+          },
+        },
+      ]}
+    >
+      <Trans
+        i18nKey="Performance is variable, not guaranteed, and powered by <protocol>Exactly Protocol</protocol>. Yields depend on protocol performance and network activity. Past performance does not guarantee future results."
+        components={{ protocol: <Text caption className="text-muted" /> }}
+      />
+    </Legal>
+  );
   const legal = tab !== "stocks" && (
-    <Text caption2 className="px-5 pt-6 text-subtle web:desktop:px-0 web:desktop:pt-0">
+    <Text caption2 className="px-5 pt-6 text-subtle">
       <Trans
         i18nKey="Performance is variable, not guaranteed, and powered by <protocol>Exactly Protocol</protocol>. Yields depend on protocol performance and network activity. Past performance does not guarantee future results."
         components={{
@@ -535,7 +553,7 @@ export default function Portfolio() {
   const limit = markets ? Number(formatUnits(borrowLimit(markets, marketUSDCAddress), 6)) : 0;
   if (desktop && !loading && holdings.length === 0) {
     return (
-      <Page title={t("Your money")} footer={legal}>
+      <Page title={t("Your money")} footer={footer}>
         <Lead
           title={t("Make your money work from day one")}
           description={t(
@@ -585,7 +603,7 @@ export default function Portfolio() {
   }
   if (desktop) {
     return (
-      <Page footer={legal}>
+      <Page footer={footer}>
         <Summary
           title={t("Your money")}
           trailing={

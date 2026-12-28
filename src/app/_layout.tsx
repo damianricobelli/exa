@@ -2,7 +2,7 @@ import "../global.css";
 import "../utils/onesignal";
 import "../utils/subdivisions";
 
-import React, { useLayoutEffect as useClientLayoutEffect, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AppState, BackHandler, Image, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -59,6 +59,7 @@ import e2e from "../utils/e2e";
 import { newMessage, present, type Session } from "../utils/intercom";
 import queryClient, { hydrated, isServer } from "../utils/query-client";
 import reportError, { classifyError } from "../utils/report-error";
+import reveal from "../utils/reveal";
 import { page } from "../utils/segment";
 import { isOffboarded, origin } from "../utils/server";
 import { check, launch, reload, resume, screen, track, unmounted } from "../utils/update";
@@ -268,7 +269,6 @@ init({
 });
 const useServerFonts = isServer ? useFonts : () => undefined; // eslint-disable-line @eslint-react/no-unnecessary-use-prefix -- ssr conditional
 const useServerAssets = isServer ? useAssets : () => undefined; // eslint-disable-line @eslint-react/no-unnecessary-use-prefix -- ssr conditional
-const useLayoutEffect = isServer ? () => undefined : useClientLayoutEffect; // eslint-disable-line @eslint-react/no-unnecessary-use-prefix -- ssr conditional
 const ReactQueryDevtools =
   __DEV__ && !!JSON.parse(process.env.EXPO_PUBLIC_DEVTOOLS ?? String(Platform.OS === "web"))
     ? (require("@tanstack/react-query-devtools") as typeof Devtools).ReactQueryDevtools // eslint-disable-line unicorn/prefer-module
@@ -317,14 +317,9 @@ export default wrap(function RootLayout() {
     };
   }, []);
 
-  useLayoutEffect(() => {
-    if (Platform.OS !== "web" || restoring) return;
-    const loader = document.querySelector("#app-loader");
-    const root = document.querySelector("#root");
-    if (!(loader instanceof HTMLElement) || !(root instanceof HTMLElement)) return;
-    root.style.visibility = "visible";
-    loader.remove();
-  }, [restoring]);
+  useEffect(() => {
+    if (held && !restoring) return reveal();
+  }, [held, restoring]);
 
   return (
     <WagmiProvider config={exaConfig}>
@@ -335,6 +330,7 @@ export default wrap(function RootLayout() {
               <ThemeProvider>
                 <ErrorBoundary
                   onError={() => {
+                    reveal();
                     SplashScreen.hideAsync().catch(reportError);
                     check().catch(reportError);
                   }}
@@ -431,6 +427,9 @@ function Navigator() {
     if (route && route !== href) router.replace(route as Href);
   }, [href, router]);
   const segments = useSegments();
+  useEffect(() => {
+    if (ready) return reveal(segments);
+  }, [ready, segments]);
   const segmentsRef = useRef(segments);
   segmentsRef.current = segments;
   useEffect(() => {

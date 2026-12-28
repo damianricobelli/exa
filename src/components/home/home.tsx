@@ -229,7 +229,7 @@ export default function Home() {
   );
   if (desktop) {
     return (
-      <Page ref={scrollRef} footer={<HomeDisclaimer />}>
+      <Page ref={scrollRef} footer={<HomeDisclaimer desktop />}>
         {notice}
         <View className="mb-8 flex-row flex-wrap items-start justify-between gap-y-5">
           <Balance averageRate={averageRate} pending={isPending || deposits.isPending} total={totalBalanceUSD} />

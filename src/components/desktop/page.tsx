@@ -44,7 +44,7 @@ export default function Page({
     >
       {title !== undefined && <Header title={title} topic={topic} trailing={trailing} onBack={onBack} />}
       <View>{children}</View>
-      {!!footer && <View className="mt-auto max-w-260 px-5 pt-16">{footer}</View>}
+      {!!footer && <View className="mt-auto px-5 pt-16">{footer}</View>}
     </ScrollView>
   );
 }

@@ -54,6 +54,7 @@ import useScrolled from "../../utils/use-scrolled";
 import useTabPress from "../../utils/use-tab-press";
 import TabBarContext from "../context/tab-bar-context";
 import Lead from "../desktop/lead";
+import Legal from "../desktop/legal";
 import Page from "../desktop/page";
 import Split from "../desktop/split";
 import Action from "../shared/action";
@@ -624,8 +625,25 @@ export default function Card() {
       }
     />
   );
+  const footer = (
+    <Legal
+      links={[
+        {
+          label: "Exactly Protocol",
+          onPress: () => {
+            openBrowser("https://exact.ly/").catch(reportError);
+          },
+        },
+      ]}
+    >
+      <Trans
+        i18nKey="The Exa Card is issued by Third National pursuant to a license from Visa. Any credit issued by <protocol>Exactly Protocol</protocol> subject to its separate terms and conditions. Third National is not a party to any agreement with <protocol>Exactly Protocol</protocol> and is not responsible for any funding or credit arrangement between user and <protocol>Exactly Protocol</protocol>."
+        components={{ protocol: <Text caption className="text-muted" /> }}
+      />
+    </Legal>
+  );
   const legal = (
-    <Text caption className="px-5 text-muted web:desktop:px-0">
+    <Text caption className="px-5 text-muted">
       <Trans
         i18nKey="The Exa Card is issued by Third National pursuant to a license from Visa. Any credit issued by <protocol>Exactly Protocol</protocol> subject to its separate terms and conditions. Third National is not a party to any agreement with <protocol>Exactly Protocol</protocol> and is not responsible for any funding or credit arrangement between user and <protocol>Exactly Protocol</protocol>."
         components={{
@@ -725,7 +743,7 @@ export default function Card() {
   );
   if (desktop) {
     return (
-      <Page ref={scrollRef} title={t("Card")} trailing={eye} footer={legal}>
+      <Page ref={scrollRef} title={t("Card")} trailing={eye} footer={footer}>
         {!cardDetails && !isCardPending && (pendingCard || isKYCApproved) ? (
           <View className="gap-9">
             <Lead

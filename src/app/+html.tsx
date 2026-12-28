@@ -118,12 +118,13 @@ export default function HTML({ children }: { children: ReactNode }) {
             }
 
             .app-loader-ring {
-              width: 50px;
-              height: 50px;
-              border: 5px solid var(--loader-track);
+              box-sizing: border-box;
+              width: 30px;
+              height: 30px;
+              border: 2px solid var(--loader-track);
               border-top-color: var(--loader-active);
               border-radius: 50%;
-              animation: spin 1s linear infinite;
+              animation: spin 700ms linear infinite;
             }
 
             @keyframes spin {
