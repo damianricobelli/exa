@@ -269,8 +269,13 @@ export default function Portfolio() {
 
   const repeats = ({ asset, key, title }: (typeof holdings)[number]) => {
     const others = holdings.filter((item) => item.key !== key && item.title === title);
-    if (others.some((item) => item.asset.chainId !== asset.chainId)) return "network" as const;
-    return others.length > 0 && asset.type === "external" ? ("wallet" as const) : undefined;
+    if (
+      asset.type === "external" &&
+      others.some((item) => item.asset.type === "protocol" && item.asset.chainId === asset.chainId)
+    ) {
+      return "wallet" as const;
+    }
+    return others.some((item) => item.asset.chainId !== asset.chainId) ? ("network" as const) : undefined;
   };
   const renderHolding = (holding: (typeof holdings)[number]) => {
     const { address: token, asset, key, rate, status, stock } = holding;

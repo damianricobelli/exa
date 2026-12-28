@@ -220,7 +220,7 @@ export function AssetDetail({
   const places = allAssets.filter((asset) => asset.symbol === symbol && valueOf(asset) > 0);
   const away = stable
     ? places
-        .filter((asset) => asset.type === "external" && valueOf(asset) > 0.05)
+        .filter((asset) => asset.type === "external" && asset.chainId !== chain.id && valueOf(asset) > 0.05)
         .toSorted((a, b) => valueOf(b) - valueOf(a))[0]
     : undefined;
   const buyable = !!token && !isRestricted(country, allowlists, token);
@@ -411,7 +411,10 @@ export function AssetDetail({
                 <AssetLogo network chainId={place.chainId} symbol={symbol} uri={place.logoURI} width={40} height={40} />
               )}
               <Text subHeadline className="flex-1" numberOfLines={1}>
-                {alchemyChains.get(place.chainId)?.name ?? chain.name}
+                {place.type === "external" &&
+                places.some(({ chainId: other, type }) => type === "protocol" && other === place.chainId)
+                  ? t("{{network}}, not deposited", { network: alchemyChains.get(place.chainId)?.name ?? chain.name })
+                  : (alchemyChains.get(place.chainId)?.name ?? chain.name)}
               </Text>
               <Text subHeadline sensitive className="tabular-nums">
                 {formatUsd(valueOf(place), language)}

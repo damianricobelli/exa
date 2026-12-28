@@ -1620,6 +1620,7 @@
   "The account holder changed. Go back and check who you're sending to.": "Cambió el titular de la cuenta. Vuelve atrás y revisa a quién le envías.",
   "It finishes on its own. You can close the app.": "Termina sola. Puedes cerrar la app.",
   "{{amount}}, not deposited": "{{amount}}, sin depositar",
+  "{{network}}, not deposited": "{{network}}, sin depositar",
   "{{amount}} on {{network}}": "{{amount}} en {{network}}",
   "{{symbol}} in your account": "{{symbol}} en tu cuenta",
   "Sending to other people isn't available yet. Use an account in your name.": "Aún no puedes enviar a otras personas. Usa una cuenta a tu nombre.",
