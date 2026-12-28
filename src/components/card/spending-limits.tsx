@@ -2,7 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -22,8 +22,9 @@ export default function SpendingLimits() {
   const { t } = useTranslation();
   const router = useRouter();
   const back = useBack();
-  const { data: card } = useQuery<CardDetails>({ queryKey: ["card", "details"] });
+  const { data: card, isPending } = useQuery<CardDetails>({ queryKey: ["card", "details"] });
   const { increase, limit, pending, period, processing, spent } = useCardLimit(card, !!card);
+  if (!card && !isPending) return <Redirect href="/card" />;
   return (
     <SafeView className="size-full bg-background">
       <Header
