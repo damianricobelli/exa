@@ -24,7 +24,7 @@ export default function Footer({
   );
   const inset = sheet ? 0 : bottom;
   const viewRef = useRef<React.ComponentRef<typeof View>>(null);
-  useEffect(() => (Platform.OS === "web" ? undefined : avoid(viewRef)), []);
+  useEffect(() => avoid(viewRef), []);
   return (
     <View
       ref={viewRef}

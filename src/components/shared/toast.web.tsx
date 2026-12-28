@@ -4,7 +4,7 @@ import { Toast, toast } from "@heroui/react/toast";
 
 import { Check } from "../../generated/icons/check";
 import { CircleAlert } from "../../generated/icons/circle-alert";
-import { register } from "../../utils/toast";
+import { follow, register } from "../../utils/toast";
 
 export default function Toaster() {
   const [bottom, setBottom] = useState(gap);
@@ -25,6 +25,13 @@ export default function Toaster() {
             },
           }),
         });
+      }),
+    [],
+  );
+  useEffect(
+    () =>
+      follow(() => {
+        setBottom((current) => Math.max(current, clearance()));
       }),
     [],
   );

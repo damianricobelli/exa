@@ -52,7 +52,7 @@ export default function Keypad({
     return () => document.removeEventListener("keydown", type);
   }, [focused]);
   const viewRef = useRef<React.ComponentRef<typeof View>>(null);
-  useEffect(() => (Platform.OS === "web" ? undefined : avoid(viewRef, true)), []);
+  useEffect(() => avoid(viewRef, true), []);
   return (
     <View ref={viewRef} className="page-keypad">
       {rows.map((row) => (

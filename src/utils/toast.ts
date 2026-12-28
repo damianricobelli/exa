@@ -31,8 +31,18 @@ const bars: { keypad: boolean; view: RefObject<ComponentRef<typeof View> | null>
 export function avoid(view: RefObject<ComponentRef<typeof View> | null>, keypad = false) {
   const bar = { keypad, view };
   bars.push(bar);
+  for (const place of notices) place();
   return () => {
     bars.splice(bars.indexOf(bar), 1);
+  };
+}
+
+const notices = new Set<() => void>();
+
+export function follow(place: () => void) {
+  notices.add(place);
+  return () => {
+    notices.delete(place);
   };
 }
 
