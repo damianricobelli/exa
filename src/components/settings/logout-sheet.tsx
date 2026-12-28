@@ -2,7 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import logout from "../../utils/logout";
+import logout, { hasBanks } from "../../utils/logout";
 import queryClient from "../../utils/query-client";
 import reportError from "../../utils/report-error";
 import { reload, settle } from "../../utils/update";
@@ -16,6 +16,7 @@ export default function LogoutSheet({ onClose, open }: { onClose: () => void; op
     <InfoSheet open={open} title={t("Log out?")} onClose={onClose}>
       <Text footnote className="text-muted">
         {t("You'll need your passkey to come back.")}
+        {open && hasBanks() && ` ${t("The bank accounts you saved on this device will be deleted.")}`}
       </Text>
       <View className="gap-2">
         <Button
@@ -23,7 +24,7 @@ export default function LogoutSheet({ onClose, open }: { onClose: () => void; op
           onPress={() => {
             const idle = queryClient.isMutating() === 0;
             onClose();
-            logout()
+            logout({ forget: true })
               .then(async () => {
                 if (!idle) return;
                 await settle();
