@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 
 import { useQuery } from "@tanstack/react-query";
 
-import { availabilityOptions } from "./rate-sheet";
+import { availabilityOptions } from "./rates";
 import scannedReceiver from "../../utils/scanned-receiver";
 import useBack from "../../utils/use-back";
 import useDesktop from "../../utils/use-desktop";

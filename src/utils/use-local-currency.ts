@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import { getLocalRates } from "./server";
 import useTimeZone from "./use-time-zone";
-import { availabilityOptions } from "../components/qr/rate-sheet";
+import { availabilityOptions } from "../components/qr/rates";
 
 export default function useLocalCurrency() {
   const { data: chosen } = useQuery<null | string>({ queryKey: ["settings", "currency"] });

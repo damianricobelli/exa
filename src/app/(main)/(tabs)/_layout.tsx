@@ -11,7 +11,7 @@ import { TabSlot, TabTrigger, useTabsWithTriggers } from "expo-router/ui";
 import { useQuery } from "@tanstack/react-query";
 
 import TabBarContext from "../../../components/context/tab-bar-context";
-import { availabilityOptions } from "../../../components/qr/rate-sheet";
+import { availabilityOptions } from "../../../components/qr/rates";
 import AnimatedView from "../../../components/shared/animated-view";
 import Text from "../../../components/shared/text";
 import { ArrowLeftRight } from "../../../generated/icons/arrow-left-right";

@@ -6,7 +6,7 @@ import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { availabilityOptions } from "./rate-sheet";
+import { availabilityOptions } from "./rates";
 import { CircleAlert } from "../../generated/icons/circle-alert";
 import errorToast from "../../utils/error-toast";
 import { present } from "../../utils/intercom";

@@ -29,7 +29,7 @@ import parsePay from "@exactly/common/pay";
 import { maxV, WAD, withdrawLimit } from "@exactly/lib";
 
 import { cancel, finish, screen, screens, startPaySpan, traced, traces, type Trace } from "./pay-trace";
-import RateSheet, { availabilityOptions, format, quotesOptions } from "./rate-sheet";
+import { availabilityOptions, format, quotesOptions } from "./rates";
 import { CircleAlert } from "../../generated/icons/circle-alert";
 import { Store } from "../../generated/icons/store";
 import { baseFeeOptions, isSponsored, isUsable } from "../../utils/account-client";
@@ -90,7 +90,6 @@ export default function Pay() {
   const restored = useDraft(`qr/pay/${code}`, (): string => amount);
   const [amount, setAmount] = useState(restored ?? "");
   const [submitted, setSubmitted] = useState<string>();
-  const [rates, setRates] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [submission, setSubmission] = useState<{
     at: number;
@@ -1051,9 +1050,6 @@ export default function Pay() {
             label={t("Exchange rate")}
             loading={!valid}
             value={price && currency ? format(price, currency, language) : "—"}
-            onPress={() => {
-              setRates(true);
-            }}
           />
           <Term label={t("Cost")} loading={!valid} value={t("Included in the rate")} />
         </View>
@@ -1115,12 +1111,6 @@ export default function Pay() {
           </Button>
         )}
       </Footer>
-      <RateSheet
-        open={rates}
-        onClose={() => {
-          setRates(false);
-        }}
-      />
     </SafeView>
   );
 }
